@@ -95,8 +95,8 @@
             // "allocate another" for genuine extra visits, and nothing at all once
             // the call is closed. ?>
       <?php if ($canAllocTop && !$topClosed): ?>
-        <?php if (!$topHasJobs): ?><a class="btn" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate Job</a>
-        <?php else: ?><a class="btn secondary" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate another job</a><?php endif; ?>
+        <?php if (!$topHasJobs): ?><a class="btn" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate <?= e(Tl('job')) ?></a>
+        <?php else: ?><a class="btn secondary" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate another <?= e(Tl('job')) ?></a><?php endif; ?>
       <?php endif; ?>
       <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
     <?php endif; ?>
@@ -137,15 +137,15 @@
     <p class="next">All <?= $jobsN > 1 ? 'jobs on this order have' : 'work on this order has' ?> been carried out and closed. Nothing more to do here.</p>
   <?php elseif ($jobsN === 0): ?>
     <div class="step">Nothing has been given out yet.</div>
-    <p class="next">The order is in, but no engineer has the work. <b>Next:</b> allocate a job so someone can be sent.</p>
-    <?php if ($canAlloc): ?><div class="cta"><a class="btn small" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate a job →</a></div><?php endif; ?>
+    <p class="next">The order is in, but no engineer has the work. <b>Next:</b> allocate a <?= e(Tl('job')) ?> so someone can be sent.</p>
+    <?php if ($canAlloc): ?><div class="cta"><a class="btn small" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate a <?= e(Tl('job')) ?> →</a></div><?php endif; ?>
   <?php elseif ($schedN === 0): ?>
     <div class="step"><?= (int)$jobsN ?> <?= $jobsN > 1 ? 'jobs' : 'job' ?> given out — no date set yet.</div>
-    <p class="next">The work has gone to a branch but no visit date is fixed. <b>Next:</b> open the job below and set the scheduled date so the engineer knows when to go.</p>
+    <p class="next">The work has gone to a branch but no visit date is fixed. <b>Next:</b> open the <?= e(Tl('job')) ?> below and set the scheduled date so the engineer knows when to go.</p>
   <?php else: ?>
     <div class="step">Work is under way — <?= (int)$schedN ?> of <?= (int)$jobsN ?> <?= $jobsN > 1 ? 'jobs' : 'job' ?> scheduled.</div>
-    <p class="next">Track each visit in the <a href="#jobs">jobs list below</a>. It closes here once every job is done.</p>
-    <?php if ($canAlloc): ?><div class="cta"><a class="btn small secondary" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate another job</a></div><?php endif; ?>
+    <p class="next">Track each visit in the <a href="#jobs"><?= e(Tlp('job')) ?> list below</a>. It closes here once every <?= e(Tl('job')) ?> is done.</p>
+    <?php if ($canAlloc): ?><div class="cta"><a class="btn small secondary" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate another <?= e(Tl('job')) ?></a></div><?php endif; ?>
   <?php endif; ?>
 </div>
 
@@ -372,7 +372,7 @@
 
 <div data-tab="Jobs"><h3 class="tab-sub" id="jobs">Jobs allocated from this call</h3>
 <table class="grid">
-  <tr><th>Job</th><th>Inspector</th><th>Engineer</th><th>Scheduled</th><th>Stage</th><th>Expected credit</th><th>Closed</th><th></th></tr>
+  <tr><th><?= e(TH('job')) ?></th><th>Inspector</th><th>Engineer</th><th>Scheduled</th><th>Stage</th><th>Expected credit</th><th>Closed</th><th></th></tr>
   <?php foreach ($jobs as $j): ?>
   <tr>
     <td><a href="/job?id=<?= (int)$j['id'] ?>"><?= e($j['job_code']) ?></a></td>
@@ -385,7 +385,7 @@
     <td class="row-actions"><a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a></td>
   </tr>
   <?php endforeach; ?>
-  <?php if (!$jobs): ?><tr><td colspan="8">No jobs yet. <?php if (is_coordinator_level()): ?><a href="/job-new?call=<?= (int)$call['id'] ?>">Allocate one</a>.<?php endif; ?></td></tr><?php endif; ?>
+  <?php if (!$jobs): ?><tr><td colspan="8">No <?= e(Tlp('job')) ?> yet. <?php if (is_coordinator_level()): ?><a href="/job-new?call=<?= (int)$call['id'] ?>">Allocate one</a>.<?php endif; ?></td></tr><?php endif; ?>
 </table>
 </div><!-- /Jobs -->
 <?= function_exists('chain_history_panel') ? chain_history_panel($call, (string)($_GET['hist'] ?? ''), (string)($_GET['po'] ?? '')) : '' ?>

@@ -101,7 +101,7 @@ $regTable = function (array $rows, $headHtml, $emptyHtml) use ($regCap) {
           . '</tr>';
   }
   $regTable($rows,
-      '<tr><th>Date</th><th>Job</th><th>Client</th><th>Service</th><th>Resource</th><th>Hold</th><th>Acceptance</th><th>Stage</th></tr>',
+      '<tr><th>Date</th><th>' . e(TH('job')) . '</th><th>Client</th><th>Service</th><th>Resource</th><th>Hold</th><th>Acceptance</th><th>Stage</th></tr>',
       '<tr><td colspan="8">No scheduled work in this window.</td></tr>');
   ?>
 </section>
@@ -123,7 +123,7 @@ $regTable = function (array $rows, $headHtml, $emptyHtml) use ($regCap) {
           . '</tr>';
   }
   $regTable($rows,
-      '<tr><th>Job</th><th>Resource</th><th>Client</th><th>Service</th><th>Date</th><th>Hold</th><th>Acceptance</th></tr>',
+      '<tr><th>' . e(TH('job')) . '</th><th>Resource</th><th>Client</th><th>Service</th><th>Date</th><th>Hold</th><th>Acceptance</th></tr>',
       '<tr><td colspan="7">No assignments yet.</td></tr>');
   ?>
 </section>

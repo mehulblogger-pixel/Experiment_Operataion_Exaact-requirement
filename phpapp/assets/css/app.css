@@ -2329,14 +2329,14 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
   align-items:center;justify-content:center;border:2px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;font-weight:700}
 .tabbar.stepper .tabbtn.on{background:none;color:var(--ink)}
 .tabbar.stepper .tabbtn.on .st-num{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
-.tabbar.stepper .tabbtn.done .st-num{background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:var(--brand);color:var(--brand);font-size:0}
+.tabbar.stepper .tabbtn.done .st-num{background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:var(--brand);color:var(--brand-ink);font-size:0}
 .tabbar.stepper .tabbtn.done .st-num::after{content:"✓";font-size:15px}
 .tabbar.stepper .st-lab{text-align:center;line-height:1.25;overflow-wrap:anywhere}
 .tabbar.stepper .tabbtn:hover{border:0;color:var(--ink)}
 .tabbar.stepper + .form-tabs .fs-pane > .tab-sub:first-child{display:flex;align-items:center;gap:10px;margin:-2px -4px 16px;padding:12px 14px;
   border-radius:10px;background:color-mix(in srgb,var(--warn,#d97706) 9%,var(--card));font-size:16.5px}
 .req{color:var(--bad,#b91c1c);font-weight:700;margin-left:2px}
-.rt-more summary{cursor:pointer;color:var(--brand);font-weight:600;margin:10px 0 6px}
+.rt-more summary{cursor:pointer;color:var(--brand-ink);font-weight:600;margin:10px 0 6px}
 .rt-group{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 @media (max-width:700px){
   .tabbar.stepper{display:block;margin:0 0 14px;padding:0;
@@ -2362,7 +2362,7 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .ro-line{display:flex;flex-direction:column;gap:3px;padding:9px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}
 .ro-line .ro-k{font-size:12px;font-weight:600;color:var(--muted)}
 .ro-line .ro-v{font-weight:600;overflow-wrap:anywhere}
-.ro-line .ro-change{font-size:12.5px;font-weight:600;background:none;border:0;padding:0;color:var(--brand);cursor:pointer;text-align:left}
+.ro-line .ro-change{font-size:12.5px;font-weight:600;background:none;border:0;padding:0;color:var(--brand-ink);cursor:pointer;text-align:left}
 /* Deputation page — one Next-step card with the stage bar and closing checklist. */
 .nextcard{margin-top:10px}
 .nextcard .nowband{margin:4px 0 10px}
