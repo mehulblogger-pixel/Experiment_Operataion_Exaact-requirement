@@ -154,7 +154,7 @@ try {
     // No money key is ever exposed to the inspector.
     t_ok(!isset($ins['raw']['billed']) && !isset($ins['raw']['booked_value']), 'the inspector board carries no money figure');
     ob_start(); connect_kpi_render($ins); $ihtml = ob_get_clean();
-    t_ok(strpos($ihtml, 'Jobs overdue') !== false, 'the rendered inspector board shows the Jobs overdue tile (Stage 1 B1 name)');
+    t_ok(strpos($ihtml, e(opk_label('jobs_overdue'))) !== false, 'the rendered inspector board shows the Jobs overdue tile (Stage 1 B1 name)');
 } finally {
     if ($own && db()->inTransaction()) db()->rollBack();
 }

@@ -84,18 +84,24 @@ function opk_call_done_sql($a = 'c') {
 
 // The work-order figures: key => [card label, what it counts, SQL predicate on calls c].
 function opk_call_defs() {
+    //  Owner, 29 Nov 2026 — one name for each thing: the company's own words for
+    //  an inspection call and a deputation (Settings → terminology), never "work
+    //  order" / "job" typed in.
+    $cP  = function_exists('Tlp') ? Tlp('call') : 'inspection calls';  $cPU = function_exists('TP') ? TP('call') : 'Inspection calls';
+    $jP  = function_exists('Tlp') ? Tlp('job')  : 'deputations';       $jPU = function_exists('TP') ? TP('job')  : 'Deputations';
+    $jL  = function_exists('Tl')  ? Tl('job')   : 'deputation';
     $live = opk_call_live_sql('c'); $done = opk_call_done_sql('c'); $st = opk_status_sql('c');
     $today = date('Y-m-d');
     return [
         'new'           => ['New requests', 'awaiting triage, nobody on it yet',
                             "$live AND $st IN ('RECEIVED','DRAFT','UNDER_REVIEW') AND NOT " . opk_has_person_sql('c')],
-        'no_engineer'   => ['No engineer yet', 'work orders with nobody on a job',
+        'no_engineer'   => ['No engineer yet', $cP . ' with nobody on a ' . $jL,
                             "$live AND NOT $done AND NOT " . opk_has_person_sql('c')],
         'clarification' => ['Clarification open', 'asked, not yet answered',
                             "$live AND EXISTS (SELECT 1 FROM call_clarifications cc WHERE cc.call_id=c.id AND cc.status='OPEN')"],
         'ready'         => ['Ready to schedule', 'marked ready for scheduling',
                             "$live AND $st='READY_TO_SCHEDULE'"],
-        'wo_overdue'    => ['Work orders overdue', "client's required date passed",
+        'wo_overdue'    => [$cPU . ' overdue', "client's required date passed",
                             "$live AND NOT $done AND COALESCE(c.inspection_required_date,'')<>'' AND c.inspection_required_date<'" . $today . "'"],
         'critical'      => ['Critical', 'flagged priority, still open',
                             "$live AND NOT $done AND c.priority='CRITICAL'"],
@@ -104,18 +110,24 @@ function opk_call_defs() {
 
 // The job figures: key => [label, what it counts, SQL predicate on jobs j].
 function opk_job_defs() {
+    //  Owner, 29 Nov 2026 — one name for each thing: the company's own words for
+    //  an inspection call and a deputation (Settings → terminology), never "work
+    //  order" / "job" typed in.
+    $cP  = function_exists('Tlp') ? Tlp('call') : 'inspection calls';  $cPU = function_exists('TP') ? TP('call') : 'Inspection calls';
+    $jP  = function_exists('Tlp') ? Tlp('job')  : 'deputations';       $jPU = function_exists('TP') ? TP('job')  : 'Deputations';
+    $jL  = function_exists('Tl')  ? Tl('job')   : 'deputation';
     $today = date('Y-m-d');
     $live = opk_job_live_sql('j');
     return [
         'today'        => ["Today's services", 'scheduled for today', "$live AND j.scheduled_date='" . $today . "'"],
-        'jobs_overdue' => ['Jobs overdue', 'planned end passed, still open',
+        'jobs_overdue' => [$jPU . ' overdue', 'planned end passed, still open',
                            "$live AND COALESCE(j.closed_flag,0)=0 AND COALESCE(NULLIF(j.inspection_end_date,''), j.scheduled_date,'')<>''"
                            . " AND COALESCE(NULLIF(j.inspection_end_date,''), j.scheduled_date)<'" . $today . "'"],
-        'signoff'      => ['Reports awaiting sign-off', 'closed jobs, report not yet signed off',
+        'signoff'      => ['Reports awaiting sign-off', 'closed ' . $jP . ', report not yet signed off',
                            "COALESCE(j.closed_flag,0)=1 AND j.report_approval='PENDING'"],
         // The predicate is built by opk_to_write_sql() only when it is asked for
         // (it reads every open job's reports) — opk_job_pred('to_write').
-        'to_write'     => ['Reports to write', 'open jobs with a report missing (a day or a period)', null],
+        'to_write'     => ['Reports to write', 'open ' . $jP . ' with a report missing (a day or a period)', null],
     ];
 }
 

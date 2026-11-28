@@ -12,8 +12,8 @@ foreach (['new', 'no_engineer', 'clarification', 'ready', 'wo_overdue', 'critica
 foreach (['today', 'jobs_overdue', 'signoff', 'to_write'] as $k)
     t_ok(isset($jd[$k]), "job figure '$k' is defined once");
 t_eq(opk_label('no_engineer'), 'No engineer yet', 'the card name is "No engineer yet"');
-t_eq(opk_label('wo_overdue'), 'Work orders overdue', 'the card name is "Work orders overdue"');
-t_eq(opk_label('jobs_overdue'), 'Jobs overdue', 'the card name is "Jobs overdue"');
+t_eq(opk_label('wo_overdue'), TP('call') . ' overdue', 'the card name is "<inspection calls> overdue" (company word, owner 29 Nov 2026)');
+t_eq(opk_label('jobs_overdue'), TP('job') . ' overdue', 'the card name is "<deputations> overdue" (company word, owner 29 Nov 2026)');
 t_eq(opk_label('signoff'), 'Reports awaiting sign-off', 'the card name is "Reports awaiting sign-off"');
 t_eq(opk_label('to_write'), 'Reports to write', 'the card name is "Reports to write"');
 t_eq(opk_href('no_engineer'), '/calls?f=no_engineer', 'the No-engineer card opens the filtered work-order register');

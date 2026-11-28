@@ -45,7 +45,7 @@
   $sbIdx = ['ALLOCATED' => 0, 'IN_PROGRESS' => 1, 'REPORT_PENDING' => 2, 'SUBMITTED' => 2, 'CLOSED' => 3][$sbKey] ?? 0;
   $sbInvoiced = !empty($job['invoice_raised']);
   if ($sbKey === 'CLOSED' && $sbInvoiced) $sbIdx = 5;
-  $sbSteps = ['Allocated', 'On site', TP('report'), 'Closed', 'Invoiced'];
+  $sbSteps = ['Allocated', 'On site', T('report'), 'Closed', 'Invoiced'];
 ?>
 <div class="panel nextcard">
   <div class="tabbar stepper stage-bar" role="img" aria-label="Stage: <?= e($sbKey === 'CLOSED' ? ($sbInvoiced ? 'Invoiced' : 'Closed') : $sbSteps[$sbIdx]) ?>"
@@ -158,7 +158,7 @@
                 $ccItems[] = [!$ccOpen, $ccOpen ? count($ccOpen) . ' visit day(s) still open' : 'Every visit day closed']; } catch (Throwable $e) {}
       $ccNoRep = strtoupper((string)($job['reporting_frequency'] ?? '')) === 'NOREPORT';
       $ccItems[] = [$ccNoRep || $jReports > 0, $ccNoRep ? 'No ' . Tl('report') . ' agreed for this ' . Tl('job')
-                    : ($jReports > 0 ? ucfirst(Tl('report')) . ' on file' : 'A ' . Tl('report') . ' on file — or a reason when closing')];
+                    : ($jReports > 0 ? ucfirst(Tl('report')) . ' on file' : ucfirst(Tl('report')) . ' on file — or a reason when closing')];
       try { foreach ((array)(function_exists('job_final_docs_missing') ? job_final_docs_missing($job) : []) as $fdm)
                 $ccItems[] = [false, is_array($fdm) ? implode(' ', array_map('strval', $fdm)) : (string)$fdm]; } catch (Throwable $e) {}
       $ccFieldInsp = function_exists('is_field_inspector') ? is_field_inspector() : (function_exists('is_inspector') && is_inspector());

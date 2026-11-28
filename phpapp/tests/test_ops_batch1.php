@@ -34,9 +34,9 @@ try {
     //  "Reports awaiting sign-off". Every card now opens its filtered register.
     //  Owner, 29 Nov 2026: four headline cards; the other five figures are kept one
     //  line below as smaller links (same counts, same filtered registers).
-    foreach (['No engineer yet', "Today's services", 'Work orders overdue', 'Reports awaiting sign-off'] as $k)
+    foreach (['No engineer yet', "Today's services", opk_label('wo_overdue'), 'Reports awaiting sign-off'] as $k)
         t_ok(strpos($h, 'data-k="' . e($k) . '"') !== false, 'headline figure card kept: ' . $k);
-    foreach (['New requests', 'Clarification open', 'Ready to schedule', 'Jobs overdue', 'Critical'] as $k)
+    foreach (['New requests', 'Clarification open', 'Ready to schedule', opk_label('jobs_overdue'), 'Critical'] as $k)
         t_ok(strpos($h, 'ox-more-figs') !== false && strpos($h, e($k)) !== false, 'figure kept in "More figures": ' . $k);
     t_ok(strpos($h, 'class="kpi sxw-kpi') !== false, 'the figures use the app-wide KPI card');
     foreach (['Backlog &amp; registers', 'Work intake &amp; delivery', 'TPIA service lines', 'Controls, time &amp; people'] as $tab)
