@@ -16,8 +16,12 @@
 ?>
 <div class="row-actions" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">
   <?php if (function_exists('sched_board_can') && sched_board_can()): ?><a class="btn secondary" href="/schedule">Scheduling board</a><?php endif; ?>
+  <?php //  Owner, 29 Nov 2026 (bug fix) — offered only to those the screens admit
+        //  (ops_tosrm_admin: Calls edit, coordinator level or Master Admin). ?>
+  <?php if (can('mod.calls.edit') || (function_exists('is_coordinator_level') && is_coordinator_level()) || is_master()): ?>
   <a class="btn secondary" href="/recurring">Recurring</a>
   <a class="btn secondary" href="/sla-targets">SLA targets</a>
+  <?php endif; ?>
 </div>
 
 <?php
@@ -113,8 +117,9 @@ $regTable = function (array $rows, $headHtml, $emptyHtml) use ($regCap) {
           . '<td>' . e($a['client_name'] ?: '—') . '</td>'
           . '<td>' . e(INSPECTION_TYPES[$a['inspection_type']] ?? $a['inspection_type']) . '</td>'
           . '<td>' . e($a['scheduled_date'] ?: '—') . '</td>'
-          . '<td>' . e($a['assign_state'] ?: '—') . '</td>'
-          . '<td>' . e($a['accept_state'] ?: '—') . (trim((string)$a['accept_reason']) !== '' ? ' · ' . e($a['accept_reason']) : '') . '</td>'
+          //  Owner, 29 Nov 2026 (bug fix) — labels, as the schedule register shows them, not raw codes.
+          . '<td>' . e(function_exists('tosrm_assign_label') ? tosrm_assign_label($a['assign_state'] ?? '') : ($a['assign_state'] ?: '—')) . '</td>'
+          . '<td>' . e(function_exists('tosrm_accept_label') ? tosrm_accept_label($a['accept_state'] ?? '') : ($a['accept_state'] ?: '—')) . (trim((string)$a['accept_reason']) !== '' ? ' · ' . e($a['accept_reason']) : '') . '</td>'
           . '</tr>';
   }
   $regTable($rows,

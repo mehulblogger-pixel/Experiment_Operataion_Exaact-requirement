@@ -1083,6 +1083,7 @@ function ops_report_approve($method) {
     $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)($_POST['id'] ?? $_GET['id'] ?? 0)]);
     if (!$job) { http_response_code(404); view('notfound'); return true; }
     ops_require(can_approve_report($job), 'You are not the approver for this report.');
+    if (function_exists('job_scope_require')) job_scope_require($job, 'sign off the report of');
     $decision = ($_POST['decision'] ?? '') === 'reject' ? 'REJECTED' : 'APPROVED';
     $note = trim($_POST['note'] ?? '');
     db()->prepare("UPDATE jobs SET report_approval=?, report_approved_by=?, report_approved_at=?, report_approval_note=? WHERE id=?")

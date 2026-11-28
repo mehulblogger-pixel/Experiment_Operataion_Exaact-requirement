@@ -32,13 +32,21 @@ try {
     //  Stage 1 B1 (owner, 24 Nov 2026): the approved names — "Unscheduled" became "No engineer yet",
     //  "Overdue" split into "Work orders overdue" + "Jobs overdue", "Report pending" became
     //  "Reports awaiting sign-off". Every card now opens its filtered register.
-    foreach (['New requests', 'No engineer yet', 'Clarification open', 'Ready to schedule', "Today's services", 'Work orders overdue', 'Jobs overdue', 'Critical', 'Reports awaiting sign-off'] as $k)
-        t_ok(strpos($h, 'data-k="' . e($k) . '"') !== false, 'figure card kept: ' . $k);
+    //  Owner, 29 Nov 2026: four headline cards; the other five figures are kept one
+    //  line below as smaller links (same counts, same filtered registers).
+    foreach (['No engineer yet', "Today's services", 'Work orders overdue', 'Reports awaiting sign-off'] as $k)
+        t_ok(strpos($h, 'data-k="' . e($k) . '"') !== false, 'headline figure card kept: ' . $k);
+    foreach (['New requests', 'Clarification open', 'Ready to schedule', 'Jobs overdue', 'Critical'] as $k)
+        t_ok(strpos($h, 'ox-more-figs') !== false && strpos($h, e($k)) !== false, 'figure kept in "More figures": ' . $k);
     t_ok(strpos($h, 'class="kpi sxw-kpi') !== false, 'the figures use the app-wide KPI card');
     foreach (['Backlog &amp; registers', 'Work intake &amp; delivery', 'TPIA service lines', 'Controls, time &amp; people'] as $tab)
         t_ok(strpos($h, 'data-tab="' . $tab . '"') !== false, 'tab kept: ' . html_entity_decode($tab));
-    foreach (['/call-new', '/schedule', '/my-work', '/operations?dr=fy', '/calls?f=no_engineer', '/calls?f=wo_overdue', '/jobs?f=jobs_overdue', '/jobs?f=today', '/jobs?f=signoff'] as $href)
+    foreach (['/schedule', '/my-work', '/operations?dr=fy', '/calls?f=no_engineer', '/calls?f=wo_overdue', '/jobs?f=jobs_overdue', '/jobs?f=today', '/jobs?f=signoff'] as $href)
         t_ok(strpos($h, 'href="' . $href . '"') !== false, 'Director · link kept: ' . $href);
+    //  Owner, 29 Nov 2026 (bug fix): "New inspection call" is offered only to those
+    //  the New screen admits (ops.call.create) — it used to lead view-only roles to a refusal.
+    bbv_as($f['bd']); $bdCreate = can('ops.call.create') || is_master(); bbv_as($f['master']);
+    t_eq(strpos($h, 'href="/call-new"') !== false, $bdCreate, 'Director · "New inspection call" shown exactly when the Director may create one');
 
     // ---- 4: the note is gone -----------------------------------------------------------------
     t_ok(stripos($txt, 'Nothing is removed') === false && stripos($txt, 'lived inside the old') === false, 'the "Nothing is removed" note is gone');

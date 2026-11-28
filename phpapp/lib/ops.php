@@ -706,6 +706,35 @@ function call_entry_problems(array $b, $call = null) {
     }
     return [implode(' ', $msg), $bad];
 }
+//  The red-* boxes of the inspection call form (owner, 28/29 Nov 2026). Field
+//  name => the label the person sees. Kept in one place so the form's stars and
+//  this check can never disagree (the form reads call_required_fields()).
+function call_required_fields() {
+    return [
+        'client_id'                => T('client'),
+        'sbu'                      => T('sbu'),
+        'activity_id'              => 'Activity code',
+        'inspection_type'          => 'Type of inspection',
+        'call_received_date'       => TH('call') . ' received',
+        'inspection_required_date' => TH('client') . "'s required date",
+        'engagement_type'          => 'Shape of the engagement',
+        'billable_rate'            => 'Unit rate',
+        'billable_basis'           => 'Basis',
+    ];
+}
+function call_required_problems(array $b, $call = null) {
+    $isNew = empty($call['id']);
+    $miss = []; $bad = [];
+    foreach (call_required_fields() as $k => $label) {
+        $now = trim((string)($b[$k] ?? ''));
+        if ($now !== '') continue;
+        // An old call that never had this value is not stopped; emptying one is.
+        if (!$isNew && trim((string)($call[$k] ?? '')) === '') continue;
+        $miss[] = $label; $bad[] = $k;
+    }
+    if (!$miss) return ['', []];
+    return ['Please fill in: ' . implode(', ', $miss) . '. These boxes are marked with a red * on the form. Nothing was saved yet.', $bad];
+}
 function row_version_token() { return date('c') . '.' . bin2hex(random_bytes(2)); }
 function stale_edit_block($table, $id, $postedVersion) {
     if (!in_array($table, ['calls', 'jobs', 'quotations'], true)) return '';   // allow-list — never interpolate arbitrary names
@@ -2575,8 +2604,13 @@ function job_glance($job) {
         'releases' => ['n'=>$cnt("SELECT COUNT(*) FROM report_docs WHERE job_id=? AND COALESCE(deleted,0)=0 AND type_code IN ('RN','IRN')", [$jid]), 'href'=>'#reports', 'label'=>'release notes'],
         'qaps'     => ['n'=>(function_exists('job_qaps') ? count(job_qaps($jid)) : 0), 'href'=>'#qaps', 'label'=>'QAP / refs'],
         'ncrs'     => ['n'=>$cnt("SELECT COUNT(*) FROM nonconformities WHERE job_id=?", [$jid]), 'href'=>($ncrReach ? '/ncr?job='.$jid : ''), 'label'=>'NCRs'],
-        'invoices' => ['n'=>(function_exists('books_invoices_for_job') ? count(books_invoices_for_job($jid)) : 0), 'href'=>'#invoice', 'label'=>'invoices'],
-        'expenses' => ['n'=>$cnt("SELECT COUNT(*) FROM expenses WHERE job_id=?", [$jid]), 'href'=>'#bills', 'label'=>'expenses'],
+        //  Owner, 29 Nov 2026 (bug fix) — a chip only jumps to a panel this viewer
+        //  actually has: the invoice panel is shown to credit / reconcile rights
+        //  only, and the expenses chip goes to the Expenses fold (it used to jump
+        //  to the client-bills panel, which is often not on the page).
+        'invoices' => ['n'=>(function_exists('books_invoices_for_job') ? count(books_invoices_for_job($jid)) : 0),
+                       'href'=>((function_exists('can') && (can('data.credit') || can('finance.reconcile'))) || (function_exists('is_master') && is_master()) ? '#invoice' : ''), 'label'=>'invoices'],
+        'expenses' => ['n'=>$cnt("SELECT COUNT(*) FROM expenses WHERE job_id=?", [$jid]), 'href'=>'#expenses', 'label'=>'expenses'],
         'photos'   => ['n'=>$cnt("SELECT COUNT(*) FROM report_files rf JOIN report_docs d ON d.id=rf.report_doc_id WHERE d.job_id=? AND rf.kind='photo'", [$jid]), 'href'=>'#reports', 'label'=>'photos'],
     ];
 }
@@ -3523,6 +3557,27 @@ function option_rows($fieldMeta) {
 // engineer owns their own job and must be able to open it, upload its documents
 // and bills, and close it — even though they do not hold the jobs module. Main
 // inspector or any per-day visit counts.
+//  Owner, 29 Nov 2026 ("go ahead" on the recommended branch check, Findings 27):
+//  the actions on a deputation check the same office / branch scope that opening
+//  its page already checks (scope_allows on the executing office and business
+//  unit). Before, closing, recording an invoice or payment, report sign-off,
+//  deleting an expense line and QAP upload/delete checked only the role, so a
+//  direct link could act on another branch's deputation. Who may do each action
+//  is unchanged (docs/02); only the branch is now checked as well.
+function job_scope_require($job, $what = '') {
+    if (!$job || (function_exists('is_master') && is_master())) return;
+    if (!function_exists('scope_allows')) return;
+    $ok = scope_allows($job['executing_office_id'] ?? null, $job['sbu'] ?? null);
+    //  On a cross-office deputation the office holding the order (which invoices
+    //  it) is in scope as well as the office doing the work.
+    if (!$ok && !empty($job['call_id'])) {
+        $hold = ops_one("SELECT contracting_office_id, ibo_office_id FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
+        $hOff = ($hold['contracting_office_id'] ?? null) ?: ($hold['ibo_office_id'] ?? null);
+        if ($hOff) $ok = scope_allows($hOff, $job['sbu'] ?? null);
+    }
+    ops_require($ok,
+        'This ' . Tl('job') . ' is outside your office / branch scope' . ($what !== '' ? ' — you cannot ' . $what . ' it.' : '.'));
+}
 function job_owned_by_me($jobId) {
     $jobId = (int)$jobId;
     if (!$jobId || !function_exists('my_inspector_id')) return false;
@@ -5851,6 +5906,9 @@ function ops_calls($route, $method) {
                 'Delay vs required (days)', THP('job') . ' count');
             if ($seeCost) $head[] = 'Cost incurred';
             $head[] = 'Status';
+            //  Owner, 29 Nov 2026 — the CSV carries every column the screen can show
+            //  (added at the end so existing spreadsheets keep their columns).
+            array_push($head, T('client') . "'s call no.", T('client') . ' PO no.', 'Contract no.', 'Reporting', 'Report types', 'Engagement', 'Ends');
             $csv = [$head];
             foreach ($rows as $c) {
                 $st = function_exists('opk_progress_label') ? opk_progress_label($c) : (($c['status'] ?? '') === 'CLOSED' ? 'Closed' : ((int)$c['job_count'] === 0 ? 'To schedule' : 'In progress'));
@@ -5868,6 +5926,13 @@ function ops_calls($route, $method) {
                     (int)$c['job_count']);
                 if ($seeCost) $row[] = (float)($c['cost_incurred'] ?? 0);
                 $row[] = $st;
+                $fqx = (string)($c['reporting_frequency'] ?? '');
+                $fql = ($fqx === '' || $fqx === 'NOREPORT') ? 'No report' : (lk_options_or('reporting_frequency', REPORT_FREQ)[$fqx] ?? $fqx);
+                $srx = function_exists('sched_resolve') ? sched_resolve($c, $c['executing_office_id'] ?? null) : ['label' => '', 'end' => '', 'count' => 0];
+                array_push($row, (string)($c['client_call_ref'] ?? ''), (string)($c['supply_po_ref'] ?? ''),
+                    trim((string)($c['resolved_contract_number'] ?? $c['contract_number'] ?? '')), $fql,
+                    str_replace(',', ' · ', (string)($c['deliverables'] ?? '')), (string)($srx['label'] ?? ''),
+                    (!empty($srx['end']) && ($srx['count'] ?? 0) > 1) ? fdate($srx['end'], '') : '');
                 $csv[] = $row;
             }
             csv_download('calls-' . date('Y-m-d') . '.csv', $csv);
@@ -6131,6 +6196,11 @@ function ops_calls($route, $method) {
             //  before anything is saved. An existing call is only checked on what this
             //  save actually changes, so an unrelated edit is never blocked by old data.
             [$entryErr, $entryBad] = call_entry_problems($b, $call);
+            //  Owner, 28/29 Nov 2026 (Inspection call screen, Q1 "as per
+            //  recommendation"): the boxes marked with a red * must be filled on a
+            //  new call. An existing call is only stopped when one of them is
+            //  emptied by this save, so old calls missing a value stay editable.
+            if ($entryErr === '') [$entryErr, $entryBad] = call_required_problems($b, $call);
             if ($entryErr !== '') {
                 view('ops/call_form', array_merge(call_form_vars($call, $b), ['error' => $entryErr, 'errorFields' => $entryBad]));
                 return;
@@ -9159,7 +9229,8 @@ function ops_jobs($route, $method) {
             WHERE $where ORDER BY j.id DESC", $args);
         if (wants_csv()) {
             $seeCredit = can('data.credit'); $today = date('Y-m-d');
-            $csv = [array_merge(['Job','Client','Inspector','Scheduled','Reporting'], $seeCredit ? ['Expected credit'] : [], ['TAT days','Status','Money'])];
+            //  Owner, 29 Nov 2026 — headings in the company's own words.
+            $csv = [array_merge([TH('job'), T('client'), T('engineer'), 'Scheduled', 'Reporting'], $seeCredit ? ['Expected credit'] : [], ['TAT days','Status','Money'])];
             foreach ($rows as $j) {
                 $money = $j['closed_flag'] ? (empty($j['invoice_raised']) ? 'Unbilled' : (empty($j['payment_received']) ? 'Awaiting payment' : 'Paid')) : '';
                 $jst = !empty($j['opk_cancelled']) ? 'Cancelled' : ($j['closed_flag'] ? 'Closed' : (!empty($j['opk_jobs_overdue']) ? 'Overdue' : 'Open'));
@@ -9529,6 +9600,7 @@ function ops_jobs($route, $method) {
         ops_require(job_invoice_record_can(), 'Only Finance records an invoice or payment on a ' . Tl('job') . '.');
         $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$job) { http_response_code(404); view('notfound'); return; }
+        job_scope_require($job, 'record an invoice or payment on');
         if ($method === 'POST') {
             $b = $_POST;
             $pdo->prepare("UPDATE jobs SET invoice_raised=?, invoice_number=?, invoice_date=?, invoice_due_date=?, invoice_amount=?,
@@ -9549,6 +9621,7 @@ function ops_jobs($route, $method) {
         ops_require(can('finance.reconcile') || can('mod.invoicing.view') || is_master_of(['invoicing','reconcile']), 'You cannot raise invoices.');
         $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$job) { http_response_code(404); view('notfound'); return; }
+        job_scope_require($job, 'raise an invoice on');
         if (!function_exists('books_invoice_create')) { flash('The Money module is not enabled on this installation.', 'error'); redirect('/job?id=' . $job['id']); }
         // A job billed by its man-days / man-month periods is billed whenever units
         // are DUE under its contract (month end, report issue, closure …) — not only
@@ -9614,6 +9687,7 @@ function ops_jobs($route, $method) {
             'Only a coordinator, accounts or an administrator can remove an expense line.');
         $row = ops_one("SELECT * FROM expenses WHERE id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$row) { flash('That expense line no longer exists.', 'warning'); redirect('/jobs'); }
+        job_scope_require(ops_one("SELECT * FROM jobs WHERE id=?", [(int)$row['job_id']]), 'remove an expense line on');
         $pdo->prepare("DELETE FROM expenses WHERE id=?")->execute([(int)$row['id']]);
         flash('Expense line removed.');
         redirect('/job?id=' . (int)$row['job_id']);
@@ -9634,6 +9708,7 @@ function ops_jobs($route, $method) {
         // to someone who cannot act on it.
         ops_require(is_master() || can('ops.job.close') || job_owned_by_me((int)$job['id']),
             'You do not have permission to close this ' . Tl('job') . '. Ask a coordinator.');
+        if (!job_owned_by_me((int)$job['id'])) job_scope_require($job, 'close');
         // Field-finding #24 — a job closes ONCE. This guard covers BOTH the GET (so the close/expense form
         // never re-appears for a job that is already closed — the "it let me enter expenses again"
         // confusion) and the POST (so a re-post / back-and-resend / offline re-send never files a second set

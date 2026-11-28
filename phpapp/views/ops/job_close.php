@@ -80,7 +80,9 @@
       <?php if ($autoC === ''): ?><option value="">— choose —</option><?php endif; ?>
       <?php foreach ($rsnC as $k => $v): ?><option value="<?= e($k) ?>" <?= $pickC === (string)$k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
     </select>
-    <label for="no_rn_note" style="margin-top:8px">What is pending<?= $autoC === '' ? ' *' : ' (optional)' ?></label>
+    <?php //  Owner, 29 Nov 2026 (wording fix) — "(optional)" was wrong for two reasons:
+          //  Balance activity pending and Other always need a note of 10+ characters. ?>
+    <label for="no_rn_note" style="margin-top:8px">What is pending<?= $autoC === '' ? ' *' : ' <span class="muted">— needed (10+ characters) when the reason is Balance activity pending or Other</span>' ?></label>
     <textarea class="form-control" id="no_rn_note" name="no_rn_note" rows="2" placeholder="e.g. Hydro test of 3 valves pending — next visit"><?= e((string)($_POST['no_rn_note'] ?? '')) ?></textarea>
   </div>
   <?php endif; ?>

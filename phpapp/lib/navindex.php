@@ -96,8 +96,9 @@ function ops_nav_index($fresh = false) {
         //  answer is "every area whose users need it".
         if ($can('mod.clients.view')) $add($thp('client'), '/clients', $A, '🏢', 'Who the work is for.');
         if ($can('mod.vendors.view')) $add($thp('vendor'), '/vendors', $A, '🚚', 'Who the work is subcontracted to.');
-        if ($can('mod.calls.view')) $add($thp('call'), '/calls', $A, '📋', 'Work orders from the client.');
-        if ($can('mod.calls.edit') || $can('mod.calls.view')) $add($tnew('call'), '/call-new', $A, '➕', 'Raise a new work order.', 'action');
+        if ($can('mod.calls.view')) $add($thp('call'), '/calls', $A, '📋', 'Every ' . (function_exists('Tl') ? Tl('call') : 'call') . ' received from clients.');
+        //  Owner, 29 Nov 2026 (bug fix) — offered only to those the New screen admits.
+        if ($can('ops.call.create') || (function_exists('is_master') && is_master())) $add($tnew('call'), '/call-new', $A, '➕', 'Raise a new ' . (function_exists('Tl') ? Tl('call') : 'call') . '.', 'action');
         if ($can('mod.jobs.view'))  $add($thp('job'), '/jobs', $A, '🗂️', 'Allocation, execution & closure.');
         if ($fx('sched_board_can') && sched_board_can()) $add('Scheduling board', '/schedule', $A, '🗓️', 'Assign inspectors to dates — board, capacity and availability tabs.');
         if ($fx('tosrm_ops_desk_can') && tosrm_ops_desk_can()) {

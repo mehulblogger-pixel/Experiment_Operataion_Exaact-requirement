@@ -2316,3 +2316,68 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .cm-chip .cm-ok{display:inline-block;padding:3px 8px;border-radius:999px;background:#e7f6ec;color:#17643a;font-weight:600}
 .cm-chip .cm-change{margin-left:6px;font-size:12.5px}
 @media (max-width:560px){ .cm-hint .cm-row .btn{width:100%} }
+
+/* ---- NUMBERED STEP BAR (data-tabs-style="stepper") — owner's picture, 28 Nov 2026 ---- */
+.tabbar.stepper{display:flex;flex-wrap:nowrap;gap:0;margin:0 0 18px;padding:4px 0 0;position:relative}
+.tabbar.stepper .tabbtn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:none;border:0;border-radius:0;padding:0 4px;color:var(--muted);font-weight:600;font-size:12.5px;
+  position:relative;box-shadow:none;min-height:0}
+.tabbar.stepper .tabbtn::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:2px;background:var(--line);z-index:0}
+.tabbar.stepper .tabbtn:first-child::before{display:none}
+.tabbar.stepper .tabbtn.done::before,.tabbar.stepper .tabbtn.on::before{background:var(--brand)}
+.tabbar.stepper .st-num{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;border:2px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;font-weight:700}
+.tabbar.stepper .tabbtn.on{background:none;color:var(--ink)}
+.tabbar.stepper .tabbtn.on .st-num{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
+.tabbar.stepper .tabbtn.done .st-num{background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:var(--brand);color:var(--brand);font-size:0}
+.tabbar.stepper .tabbtn.done .st-num::after{content:"✓";font-size:15px}
+.tabbar.stepper .st-lab{text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.tabbar.stepper .tabbtn:hover{border:0;color:var(--ink)}
+.tabbar.stepper + .form-tabs .fs-pane > .tab-sub:first-child{display:flex;align-items:center;gap:10px;margin:-2px -4px 16px;padding:12px 14px;
+  border-radius:10px;background:color-mix(in srgb,var(--warn,#d97706) 9%,var(--card));font-size:16.5px}
+.req{color:var(--bad,#b91c1c);font-weight:700;margin-left:2px}
+.rt-more summary{cursor:pointer;color:var(--brand);font-weight:600;margin:10px 0 6px}
+.rt-group{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:700px){
+  .tabbar.stepper{display:block;margin:0 0 14px;padding:0;
+    background:linear-gradient(var(--brand),var(--brand)) left bottom/var(--st-pct,16%) 6px no-repeat,
+               linear-gradient(var(--line),var(--line)) left bottom/100% 6px no-repeat;padding-bottom:12px}
+  .tabbar.stepper::before{content:attr(data-step);display:block;font-weight:700;font-size:15px;color:var(--ink)}
+  .tabbar.stepper .tabbtn{display:none}
+  .form-tabs .fs-nav .fs-step{font-size:13px}
+}
+@media (max-width:760px){ table.rtable{min-width:0!important} }
+/* Boxes in a row line up (alignFormRows in app.js gives labels one height). */
+.ff-lab-aligned{display:flex;align-items:flex-end;flex-wrap:wrap;column-gap:4px}
+.req-msg{display:block;color:var(--bad,#b91c1c);font-weight:600;font-size:12px;margin-top:4px}
+/* "More" actions menu on a record header — same buttons, one click away. */
+.more-menu{position:relative;display:inline-block}
+.more-menu > summary{list-style:none;cursor:pointer}
+.more-menu > summary::-webkit-details-marker{display:none}
+.more-list{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:230px}
+.more-list .btn{justify-content:flex-start;width:100%;text-align:left}
+@media (max-width:700px){ .more-list{right:auto;left:0} }
+/* Read-only value carried from the inspection call, with "Change for this deputation". */
+.ro-line{display:flex;flex-direction:column;gap:3px;padding:9px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}
+.ro-line .ro-k{font-size:12px;font-weight:600;color:var(--muted)}
+.ro-line .ro-v{font-weight:600;overflow-wrap:anywhere}
+.ro-line .ro-change{font-size:12.5px;font-weight:600;background:none;border:0;padding:0;color:var(--brand);cursor:pointer;text-align:left}
+/* Deputation page — one Next-step card with the stage bar and closing checklist. */
+.nextcard{margin-top:10px}
+.nextcard .nowband{margin:4px 0 10px}
+.nextcard .stage-meta{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:0 0 6px}
+.nextcard .stage-meta .k{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tabbar.stepper.stage-bar{pointer-events:none}
+.close-check{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.close-check-h{font-weight:700;margin-bottom:6px}
+.close-check .ci{padding:3px 0;font-size:14px}
+.close-check .ci.ok{color:var(--ok)}
+.close-check .ci.todo{color:var(--ink);font-weight:600}
+/* Operations menu groups (owner, 29 Nov 2026) — four drop-downs on the teal bar. */
+.sxw-nav .sxw-grp{position:relative;flex:none}
+.sxw-nav .sxw-grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:34px;padding:0 11px;border-radius:7px;color:#d9ecea;font-size:12.5px;font-weight:600;white-space:nowrap}
+.sxw-nav .sxw-grp>summary::-webkit-details-marker{display:none}
+.sxw-nav .sxw-grp>summary:hover{background:rgba(255,255,255,.1);color:#fff}
+.sxw-nav .sxw-grp.on>summary{background:rgba(255,255,255,.18);color:#fff}
+.sxw-nav .sxw-grp-list{position:absolute;left:0;top:calc(100% + 4px);z-index:40;background:var(--sxw-teal);border-radius:var(--sxw-r);padding:4px;display:flex;flex-direction:column;gap:2px;min-width:210px;box-shadow:0 10px 26px rgba(0,0,0,.2)}

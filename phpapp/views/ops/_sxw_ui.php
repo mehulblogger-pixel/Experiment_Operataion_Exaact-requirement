@@ -31,6 +31,29 @@ function sxw_nav($current, $area = 'sales') {
     $tiles = sxw_area_tiles($area);
     $label = $area === 'operations' ? 'Operations screens' : 'Sales screens';
     echo '<nav class="sxw-nav" aria-label="' . e($label) . '">';
+    //  Owner, 29 Nov 2026 — the 15 Operations tabs are grouped into four drop-downs
+    //  (Work · Field · Quality · Contracts) after "Operations home". Every screen is
+    //  still there, under the same rights; a group shows only when it has a screen
+    //  this person may open, and the group holding the open screen is highlighted.
+    if ($area === 'operations' && function_exists('area_bar_groups')) {
+        $order = []; foreach (area_bar_order($area) as [$r0, $l0]) $order[$r0] = $l0;
+        if (isset($tiles['/operations'])) echo '<a href="/operations"' . ($current === '/operations' ? ' class="on" aria-current="page"' : '') . '>' . e($order['/operations'] ?? 'Operations home') . '</a>';
+        foreach (area_bar_groups($area) as $gName => $routes) {
+            $links = ''; $isOn = false;
+            foreach ($routes as $r) {
+                if (!isset($tiles[$r])) continue;
+                $c = $tiles[$r]['count'] ?? null;
+                if ($r === $current) $isOn = true;
+                $links .= '<a href="' . e($r) . '"' . ($r === $current ? ' class="on" aria-current="page"' : '') . '>' . e($order[$r] ?? $r)
+                        . ($c ? '<em>' . (int) $c . '</em>' : '') . '</a>';
+            }
+            if ($links === '') continue;
+            echo '<details class="sxw-grp' . ($isOn ? ' on' : '') . '"><summary>' . e($gName) . ' ▾</summary><div class="sxw-grp-list">' . $links . '</div></details>';
+        }
+        $all = area_bar_all($area, $current);
+        echo '<a class="all" href="' . e($all['href']) . '">' . e($all['label']) . '</a></nav>';
+        return;
+    }
     foreach (area_bar_order($area) as [$r, $lab]) {
         if (!isset($tiles[$r])) continue;
         $c = $tiles[$r]['count'] ?? null;

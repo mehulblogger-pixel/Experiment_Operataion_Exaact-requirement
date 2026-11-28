@@ -12,7 +12,11 @@
     'closed'  => ['Completed jobs',     fn($j)=>(bool)$j['closed_flag']],
   ];
   if ($f && isset($filters[$f])) $rows = array_values(array_filter($rows, $filters[$f][1]));
-  $open = array_values(array_filter($rows, fn($j)=>!$j['closed_flag']));
+  //  Owner, 29 Nov 2026 (bug fix) — a cancelled deputation is not "to do": it
+  //  shows as Cancelled (as on the register) in its own short list, with no Close.
+  $isCanc = fn($j) => strtoupper((string)($j['stage'] ?? '')) === 'CANCELLED';
+  $cancelled = array_values(array_filter($rows, fn($j)=>!$j['closed_flag'] && $isCanc($j)));
+  $open = array_values(array_filter($rows, fn($j)=>!$j['closed_flag'] && !$isCanc($j)));
   $closed = array_values(array_filter($rows, fn($j)=>$j['closed_flag']));
   // sort open by urgency (earliest scheduled / overdue first)
   usort($open, function($a,$b){ $ea=$a['scheduled_date']?:'9999'; $eb=$b['scheduled_date']?:'9999'; return strcmp($ea,$eb); });
@@ -25,6 +29,7 @@
       <div class="jc-top">
         <div class="jc-client"><?= e($j['client_disp'] ?: $j['client_name'] ?: 'Client') ?></div>
         <?php if ($j['closed_flag']): ?><span class="pill p-ok">Closed</span>
+        <?php elseif (strtoupper((string)($j['stage'] ?? '')) === 'CANCELLED'): ?><span class="pill p-mut">Cancelled</span>
         <?php elseif ($overdue): ?><span class="pill p-bad">Overdue</span>
         <?php else: ?><span class="pill p-warn">Open</span><?php endif; ?>
       </div>
@@ -40,7 +45,7 @@
       <?php endif; ?>
       <div class="jc-actions">
         <a class="btn secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a>
-        <?php if (!$j['closed_flag']): $ready = ($j['reporting_frequency']??'')==='NOREPORT' || (function_exists('job_has_issued_report') && job_has_issued_report((int)$j['id'])); ?>
+        <?php if (!$j['closed_flag'] && strtoupper((string)($j['stage'] ?? '')) !== 'CANCELLED'): $ready = ($j['reporting_frequency']??'')==='NOREPORT' || (function_exists('job_has_issued_report') && job_has_issued_report((int)$j['id'])); ?>
           <button type="button" class="btn jobclose-open" data-job="<?= (int)$j['id'] ?>" data-code="<?= e($j['job_code']) ?>"
                   data-needsreport="<?= (($j['reporting_frequency']??'')!=='NOREPORT') ? '1' : '0' ?>">
             <?= $ready ? 'Close the day' : 'Upload &amp; Close' ?>
@@ -131,10 +136,15 @@
   </div>
 <?php endif; ?>
 
+<?php if ($cancelled): ?>
+  <h3 class="tab-sub" style="margin-top:22px">Cancelled <span class="muted">(<?= count($cancelled) ?>)</span></h3>
+  <div class="jobcards"><?php foreach ($cancelled as $j) echo $jobCard($j); ?></div>
+<?php endif; ?>
 <?php if ($closed): ?>
-  <h3 class="tab-sub" style="margin-top:22px">Completed <span class="muted">(<?= count($closed) ?>)</span></h3>
+  <h3 class="tab-sub" style="margin-top:22px">Completed <span class="muted">(<?= count($closed) > 20 ? 'showing 20 of ' . count($closed) : count($closed) ?>)</span>
+    <?php if (count($closed) > 20 && !($f === 'closed')): ?><a href="/my-jobs?f=closed" style="font-size:13px;font-weight:600;margin-left:8px">Show all</a><?php endif; ?></h3>
   <div class="jobcards">
-    <?php foreach (array_slice($closed,0,20) as $j) echo $jobCard($j); ?>
+    <?php foreach (($f === 'closed' ? $closed : array_slice($closed,0,20)) as $j) echo $jobCard($j); ?>
   </div>
 <?php endif; ?>
 

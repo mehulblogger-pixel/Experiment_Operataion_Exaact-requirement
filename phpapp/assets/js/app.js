@@ -1687,7 +1687,7 @@
     if (!bar || !bar.classList.contains('tabbar')) return;
     var want = (pane.getAttribute('data-tab') || '').replace(/\s+/g, ' ').trim();
     Array.prototype.forEach.call(bar.querySelectorAll('.tabbtn'), function (b) {
-      var t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      var t = ((b.querySelector('.st-lab') || b).textContent || '').replace(/\s+/g, ' ').trim();
       // the count badge is appended after the label, so match on the start
       if (t === want || t.indexOf(want) === 0) { if (!b.classList.contains('on')) b.click(); }
     });
@@ -1864,7 +1864,10 @@
       var key = wrap.getAttribute('data-tabs-key') || 'tab';
       var slug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
       var bar = document.createElement('div');
-      bar.className = 'tabbar' + (wrap.getAttribute('data-tabs-class') ? ' ' + wrap.getAttribute('data-tabs-class') : '');
+      //  A form may ask for the numbered step bar (owner's picture, 28 Nov 2026):
+      //  circles 1..n, a tick on every step already passed, the open one bold.
+      var isStepper = wrap.getAttribute('data-tabs-style') === 'stepper';
+      bar.className = 'tabbar' + (isStepper ? ' stepper' : '') + (wrap.getAttribute('data-tabs-class') ? ' ' + wrap.getAttribute('data-tabs-class') : '');
       bar.setAttribute('role', 'tablist');
       var btns = [];
       groups.forEach(function (g, i) {
@@ -1873,7 +1876,8 @@
         b.className = 'tabbtn';
         b.setAttribute('role', 'tab');
         var safe = g.label.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        b.innerHTML = (g.icon ? '<svg class="rec-i" viewBox="0 0 24 24" aria-hidden="true">' + g.icon + '</svg>' : '')
+        if (isStepper) b.innerHTML = '<span class="st-num" aria-hidden="true">' + (i + 1) + '</span><span class="st-lab">' + safe + '</span>';
+        else b.innerHTML = (g.icon ? '<svg class="rec-i" viewBox="0 0 24 24" aria-hidden="true">' + g.icon + '</svg>' : '')
           + '<span>' + safe + '</span>' + (g.count > 0 ? ' <span class="tabcnt">' + g.count + '</span>' : '');
         b.addEventListener('click', function () { show(i, true); });
         bar.appendChild(b);
@@ -1888,6 +1892,9 @@
       // one is still there, and still submitted, when Save is pressed on step six.
       var isForm = wrap.classList.contains('form-tabs');
       var saveAlways = wrap.getAttribute('data-tabs-save') === 'always';
+      //  The hint under an early Save is the screen's own (data-tabs-save-hint);
+      //  without one the original wording for a person's record is used.
+      var saveHintText = wrap.getAttribute('data-tabs-save-hint');
       var curIdx = 0, backBtn = null, nextBtn = null, stepOut = null, actions = null, saveHint = null;
       if (isForm) {
         actions = wrap.parentNode.querySelector('.fs-actions');   // the Save / Cancel row
@@ -1954,15 +1961,69 @@
           if (typeof el.reportValidity === 'function') el.reportValidity();
         };
 
+        //  ---- MUST-FILL BOXES (data-required) — owner, 28/29 Nov 2026 ----
+        //  A box marked with the red * is checked when Next or Save is pressed.
+        //  It is done here rather than with the browser's own "required", because
+        //  the searchable dropdowns hide the real list and the browser then
+        //  cannot point at it. The box is ringed and says what is missing; the
+        //  server checks the same boxes again on Save.
+        var shownIn = function (el, panel) {
+          for (var n = el; n && n !== panel && n !== wrap; n = n.parentElement)
+            if (n.hidden || (n.style && n.style.display === 'none')) return false;
+          return true;
+        };
+        var reqMissing = function (scope) {
+          var all = scope.querySelectorAll('[data-required]');
+          for (var i = 0; i < all.length; i++) {
+            var el = all[i], ff = el.closest('.ff') || el;
+            if (el.disabled || !shownIn(ff, scope)) continue;
+            if (String(el.value || '').trim() === '') return el;
+          }
+          return null;
+        };
+        var markReq = function (el) {
+          var ff = el.closest('.ff'); if (!ff) return null;
+          ff.classList.add('ff-bad');
+          var box = ff.querySelector('input.form-control:not([type=hidden])') || el;
+          box.classList.add('field-bad');
+          if (!ff.querySelector('.req-msg')) {
+            var m = document.createElement('small'); m.className = 'req-msg';
+            m.textContent = 'Please fill this in — it is needed to save.';
+            ff.appendChild(m);
+          }
+          var clear = function () { if (String(el.value || '').trim() === '') return;
+            ff.classList.remove('ff-bad'); box.classList.remove('field-bad');
+            var mm = ff.querySelector('.req-msg'); if (mm) mm.remove(); };
+          el.addEventListener('change', clear); box.addEventListener('input', clear);
+          return box;
+        };
+        var complainReq = function (el) {
+          var p = panelOf(el);
+          if (p >= 0 && p !== curIdx) goto(p);
+          var box = markReq(el) || el;
+          setTimeout(function () { try { box.focus(); } catch (e) {} }, 50);
+        };
+
         nextBtn.addEventListener('click', function () {
           var panels = groups[curIdx].panels, bad = null;
-          for (var i = 0; i < panels.length && !bad; i++) bad = firstInvalid(panels[i]);
+          for (var i = 0; i < panels.length && !bad; i++) bad = reqMissing(panels[i]);
+          if (bad) { complainReq(bad); return; }
+          for (var i2 = 0; i2 < panels.length && !bad; i2++) bad = firstInvalid(panels[i2]);
           if (bad) { complain(bad); return; }
           goto(Math.min(groups.length - 1, curIdx + 1));
         });
 
-        Array.prototype.forEach.call(wrap.querySelectorAll('form'), function (f) {
+        //  A wizard form usually WRAPS the panels (the <form> is outside the
+        //  tab container), so the enclosing form is hooked as well as any inside.
+        var wizForms = Array.prototype.slice.call(wrap.querySelectorAll('form'));
+        if (wrap.closest('form') && wizForms.indexOf(wrap.closest('form')) < 0) wizForms.push(wrap.closest('form'));
+        wizForms.forEach(function (f) {
           f.addEventListener('submit', function (ev) {
+            for (var gi = 0; gi < groups.length; gi++)
+              for (var pj = 0; pj < groups[gi].panels.length; pj++) {
+                var rq = reqMissing(groups[gi].panels[pj]);
+                if (rq) { ev.preventDefault(); complainReq(rq); return; }
+              }
             if (f.checkValidity && !f.checkValidity()) {
               var bad = firstInvalid(wrap);
               if (bad) { ev.preventDefault(); complain(bad); }
@@ -1998,7 +2059,7 @@
       function show(i, push) {
         curIdx = i;
         groups.forEach(function (g, j) { g.panels.forEach(function (p) { p.hidden = j !== i; }); });
-        btns.forEach(function (b, j) { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+        btns.forEach(function (b, j) { b.classList.toggle('on', j === i); b.classList.toggle('done', isStepper && j < i); b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
         if (isForm) {
           var last = i === groups.length - 1;
           backBtn.style.visibility = i > 0 ? 'visible' : 'hidden';
@@ -2017,8 +2078,11 @@
           //  existed. This mode keeps Save reachable AND shows the sequence, and
           //  the label below says what pressing it early actually does.
           if (actions) actions.style.display = (last || saveAlways) ? '' : 'none';
-          stepOut.textContent = 'Step ' + (i + 1) + ' of ' + groups.length;
-          if (saveAlways && saveHint)
+          stepOut.textContent = 'Step ' + (i + 1) + ' of ' + groups.length + (isStepper ? ' — ' + groups[i].label.replace(/&amp;/g, '&') : '');
+          if (isStepper) { bar.style.setProperty('--st-pct', Math.round((i + 1) * 100 / groups.length) + '%'); bar.setAttribute('data-step', 'Step ' + (i + 1) + ' of ' + groups.length + ' — ' + groups[i].label.replace(/&amp;/g, '&')); }
+          if (saveAlways && saveHint && saveHintText !== null)
+            saveHint.textContent = last ? '' : saveHintText;
+          else if (saveAlways && saveHint)
             saveHint.textContent = last ? '' : ('You can save now — the remaining '
               + (groups.length - 1 - i) + ' section' + ((groups.length - 1 - i) === 1 ? '' : 's')
               + ' can be filled in later on this person\'s page.');
@@ -2058,6 +2122,8 @@
         });
       }
       show(want, false);
+      // A jump straight to a folded panel opens it (e.g. the Expenses chip).
+      if (hashEl && hashEl.tagName === 'DETAILS') hashEl.open = true;
       if (hashEl) setTimeout(function () {
         try { if (hashEl.tagName === 'DETAILS') hashEl.open = true; hashEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
       }, 80);
@@ -2497,4 +2563,48 @@
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+// ---- Boxes in a row sit on one line (owner, 29 Nov 2026) --------------------
+// In a form grid, a long label used to push its box lower than the boxes beside
+// it. Every label in a row is given the height of the tallest one in that row,
+// with its text sitting at the bottom, so the boxes line up. Nothing is hidden
+// or shortened. Re-run whenever the layout can change: load, resize, a tab or
+// step being opened, a conditional box appearing. A phone shows one box per row,
+// so there is nothing to line up there.
+(function () {
+  var pending = false;
+  function align() {
+    pending = false;
+    var grids = document.querySelectorAll('.form-grid');
+    Array.prototype.forEach.call(grids, function (g) {
+      var items = Array.prototype.filter.call(g.children, function (c) {
+        return c.classList && c.classList.contains('ff') && !c.classList.contains('ff-wide') && !c.classList.contains('ff-check');
+      });
+      var labs = items.map(function (c) {
+        var l = c.firstElementChild;
+        return (l && l.tagName === 'LABEL') ? l : null;
+      });
+      labs.forEach(function (l) { if (l) { l.style.minHeight = ''; l.classList.remove('ff-lab-aligned'); } });
+      if (window.innerWidth < 701) return;
+      var rows = {};
+      items.forEach(function (c, i) {
+        if (!labs[i] || c.offsetParent === null) return;
+        var top = Math.round(c.getBoundingClientRect().top);
+        (rows[top] = rows[top] || []).push(labs[i]);
+      });
+      Object.keys(rows).forEach(function (t) {
+        var r = rows[t]; if (r.length < 2) return;
+        var h = 0; r.forEach(function (l) { h = Math.max(h, l.getBoundingClientRect().height); });
+        r.forEach(function (l) { l.classList.add('ff-lab-aligned'); l.style.minHeight = Math.ceil(h) + 'px'; });
+      });
+    });
+  }
+  function soon() { if (!pending) { pending = true; (window.requestAnimationFrame || setTimeout)(align); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
+  window.addEventListener('load', soon);
+  window.addEventListener('resize', soon);
+  document.addEventListener('click', function () { setTimeout(soon, 30); }, true);
+  document.addEventListener('change', function () { setTimeout(soon, 30); }, true);
+  window.alignFormRows = soon;
 })();

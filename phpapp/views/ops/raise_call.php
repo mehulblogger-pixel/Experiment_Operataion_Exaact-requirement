@@ -1,5 +1,5 @@
 <div class="master-head">
-  <div><h1>Raise an inspection <?= e(Tl('call')) ?></h1>
+  <div><h1>Raise a new <?= e(Tl('call')) ?></h1>
     <p class="sub" style="margin:2px 0 0">Pick the <?= e(Tl('client')) ?>, then the contract the work is under — the <?= e(Tl('call')) ?> fills itself in from there.</p></div>
 </div>
 

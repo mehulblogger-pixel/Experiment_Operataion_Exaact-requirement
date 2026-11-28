@@ -60,7 +60,9 @@ try {
     $h = (string)ob_get_clean();
     t_ok(strpos($h, 'THREW') === false, 'the call form renders with the repeat warning');
     t_ok(strpos($h, 'name="client_ref_dup_ok"') !== false && strpos($h, 'TP-C1') !== false, 'the warning lists TP-C1 and offers "Save anyway"');
-    t_ok(strpos($h, 'name="supply_po_ref"') !== false && strpos($h, 'placed on the') !== false, 'the form names the field "Client PO no. (placed on the manufacturer)"');
+    //  Owner, 29 Nov 2026: the box moved into the Purchase orders box as "Main PO no.",
+    //  still explained as the client's PO on the manufacturer.
+    t_ok(strpos($h, 'name="supply_po_ref"') !== false && strpos($h, 'Main PO no.') !== false && strpos($h, 'PO on the') !== false, 'the form names the field "Main PO no." — the client\'s PO on the manufacturer');
     t_ok(stripos($h, 'manufacturer raise') === false && stripos($h, 'manufacturer sets') === false, 'no wording says the manufacturer raises the call or sets the stage');
 
     // Scenario 1 — found by search (the calls register).

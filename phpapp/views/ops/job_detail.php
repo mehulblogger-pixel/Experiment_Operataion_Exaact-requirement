@@ -10,11 +10,16 @@
   <div><h1><?= e(T_DETAIL('job', $job['job_code'])) ?></h1>
     <p class="sub"><?= e($job['client_disp'] ?: $job['client_name'] ?: '—') ?> · <?= e($job['inspector_name'] ?: 'Unassigned') ?></p></div>
   <div class="row-actions">
-    <?php if (!$job['closed_flag'] && !$lock['locked']): ?><a class="btn" href="/job-close?id=<?= (int)$job['id'] ?>">Close job</a><?php endif; ?>
+    <?php if (!$job['closed_flag'] && !$lock['locked']): ?><a class="btn" href="/job-close?id=<?= (int)$job['id'] ?>">Close <?= e(Tl('job')) ?></a><?php endif; ?>
     <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?job=<?= (int)$job['id'] ?><?= $job['call_id'] ? '&call='.(int)$job['call_id'] : '' ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
+    <?php //  Owner, 29 Nov 2026 — the stage's main buttons stay in view (Close, New
+          //  report); every other action is one click away under "More", with the
+          //  same rights as before. Nothing is removed. ob_start() lets the menu be
+          //  left out entirely when this viewer has none of those actions. ?>
+    <?php ob_start(); ?>
     <?php if ((function_exists('job_allocate_role_can') ? job_allocate_role_can() : is_coordinator_level()) && !$job['closed_flag'] && !$lock['locked']): ?><a class="btn secondary" href="/job-edit?id=<?= (int)$job['id'] ?>">Edit</a><?php endif; ?>
     <?php if (function_exists('connect_source_can') && connect_source_can() && !$job['closed_flag'] && !$lock['locked']): ?><a class="btn secondary" href="/connect-source?job=<?= (int)$job['id'] ?>" title="Rank and assign people across internal inspectors, the marketplace and this client’s bench">🔎 Source manpower</a><?php endif; ?>
-    <?php if ($job['call_id']): ?><a class="btn secondary" href="/call?id=<?= (int)$job['call_id'] ?>">View call</a><?php endif; ?>
+    <?php if ($job['call_id']): ?><a class="btn secondary" href="/call?id=<?= (int)$job['call_id'] ?>">View <?= e(Tl('call')) ?></a><?php endif; ?>
     <?php // Module 30 — the assigned inspector logs their own expense for this job straight
           // onto this month's voucher (job pre-filled), separate from the client-billable
           // job costs the coordinator records at close. ?>
@@ -22,9 +27,38 @@
       <?php // Expenses Phase 1 — a day's expenses are confirmed on a closed day of his own job (V1). ?>
       <a class="btn secondary" href="/voucher-day?job=<?= (int)$job['id'] ?>&amp;date=<?= e(function_exists('exp_close_default_date') ? exp_close_default_date((int)my_inspector_id(), $job) : date('Y-m-d')) ?>" title="The expenses of a day you closed on this job — travel, allowances and bills">🧾 My expenses for this day</a>
     <?php endif; ?>
+    <?php $moreHtml = trim(ob_get_clean()); if ($moreHtml !== ''): ?>
+      <details class="more-menu"><summary class="btn secondary">More ▾</summary><div class="more-list"><?= $moreHtml ?></div></details>
+    <?php endif; ?>
   </div>
 </div>
 
+<?php // ---- Owner, 29 Nov 2026 — ONE "Next step" card ---------------------------
+      //  The stage bar, where it stands / who has it / blockers, the next step and
+      //  what closing will need, in one place. Every message that used to sit in
+      //  three separate boxes is still shown inside it. The stage bar reads the same
+      //  derived stage the deputation register shows (job_stage_key), plus the
+      //  invoice flag — no new status. The closing checklist is built from the very
+      //  checks the Close screen applies (job_visits_open_days, job_final_docs_missing,
+      //  job_bills_missing, the close deadline); the rules themselves are unchanged.
+  $sbKey = function_exists('job_stage_key') ? job_stage_key($job) : '';
+  $sbIdx = ['ALLOCATED' => 0, 'IN_PROGRESS' => 1, 'REPORT_PENDING' => 2, 'SUBMITTED' => 2, 'CLOSED' => 3][$sbKey] ?? 0;
+  $sbInvoiced = !empty($job['invoice_raised']);
+  if ($sbKey === 'CLOSED' && $sbInvoiced) $sbIdx = 5;
+  $sbSteps = ['Allocated', 'On site', TP('report'), 'Closed', 'Invoiced'];
+?>
+<div class="panel nextcard">
+  <div class="tabbar stepper stage-bar" role="img" aria-label="Stage: <?= e($sbKey === 'CLOSED' ? ($sbInvoiced ? 'Invoiced' : 'Closed') : $sbSteps[$sbIdx]) ?>"
+       style="--st-pct:<?= (int)min(100, ($sbIdx + 1) * 20) ?>%" data-step="Stage: <?= e(function_exists('job_stage_label') ? job_stage_label($job) : $sbSteps[$sbIdx]) ?>">
+    <?php foreach ($sbSteps as $si => $sl):
+          $done = $sbKey === 'CLOSED' ? ($si <= 3 || $sbInvoiced) : $si < $sbIdx;
+          $on   = !$done && ($sbKey === 'CLOSED' ? $si === 4 : $si === $sbIdx); ?>
+      <span class="tabbtn<?= $done ? ' done' : '' ?><?= $on ? ' on' : '' ?>"><span class="st-num"><?= $si + 1 ?></span><span class="st-lab"><?= e($sl) ?></span></span>
+    <?php endforeach; ?>
+  </div>
+  <?php if (in_array($sbKey, ['CANCELLED', 'ON_HOLD'], true)): ?>
+    <p style="margin:0 0 8px"><span class="pill p-bad"><?= e(function_exists('job_stage_label') ? job_stage_label($job) : $sbKey) ?></span></p>
+  <?php endif; ?>
 <?php // ---- Module 05: Stage · Owner · Blockers — one consolidated status header
       // above the narrative nowband, answering where the job is / who owns it / what
       // is blocking it. Money blockers are hidden from a field inspector. ---------- ?>
@@ -32,7 +66,7 @@
     $jn = job_now($job);
     $jnFieldInsp = function_exists('is_field_inspector') && is_field_inspector();
     $jnBlockers = array_values(array_filter($jn['blockers'], fn($b) => !($jnFieldInsp && !empty($b['money'])))); ?>
-  <div class="panel" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+  <div class="stage-meta">
     <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Stage</div>
       <div style="font-weight:700"><?= e($jn['stage']) ?></div></div>
     <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">With</div>
@@ -89,7 +123,7 @@
     <div class="step">🔒 The report is approved and issued.</div>
     <p class="next"><b>Next:</b> close the <?= e(Tl('job')) ?> — the inspection is complete and the report is locked.</p>
     <?php if ($jCanClose): ?><div class="cta"><a class="btn" href="/job-close?id=<?= (int)$job['id'] ?>">Close the <?= e(Tl('job')) ?> →</a></div>
-    <?php else: ?><p class="next muted" style="font-size:12.5px">This <?= e(Tl('job')) ?> is being edited elsewhere — the close button returns once that is done.</p><?php endif; ?>
+    <?php else: ?><p class="next muted" style="font-size:12.5px">🔒 Locked — the close deadline has passed. A manager can reopen it (see below); reports and photographs can still be uploaded.</p><?php endif; ?>
   <?php elseif ($jReports > 0): ?>
     <div class="step">The report is written.</div>
     <p class="next"><b>Next:</b> issue it to the <?= e(Tl('client')) ?>, then close the <?= e(Tl('job')) ?>.</p>
@@ -98,6 +132,13 @@
     <div class="step">Inspection done on site.</div>
     <p class="next"><b>Next:</b> write the report below, then close the <?= e(Tl('job')) ?>.</p>
     <div class="cta"><a class="btn small secondary" href="#reports">Go to the report</a></div>
+  <?php elseif ($jSched && $job['scheduled_date'] < date('Y-m-d')): ?>
+    <?php //  Owner, 29 Nov 2026 (bug fix) — the visit date has passed with no check-in
+          //  or report on file. The page used to say "Scheduled … Next: the engineer
+          //  goes to site" while the stage read "Report pending". ?>
+    <div class="step">The visit date (<?= e($job['scheduled_date']) ?>) has passed.</div>
+    <p class="next"><b>Next:</b> no site check-in or <?= e(Tl('report')) ?> is on file yet — record the check-in, or write the <?= e(Tl('report')) ?> if the visit took place.</p>
+    <div class="cta"><a class="btn small secondary" href="#checkin">Site check-in</a> <a class="btn small secondary" href="#reports">Go to the <?= e(Tl('report')) ?></a></div>
   <?php elseif ($jSched): ?>
     <div class="step">Scheduled for <?= e($job['scheduled_date']) ?>.</div>
     <p class="next"><b>Next:</b> the engineer goes to site and taps <b>Record this</b> on arrival (below).</p>
@@ -107,6 +148,37 @@
     <p class="next"><b>Next:</b> set the visit date so the engineer knows when to go.<?php if (is_coordinator_level() && $jCanClose): ?> Use <b>Edit</b> above.<?php endif; ?></p>
   <?php endif; ?>
 </div>
+
+<?php
+  $ccItems = [];
+  if (empty($job['closed_flag'])) {
+      $ccItems[] = [$jOnSite, $jOnSite ? 'Site check-in recorded' : 'Site check-in not recorded yet'];
+      try { $ccOpen = function_exists('job_visits_open_days') ? (array) job_visits_open_days($job) : [];
+            if (function_exists('job_visits') && count(job_visits((int)$job['id'])) > 1)
+                $ccItems[] = [!$ccOpen, $ccOpen ? count($ccOpen) . ' visit day(s) still open' : 'Every visit day closed']; } catch (Throwable $e) {}
+      $ccNoRep = strtoupper((string)($job['reporting_frequency'] ?? '')) === 'NOREPORT';
+      $ccItems[] = [$ccNoRep || $jReports > 0, $ccNoRep ? 'No ' . Tl('report') . ' agreed for this ' . Tl('job')
+                    : ($jReports > 0 ? ucfirst(Tl('report')) . ' on file' : 'A ' . Tl('report') . ' on file — or a reason when closing')];
+      try { foreach ((array)(function_exists('job_final_docs_missing') ? job_final_docs_missing($job) : []) as $fdm)
+                $ccItems[] = [false, is_array($fdm) ? implode(' ', array_map('strval', $fdm)) : (string)$fdm]; } catch (Throwable $e) {}
+      $ccFieldInsp = function_exists('is_field_inspector') ? is_field_inspector() : (function_exists('is_inspector') && is_inspector());
+      if (!$ccFieldInsp) {
+          try { $ccBills = function_exists('job_bills_missing') ? (array) job_bills_missing($job) : [];
+                if (function_exists('chargeable_heads') && chargeable_heads($job))
+                    $ccItems[] = [!$ccBills, $ccBills ? 'Bills still to upload for: ' . implode(', ', array_map(fn($x) => is_array($x) ? (string)($x['label'] ?? $x['head'] ?? implode(' ', $x)) : (string)$x, $ccBills)) : 'Bills for client-paid expenses on file']; } catch (Throwable $e) {}
+      }
+      if (!$lock['locked']) { $ccLt = job_lock_text($lock);
+          if ($ccLt !== '') $ccItems[] = [$lock['left'] === null || $lock['left'] > 1 || $lock['unlocked'], $ccLt . ($lock['left'] !== null && $lock['left'] <= 3 ? ' After that nothing on it can be changed, and your manager is told.' : '')]; }
+  }
+?>
+  <?php if ($ccItems): ?>
+  <div class="close-check">
+    <div class="close-check-h">Before this <?= e(Tl('job')) ?> can be closed</div>
+    <?php foreach ($ccItems as [$ccOk, $ccTxt]): ?><div class="ci <?= $ccOk ? 'ok' : 'todo' ?>"><?= $ccOk ? '✓' : '○' ?> <?= e($ccTxt) ?></div><?php endforeach; ?>
+    <div class="muted" style="font-size:12px;margin-top:4px">The same checks the Close screen makes — shown here so nothing is a surprise.</div>
+  </div>
+  <?php endif; ?>
+</div><!-- /.nextcard -->
 
 <?php // ---- Everything on this job, at a glance — one index, jump anywhere ---- ?>
 <?php if (!empty($glance)): ?>
@@ -472,10 +544,7 @@
   <div class="msg-warning"><strong>Reopened until <?= e($job['unlock_until']) ?>.</strong>
     <?= e($job['unlock_reason']) ?> — reopened by <?= e($job['unlocked_by']) ?>.
     Close it before then or it locks again.</div>
-<?php elseif (!$job['closed_flag'] && $lock['left'] !== null && $lock['left'] <= 3): ?>
-  <div class="msg-warning"><strong><?= e(job_lock_text($lock)) ?></strong>
-    After that nothing on it can be changed, and your manager is told.</div>
-<?php endif; ?>
+<?php endif; /* the "close within N days" warning is now a line in the Next-step card */ ?>
 
 <?php
   // ---- Who to call, and where to go ---------------------------------------
@@ -1151,7 +1220,7 @@ if (function_exists('hwp_for_job')):
       // Field-finding #12 — the cost/profit fold is contracting-office commercial; hidden from an
       // executing-office viewer on a cross-office job (they see only their credit + the invoiced capsule).
       if (!$fieldInspector && $commView === 'FULL'): ?>
-<details class="fold" data-tab="Money">
+<details class="fold" id="expenses" data-tab="Money">
   <summary><?= $canSeeProfit ? 'Expenses &amp; profitability' : 'Expenses' ?> <span class="sub"><?= $canSeeProfit ? 'what it cost, and what the ' . e(Tl('job')) . ' made' : 'what it cost' ?></span></summary>
   <div class="fold-body">
   <?php // R9 — warn if reimbursables are keyed on both the closure expenses and the voucher.

@@ -993,7 +993,17 @@ function tosrm_render_playbook($job) {
     <div class="card tosrm-pb" style="margin-top:16px">
       <h3>Coordinator playbook — this assignment</h3>
       <p class="pb-sub">Your desk for getting this <?= e(Tl('job')) ?> ready to run. Work down the steps; the field engineer takes over at site check-in, and you close it at the end. Everything else on this page is detail and exceptions.</p>
-      <?php if ($pb['all_done'] && !$pb['closed']): ?>
+      <?php //  Owner, 29 Nov 2026 (bug fix) — "Ready to run" used to stay after the
+            //  engineer had been on site or a report was written. Once the field
+            //  part has started the banner says so and points at the Next-step card.
+            $pbStarted = false;
+            try {
+                if (function_exists('site_visit_window')) { $pbw = site_visit_window((int)$job['id']); $pbStarted = ($pbw['minutes'] ?? null) !== null; }
+                if (!$pbStarted) $pbStarted = (int) ops_val("SELECT COUNT(*) FROM report_docs WHERE job_id=? AND COALESCE(deleted,0)=0", [(int)$job['id']]) > 0;
+            } catch (Throwable $e) {} ?>
+      <?php if ($pb['all_done'] && !$pb['closed'] && $pbStarted): ?>
+        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Desk steps done.</b> The field part has started — the next step is shown in the card at the top of this page.</div>
+      <?php elseif ($pb['all_done'] && !$pb['closed']): ?>
         <div class="pb-done-banner"><b style="color:var(--ok)">✓ Ready to run.</b> The assignment is committed, the date is set and there are no open blockers. Next it moves to the field — the engineer records arrival at <a href="#checkin">Site check-in</a>.</div>
       <?php elseif ($pb['closed']): ?>
         <div class="pb-done-banner"><b style="color:var(--ok)">✓ Closed.</b> This <?= e(Tl('job')) ?> is done. The report and photographs can still be uploaded if something was missed.</div>

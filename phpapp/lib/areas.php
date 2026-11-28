@@ -642,6 +642,18 @@ function area_bar_order($area) {
             ['/sales-targets', 'Targets'], ['/clients?view=sales', function_exists('T_REG') ? T_REG('client') : 'Client register'],
             ['/sales-settings', 'Sales settings']];
 }
+// The Operations menu groups (owner, 29 Nov 2026). Every route of
+// area_bar_order('operations') except the home is in exactly one group, so no
+// screen can drop off the bar (tests/test_ops_redesign_1129.php checks this).
+function area_bar_groups($area) {
+    if ($area !== 'operations') return [];
+    return [
+        'Work'      => ['/calls', '/jobs', '/schedule', '/availability', '/recurring'],
+        'Field'     => ['/attendance-recon', '/timesheet', '/vouchers', '/expediting'],
+        'Quality'   => ['/issues', '/ratings', '/analytics'],
+        'Contracts' => ['/contract-overrides', '/contract-openings'],
+    ];
+}
 // Where "All … screens" goes: the area's own page of every screen.
 function area_bar_all($area, $current = '') {
     if ($area === 'operations') return ['label' => 'All Operations screens', 'href' => ($current === '/operations' ? '#screens' : '/operations#screens')];

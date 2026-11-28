@@ -39,35 +39,44 @@ $today0 = strtotime(date('Y-m-d'));
 <?php sxw_nav('/operations', 'operations'); ?>
 <?php
 $right = '<div class="sxw-ctl ox-acts">'
-  . ((can('mod.calls.edit') || can('mod.calls.view')) ? '<a class="sxw-bt p" href="/call-new">' . rec_icon('plus', 's') . e(ucfirst(T_NEW('call'))) . '</a>' : '')
+  //  Owner, 29 Nov 2026 (bug fix): offered only to those the New screen admits
+  //  (ops.call.create, as lib/ops.php checks) — view-only roles were refused after.
+  . ((can('ops.call.create') || is_master()) ? '<a class="sxw-bt p" href="/call-new">' . rec_icon('plus', 's') . e(ucfirst(T_NEW('call'))) . '</a>' : '')
   . ((function_exists('sched_board_can') && sched_board_can()) ? '<a class="sxw-bt" href="/schedule">' . rec_icon('cal', 's') . 'Scheduling board</a>' : '')
   //  WHO THE WORK IS FOR — doors to the client and vendor registers, which are
   //  maintained in the Directory area; the same office scope as everything else.
   . (can('mod.clients.view') ? '<a class="sxw-bt" href="/clients">' . rec_icon('building', 's') . e(function_exists('THP') ? THP('client') : 'Clients') . '</a>' : '')
   . (can('mod.vendors.view') ? '<a class="sxw-bt" href="/vendors">' . rec_icon('brief', 's') . e(function_exists('THP') ? THP('vendor') : 'Vendors') . '</a>' : '')
   . '</div>';
-sxw_head('Operations', 'Everything the field delivers — work orders, jobs, scheduling, deputation and the TPIA service lines, scoped to your branches.', 'flow', $right); ?>
+sxw_head('Operations', 'Everything the field delivers — ' . Tlp('call') . ', ' . Tlp('job') . ', scheduling and the TPIA service lines, scoped to your branches.', 'flow', $right); ?>
 <div class="ox-live"><span class="dot"></span>Live — computed from source records now · <?= e(date('d M Y H:i')) ?><?= $scopeLabel ? ' · ' . e($scopeLabel) : '' ?></div>
 
-<div class="sxw-kp" style="--n:3">
+<?php //  Owner, 29 Nov 2026 — four headline cards; the other five figures stay one
+      //  line below as smaller links. Same definitions, same counts, same filtered
+      //  registers (lib/opskpi.php) — nothing removed, only less shouting. ?>
+<div class="sxw-kp" style="--n:4">
 <?php
-//  Stage 1 B1 (owner, 24 Nov 2026): one definition per card (lib/opskpi.php). The
-//  label, the note and the link all come from that one place, and each card opens
-//  its register filtered to exactly the rows it counted.
 foreach ([
-    ['info', 'file',   'new',           'new'],
     ['warn', 'cal',    'no_engineer',   'no_engineer'],
-    ['warn', 'msg',    'clarification', 'clarification'],
-    ['ok',   'checkc', 'ready',         'ready'],
     ['info', 'clock',  'today',         'today'],
     ['bad',  'alert',  'wo_overdue',    'overdue'],
-    ['bad',  'alert',  'jobs_overdue',  'jobs_overdue'],
-    ['bad',  'bolt',   'critical',      'critical'],
     ['warn', 'note',   'signoff',       'report_pending'],
 ] as [$tone, $ic, $key, $mk]) {
     sxw_kpi($tone, $ic, opk_label($key), opk_label($key), (string) (int) ($m[$mk] ?? 0), opk_hint($key), opk_href($key));
 }
 ?>
+</div>
+<div class="chip-row ox-more-figs" aria-label="More figures" style="margin:-4px 0 14px">
+  <span class="muted" style="font-size:12px;font-weight:600;align-self:center">More figures:</span>
+<?php foreach ([
+    ['jobs_overdue',  'jobs_overdue', 'dot-bad'],
+    ['new',           'new',          'dot-warn'],
+    ['clarification', 'clarification','dot-warn'],
+    ['ready',         'ready',        'dot-ok'],
+    ['critical',      'critical',     'dot-bad'],
+] as [$key, $mk, $dot]): ?>
+  <a class="ct" href="<?= e(opk_href($key)) ?>" title="<?= e(opk_hint($key)) ?>" style="text-decoration:none"><span class="dot <?= $dot ?>"></span><b><?= (int) ($m[$mk] ?? 0) ?></b>&nbsp;<?= e(opk_label($key)) ?></a>
+<?php endforeach; ?>
 </div>
 
 <div class="ox-2">

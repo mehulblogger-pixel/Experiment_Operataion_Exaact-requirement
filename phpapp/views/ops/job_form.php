@@ -32,8 +32,15 @@
       array_filter([$job['random_date1'] ?? '', $job['random_date2'] ?? '', $job['random_date3'] ?? '']))));
   $dateSlots = max(5, min(20, count($curDates) + 3));
   // §b.iv — cross-office means the contracting office GIVES credit to the executor.
-  $mng  = $call['ibo_office_id'] ?? null; $exe = $call['executing_office_id'] ?? null;
-  $cross = $exe && (!$mng || (int)$mng !== (int)$exe);
+  //  Owner, 29 Nov 2026 (bug fix) — the same "two offices" test the server uses
+  //  on Save (contracting office, else the managing office, against this
+  //  deputation's executing office). The screen used to decide differently, so
+  //  the credit boxes could be locked while Save demanded a credit, or the other
+  //  way round.
+  $mng  = ($call['contracting_office_id'] ?? null) ?: ($call['ibo_office_id'] ?? null);
+  $exe  = ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null);
+  if (isset($_POST['executing_office_id']) && $_POST['executing_office_id'] !== '') $exe = (int)$_POST['executing_office_id'];
+  $cross = $exe && $mng && (int)$mng !== (int)$exe;
   $curDir = $job ? ($job['credit_direction'] ?? '') : ($cross ? 'GIVEN' : '');
   $ex = credit_explainer($mng, $exe);
   // §b.vii — our own employee, or somebody else's.
@@ -61,7 +68,6 @@
 <div class="master-head">
   <div><h1><?= $job ? 'Edit ' . e(Tl('job')) . ' ' . e($job['job_code']) : 'Allocate ' . e(Tl('call')) . ' ' . e($call['call_code']) ?></h1>
     <p class="sub" style="margin:2px 0 0">Everything agreed on the <?= e(Tl('call')) ?> is already filled in below. Pick who does it and when — the <?= e(Tl('engineer')) ?> is e-mailed once a date is set.</p></div>
-  <a class="btn secondary" href="<?= e(nav_back($cur)) ?>">← <?= e(nav_back_label($cur)) ?></a>
 </div>
 <?php if (!empty($error)): ?><div class="msg msg-error"><?= e($error) ?></div><?php endif; ?>
 <?php // Only appears once the gate has actually stopped somebody, and only for
@@ -159,12 +165,12 @@
 <form method="post" id="jobform" action="<?= $job ? '/job-edit?id=' . (int)$job['id'] : '/job-new?call=' . (int)$call['id'] ?>" class="panel">
 <?php // R9 — optimistic-lock baseline: refuse a save if the job changed since it was opened. ?>
 <input type="hidden" name="row_version" value="<?= e($job['updated_at'] ?? '') ?>">
-<div data-tabs data-tabs-key="jobform" class="form-tabs">
-<section class="fs-pane" data-tab="Assignment">
+<div data-tabs data-tabs-key="jobform" data-tabs-style="stepper"<?= $job ? ' data-tabs-save="always" data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">
+<section class="fs-pane" data-tab="Who goes">
   <h3 class="tab-sub" style="margin-top:0">Assignment</h3>
   <div class="form-grid">
     <div class="ff"><label>Executing office</label>
-      <select class="form-control searchable" id="jexec_sel" name="executing_office_id" data-contracting="<?= (int)($call['ibo_office_id'] ?? 0) ?>">
+      <select class="form-control searchable" id="jexec_sel" name="executing_office_id" data-contracting="<?= (int)($mng ?: 0) ?>">
         <?php foreach ($offices as $o): $sel = $job ? $job['executing_office_id']==$o['id'] : (($call['executing_office_id']??null)? $call['executing_office_id']==$o['id'] : $o['code']==='AHM'); ?>
           <option value="<?= (int)$o['id'] ?>" <?= $sel?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
       </select></div>
@@ -200,10 +206,34 @@
           if(sel){ sel.addEventListener('change',upd); upd(); }
         })();
       </script></div>
-    <div class="ff"><label>Type of inspection <span class="muted">(from the <?= e(Tl('call')) ?>, narrowed to the <?= e(Tl('client')) ?>'s types)</span></label>
+    <?php //  Owner, 29 Nov 2026 (bug fix) — the label promised a narrowed list but
+          //  every type was shown. Narrowed, as on the inspection call form, to the
+          //  types the quotation sold (plus the one already chosen); "Show every
+          //  type" brings back the full list. No quotation → the full list. ?>
+    <?php $qTypes = [];
+          $qidT = (int)($curQuoteId ?: 0);
+          if ($qidT) { try { $qTypes = array_values(array_filter(array_map('strval', array_column(ops_all("SELECT DISTINCT service_type FROM quote_lines WHERE quote_id=? AND COALESCE(service_type,'')<>''", [$qidT]) ?: [], 'service_type')))); } catch (Throwable $e) { $qTypes = []; } } ?>
+    <div class="ff"><label>Type of inspection <span class="muted">(from the <?= e(Tl('call')) ?><?= $qTypes ? ', limited to what the ' . e(Tl('quote')) . ' sold' : '' ?>)</span></label>
       <select class="form-control searchable" id="insp_sel" name="inspection_type"><option value="">—</option>
-        <?php foreach (lk_options_or('inspection_type', INSPECTION_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= $curInsp===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
-      </select></div>
+        <?php foreach (lk_options_or('inspection_type', INSPECTION_TYPES) as $k=>$v):
+              $inQ = !$qTypes || in_array((string)$k, $qTypes, true) || $curInsp === $k; ?>
+          <?php if ($inQ): ?><option value="<?= e($k) ?>" <?= $curInsp===$k?'selected':'' ?>><?= e($v) ?></option><?php endif; ?>
+        <?php endforeach; ?>
+      </select>
+      <?php if ($qTypes): ?>
+        <small class="muted"><a href="#" id="insp_all_link">Show every type</a></small>
+        <script>
+        (function(){
+          var ALL = <?= json_encode(array_map(fn($k, $v) => [(string)$k, (string)$v], array_keys(lk_options_or('inspection_type', INSPECTION_TYPES)), array_values(lk_options_or('inspection_type', INSPECTION_TYPES)))) ?>;
+          var a = document.getElementById('insp_all_link'), sel = document.getElementById('insp_sel');
+          if (a && sel) a.addEventListener('click', function (e) {
+            e.preventDefault(); var cur = sel.value; sel.innerHTML = '<option value="">—</option>';
+            ALL.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (o[0] === cur) op.selected = true; sel.appendChild(op); });
+            sel.dispatchEvent(new Event('change', { bubbles: true })); a.parentNode.remove();
+          });
+        })();
+        </script>
+      <?php endif; ?></div>
     <div class="ff"><label><?= e(T("sbu")) ?> <span class="muted">(from call)</span></label>
       <select class="form-control" id="sbu_sel" name="sbu"><option value="">—</option><?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= $curSbu===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
     <div class="ff"><label>Activity code <span class="muted">(from call)</span></label>
@@ -213,7 +243,7 @@
 
   </div>
 </section>
-<section class="fs-pane" data-tab="Engineer">
+<section class="fs-pane" data-tab="Who goes">
   <h3 class="tab-sub" style="margin-top:0">Who does it</h3>
   <div class="form-grid">
     <?php // Discipline this deputation needs. Optional — when set, the engineers
@@ -262,9 +292,12 @@
           $jf = (isset($job) && is_array($job)) ? $job : [];
           $eligCtx = [
               'on_date'         => $certDate ?? date('Y-m-d'),
-              'req_trade_id'    => (int)($jf['req_trade_id'] ?? 0),
-              'sbu'             => (string)($jf['sbu'] ?? ''),
-              'inspection_type' => (string)($jf['inspection_type'] ?? ''),
+              //  Owner, 29 Nov 2026 (bug fix) — on a NEW allocation the business unit
+              //  and type come from the inspection call; they used to be read from a
+              //  saved deputation only, so "Eligible" was shown too easily.
+              'req_trade_id'    => (int)($_POST['req_trade_id'] ?? ($jf['req_trade_id'] ?? 0)),
+              'sbu'             => (string)($curSbu ?? ($jf['sbu'] ?? '')),
+              'inspection_type' => (string)($curInsp ?? ($jf['inspection_type'] ?? '')),
               'client_id'       => (isset($call) && is_array($call)) ? (int)($call['client_id'] ?? 0) : 0,
               'vendor_id'       => (isset($call) && is_array($call)) ? (int)($call['vendor_id'] ?? 0) : 0,
           ]; ?>
@@ -351,7 +384,7 @@
              placeholder="e.g. hired UT thickness gauge"></div>
   </div>
 </section>
-<section class="fs-pane" data-tab="Order &amp; dates">
+<section class="fs-pane" data-tab="When">
   <h3 class="tab-sub" style="margin-top:0">Order &amp; dates</h3>
   <div class="form-grid">
     <?php // The contract number is agreed once, on the quotation, and carried
@@ -572,7 +605,7 @@
 
   </div>
 </section>
-<section class="fs-pane" data-tab="Reporting">
+<section class="fs-pane" data-tab="Reporting &amp; site">
   <h3 class="tab-sub" style="margin-top:0">Reporting &amp; closure</h3>
   <div class="form-grid">
     <div class="ff"><label>Reporting frequency</label>
@@ -766,11 +799,20 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       dirNote = document.getElementById('dir_note');
   if (jexec && dir) {
     var contracting = jexec.dataset.contracting || '';
+    if (contracting === '0') contracting = '';
     function has(v){ return Array.prototype.some.call(dir.options, function(o){ return o.value === v; }); }
     function syncDir(){
       var crossNow = jexec.value !== '' && contracting !== '' && jexec.value !== contracting;
       if (crossNow) { if (has('GIVEN')) dir.value = 'GIVEN'; }
       else if (dir.value === 'GIVEN' && has('')) dir.value = '';
+      //  Owner, 29 Nov 2026 (bug fix) — the credit boxes open and close with the
+      //  offices. They used to stay locked as "not applicable" when the office
+      //  was changed here, while Save then demanded the total credit.
+      ['j_credit_rate', 'j_credit'].forEach(function (id) {
+        var bx = document.getElementById(id); if (!bx) return;
+        if (crossNow) { bx.readOnly = false; bx.placeholder = ''; bx.style.background = ''; if (id === 'j_credit') bx.required = true; }
+        else { bx.readOnly = true; bx.value = ''; bx.placeholder = '— not applicable —'; bx.style.background = 'var(--soft)'; bx.required = false; }
+      });
       if (dirNote) dirNote.textContent = crossNow
         ? 'The contracting office holds this order and another office does the work, so the contracting office gives the credit. Selected for you.'
         : 'One office both holds the order and does the work — there is no inter-office credit.';
@@ -786,3 +828,66 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
 <?php // Form Designer — apply this company's label / order / hide / required overrides,
       // and move any field they added into the section they chose.
       if (function_exists("fd_overlay_html")) echo fd_overlay_html("job"); ?>
+
+<?php // ---- Owner, 29 Nov 2026 -------------------------------------------------
+      // (1) BUG FIX — after a refused Save every box shows what was typed. Only
+      //     the engineer, the actual date and the override reasons used to keep
+      //     their value; the rest went back to the inspection call's and had to
+      //     be typed again.
+      // (2) Values agreed on the inspection call are shown as text with "Change
+      //     for this deputation", which opens the very same box (it is still
+      //     submitted exactly as before, so nothing is lost and no rule moves).
+      $restore = [];
+      if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !empty($error)) {
+          foreach ($_POST as $k => $v) {
+              if (!is_string($k) || $k === '' || $k[0] === '_' || in_array($k, ['row_version', 'csrf', 'csrf_token'], true)) continue;
+              if (is_array($v)) $restore[$k] = array_values(array_map('strval', array_filter($v, 'is_scalar')));
+              elseif (is_scalar($v)) $restore[$k] = (string)$v;
+          }
+      } ?>
+<script>
+(function(){
+  var f = document.getElementById('jobform'); if (!f) return;
+  var R = <?= json_encode($restore ?: new stdClass) ?>;
+  Object.keys(R).forEach(function (k) {
+    var v = R[k], name = Array.isArray(v) ? k + '[]' : k;
+    var els = f.querySelectorAll('[name="' + name + '"]'); if (!els.length) return;
+    Array.prototype.forEach.call(els, function (el, i) {
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = Array.isArray(v) ? v.indexOf(el.value) >= 0 : el.value === v;
+      else if (Array.isArray(v)) { if (i < v.length) el.value = v[i]; }
+      else el.value = v;
+      if (el.tagName === 'SELECT') el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+
+  var names = ['service_code','inspection_type','sbu','activity_id','boss_id','quotation_id','engagement_type','days_count','months_count',
+    'manmonth_basis','manmonth_min_days','pattern_kind','pattern_n','schedule_end_date','credit_type',
+    'reporting_frequency','report_custom_days','folder_link','deliverables[]','chargeable_heads[]'];
+  function changed(ff) {
+    return Array.prototype.some.call(ff.querySelectorAll('input,select,textarea'), function (el) {
+      if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+      if (el.tagName === 'SELECT') return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; });
+      return el.value !== el.defaultValue;
+    });
+  }
+  names.forEach(function (n) {
+    var el = f.querySelector('[name="' + n + '"]'); if (!el) return;
+    var ff = el.closest('.ff'); if (!ff || ff.dataset.ro) return;
+    if (ff.style.display === 'none' || ff.closest('[style*="display:none"]')) return;
+    if (ff.querySelector('.field-bad') || changed(ff)) return;      // typed or refused: leave the box open
+    ff.dataset.ro = '1';
+    var lab = ff.querySelector('label');
+    var k = lab ? ((lab.childNodes[0] && lab.childNodes[0].textContent) || lab.textContent).trim() : n;
+    var v = '';
+    if (el.type === 'checkbox') v = Array.prototype.map.call(ff.querySelectorAll('input[type=checkbox]:checked'), function (c) { return c.parentNode.textContent.trim(); }).join(' · ');
+    else if (el.tagName === 'SELECT') v = (el.selectedIndex >= 0 && el.value !== '') ? el.options[el.selectedIndex].text : '';
+    else v = el.value;
+    var d = document.createElement('div'); d.className = 'ff ro-line';
+    d.innerHTML = '<span class="ro-k"></span><span class="ro-v"></span><button type="button" class="ro-change">Change for this <?= e(Tl('job')) ?></button>';
+    d.querySelector('.ro-k').textContent = k;
+    d.querySelector('.ro-v').textContent = v || '—';
+    d.querySelector('.ro-change').addEventListener('click', function () { d.remove(); ff.style.display = ''; var c = ff.querySelector('input.form-control,select'); if (c) try { c.focus(); } catch (e) {} if (window.alignFormRows) window.alignFormRows(); });
+    ff.parentNode.insertBefore(d, ff); ff.style.display = 'none';
+  });
+})();
+</script>

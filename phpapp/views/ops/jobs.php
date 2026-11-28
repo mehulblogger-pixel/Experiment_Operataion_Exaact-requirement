@@ -114,7 +114,11 @@
         </td>
         <td style="white-space:nowrap">
           <a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a>
-          <?php if (!$j['closed_flag'] && !($lk && $lk['locked'])): ?><a class="btn small" href="/job-close?id=<?= (int)$j['id'] ?>">Close</a><?php endif; ?>
+          <?php //  Owner, 29 Nov 2026 (bug fix) — Close is offered only to those the close
+                //  screen admits (Master Admin, ops.job.close or the deputation's own
+                //  engineer — lib/ops.php job-close) and never on a cancelled deputation. ?>
+          <?php if (!$j['closed_flag'] && !($lk && $lk['locked']) && strtoupper((string)($j['stage'] ?? '')) !== 'CANCELLED'
+                    && (is_master() || can('ops.job.close') || (function_exists('job_owned_by_me') && job_owned_by_me((int)$j['id'])))): ?><a class="btn small" href="/job-close?id=<?= (int)$j['id'] ?>">Close</a><?php endif; ?>
         </td>
       </tr>
     <?php endforeach; ?>

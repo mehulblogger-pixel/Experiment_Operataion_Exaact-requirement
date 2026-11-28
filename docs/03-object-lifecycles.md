@@ -156,6 +156,16 @@ stateDiagram-v2
     (only DONE days earn a man-day).
   - Both end states are final: a closed day is never overwritten (closing it again
     is refused). A schedule change never deletes a DONE, NO_INSPECTION or moved day.
+- **Deputation page — one Next-step card (owner, 29 Nov 2026).** The page shows one stage bar
+  (Allocated → On site → Report → Closed → Invoiced) read from the same derived stage the
+  register uses (`job_stage_key()`) plus `invoice_raised`, and a "Before this deputation can be
+  closed" checklist built from the close gates above (`job_visits_open_days()`,
+  `job_final_docs_missing()`, `job_bills_missing()`, the close deadline). Display only — **no
+  status, transition or close rule changed.**
+- **Inspection call — red-* boxes (owner, 28/29 Nov 2026, Q1).** A NEW inspection call needs
+  client, business unit, activity code, type of inspection, received date, client's required date,
+  shape of the engagement, unit rate and basis (`call_required_problems()`); an existing call is
+  stopped only when one of those boxes is emptied. No new status.
 - `report_approval`: `'' → PENDING` at close; `PENDING → APPROVED/REJECTED` via
   `report-approve` (`workforce.php:701-704`), gated by `can_approve_report` (master, the
   inspector's reporting manager, `workforce.report.approve`, or `ops.job.close`+admin/coord).

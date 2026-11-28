@@ -6837,6 +6837,7 @@ function ops_job_qap_upload($method) {
     $j = $jobId ? ops_one("SELECT * FROM jobs WHERE id=?", [$jobId]) : null;
     if (!$j) { flash('Job not found.', 'error'); redirect('/jobs'); }
     ops_require(job_qap_can(), 'You cannot attach QAP / ITP documents.');
+    if (function_exists('job_scope_require')) job_scope_require($j, 'attach documents to');
     if ($method !== 'POST') redirect('/job?id=' . $jobId);
     $poLine = trim($_POST['po_line'] ?? '');
     $note   = trim($_POST['note'] ?? '');
@@ -6883,6 +6884,7 @@ function ops_job_qap_del($method) {
     $f = ops_one("SELECT * FROM job_qaps WHERE id=?", [(int)($_POST['id'] ?? 0)]);
     if (!$f) { flash('QAP not found.', 'error'); redirect('/jobs'); }
     ops_require(job_qap_can(), 'You cannot remove QAP / ITP documents.');
+    if (function_exists('job_scope_require')) job_scope_require(ops_one("SELECT * FROM jobs WHERE id=?", [(int)$f['job_id']]), 'remove documents from');
     db()->prepare("DELETE FROM job_qaps WHERE id=?")->execute([(int)$f['id']]);
     flash('QAP removed.');
     redirect('/job?id=' . (int)$f['job_id']);

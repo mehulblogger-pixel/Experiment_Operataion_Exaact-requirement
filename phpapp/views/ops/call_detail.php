@@ -248,8 +248,8 @@
   <div class="kv-grid">
     <div><span class="k">Client</span><?= e($call['client_disp'] ?: $call['client_name'] ?: '—') ?></div>
     <div><span class="k">Vendor / Site</span><?= e($call['vendor_name'] ?: '—') ?></div>
-    <div><span class="k">Contracting <?= e(Tl('office')) ?></span><?= e($call['ibo_name'] ?: 'Ahmedabad (own)') ?></div>
-    <div><span class="k">Executing branch</span><?= e($call['exec_name'] ?: 'Ahmedabad executes') ?><?= $call['coordinator_name'] ? '<br><small class="muted">Coord: '.e($call['coordinator_name']).'</small>' : '' ?></div>
+    <div><span class="k">Contracting <?= e(Tl('office')) ?></span><?= $call['ibo_name'] ? e($call['ibo_name']) : '<span class="muted">not set</span>' ?></div>
+    <div><span class="k">Executing branch</span><?= $call['exec_name'] ? e($call['exec_name']) : '<span class="muted">same ' . e(Tl('office')) . '</span>' ?><?= $call['coordinator_name'] ? '<br><small class="muted">Coord: '.e($call['coordinator_name']).'</small>' : '' ?></div>
     <div><span class="k"><?= e(T("sbu")) ?></span><?= e(lk_options_or('sbu', OPS_SBUS)[$call['sbu']] ?? '—') ?></div>
     <div><span class="k">Charged to the <?= e(Tl('client')) ?></span><?php $cl = chargeable_head_labels($call);
       echo $cl ? e(implode(', ', $cl)) . ' <span class="muted">— bills required</span>' : '<span class="muted">nothing beyond the fee</span>'; ?></div>

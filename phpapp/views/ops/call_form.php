@@ -4,12 +4,19 @@
   $curDates = call_dates_parse($call['inspection_dates'] ?? '');
   if (!$curDates && !empty($call['inspection_required_date'])) $curDates = [$call['inspection_required_date']];
   $curWd = array_filter(array_map('intval', explode(',', (string)($call['schedule_weekdays'] ?? ''))));
+  //  Red-* boxes (owner, 28/29 Nov 2026): checked by Next/Save in the browser and
+  //  again on the server (call_required_problems). On an old call a box that was
+  //  never filled is not demanded — only a new call, or emptying one, is stopped.
+  $reqF = function_exists('call_required_fields') ? call_required_fields() : [];
+  $rq = function ($k) use ($reqF, $isEdit, $call) {
+      if (!isset($reqF[$k])) return '';
+      return (!$isEdit || trim((string)($call[$k] ?? '')) !== '') ? ' data-required' : '';
+  };
   $ex = credit_explainer($call['ibo_office_id'] ?? (current_user()['home_office_id'] ?? null), $call['executing_office_id'] ?? null);
 ?>
 <div class="master-head">
   <div><h1><?= $isEdit ? 'Edit ' . e(Tl('call')) . ' ' . e($call['call_code']) : ucfirst(T_NEW('call')) ?></h1>
-    <p class="sub" style="margin:2px 0 0">Pick the <?= e(Tl('client')) ?> and the <?= e(Tl('quote')) ?> it is against — the commercial terms come across by themselves. Not in a list? Use <strong>+ Add new</strong> beside any dropdown.</p></div>
-  <a class="btn secondary" href="<?= e(nav_back($cur)) ?>">← <?= e(nav_back_label($cur)) ?></a>
+    <p class="sub" style="margin:2px 0 0">Create a new <?= e(Tl('call')) ?> for a <?= e(Tl('client')) ?> <?= e(Tl('quote')) ?> / order. Boxes marked <span class="req">*</span> must be filled.</p></div>
 </div>
 <?php if (!empty($error)): ?><div class="msg msg-error" id="call_err"><?= e($error) ?></div><?php endif; ?>
 <?php // A message at the top of a form this long, with nothing marked on the form
@@ -51,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
       bar = bar ? bar.previousElementSibling : null;   // the tab bar the engine inserts
       if (bar && bar.classList.contains('tabbar')) {
         Array.prototype.forEach.call(bar.querySelectorAll('.tabbtn'), function (b) {
-          var t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+          var t = ((b.querySelector('.st-lab') || b).textContent || '').replace(/\s+/g, ' ').trim();
           if (t === (label || '').replace(/\s+/g, ' ').trim()) b.click();
         });
       }
@@ -69,7 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
       // a concurrent save by someone else is refused instead of silently overwritten. ?>
 <input type="hidden" name="row_version" value="<?= e($call['updated_at'] ?? '') ?>">
 
-<div data-tabs data-tabs-key="callform" class="form-tabs">
+<div data-tabs data-tabs-key="callform" data-tabs-style="stepper"<?= $isEdit ? ' data-tabs-save="always" data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">
 <section class="fs-pane" data-tab="<?= e(T('client')) ?> &amp; <?= e(Tl('quote')) ?>">
   <h3 class="tab-sub" style="margin-top:0">1. <?= e(T('client')) ?> &amp; <?= e(Tl('quote')) ?></h3>
   <?php // §b — a party added in a hurry has a name and nothing else. Say so here,
@@ -77,8 +84,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // when the engineer is at the gate with nobody to ring. ?>
   <div id="party_gaps" style="display:none;margin:0 0 12px"></div>
   <div class="form-grid">
-    <div class="ff"><label><?= e(T('client')) ?> <a href="#" class="addlink" data-qa="client">+ Add new</a></label>
-      <select class="form-control searchable" id="client_sel" name="client_id"><option value="">—</option>
+    <div class="ff"><label><?= e(T('client')) ?><span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="client">+ Add new</a></label>
+      <select class="form-control searchable" id="client_sel" name="client_id"<?= $rq('client_id') ?>><option value="">—</option>
         <?php foreach ($clients as $c): ?><option value="<?= (int)$c['id'] ?>" <?= ($call && $call['client_id']==$c['id'])?'selected':'' ?>><?= e(pname($c)) ?></option><?php endforeach; ?>
       </select></div>
     <div class="ff"><label><?= e(T('quote')) ?> <span class="muted">— what was sold</span></label>
@@ -123,9 +130,6 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="ff"><label for="client_call_ref"><?= e(T('client')) ?>'s inspection call no. <span class="muted">— optional</span></label>
       <input class="form-control" id="client_call_ref" name="client_call_ref" maxlength="80" value="<?= e($call['client_call_ref'] ?? '') ?>" placeholder="e.g. IC-778">
       <small class="muted">The number the <?= e(Tl('client')) ?> gave this request. Searchable; a repeat only warns.</small></div>
-    <div class="ff"><label for="supply_po_ref"><?= e(T('client')) ?> PO no. (placed on the <?= e(Tl('manufacturer')) ?>) <span class="muted">— optional</span></label>
-      <input class="form-control" id="supply_po_ref" name="supply_po_ref" maxlength="80" value="<?= e($call['supply_po_ref'] ?? '') ?>" placeholder="e.g. PO-4587">
-      <small class="muted">Copied as the P.O. on every <?= e(Tl('report')) ?> of this <?= e(Tl('call')) ?>.</small></div>
     <?php //  Order chain — other POs (owner, 25 Nov 2026, Q1 Option B). One line per
           //  link: who ordered on whom, the PO no. and the role of the party ordered
           //  on. All optional; empty lines are ignored. The PO above stays the main PO.
@@ -140,8 +144,11 @@ document.addEventListener('DOMContentLoaded', function () {
             $pcRows[] = ['placed_by' => '', 'placed_on' => '', 'po_no' => '', 'role_code' => '']; ?>
     <div class="ff ff-wide" id="po_chain">
       <input type="hidden" name="pc_present" value="1">
-      <label>Order chain — other POs <span class="muted">— optional, as many lines as needed</span></label>
+      <label>Purchase orders <span class="muted">— optional</span></label>
       <small class="muted" style="display:block;margin-bottom:6px">When the order passed through several hands, e.g. IOCL → L&amp;T → KSB → ABC Castings: one line per order. The PO above stays the main one.</small>
+      <div class="ff" style="max-width:420px;margin:0 0 10px"><label for="supply_po_ref">Main PO no. <span class="muted">— the <?= e(Tl('client')) ?>'s PO on the <?= e(Tl('manufacturer')) ?>; optional</span></label>
+        <input class="form-control" id="supply_po_ref" name="supply_po_ref" maxlength="80" value="<?= e($call['supply_po_ref'] ?? '') ?>" placeholder="e.g. PO-4587">
+        <small class="muted">Printed as the P.O. on every <?= e(Tl('report')) ?> of this <?= e(Tl('call')) ?>.</small></div>
       <div id="pc_rows">
         <?php foreach ($pcRows as $pr): ?>
         <div class="pc-row">
@@ -206,12 +213,12 @@ document.addEventListener('DOMContentLoaded', function () {
 <section class="fs-pane" data-tab="What's inspected">
   <h3 class="tab-sub" style="margin-top:0">2. What is being inspected <span class="muted">— filled from the <?= e(Tl('quote')) ?>, change if this <?= e(Tl('call')) ?> differs</span></h3>
   <div class="form-grid">
-    <div class="ff"><label><?= e(T('sbu')) ?></label>
-      <select class="form-control" id="sbu_sel" name="sbu"><option value="">—</option>
+    <div class="ff"><label><?= e(T('sbu')) ?><span class="req" aria-hidden="true">*</span></label>
+      <select class="form-control" id="sbu_sel" name="sbu"<?= $rq('sbu') ?>><option value="">—</option>
         <?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && $call['sbu']===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
       </select></div>
-    <div class="ff"><label>Activity code <a href="#" class="addlink" data-qa="activity">+ Add new</a></label>
-      <select class="form-control" id="activity_sel" name="activity_id"><option value="">— pick <?= e(T('sbu')) ?> first —</option>
+    <div class="ff"><label>Activity code<span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="activity">+ Add new</a></label>
+      <select class="form-control" id="activity_sel" name="activity_id"<?= $rq('activity_id') ?>><option value="">— pick <?= e(T('sbu')) ?> first —</option>
         <?php if ($call && ($call['activity_id']??null)) { $curAct = lk_value($call['activity_id']); if ($curAct) echo '<option value="'.(int)$curAct['id'].'" selected>'.e($curAct['label']).'</option>'; } ?>
       </select></div>
     <?php // §svc — the TPIA service line. It leads the form because it decides
@@ -240,8 +247,8 @@ document.addEventListener('DOMContentLoaded', function () {
         })();
       </script>
     </div>
-    <div class="ff"><label>Type of inspection <span class="muted">(narrows to the <?= e(Tl('client')) ?>'s types)</span></label>
-      <select class="form-control searchable" id="insp_sel" name="inspection_type"><option value="">—</option>
+    <div class="ff"><label>Type of inspection<span class="req" aria-hidden="true">*</span> <span class="muted">(narrows to the <?= e(Tl('client')) ?>'s types)</span></label>
+      <select class="form-control searchable" id="insp_sel" name="inspection_type"<?= $rq('inspection_type') ?>><option value="">—</option>
         <?php foreach (lk_options_or('inspection_type', INSPECTION_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && ($call['inspection_type']??'')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
         <option value="OTHER" <?= ($call && ($call['inspection_type']??'')==='OTHER')?'selected':'' ?>>Other (type below)…</option>
       </select>
@@ -268,12 +275,12 @@ document.addEventListener('DOMContentLoaded', function () {
 <section class="fs-pane" data-tab="When">
   <h3 class="tab-sub" style="margin-top:0">3. When</h3>
   <div class="form-grid">
-    <div class="ff"><label><?= e(TH('call')) ?> received <span class="muted">— the day the contracting <?= e(Tl('office')) ?> got it</span></label>
-      <input class="form-control" type="date" name="call_received_date" max="<?= e(date('Y-m-d')) ?>" value="<?= e($call['call_received_date'] ?? date('Y-m-d')) ?>"></div>
-    <div class="ff"><label><?= e(TH('client')) ?>'s required date <span class="muted">— when they want it</span></label>
-      <input class="form-control" type="date" id="req_date" name="inspection_required_date" value="<?= e($call['inspection_required_date'] ?? '') ?>"></div>
-    <div class="ff"><label>Shape of the engagement</label>
-      <select class="form-control" id="eng_sel" name="engagement_type">
+    <div class="ff"><label><?= e(TH('call')) ?> received<span class="req" aria-hidden="true">*</span> <span class="muted">— the day the contracting <?= e(Tl('office')) ?> got it</span></label>
+      <input class="form-control" type="date" name="call_received_date"<?= $rq('call_received_date') ?> max="<?= e(date('Y-m-d')) ?>" value="<?= e($call['call_received_date'] ?? date('Y-m-d')) ?>"></div>
+    <div class="ff"><label><?= e(TH('client')) ?>'s required date<span class="req" aria-hidden="true">*</span> <span class="muted">— when they want it</span></label>
+      <input class="form-control" type="date" id="req_date" name="inspection_required_date"<?= $rq('inspection_required_date') ?> value="<?= e($call['inspection_required_date'] ?? '') ?>"></div>
+    <div class="ff"><label>Shape of the engagement<span class="req" aria-hidden="true">*</span></label>
+      <select class="form-control" id="eng_sel" name="engagement_type"<?= $rq('engagement_type') ?>>
         <?php $curEng = ($call['engagement_type'] ?? '') ?: 'SINGLE';
               foreach (lk_options_or('engagement_type', engagement_types()) as $k => $v): ?>
           <option value="<?= e($k) ?>" <?= $curEng === $k ? 'selected' : '' ?>><?= e($v) ?></option>
@@ -426,10 +433,10 @@ document.addEventListener('DOMContentLoaded', function () {
           // is their product and is never typed, so 5,000 a man-day for two days
           // can only ever read 10,000. ?>
     <div class="form-grid" id="samebox">
-      <div class="ff"><label>Unit rate — <strong>excluding GST</strong> (<?= e(cur_sym()) ?>) <span class="muted">— as quoted</span></label>
-        <input class="form-control" type="number" step="0.01" min="0"<?= function_exists('call_rate_max') && call_rate_max() > 0 ? ' max="' . e((string) call_rate_max()) . '"' : '' ?> id="billable_rate" name="billable_rate" value="<?= e($call['billable_rate'] ?? '') ?>"></div>
-      <div class="ff"><label>Basis <span class="muted">— as quoted</span></label>
-        <select class="form-control" id="billable_basis" name="billable_basis"><option value="">—</option>
+      <div class="ff"><label>Unit rate — <strong>excluding GST</strong> (<?= e(cur_sym()) ?>)<span class="req" aria-hidden="true">*</span> <span class="muted">— as quoted</span></label>
+        <input class="form-control" type="number" step="0.01" min="0"<?= function_exists('call_rate_max') && call_rate_max() > 0 ? ' max="' . e((string) call_rate_max()) . '"' : '' ?> id="billable_rate" name="billable_rate"<?= $rq('billable_rate') ?> value="<?= e($call['billable_rate'] ?? '') ?>"></div>
+      <div class="ff"><label>Basis<span class="req" aria-hidden="true">*</span> <span class="muted">— as quoted</span></label>
+        <select class="form-control" id="billable_basis" name="billable_basis"<?= $rq('billable_basis') ?>><option value="">—</option>
           <?php foreach (lk_options_or('charge_unit', CHARGE_UNITS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && ($call['billable_basis']??'')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
         </select></div>
       <div class="ff"><label>Quantity <span class="muted" id="qty_hint">— counted from the visit dates</span></label>
@@ -487,17 +494,6 @@ document.addEventListener('DOMContentLoaded', function () {
     <?php // When the client has not sent a formal PO, the work is still against a
           // line of OUR accepted quotation — offer those lines here so the call is
           // tied to what was quoted (quantity, rate) instead of being left loose. ?>
-    <?php $qid = (int)($call['quotation_id'] ?? 0);
-          $qLines = $qid ? ops_all("SELECT id, line_no, description, service_type, qty, unit, rate FROM quote_lines WHERE quote_id=? ORDER BY line_no, id", [$qid]) : []; ?>
-    <?php if ($qLines): ?>
-    <div class="ff"><label>Quotation line <span class="muted">— use when there is no client PO</span></label>
-      <select class="form-control searchable" name="quote_line_id"><option value="">— none / whole quotation —</option>
-        <?php foreach ($qLines as $ql):
-          $lbl = ($ql['description'] ?: $ql['service_type']) . ' — ' . rtrim(rtrim(nf((float)$ql['qty'], 2), '0'), '.') . ' ' . $ql['unit'] . ' @ ' . nf((float)$ql['rate'], 2); ?>
-          <option value="<?= (int)$ql['id'] ?>" <?= ((int)($call['quote_line_id'] ?? 0) === (int)$ql['id']) ? 'selected' : '' ?>><?= e($lbl) ?></option>
-        <?php endforeach; ?>
-      </select></div>
-    <?php endif; ?>
     <div class="ff"><label>Purchase order</label>
       <select class="form-control searchable" id="po_sel" name="po_id"><option value="">— open / none —</option>
         <?php if ($call && ($call['po_id']??null)) { $po=ops_one("SELECT id,po_number FROM partner_purchase_orders WHERE id=?", [$call['po_id']]); if ($po) echo '<option value="'.(int)$po['id'].'" selected>'.e($po['po_number']?:'Open order').'</option>'; } ?>
@@ -509,7 +505,7 @@ document.addEventListener('DOMContentLoaded', function () {
       </select>
       <?php // §l — what the order has left, against what this call is asking for. ?>
       <small class="muted" id="po_bal_note"></small></div>
-    <div class="ff ff-check"><input type="checkbox" name="notify_manager" <?= ($call && !empty($call['notify_manager']))?'checked':'' ?>><label>Also e-mail the branch manager on forwarding</label></div>
+    <div class="ff ff-wide"><label class="chk"><input type="checkbox" name="notify_manager" <?= ($call && !empty($call['notify_manager']))?'checked':'' ?>> Also e-mail the branch manager on forwarding</label></div>
     <div class="ff ff-wide"><label>Notes</label><input class="form-control" name="notes" value="<?= e($call['notes'] ?? '') ?>"></div>
     <?php render_custom_fields('call', $cfvals ?? []); ?>
   </div>
@@ -541,11 +537,57 @@ document.addEventListener('DOMContentLoaded', function () {
       <input class="form-control" type="number" min="1" name="report_custom_days" value="<?= e($callDays) ?>" placeholder="e.g. 3"></div>
 
     <div class="ff ff-wide"><label>Types of <?= e(TP('report')) ?> required</label>
-      <div class="checkgrid">
-        <?php foreach (deliverable_options() as $k=>$v): ?>
-          <label class="chk"><input type="checkbox" name="deliverables[]" value="<?= e($k) ?>" <?= in_array($k, $callDeliv, true)?'checked':'' ?>> <?= e($v) ?></label>
+      <?php // Owner, 28 Nov 2026: 90 tick boxes was the clutter. Show the types set for
+            // the chosen service line (Masters → service line report list) plus anything
+            // already ticked; the full list stays one click away, grouped by kind.
+            $rtAll = []; try { foreach (ops_all("SELECT code, name, category FROM report_types WHERE active=1 ORDER BY sort_order, code") as $r) $rtAll[$r['code']] = $r; } catch (Throwable $e) {}
+            if (!$rtAll) foreach (deliverable_options() as $k => $v) $rtAll[$k] = ['code' => $k, 'name' => $v, 'category' => ''];
+            $svcMap = [];
+            try { foreach (ops_all("SELECT DISTINCT service_code, report_type_code FROM service_report_map WHERE client_id IN (0,?)", [(int)($call['client_id'] ?? 0)]) as $r) $svcMap[$r['service_code']][] = $r['report_type_code']; } catch (Throwable $e) {}
+            // What this company actually uses: per client and overall, from earlier calls.
+            $rtUsedAll = []; $rtUsedCli = [];
+            try { foreach (ops_all("SELECT client_id, deliverables FROM calls WHERE COALESCE(deliverables,'')<>'' ORDER BY id DESC LIMIT 800") as $r)
+                    foreach (array_filter(array_map('trim', explode(',', (string)$r['deliverables']))) as $d) {
+                        $rtUsedAll[$d] = ($rtUsedAll[$d] ?? 0) + 1; $rtUsedCli[(int)$r['client_id']][$d] = 1; } } catch (Throwable $e) {}
+            arsort($rtUsedAll); $rtUsedAll = array_slice(array_keys($rtUsedAll), 0, 8);
+            foreach ($rtUsedCli as $k => $v) $rtUsedCli[$k] = array_keys($v);
+            $catLbl = ['TPIA_REPORT' => 'Inspection reports', 'INSPECTION' => 'Inspection (builder)', 'RELEASE' => 'Release & certificates', 'VENDOR' => 'Vendor & audits',
+                       'DEPUTATION' => 'Deputation reports', 'SUMMARY' => 'Summaries', 'ISSUE' => 'Issues & deviations', 'ADMIN' => 'Time, travel & expenses']; ?>
+      <div class="checkgrid" id="rt_pick"></div>
+      <p class="muted" id="rt_none" style="margin:4px 0">Pick a service line in step 2 to see its usual reports here.</p>
+      <small class="muted" style="display:block;margin:2px 0 4px">Shown: the reports set for the service line, the ones this <?= e(Tl('client')) ?> had before, and the ones used most.</small>
+      <details class="rt-more" id="rt_more"><summary>Show all <?= count($rtAll) ?> report types</summary>
+        <input class="form-control" id="rt_find" placeholder="Search report types…" style="max-width:320px;margin:4px 0 6px">
+        <?php $byCat = []; foreach ($rtAll as $r) $byCat[$r['category'] ?: 'OTHER'][] = $r;
+              foreach ($byCat as $cat => $list): ?>
+          <div class="rt-group"><?= e($catLbl[$cat] ?? ucwords(strtolower(str_replace('_', ' ', $cat)))) ?></div>
+          <div class="checkgrid rt-cat">
+          <?php foreach ($list as $r): ?>
+            <label class="chk" data-rt="<?= e($r['code']) ?>"><input type="checkbox" name="deliverables[]" value="<?= e($r['code']) ?>" <?= in_array($r['code'], $callDeliv, true)?'checked':'' ?>> <?= e($r['name']) ?></label>
+          <?php endforeach; ?></div>
         <?php endforeach; ?>
-      </div>
+      </details>
+      <script>
+      (function(){
+        var USED = <?= json_encode($rtUsedAll) ?>, CLI = <?= json_encode($rtUsedCli ?: new stdClass) ?>, csel = document.getElementById('client_sel');
+        var MAP = <?= json_encode($svcMap) ?>, pick = document.getElementById('rt_pick'), none = document.getElementById('rt_none');
+        var svc = document.getElementById('service_sel'), find = document.getElementById('rt_find');
+        var home = {}; Array.prototype.forEach.call(document.querySelectorAll('#rt_more label[data-rt]'), function (l) { home[l.getAttribute('data-rt')] = l.parentNode; });
+        function sort() {
+          var want = (MAP[svc && svc.value] || []).concat(CLI[csel && csel.value] || []);
+          for (var u = 0; u < USED.length && want.length < 8; u++) if (want.indexOf(USED[u]) < 0) want.push(USED[u]);
+          Array.prototype.forEach.call(document.querySelectorAll('label[data-rt]'), function (l) {
+            var c = l.getAttribute('data-rt'), on = l.querySelector('input').checked || want.indexOf(c) >= 0;
+            (on ? pick : home[c]).appendChild(l);
+          });
+          none.style.display = pick.children.length ? 'none' : '';
+        }
+        if (svc) svc.addEventListener('change', sort); if (csel) csel.addEventListener('change', sort);
+        if (find) find.addEventListener('input', function () { var q = find.value.toLowerCase();
+          Array.prototype.forEach.call(document.querySelectorAll('#rt_more label[data-rt]'), function (l) { l.style.display = l.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; }); });
+        sort();
+      })();
+      </script>
       <small class="muted">Each format ticked is handed to the <?= e(Tl('engineer')) ?> on every <?= e(Tl('job')) ?> raised from this <?= e(Tl('call')) ?>, and is the only list they can report against. Maintained in the <a href="/report-types" target="_blank"><?= e(Tl('report')) ?> types</a> register.</small></div>
 
     <div class="ff ff-wide"><label>Expenses the <?= e(Tl('client')) ?> pays for <span class="muted">(tick any number)</span></label>
