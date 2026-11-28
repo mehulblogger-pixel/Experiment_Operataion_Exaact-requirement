@@ -105,7 +105,8 @@ try {
     try { (function () use ($tpl, $vars) { extract($vars); include $tpl; })(); } catch (Throwable $e) { echo 'THREW ' . $e->getMessage(); }
     $f = (string)ob_get_clean();
     t_ok(strpos($f, 'THREW') === false, 'the call form renders');
-    t_ok(strpos($f, 'Order chain — other POs') !== false && substr_count($f, 'name="pc_po[]"') === 3, 'the form shows the two saved lines plus one empty line');
+    //  29 Nov 2026 redesign: the box is headed "Purchase orders", with "Main PO no." first inside it.
+    t_ok(strpos($f, 'Purchase orders') !== false && strpos($f, 'Main PO no.') !== false && substr_count($f, 'name="pc_po[]"') === 3, 'the form shows the two saved lines plus one empty line');
     t_ok(strpos($f, 'value="PO-KSB-3003"') !== false && strpos($f, 'name="pc_present"') !== false, '… filled with the saved values');
     t_ok(strpos($f, '@media (max-width:700px)') !== false && strpos($f, 'grid-template-columns:1fr;') !== false, 'on a phone the four boxes stack in one column');
     $dsrc = file_get_contents(__DIR__ . '/../views/ops/call_detail.php');

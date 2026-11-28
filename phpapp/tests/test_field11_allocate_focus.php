@@ -21,12 +21,14 @@ t_ok(strpos($jf, "closest('[data-tab]')") !== false && strpos($jf, "b.click()") 
      'it opens the tab that contains the missing field');
 t_ok(strpos($jf, 'json_encode($error_field ?? \'\')') !== false, 'a server round-trip focuses the flagged field too');
 
-// The who-carries-it-out message sits on the Engineer tab (the field\'s tab), not only at the top.
-$engPos  = strpos($jf, 'data-tab="Engineer"');
+// The who-carries-it-out message sits on the field\'s own step, not only at the top. Since the
+// 29 Nov 2026 redesign that step is "Who goes" (the old Assignment + Engineer tabs, merged) and the
+// next step is "When" (the old Order & dates tab).
+$engPos  = strpos($jf, 'data-tab="Who goes"');
 $whoPos  = strpos($jf, 'id="who-msg"');
-$orderPos = strpos($jf, 'data-tab="Order');
+$orderPos = strpos($jf, 'data-tab="When"');
 t_ok($engPos !== false && $whoPos !== false && $whoPos > $engPos && ($orderPos === false || $whoPos < $orderPos),
-     'the who-carries-it-out message lives on the Engineer tab, beside the pickers');
+     'the who-carries-it-out message lives on the Who goes step, beside the pickers');
 
 // The inspector picker still allows an empty option (so the either/or is not broken by a hard `required`).
 t_ok(strpos($jf, "name=\"inspector_id\"><option value=\"\">") !== false, 'the inspector select keeps its empty option (either/or preserved)');

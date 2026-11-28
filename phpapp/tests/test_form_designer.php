@@ -336,8 +336,11 @@ t_eq(fd_forms()['call']['fields']['client_id']['label'] ?? '', $fdCallBefore,
 // once, the overlay must apply a hide to BOTH — hiding one copy and leaving the
 // other is the half-hidden field an admin would report as "it didn't work".
 $fdCallSrc = file_get_contents(__DIR__ . '/../views/ops/call_form.php');
-t_ok(substr_count($fdCallSrc, 'name="quote_line_id"') >= 2,
-     'OT9 ARMING — quote_line_id really does appear twice on that form');
+//  29 Nov 2026 redesign (owner OK): the second "Quotation line" box on step 5 was a duplicate and is
+//  gone, so the field is asked once. The overlay must still collect EVERY control with the name, so a
+//  form that does carry a duplicate is still hidden in full (OT10/OT11 below).
+t_eq(substr_count($fdCallSrc, 'name="quote_line_id"'), 1,
+     'OT9 — quote_line_id is now asked once on that form (the step-5 duplicate was removed)');
 db()->exec("DELETE FROM form_field_layout WHERE form_key='call'");
 fd_save('call', [['field_key' => 'quote_line_id', 'label' => '', 'hidden' => 1, 'req' => '', 'sort_order' => 1]]);
 $fdOvCall = fd_overlay_html('call');
