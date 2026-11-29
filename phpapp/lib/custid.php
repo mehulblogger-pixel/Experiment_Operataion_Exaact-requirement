@@ -50,6 +50,9 @@ function custid_migrate() {
         ensure_column('partner_addresses', 'is_billing', 'INT DEFAULT 0');
         ensure_column('quotations', 'billing_address_id', 'INT DEFAULT 0');
         ensure_column('partner_contracts', 'billing_address_id', 'INT DEFAULT 0');
+        //  Owner, 29 Nov 2026 — an inspection call names where it is billed, so the invoice
+        //  raised from its deputation needs nothing changed (0 = the main billing address).
+        if (function_exists('db_tables') && in_array('calls', db_tables(), true)) ensure_column('calls', 'billing_address_id', 'INT DEFAULT 0');
         if (function_exists('db_tables') && in_array('invoices', db_tables(), true)) custid_migrate_invoices();
     } catch (Throwable $e) { /* a missing table is created by its own module; columns follow next time */ }
 }
@@ -292,12 +295,18 @@ function custid_resolve_new_customer($name, array $b) {
 // ---- Billing locations ------------------------------------------------------
 function custid_address_text($a) {
     if (!$a || !is_array($a)) return '';
+    if (function_exists('addr_text')) return addr_text($a, true, ' ');   // every box, once (owner, 29 Nov 2026), in the old spacing
     return trim(preg_replace('/\s+/', ' ', ($a['line1'] ?? '') . ' ' . ($a['line2'] ?? '') . ' ' . ($a['city'] ?? '') . ' ' . ($a['state'] ?? '') . ' ' . ($a['pincode'] ?? '')));
 }
 
 // The address exactly as the tax invoice prints it (line 1, city, state, PIN).
 function custid_print_address($a) {
     if (!$a || !is_array($a)) return '';
+    //  Every box of the address, once (owner, 29 Nov 2026) — Street 2, town and village too.
+    //  Words separated by spaces, exactly as invoices have always printed — an address with
+    //  only street, city, state and PIN reads the same as before; a filled Street 2, village
+    //  or town is now printed too.
+    if (function_exists('addr_text')) return addr_text($a, true, ' ');
     return trim(($a['line1'] ?? '') . ' ' . ($a['city'] ?? '') . ' ' . ($a['state'] ?? '') . ' ' . ($a['pincode'] ?? ''));
 }
 
@@ -528,6 +537,8 @@ function custid_add_location($partnerId, array $b, $excludeOwnerId = 0) {
     if (!$p) return ['err' => 'That ' . Tl('client') . ' no longer exists.'];
     $g = clean_gstin($b['gstin'] ?? '');
     if (($why = custid_gstin_problem($g)) !== '') return ['err' => $why];
+    //  The same address boxes as every other address (owner, 29 Nov 2026).
+    if (function_exists('addr_from_post')) { addr_migrate(); $b = array_merge($b, addr_from_post($b)); }
     $pan = pan_from_gstin($g);
     $mine = strtoupper(trim((string) ($p['pan'] ?? '')));
     if ($mine !== '' && $pan !== $mine)
@@ -554,6 +565,9 @@ function custid_add_location($partnerId, array $b, $excludeOwnerId = 0) {
         ->execute([(int) $partnerId, substr($label, 0, 150), substr(trim((string) ($b['line1'] ?? '')), 0, 255), substr(trim((string) ($b['line2'] ?? '')), 0, 255),
                    substr(trim((string) ($b['city'] ?? '')), 0, 120), $state, substr(trim((string) ($b['pincode'] ?? '')), 0, 15), $g, substr($g, 0, 2)]);
     $id = (int) db()->lastInsertId();
+    if (function_exists('addr_migrate'))
+        db()->prepare("UPDATE partner_addresses SET town_village=?, village=?, metro_city=?, district=? WHERE id=?")
+            ->execute([(string) ($b['town_village'] ?? ''), (string) ($b['village'] ?? ''), (string) ($b['metro_city'] ?? ''), (string) ($b['district'] ?? ''), $id]);
     // A customer saved before this rule may have had no PAN on its own record.
     if ($mine === '') db()->prepare("UPDATE business_partners SET pan=? WHERE id=? AND COALESCE(pan,'')=''")->execute([$pan, (int) $partnerId]);
     if (function_exists('act_log')) act_log('PARTNER', (int) $partnerId, 'BILLING_LOCATION', 'Billing location added: ' . $label . ' — GSTIN ' . $g . ($sameGst ? ' (same GSTIN, another address)' : ''), ['partner_id' => (int) $partnerId]);
@@ -614,13 +628,17 @@ function custid_update_location($partnerId, $locId, array $b) {
     $a = ops_one("SELECT * FROM partner_addresses WHERE id=? AND partner_id=? AND is_billing=1", [(int) $locId, (int) $partnerId]);
     if (!$a) return 'That billing location is not on this ' . Tl('client') . '.';
     // A changed address may not become the very same place as another one under its GSTIN.
+    if (function_exists('addr_from_post')) { addr_migrate(); $b = array_merge($b, addr_from_post($b)); }
     if (($dup = custid_same_address_as((int) $partnerId, (string) $a['gstin'], $b, (int) $locId)) !== '')
         return 'That address is already a billing address under GSTIN ' . clean_gstin($a['gstin']) . ' (' . $dup . ').';
     db()->prepare("UPDATE partner_addresses SET label=?, line1=?, line2=?, city=?, pincode=? WHERE id=?")
         ->execute([substr(trim((string) ($b['label'] ?? '')) ?: (string) $a['label'], 0, 150), substr(trim((string) ($b['line1'] ?? '')), 0, 255),
                    substr(trim((string) ($b['line2'] ?? '')), 0, 255), substr(trim((string) ($b['city'] ?? '')), 0, 120),
                    substr(trim((string) ($b['pincode'] ?? '')), 0, 15), (int) $locId]);
-    if (function_exists('act_log')) act_log('PARTNER', (int) $partnerId, 'BILLING_LOCATION', 'Billing location ' . $a['gstin'] . ' changed', ['partner_id' => (int) $partnerId]);
+    if (function_exists('addr_migrate'))
+        db()->prepare("UPDATE partner_addresses SET town_village=?, village=?, metro_city=?, district=? WHERE id=?")
+            ->execute([(string) ($b['town_village'] ?? ''), (string) ($b['village'] ?? ''), (string) ($b['metro_city'] ?? ''), (string) ($b['district'] ?? ''), (int) $locId]);
+    if (function_exists('act_log')) act_log('PARTNER', (int) $partnerId, 'BILLING_LOCATION', 'Billing location ' . $a['gstin'] . ' changed: ' . (function_exists('addr_text') ? (addr_text($a) ?: '—') . ' → ' . (addr_text($b + ['state' => $a['state']]) ?: '—') : ''), ['partner_id' => (int) $partnerId]);
     return '';
 }
 
@@ -700,6 +718,26 @@ function custid_default_location($partnerId, $quotationId = 0, $contractNo = '')
         if (!$id) $id = (int) (ops_val("SELECT billing_address_id FROM quotations WHERE client_id=? AND contract_number=? AND COALESCE(is_current,1)=1 ORDER BY id DESC LIMIT 1", [(int) $partnerId, trim((string) $contractNo)]) ?: 0);
     }
     return custid_location_id_for($partnerId, $id);
+}
+
+/**
+ * Where an inspection call is billed (owner, 29 Nov 2026): what the call itself
+ * names, else what its quotation / contract names, else the main address.
+ */
+function custid_call_location(array $call) {
+    $pid = (int) ($call['client_id'] ?? 0);
+    if (!$pid) return 0;
+    $own = custid_location_id_for($pid, (int) ($call['billing_address_id'] ?? 0));
+    return $own ?: custid_default_location($pid, (int) ($call['quotation_id'] ?? 0), (string) ($call['contract_number'] ?? ''));
+}
+/** Save where an inspection call is billed; only one of its client's billing addresses (0 = main). */
+function custid_call_set_location($callId, $locId) {
+    custid_migrate();
+    $c = ops_one("SELECT id, client_id, billing_address_id FROM calls WHERE id=?", [(int) $callId]);
+    if (!$c) return;
+    $loc = (int) $c['client_id'] ? custid_location_id_for((int) $c['client_id'], (int) $locId) : 0;
+    if ((int) $c['billing_address_id'] === $loc) return;
+    db()->prepare("UPDATE calls SET billing_address_id=? WHERE id=?")->execute([$loc, (int) $callId]);
 }
 
 /** Save which billing location a quotation is for (0 = the main one). */

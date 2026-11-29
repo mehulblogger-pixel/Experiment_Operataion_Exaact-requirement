@@ -255,8 +255,16 @@
       echo $cl ? e(implode(', ', $cl)) . ' <span class="muted">— bills required</span>' : '<span class="muted">nothing beyond the fee</span>'; ?></div>
     <div><span class="k">Activity</span><?= e($call['activity_id'] ? lk_value_path($call['activity_id']) : '—') ?></div>
     <div><span class="k">Type of inspection</span><?= e(($call['inspection_type']??'')==='OTHER' ? ($call['inspection_type_other'] ?: 'Other') : (INSPECTION_TYPES[$call['inspection_type']??''] ?? '—')) ?></div>
+    <?php // Bill to (owner, 29 Nov 2026) — where the invoice from this call is made out; shown when the client has more than one billing address.
+          if (function_exists('custid_call_location') && !empty($call['client_id'])):
+            $cdLocs = custid_locations((int) $call['client_id']);
+            if (count($cdLocs) > 1):
+              $cdLoc = custid_call_location($call); $cdWords = '';
+              foreach ($cdLocs as $cl) if ((int) $cl['id'] === (int) $cdLoc) $cdWords = custid_location_words($cl, $cdLocs); ?>
+      <div><span class="k">Bill to</span><?= e($cdWords ?: 'Main') ?></div>
+    <?php endif; endif; ?>
     <?php if (($call['site_address_id']??null)): $sa = ops_one("SELECT * FROM partner_addresses WHERE id=?", [$call['site_address_id']]); ?>
-      <div><span class="k"><?= e(TH('job')) ?> site</span><?= e($sa ? trim(($sa['label']?:'Site').' '.$sa['town_village'].' '.$sa['city'].' '.$sa['state']) : '—') ?></div><?php endif; ?>
+      <div><span class="k"><?= e(TH('job')) ?> site</span><?= e($sa ? trim(($sa['label']?:'Site') . ' — ' . (function_exists('addr_text') ? addr_text(['village' => $sa['village'] ?? '', 'town_village' => $sa['town_village'] ?? '', 'city' => $sa['city'] ?? '', 'state' => $sa['state'] ?? '']) : trim($sa['town_village'].' '.$sa['city'].' '.$sa['state'])), ' —') : '—') ?></div><?php endif; ?>
     <?php if (($call['po_id']??null)): $po = ops_one("SELECT po_number FROM partner_purchase_orders WHERE id=?", [$call['po_id']]); $liw = ($call['po_line_item_id']??null) ? ops_one("SELECT description FROM po_line_items WHERE id=?", [$call['po_line_item_id']]) : null; ?>
       <div><span class="k">Against PO</span><?= e($po['po_number'] ?? '—') ?><?= $liw ? ' · '.e($liw['description']) : '' ?></div><?php endif; ?>
     <?php //  TPIA Phase 1 — each reference opens the inspection history matched on it. ?>

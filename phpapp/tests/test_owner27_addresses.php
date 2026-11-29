@@ -98,11 +98,15 @@ try {
          'C1 · the route asks the same right and office boundary as adding an address');
 
     // ---- C2 — one form, one save path ----------------------------------------------------
-    t_ok(preg_match("~kind === 'address' && !empty\(\\\$p\['is_client'\]\) && strtoupper\(\(string\) \(\\\$b\['address_type'\] \?\? ''\)\) === 'BILLING'~", $idx) === 1,
-         'C2 · the plain address form refuses a client\'s "Billing Address" (it needs its GSTIN)');
+    //  29 Nov 2026 (owner: "no duplicate field or data entry"): one address form. A client's
+    //  "Billing address" is no longer refused by /partner-add — it carries its GSTIN and is sent
+    //  to the same billing path, custid_add_location(), so it is still never saved without one.
+    t_ok(preg_match("~strtoupper\(\(string\) \(\\\$b\['address_type'\] \?\? ''\)\) === 'BILLING' && !empty\(\\\$p\['is_client'\]\) && function_exists\('custid_add_location'\)~", $idx) === 1,
+         'C2 · a client\'s "Billing Address" from the address form goes through custid_add_location() (its GSTIN checked) — never saved as a plain address');
     $detail = (string) file_get_contents($root . '/views/detail.php');
-    t_ok(strpos($detail, "_billing_location_form.php") !== false && strpos($detail, "\$blBack = 'addresses'") !== false,
-         'C2 · the Addresses tab includes the SAME billing-address form, coming back to Addresses');
+    t_ok(strpos($detail, "/ops/_address_form.php") !== false && strpos($detail, "\$af_back = 'addresses'") !== false
+         && strpos((string) file_get_contents($root . '/views/ops/_billing_location_form.php'), "include __DIR__ . '/_address_form.php'") !== false,
+         'C2 · the Addresses tab and the Billing addresses box use the SAME form (views/ops/_address_form.php), coming back to Addresses');
     $box = (string) file_get_contents($root . '/views/ops/_billing_locations.php');
     t_ok(strpos($box, "_billing_location_form.php") !== false && strpos($box, 'name="gstin"') === false,
          'C2 · the Billing addresses box uses that one form too (no second copy of its boxes)');
@@ -131,11 +135,14 @@ try {
     $ha = $render($root . '/views/detail.php', $tabVars($ob, 'addresses'));
     t_ok(strpos($ha, 'Billing address without its own GSTIN') !== false, 'C2 · the old row is labelled "Billing address without its own GSTIN"');
     t_ok(strpos($ha, 'Mark as head office') !== false, 'C1 · the Addresses tab offers "Mark as head office"');
-    t_ok(preg_match('~name="address_type">.*?</select>~s', $ha, $sel) === 1 && strpos($sel[0], 'value="BILLING"') === false && strpos($sel[0], 'value="REGISTERED"') !== false,
-         'C2 · the plain address form no longer offers "Billing Address" for a client (office, plant, site … stay)');
+    //  $ob has no main GSTIN, so its one Add form cannot offer a billing address (that needs one);
+    //  office, plant, site … stay. (A client WITH a GSTIN gets "Billing Address (with its GSTIN)".)
+    $haAdd = (string) substr($ha, (int) strpos($ha, 'kind=address'));
+    t_ok(preg_match('~name="address_type" data-af-type>.*?</select>~s', $haAdd, $sel) === 1 && strpos($sel[0], 'value="BILLING"') === false && strpos($sel[0], 'value="REGISTERED"') !== false,
+         'C2 · without a main GSTIN the Add form does not offer "Billing Address" (office, plant, site … stay)');
     $hr = $render($root . '/views/detail.php', $tabVars($rv, 'addresses'));
-    t_ok(strpos($hr, '+ Add a billing address / GSTIN') !== false && strpos($hr, 'name="back" value="addresses"') !== false,
-         'C2 · the Addresses tab shows "+ Add a billing address / GSTIN" — the same form, with its GSTIN box');
+    t_ok(strpos($hr, 'Billing Address (with its GSTIN)') !== false && strpos($hr, 'data-af-bill') !== false && strpos($hr, 'name="back" value="addresses"') !== false,
+         'C2 · the Addresses tab\'s one Add form offers "Billing Address (with its GSTIN)", which opens its GSTIN box');
     t_ok(strpos($hr, 'billing address · GSTIN ' . $mah) !== false, 'C2 · a billing location on the Addresses tab is marked with its GSTIN and points to Billing addresses');
     $hg = $render($root . '/views/detail.php', $tabVars($rv, 'registration'));
     t_ok(strpos($hg, 'GSTINs on file') !== false && strpos($hg, $mah) !== false && strpos($hg, 'Ankleshwar works') !== false,
@@ -187,8 +194,8 @@ try {
          'C5 · the client form, lead conversion, deal and quotation GSTIN box asks too');
 
     // ---- Phone: the new pieces are plain .inline-add forms (one column under 560px) -------
-    $form = (string) file_get_contents($root . '/views/ops/_billing_location_form.php');
-    t_ok(strpos($form, 'class="inline-add"') !== false && strpos($box, 'class="inline-add"') !== false, 'phone · the add and change forms are .inline-add (one column, full-width button on a phone)');
+    $form = (string) file_get_contents($root . '/views/ops/_address_form.php');   // the one address form (29 Nov 2026)
+    t_ok(strpos($form, 'class="inline-add') !== false && strpos($box, "include __DIR__ . '/_address_form.php'") !== false, 'phone · the add and change forms are .inline-add (one column, full-width button on a phone)');
 } finally {
     bbv_as($f['master']);
     if ($made['bp']) {

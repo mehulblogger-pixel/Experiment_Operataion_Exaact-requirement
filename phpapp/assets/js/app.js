@@ -2576,7 +2576,9 @@
   var pending = false;
   function align() {
     pending = false;
-    var grids = document.querySelectorAll('.form-grid');
+    //  The short add / change forms (.inline-add: contracts, addresses) line up the same
+    //  way (owner, 29 Nov 2026: "Contract number and Title box are not aligned").
+    var grids = document.querySelectorAll('.form-grid, .inline-add');
     Array.prototype.forEach.call(grids, function (g) {
       var items = Array.prototype.filter.call(g.children, function (c) {
         return c.classList && c.classList.contains('ff') && !c.classList.contains('ff-wide') && !c.classList.contains('ff-check');
@@ -2586,7 +2588,11 @@
         return (l && l.tagName === 'LABEL') ? l : null;
       });
       labs.forEach(function (l) { if (l) { l.style.minHeight = ''; l.classList.remove('ff-lab-aligned'); } });
+      g.classList.remove('ff-rows-aligned');
       if (window.innerWidth < 701) return;
+      //  The boxes start under labels of one height, so the row lines up at the top —
+      //  a grey note under one box then no longer lifts that box above its neighbours.
+      if (g.classList.contains('inline-add')) g.classList.add('ff-rows-aligned');
       var rows = {};
       items.forEach(function (c, i) {
         if (!labs[i] || c.offsetParent === null) return;
@@ -2607,4 +2613,54 @@
   document.addEventListener('click', function () { setTimeout(soon, 30); }, true);
   document.addEventListener('change', function () { setTimeout(soon, 30); }, true);
   window.alignFormRows = soon;
+})();
+
+// ---- One address form (owner, 29 Nov 2026) ----------------------------------
+// City: pick it from the list, or "+ Add your city" opens a box to type one
+// that is not listed (it is offered to everybody from then on). Type: choosing
+// "Billing address" opens its GSTIN box (needed then) and drops the State box,
+// because the State is read from the GSTIN. A link to #addr-edit-… opens that
+// address's Edit. Nothing here decides what is saved — the server reads the
+// same boxes on every screen (lib/address.php).
+(function () {
+  var ADD = '__add__';
+  function syncCity(sel) {
+    var box = document.getElementById(sel.getAttribute('data-city-pick'));
+    if (!box) return;
+    var adding = sel.value === ADD;
+    box.hidden = !adding;
+    var note = box.parentNode && box.parentNode.querySelector('.city-add-note');
+    if (note) note.hidden = !adding;
+    if (adding) { box.required = true; } else { box.required = false; box.value = ''; }
+    return adding;
+  }
+  function syncType(sel) {
+    var form = sel.closest('form'); if (!form) return;
+    var bill = sel.value === 'BILLING';
+    Array.prototype.forEach.call(form.querySelectorAll('[data-af-bill]'), function (el) {
+      el.hidden = !bill;
+      Array.prototype.forEach.call(el.querySelectorAll('input[name="gstin"]'), function (i) { i.required = bill; if (!bill) i.value = ''; });
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('[data-af-state]'), function (el) { el.hidden = bill; });
+    var btn = form.querySelector('button[type="submit"]');
+    if (btn && !form.querySelector('input[name="addr"],input[name="loc"]')) btn.textContent = bill ? 'Add billing address' : 'Add address';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches('select[data-city-pick]')) { if (syncCity(t)) { var b = document.getElementById(t.getAttribute('data-city-pick')); if (b) b.focus(); } }
+    if (t && t.matches && t.matches('select[data-af-type]')) syncType(t);
+  });
+  function init() {
+    Array.prototype.forEach.call(document.querySelectorAll('select[data-city-pick]'), function (s) {
+      var box = document.getElementById(s.getAttribute('data-city-pick'));
+      if (box && s.value === ADD) { box.hidden = false; box.required = true; }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('select[data-af-type]'), syncType);
+    var h = location.hash || '';
+    if (/^#addr-edit-\d+$/.test(h)) {
+      var d = document.querySelector(h);
+      if (d && d.tagName === 'DETAILS') { d.open = true; setTimeout(function () { try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} }, 80); }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -2381,3 +2381,7 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .sxw-nav .sxw-grp>summary:hover{background:rgba(255,255,255,.1);color:#fff}
 .sxw-nav .sxw-grp.on>summary{background:rgba(255,255,255,.18);color:#fff}
 .sxw-nav .sxw-grp-list{position:absolute;left:0;top:calc(100% + 4px);z-index:40;background:var(--sxw-teal);border-radius:var(--sxw-r);padding:4px;display:flex;flex-direction:column;gap:2px;min-width:210px;box-shadow:0 10px 26px rgba(0,0,0,.2)}
+/* Short forms line up at the top once their labels are given one height (owner, 29 Nov 2026). */
+.inline-add.ff-rows-aligned{align-items:start}
+.inline-add.ff-rows-aligned > button,.inline-add.ff-rows-aligned > .btn{align-self:end}
+.addr-edit > summary{display:inline-block}

@@ -42,7 +42,7 @@ $canAddr = !$pBasic && (is_master() || can('mod.clients.edit') || can('mod.vendo
 $addrById = []; foreach ($addresses as $a) $addrById[$a['id']] = $a;
 $contactsByAddr = []; foreach ($contacts as $c) { $contactsByAddr[$c['address_id'] ?: 0][] = $c; }
 //  Declared once even if the view is drawn twice in one run (tests render each tab).
-if (!function_exists('addr_line')) { function addr_line($a) { return implode(', ', array_filter([$a['line1'] ?? '',$a['line2'] ?? '',$a['town_village'] ?? '',$a['district'] ?? '',$a['city'] ?? '',$a['state'] ?? '',$a['pincode'] ?? ''])); } }
+if (!function_exists('addr_line')) { function addr_line($a) { if (function_exists('addr_text')) return addr_text($a); return implode(', ', array_filter([$a['line1'] ?? '',$a['line2'] ?? '',$a['town_village'] ?? '',$a['district'] ?? '',$a['city'] ?? '',$a['state'] ?? '',$a['pincode'] ?? ''])); } }
 if (!function_exists('addr_name')) { function addr_name($a) { return (lk_options_or('address_type', ADDRESS_TYPES)[$a['address_type']] ?? $a['address_type']) . ($a['label'] ? ' — '.$a['label'] : ''); } }
 ?>
 <?php // Say plainly why this record is showing less than usual, and who to ask.
@@ -175,7 +175,7 @@ if (!function_exists('addr_name')) { function addr_name($a) { return (lk_options
       <?php else: ?><span class="muted">not used for billing</span><?php endif; ?></div>
     <?php // Owner, 27 Nov 2026 (A3): a billing address lives in ONE place — Billing addresses.
           if ($aIsBill): ?>
-      <div class="muted" style="font-size:12.5px">Changed or stopped in <a href="/partner?id=<?= $id ?>#billing-locations">Billing addresses</a> (Overview tab).</div>
+      <div class="muted" style="font-size:12.5px">Its GSTIN stays. Stopped (no longer used for new bills) in <a href="/partner?id=<?= $id ?>#billing-locations">Billing addresses</a> (Overview tab).</div>
     <?php elseif ($aLegacyBill): ?>
       <div class="msg msg-warning" style="margin:6px 0 0;font-size:12.5px">Billing address without its own GSTIN — bills use it only under the main GSTIN<?= !empty($p['gstin']) ? ' (' . e($p['gstin']) . ')' : '' ?>. For an office with its own GSTIN, add it with the form below.</div>
     <?php endif; ?>
@@ -184,6 +184,12 @@ if (!function_exists('addr_name')) { function addr_name($a) { return (lk_options
         <input type="hidden" name="addr" value="<?= (int) $a['id'] ?>">
         <button class="btn small secondary" type="submit">Mark as head office</button>
       </form>
+    <?php endif; ?>
+    <?php // Owner, 29 Nov 2026 — every address can be changed, with the same boxes it was added with. ?>
+    <?php if ($canAddr): ?>
+      <details class="addr-edit" id="addr-edit-<?= (int) $a['id'] ?>" style="margin-top:6px"><summary class="btn small secondary">✎ Edit</summary>
+        <?php $af_p = $p; $af_a = $a; $af_back = 'addresses'; $af_fid = 'ae-' . (int) $a['id']; $af_type = ''; include __DIR__ . '/ops/_address_form.php'; ?>
+      </details>
     <?php endif; ?>
     <?php foreach (($contactsByAddr[$a['id']] ?? []) as $ct): ?><div class="muted">· <?= e($ct['name']) ?> <?= e($ct['designation']) ?> — <?= e(trim($ct['mobile'].' '.$ct['email'])) ?></div><?php endforeach; ?>
     <?php // Per-site coordinates — a multi-site client's distinct sites each carry their
@@ -200,34 +206,19 @@ if (!function_exists('addr_name')) { function addr_name($a) { return (lk_options
     </div>
   <?php endforeach; ?>
   <?php if (!$addresses): ?><p>No addresses yet.</p><?php endif; ?>
-  <?php // One form for a billing address, wherever it is added (owner, 27 Nov 2026: A3 — "both
-        // shall have same form and have GSTIN value input so we don't have duplicate screens").
-        // A client's billing address is added with its GSTIN through the Billing addresses form;
-        // this form keeps the other kinds of address (office, plant, site …).
+  <?php // ONE "Add an address" form (owner, 29 Nov 2026 — "no duplicate field or data entry"):
+        // choose the Type first; "Billing address" opens its GSTIN box and is saved through the
+        // one billing path (custid_add_location). The same form as the Billing addresses box
+        // (owner, 27 Nov 2026: A3 — "both shall have same form and have GSTIN value input").
         $blIsClient = !empty($p['is_client']) && function_exists('custid_can_edit');
         $blCan = $blIsClient && custid_can_edit($p) && trim((string) ($p['gstin'] ?? '')) !== ''; ?>
-  <?php if ($blIsClient): ?>
-    <h3 class="tab-sub">Add a billing address (with its GSTIN)</h3>
-    <?php if ($blCan): ?>
-      <details id="addr-billing-add"><summary class="btn small">+ Add a billing address / GSTIN</summary>
-        <?php $pp = $p; $blBack = 'addresses'; $blFid = 'bl-addr'; include __DIR__ . '/ops/_billing_location_form.php'; ?>
-      </details>
-    <?php elseif ($canAddr): ?>
-      <p class="muted" style="font-size:12.5px">Enter this <?= e(Tl('client')) ?>'s main GSTIN and PAN first (<a href="/partner-edit?id=<?= $id ?>">Edit details</a>); billing addresses are added under them.</p>
+  <?php if ($canAddr): ?>
+    <h3 class="tab-sub">Add an address <span class="muted" style="font-weight:400;font-size:12.5px">— office, plant, site<?= $blCan ? ' or a billing address with its GSTIN' : '' ?></span></h3>
+    <?php if ($blIsClient && !$blCan): ?>
+      <p class="muted" style="font-size:12.5px;margin:0 0 6px">A billing address is added under this <?= e(Tl('client')) ?>'s main GSTIN and PAN — enter them first (<a href="/partner-edit?id=<?= $id ?>">Edit details</a>).</p>
     <?php endif; ?>
+    <?php $af_p = $p; $af_a = null; $af_back = 'addresses'; $af_fid = 'aa'; $af_type = ''; include __DIR__ . '/ops/_address_form.php'; ?>
   <?php endif; ?>
-  <h3 class="tab-sub">Add an address<?= $blIsClient ? ' <span class="muted" style="font-weight:400;font-size:12.5px">— office, plant, site …</span>' : '' ?></h3>
-  <form method="post" action="/partner-add?id=<?= $id ?>&kind=address" class="inline-add">
-    <div class="ff"><label>Type</label><select class="form-control" name="address_type"><?php foreach (lk_options_or('address_type', ADDRESS_TYPES) as $k=>$v): if ($blIsClient && $k === 'BILLING') continue; ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach; ?></select></div>
-    <div class="ff"><label>Label</label><input class="form-control" name="label"></div>
-    <div class="ff"><label>Address line</label><input class="form-control" name="line1"></div>
-    <div class="ff"><label>Town / Village / City</label><input class="form-control" name="town_village"></div>
-    <div class="ff"><label>District</label><input class="form-control" name="district"></div>
-    <div class="ff"><label>City (metro)</label><input class="form-control" name="city" list="citylist"><datalist id="citylist"><?php foreach ($cityList ?? [] as $ct): ?><option value="<?= e($ct) ?>"><?php endforeach; ?></datalist></div>
-    <div class="ff"><label>State</label><select class="form-control searchable" name="state"><option value="">—</option><?php foreach (lk_options_or('gst_state', GST_STATES) as $sc=>$sn): ?><option value="<?= e($sn) ?>"><?= e($sn) ?></option><?php endforeach; ?></select></div>
-    <div class="ff"><label>Pincode</label><input class="form-control" name="pincode"></div>
-    <button class="btn small" type="submit">Add Address</button>
-  </form>
 
 <?php elseif ($tab === 'contacts'): ?>
   <table class="grid"><tr><th>Name</th><th>Designation</th><th>Department</th><th>Buying role</th><th>Project</th><th>Mobile</th><th>Email</th><th>At (site / office)</th></tr>

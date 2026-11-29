@@ -909,8 +909,19 @@ function crm_client_contacts($cid) {
 function crm_client_addresses($cid) {
     if (!$cid) return [];
     try {
-        return ops_all("SELECT address_type, label, line1, line2, city, state, pincode, country
-                        FROM partner_addresses WHERE partner_id=? ORDER BY is_primary DESC, id", [(int)$cid]);
+        if (function_exists('addr_migrate')) addr_migrate();
+        $rows = ops_all("SELECT * FROM partner_addresses WHERE partner_id=? ORDER BY is_primary DESC, id", [(int)$cid]) ?: [];
+        //  A quotation's site line has Street 1, Street 2, City, State and PIN. The client's
+        //  village and town (owner, 29 Nov 2026) travel in Street 2, so nothing typed on the
+        //  client card has to be typed again on the quotation.
+        $out = [];
+        foreach ($rows as $a) {
+            $extra = [];
+            foreach (['line2', 'village', 'town_village'] as $k) { $v = trim((string)($a[$k] ?? '')); if ($v !== '' && strcasecmp($v, (string)($a['city'] ?? '')) !== 0 && !in_array($v, $extra, true)) $extra[] = $v; }
+            $out[] = ['address_type' => $a['address_type'], 'label' => $a['label'], 'line1' => $a['line1'], 'line2' => implode(', ', $extra),
+                      'city' => $a['city'], 'state' => $a['state'], 'pincode' => $a['pincode'], 'country' => $a['country'] ?? ''];
+        }
+        return $out;
     } catch (Throwable $e) { return []; }
 }
 

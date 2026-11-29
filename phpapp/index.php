@@ -196,6 +196,7 @@ try {
     require __DIR__ . '/lib/chain.php';
     require __DIR__ . '/lib/customer360.php';
     require __DIR__ . '/lib/custid.php';          // A customer's GSTIN, PAN and billing locations (owner, 21 Nov 2026: D1–D4)
+require __DIR__ . '/lib/address.php';         // One address, one set of boxes: Street 1/2, Town, Village, City (+ Add your city), City (metro) (owner, 29 Nov 2026)
     require __DIR__ . '/lib/advisor.php';
     require __DIR__ . '/lib/stagegate.php';
     require __DIR__ . '/lib/mghsso.php';
@@ -1630,6 +1631,22 @@ if ($route === 'partner-billing-location' && $method === 'POST') {
     redirect(custid_back_url($_POST, (int) $p['id']));
 }
 
+// Owner, 29 Nov 2026 — "there is no option to edit the address". Every address of a
+// record can be changed with the same boxes it was added with. The /partner-add gate
+// and its office boundary; no new right. A billing address keeps its GSTIN.
+if ($route === 'partner-address-edit' && $method === 'POST') {
+    $p = find_partner((int)($_GET['id'] ?? 0));
+    if (!$p) { http_response_code(404); return view('notfound'); }
+    ops_require(is_master() || can('mod.clients.edit') || can('mod.vendors.edit')
+        || (function_exists('is_coordinator_level') && is_coordinator_level()),
+        'You do not have permission to change ' . Tl('client') . ' / ' . Tl('vendor') . ' records.');
+    ops_require(!function_exists('partner_can_write') || partner_can_write($p),
+        function_exists('partner_write_denied_msg') ? partner_write_denied_msg($p) : 'That record belongs to another office.');
+    $err = addr_update((int) $p['id'], (int) ($_POST['addr'] ?? 0), $_POST);
+    flash($err !== '' ? $err : 'Address saved.', $err !== '' ? 'error' : 'success');
+    redirect(function_exists('custid_back_url') ? custid_back_url($_POST + ['back' => 'addresses'], (int) $p['id']) : '/partner?id=' . (int) $p['id'] . '&tab=addresses');
+}
+
 // Owner test BL-03 (27 Nov 2026) — mark one of the record's own addresses as its head
 // office. The /partner-add gate and its office boundary; no new right.
 if ($route === 'partner-address-head-office' && $method === 'POST') {
@@ -1847,7 +1864,7 @@ if ($route === 'partner-add' && $method === 'POST') {
     }
     $map = [
         'contact' => ['partner_contacts', ['name','designation','department','buying_role','project','email','mobile','phone','address_id'], 'contacts'],
-        'address' => ['partner_addresses', ['address_type','label','line1','line2','town_village','district','city','state','pincode','country'], 'addresses'],
+        'address' => ['partner_addresses', ['address_type','label','line1','line2','town_village','village','district','city','metro_city','state','pincode','country'], 'addresses'],
         'registration' => ['partner_registrations', ['doc_type','number','valid_to','notes'], 'registration'],
         'contract' => ['partner_contracts', ['contract_number','title','sbu','value','start_date','end_date','notes','qty_total'], 'contracts'],
         'relationship' => ['partner_relationships', ['relation_type','related_id','notes'], 'relationships'],
@@ -1912,12 +1929,31 @@ if ($route === 'partner-add' && $method === 'POST') {
     //  Owner, 27 Nov 2026 (A3): a client's billing address has ONE form — with its GSTIN —
     //  and one save path (custid_add_location). A "Billing Address" posted to the plain
     //  address form of a client is not saved as a second, GSTIN-less kind of billing address.
-    if ($kind === 'address' && !empty($p['is_client']) && strtoupper((string) ($b['address_type'] ?? '')) === 'BILLING') {
-        flash('A billing address is added with its GSTIN — use "+ Add a billing address / GSTIN" on this tab. Nothing was saved.', 'error');
-        redirect("/partner?id={$p['id']}&tab=addresses");
-    }
+    //  A client's "Billing address" is never saved as a plain address: since 29 Nov 2026 the one
+    //  address form sends it, with its GSTIN, to custid_add_location() (below), which checks the
+    //  GSTIN and the PAN — before that it was refused here and had a form of its own.
     if (isset($map[$kind])) {
         [$table, $fields, $tab] = $map[$kind];
+        //  One address form everywhere (owner, 29 Nov 2026): the boxes come from
+        //  addr_fields_html() and are read here through addr_from_post(), so the
+        //  city dropdown and "+ Add your city" post the same way on every screen.
+        if ($kind === 'address' && function_exists('addr_from_post')) {
+            addr_migrate();
+            $b = array_merge($b, addr_from_post($b));
+            if (($b['country'] ?? '') === '') $b['country'] = 'India';
+            // A client's billing address is the same form with its GSTIN — saved through the
+            // one billing path (custid_add_location), which checks the GSTIN and the PAN.
+            if (strtoupper((string) ($b['address_type'] ?? '')) === 'BILLING' && !empty($p['is_client']) && function_exists('custid_add_location')) {
+                ops_require(custid_can_edit($p), 'You do not have permission to edit ' . Tl('client') . ' records.');
+                $r = custid_add_location((int) $p['id'], $b);
+                flash(!empty($r['err']) ? $r['err'] : (!empty($r['same_gstin']) ? 'Billing address added under the same GSTIN.' : 'Billing address added.'), !empty($r['err']) ? 'error' : 'success');
+                redirect(custid_back_url($b + ['back' => 'addresses'], (int) $p['id']));
+            }
+            if (!partner_address_usable($b)) {
+                flash('Type at least a street, a town, a village or a city — otherwise nobody can find the place. Nothing was saved.', 'error');
+                redirect("/partner?id={$p['id']}&tab=addresses");
+            }
+        }
         if ($kind === 'address' && !empty($b['city'])) $b['city'] = normalise_city($b['city']); // light spell-normalise
         // A contract (and a purchase order) ends on or after it starts, on real dates (test book SALB-065).
         if (in_array($kind, ['contract'], true)) {

@@ -444,6 +444,43 @@ function contract_state_label($state) {
 //
 //  So there is one rule, in one place, and both screens call it.
 // ---------------------------------------------------------------------------
+/**
+ * The business unit a quotation was sold under (owner, 29 Nov 2026): its own
+ * Business unit box, else the unit of its line items when they all share one.
+ * ['unit' => code or '', 'units' => every unit on it (header first, then lines)].
+ */
+function quote_business_unit($quoteId) {
+    $q = ops_one("SELECT sbu FROM quotations WHERE id=?", [(int)$quoteId]);
+    if (!$q) return ['unit' => '', 'units' => []];
+    $units = [];
+    $h = trim((string)($q['sbu'] ?? ''));
+    if ($h !== '') $units[] = $h;
+    foreach (ops_all("SELECT DISTINCT sbu FROM quote_lines WHERE quote_id=? AND COALESCE(sbu,'')<>'' ORDER BY sbu", [(int)$quoteId]) ?: [] as $r)
+        if (!in_array((string)$r['sbu'], $units, true)) $units[] = (string)$r['sbu'];
+    $unit = $h !== '' ? $h : (count($units) === 1 ? $units[0] : '');
+    return ['unit' => $unit, 'units' => $units];
+}
+
+/**
+ * A contract made from a quotation carries what the quotation already says, so
+ * nobody types it twice (owner, 29 Nov 2026): its business unit when the contract
+ * has none, and its line items as "Quantity sold" when the contract has no lines.
+ * What someone typed on the contract is never overwritten.
+ */
+function contract_fill_from_quote($contractId, $quoteId) {
+    $c = ops_one("SELECT id, sbu FROM partner_contracts WHERE id=?", [(int)$contractId]);
+    if (!$c || !(int)$quoteId) return;
+    if (trim((string)($c['sbu'] ?? '')) === '') {
+        $u = quote_business_unit((int)$quoteId)['unit'];
+        if ($u !== '') db()->prepare("UPDATE partner_contracts SET sbu=? WHERE id=?")->execute([$u, (int)$contractId]);
+    }
+    if (function_exists('contract_replace_lines') && function_exists('contract_lines_from_quote')) {
+        $has = 0;
+        try { $has = (int)ops_val("SELECT COUNT(*) FROM contract_line_items WHERE contract_id=?", [(int)$contractId]); } catch (Throwable $e) { $has = 1; }
+        if (!$has) { $lines = contract_lines_from_quote((int)$quoteId); if ($lines) contract_replace_lines((int)$contractId, $lines); }
+    }
+}
+
 function contract_link_quotation($contractId, $quotationId) {
     $contractId = (int)$contractId; $quotationId = (int)$quotationId;
     if (!$contractId || !$quotationId) return false;
@@ -453,6 +490,7 @@ function contract_link_quotation($contractId, $quotationId) {
     $pdo = db();
     // The contract points at the quotation it came from…
     $pdo->prepare("UPDATE partner_contracts SET quotation_id=? WHERE id=?")->execute([$quotationId, $contractId]);
+    contract_fill_from_quote($contractId, $quotationId);
     // …and the quotation carries the number and the contract it produced, which
     // is what every downstream screen actually reads.
     $pdo->prepare("UPDATE quotations SET contract_number=?, contract_id=?, client_id=COALESCE(client_id, ?) WHERE id=?")

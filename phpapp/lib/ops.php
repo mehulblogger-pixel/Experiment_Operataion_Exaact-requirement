@@ -1016,6 +1016,12 @@ function ops_preorder_checklist($method) {
     ]);
     return true;
 }
+/** An address someone can travel to: a street, a town, a village or a city is on it. */
+function partner_address_usable(array $a) {
+    foreach (['line1', 'line2', 'town_village', 'village', 'city'] as $k)
+        if (trim((string)($a[$k] ?? '')) !== '') return true;
+    return false;
+}
 function partner_missing($id, $role = 'client') {
     $id = (int)$id;
     if (!$id) return [];
@@ -1024,9 +1030,20 @@ function partner_missing($id, $role = 'client') {
     $miss = [];
     if ($role === 'client' && trim((string)($p['gstin'] ?? '')) === '' && trim((string)($p['pan'] ?? '')) === '')
         $miss[] = 'GSTIN or PAN';
-    $addr = ops_one("SELECT * FROM partner_addresses WHERE partner_id=? ORDER BY is_primary DESC, id", [$id]);
-    if (!$addr) $miss[] = 'an address';
-    elseif (trim((string)$addr['line1']) === '' && trim((string)$addr['city']) === '') $miss[] = 'a usable address';
+    //  Owner, 29 Nov 2026: a client is complete when ANY of its addresses can be
+    //  travelled to — a street, a town, a village or a city. Only looking at the
+    //  first address wrongly flagged a client whose first entry was a billing
+    //  location saved with just its GSTIN, or a site with only its town filled.
+    $addrs = ops_all("SELECT * FROM partner_addresses WHERE partner_id=? ORDER BY is_primary DESC, id", [$id]) ?: [];
+    if (!$addrs) $miss[] = 'an address';
+    else {
+        $usable = false; $bad = '';
+        foreach ($addrs as $a) {
+            if (partner_address_usable($a)) { $usable = true; break; }
+            if ($bad === '') $bad = trim((string)($a['label'] ?? '')) ?: ((lk_options_or('address_type', ADDRESS_TYPES)[$a['address_type'] ?? ''] ?? '') ?: 'address');
+        }
+        if (!$usable) $miss[] = 'a usable address (the ' . $bad . ' address has no street, town, village or city)';
+    }
     $contacts = ops_all("SELECT * FROM partner_contacts WHERE partner_id=?", [$id]);
     if (!$contacts) $miss[] = 'a contact person';
     else {
@@ -3075,7 +3092,7 @@ function send_assignment_email($jobId) {
     $b .= "-- CLIENT --\n{$client}\n";
     if ($cc) $b .= "Contact: {$cc['name']} " . ($cc['designation'] ? "({$cc['designation']})" : '') . "  M: " . ($cc['mobile'] ?: $cc['phone']) . "  E: {$cc['email']}\n";
     $b .= "\n-- VENDOR / SITE --\n{$j['vendor_name']}\n";
-    if ($va) $b .= "Address: " . trim(($va['line1'] ?? '') . ' ' . ($va['town_village'] ?? '') . ' ' . ($va['district'] ?? '') . ' ' . ($va['city'] ?? '') . ' ' . ($va['state'] ?? '') . ' ' . ($va['pincode'] ?? '')) . "\n";
+    if ($va) $b .= "Address: " . (function_exists('addr_text') ? addr_text($va) : trim(($va['line1'] ?? '') . ' ' . ($va['town_village'] ?? '') . ' ' . ($va['district'] ?? '') . ' ' . ($va['city'] ?? '') . ' ' . ($va['state'] ?? '') . ' ' . ($va['pincode'] ?? ''))) . "\n";
     if ($vc) $b .= "Contact: {$vc['name']} " . ($vc['designation'] ? "({$vc['designation']})" : '') . "  M: " . ($vc['mobile'] ?: $vc['phone']) . "  E: {$vc['email']}\n";
     if ($product) $b .= "\nProduct: {$product}\n";
     if ($notes) $b .= "\nNotes: {$notes}\n";
@@ -5026,6 +5043,7 @@ function ops_dispatch($route, $method) {
             $ctx = call_quote_context((int)($_GET['id'] ?? 0));
             if (!$ctx) { echo json_encode(null); return true; }
             $q = $ctx['quote'];
+            $qbu = function_exists('quote_business_unit') ? quote_business_unit((int)$q['id']) : ['unit' => (string)$q['sbu'], 'units' => []];
             $lines = [];
             foreach ($ctx['lines'] as $l) {
                 $lines[] = [
@@ -5047,6 +5065,10 @@ function ops_dispatch($route, $method) {
             echo json_encode([
                 'contract_number'  => (string)$q['contract_number'],
                 'sbu'              => (string)$q['sbu'],
+                //  Owner, 29 Nov 2026 — the unit of its line items when the quotation's own box is empty.
+                'unit'             => $qbu['unit'],
+                'units_label'      => implode(' and ', array_map(fn($u) => lk_options_or('sbu', OPS_SBUS)[$u] ?? $u, $qbu['units'])),
+                'billing_address_id' => function_exists('custid_default_location') ? custid_default_location((int)($q['client_id'] ?? 0), (int)$q['id'], (string)$q['contract_number']) : 0,
                 'office_id'        => (int)($q['office_id'] ?? 0),
                 'product_category' => (string)($q['product_category'] ?? ''),
                 'inspection_types' => array_values(array_filter(explode(',', (string)($q['inspection_types'] ?? '')))),
@@ -5062,8 +5084,12 @@ function ops_dispatch($route, $method) {
             // normal path is untouched — this closes the hand-typed URL behind it.
             if (!partner_readable((int)($_GET['id'] ?? 0))) { echo json_encode([]); return true; }
             $out = [];
-            foreach (ops_all("SELECT id, address_type, label, town_village, district, city, state FROM partner_addresses WHERE partner_id=? ORDER BY is_primary DESC, id", [(int)($_GET['id'] ?? 0)]) as $a) {
-                $lbl = trim(($a['label'] ?: (lk_options_or('address_type', ADDRESS_TYPES)[$a['address_type']] ?? $a['address_type'])) . ' — ' . implode(', ', array_filter([$a['town_village'], $a['district'], $a['city'], $a['state']])), ' —');
+            if (function_exists('addr_migrate')) addr_migrate();
+            foreach (ops_all("SELECT * FROM partner_addresses WHERE partner_id=? ORDER BY is_primary DESC, id", [(int)($_GET['id'] ?? 0)]) as $a) {
+                //  The site is named with its own boxes (village, town, city …) — owner, 29 Nov 2026.
+                $where = function_exists('addr_text') ? addr_text(['village' => $a['village'] ?? '', 'town_village' => $a['town_village'] ?? '', 'city' => $a['city'] ?? '', 'district' => $a['district'] ?? '', 'state' => $a['state'] ?? ''])
+                       : implode(', ', array_filter([$a['town_village'], $a['district'], $a['city'], $a['state']]));
+                $lbl = trim(($a['label'] ?: (lk_options_or('address_type', ADDRESS_TYPES)[$a['address_type']] ?? $a['address_type'])) . ' — ' . $where, ' —');
                 $out[] = ['id' => (int)$a['id'], 'label' => $lbl];
             }
             echo json_encode($out); return true;
@@ -6300,6 +6326,8 @@ function ops_calls($route, $method) {
                 if ($dupAck !== '') call_client_ref_dup_log((int)$call['id'], $b['client_call_ref'], $dupAck);
                 // Order chain — other POs (owner, 25 Nov 2026). Saving the call replaces its lines.
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$call['id'], pochain_from_post($b));
+                //  Where it is billed (owner, 29 Nov 2026) — chosen once here; the invoice reads it.
+                if (function_exists('custid_call_set_location') && array_key_exists('billing_address_id', $b)) custid_call_set_location((int)$call['id'], (int)$b['billing_address_id']);
                 // Notify on the office forward, and also when a coordinator is
                 // newly named (a same-office hand-off, or a re-assignment) so the
                 // person now owning the call actually hears about it.
@@ -6328,6 +6356,8 @@ function ops_calls($route, $method) {
                 custom_save('call', $id, $b);
                 if ($dupAck !== '') call_client_ref_dup_log((int)$id, $b['client_call_ref'], $dupAck);
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$id, pochain_from_post($b));
+                //  Where it is billed (owner, 29 Nov 2026) — chosen once here; the invoice reads it.
+                if (function_exists('custid_call_set_location') && array_key_exists('billing_address_id', $b)) custid_call_set_location((int)$id, (int)$b['billing_address_id']);
                 $coordNamed = (int)($b['coordinator_id'] ?? 0) > 0;
                 if ($execOffice || $coordNamed) send_forward_email($id);
                 flash("$code created." . ($execOffice ? ' Forwarded to the branch — email sent.'
@@ -9667,6 +9697,8 @@ function ops_jobs($route, $method) {
             'contract_number' => $contractNo,
             'po_number'       => (string)($call['po_number'] ?? ''),
             'quotation_id'    => (int)($job['quotation_id'] ?? ($call['quotation_id'] ?? 0)),
+            //  Billed where the inspection call says (owner, 29 Nov 2026) — chosen once, at the call.
+            'billing_address_id' => ($call && function_exists('custid_call_location')) ? custid_call_location($call) : 0,
         ]);
         if (!empty($inv['err'])) { flash($inv['err'], 'error'); redirect('/job?id=' . $job['id']); }
         $invId = (int)$inv['id'];

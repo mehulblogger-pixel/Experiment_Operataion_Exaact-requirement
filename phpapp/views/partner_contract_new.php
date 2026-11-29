@@ -41,7 +41,12 @@ $nlc = count($liveContracts);
       <select class="form-control searchable" id="ct_quote" name="quotation_id">
         <option value="">— none / recorded directly —</option>
         <?php foreach ($awaiting as $aq): ?>
-          <option value="<?= (int)$aq['id'] ?>" data-value="<?= e((string)crm_quote_value_before_gst($aq)) ?>" data-title="<?= e($aq['subject'] ?? '') ?>">
+          <?php //  What the quotation already says travels with it (owner, 29 Nov 2026): business unit and line items.
+                $aqU = function_exists('quote_business_unit') ? quote_business_unit((int)$aq['id']) : ['unit' => '', 'units' => []];
+                $aqL = function_exists('contract_lines_from_quote') ? contract_lines_from_quote((int)$aq['id']) : [];
+                $aqUL = array_map(fn($u) => lk_options_or('sbu', OPS_SBUS)[$u] ?? $u, $aqU['units']); ?>
+          <option value="<?= (int)$aq['id'] ?>" data-value="<?= e((string)crm_quote_value_before_gst($aq)) ?>" data-title="<?= e($aq['subject'] ?? '') ?>"
+                  data-sbu="<?= e($aqU['unit']) ?>" data-units="<?= e(implode(' and ', $aqUL)) ?>" data-lines="<?= e(json_encode($aqL)) ?>">
             <?= e($aq['quote_no']) ?><?= (int)$aq['rev'] ? ' R' . (int)$aq['rev'] : '' ?>
             · <?= e(cur_sym()) ?><?= nfm(crm_quote_value_before_gst($aq)) ?> before GST
             · <?= e(lk_options_or('quote_status', QUOTE_STATUS)[$aq['status']] ?? $aq['status']) ?>
@@ -51,7 +56,8 @@ $nlc = count($liveContracts);
       </select>
       <?php if (!$awaiting): ?><small class="muted">Every <?= e(Tl('quote')) ?> for this <?= e(Tl('client')) ?> already has a contract number.</small><?php endif; ?></div>
     <div class="ff"><label>Title</label><input class="form-control" id="ct_title" name="title" value="<?= e($preTitle) ?>"></div>
-    <div class="ff"><label><?= e(T("sbu")) ?></label><select class="form-control searchable" name="sbu"><option value="">—</option><?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select></div>
+    <div class="ff"><label for="ct_sbu"><?= e(T("sbu")) ?></label><select class="form-control searchable" id="ct_sbu" name="sbu"><option value="">—</option><?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select>
+      <small class="msg msg-warning" id="ct_sbu_note" hidden style="display:block;margin:6px 0 0;padding:6px 10px;font-size:12.5px"></small></div>
     <div class="ff"><label>Value before GST</label><input class="form-control" type="number" step="0.01" id="ct_value" name="value"></div>
     <div class="ff"><label>Start date</label><input class="form-control" type="date" name="start_date" value="<?= e(date('Y-m-d')) ?>"></div>
     <?php // Without an end date a contract never expires, and the expiry warnings
@@ -71,6 +77,7 @@ $nlc = count($liveContracts);
           </tr>
         </tbody></table>
       <button type="button" class="btn small secondary cl-add" data-cl-rows="add">+ Add line</button>
+      <small class="msg msg-warning" id="ct_lines_note" hidden style="display:block;margin:6px 0 0;padding:6px 10px;font-size:12.5px"></small>
     </div>
     <button class="btn" type="submit">Add contract</button>
   </form>
@@ -104,11 +111,43 @@ $nlc = count($liveContracts);
     // not drift apart over a typo.
     var q = document.getElementById('ct_quote');
     if (!q) return;
+    var TERM_SBU = <?= json_encode(Tl('sbu')) ?>, TERM_QUOTE = <?= json_encode(Tl('quote')) ?>;
+    function note(id, text) { var n = document.getElementById(id); if (!n) return; n.textContent = text || ''; n.hidden = !text; }
+    function setSelect(sel, val) {
+      if (!sel) return; sel.value = val;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));   // the searchable box shows it too
+    }
     q.addEventListener('change', function () {
-      var o = q.options[q.selectedIndex]; if (!o || !o.value) return;
+      var o = q.options[q.selectedIndex];
+      if (!o || !o.value) { note('ct_sbu_note', ''); note('ct_lines_note', ''); return; }
       var v = document.getElementById('ct_value'), t = document.getElementById('ct_title');
       if (v && !v.value && o.dataset.value) v.value = o.dataset.value;
-      if (t && !t.value && o.dataset.title) t.value = o.dataset.title;
+      if (t && o.dataset.title && (!t.value || t.value === t.defaultValue)) t.value = o.dataset.title;
+      // Owner, 29 Nov 2026 — the business unit and the line items come from the quotation;
+      // where the quotation has none, say so beside the box instead of leaving it silently blank.
+      var sbu = document.getElementById('ct_sbu');
+      if (o.dataset.sbu) { if (sbu && !sbu.value) setSelect(sbu, o.dataset.sbu); note('ct_sbu_note', ''); }
+      else if (o.dataset.units) note('ct_sbu_note', 'This ' + TERM_QUOTE + ' covers ' + o.dataset.units + ' — please choose the ' + TERM_SBU + ' of this contract.');
+      else note('ct_sbu_note', 'This ' + TERM_QUOTE + ' has no ' + TERM_SBU + ' — please choose one.');
+      var lines = []; try { lines = JSON.parse(o.dataset.lines || '[]'); } catch (_) { lines = []; }
+      var body = document.querySelector('tbody[data-cl-rows="add"]');
+      //  Lines a person typed are kept; lines that came from the previous quotation are replaced.
+      var typed = body && body.dataset.fromQuote !== '1' && Array.prototype.some.call(body.querySelectorAll('input'), function (i) { return i.value !== ''; });
+      if (body && !typed && (lines.length || body.dataset.fromQuote === '1')) {
+        var tpl = body.querySelector('.cl-row');
+        body.innerHTML = '';
+        if (!lines.length) { var e0 = tpl.cloneNode(true); Array.prototype.forEach.call(e0.querySelectorAll('input'), function (i) { i.value = ''; }); body.appendChild(e0); }
+        body.dataset.fromQuote = lines.length ? '1' : '';
+        if (!body.dataset.watch) { body.dataset.watch = '1'; body.addEventListener('input', function () { body.dataset.fromQuote = ''; }); }
+        lines.forEach(function (l) {
+          var r = tpl.cloneNode(true);
+          r.querySelector('[name="cl_desc[]"]').value = l.description || '';
+          r.querySelector('[name="cl_qty[]"]').value = l.quantity || '';
+          var u = r.querySelector('[name="cl_unit[]"]'); if (u && l.unit) u.value = l.unit;
+          body.appendChild(r);
+        });
+      }
+      note('ct_lines_note', lines.length ? '' : 'This ' + TERM_QUOTE + ' has no line items with a quantity — type them here, or leave them blank if the contract is not tracked by quantity.');
     });
   })();
   </script>

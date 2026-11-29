@@ -9545,8 +9545,9 @@ function idems_context_for($callId, $jobId = 0) {
         }
         // site address behind the call
         if (!empty($call['site_address_id'])) {
-            $ad = ops_one("SELECT line1, line2, city, state, town_village, district FROM partner_addresses WHERE id=?", [$call['site_address_id']]);
-            if ($ad) $ctx['location'] = trim(implode(', ', array_filter([$ad['line1'], $ad['line2'], $ad['town_village'], $ad['city'], $ad['state']])));
+            $ad = ops_one("SELECT * FROM partner_addresses WHERE id=?", [$call['site_address_id']]);
+            if ($ad) $ctx['location'] = function_exists('addr_text') ? addr_text(array_diff_key($ad, ['pincode' => 1, 'district' => 1]))
+                                                                     : trim(implode(', ', array_filter([$ad['line1'], $ad['line2'], $ad['town_village'], $ad['city'], $ad['state']])));
         }
         if (empty($ctx['location'])) {
             // Use the resolved vendor/site — which, for a client-premises call, is

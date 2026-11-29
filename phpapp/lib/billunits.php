@@ -807,6 +807,7 @@ function ops_billunits($route, $method) {
             'office_id' => ($job && function_exists('invoice_office_for') ? invoice_office_for($job, $call ?: []) : 0) ?: ((int)$first['office_id'] ?: null),
             'contract_number' => count(array_unique(array_column($rows, 'contract_number'))) === 1 ? (string)$first['contract_number'] : '',
             'po_number' => (string)($call['po_number'] ?? ''),
+            'billing_address_id' => ($call && function_exists('custid_call_location')) ? custid_call_location($call) : 0,   // the call's Bill to (owner, 29 Nov 2026)
         ]);
         if (!empty($inv['err'])) { flash($inv['err'], 'error'); redirect('/billable-events#due'); }
         $added = 0; $why = [];

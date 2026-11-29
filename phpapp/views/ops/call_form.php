@@ -216,7 +216,9 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="ff"><label><?= e(T('sbu')) ?><span class="req" aria-hidden="true">*</span></label>
       <select class="form-control" id="sbu_sel" name="sbu"<?= $rq('sbu') ?>><option value="">—</option>
         <?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && $call['sbu']===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
-      </select></div>
+      </select>
+      <?php // Owner, 29 Nov 2026 — said beside the box when the quotation cannot settle it. ?>
+      <small class="msg msg-warning" id="sbu_q_note" hidden style="display:block;margin:6px 0 0;padding:6px 10px;font-size:12.5px"></small></div>
     <div class="ff"><label>Activity code<span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="activity">+ Add new</a></label>
       <select class="form-control" id="activity_sel" name="activity_id"<?= $rq('activity_id') ?>><option value="">— pick <?= e(T('sbu')) ?> first —</option>
         <?php if ($call && ($call['activity_id']??null)) { $curAct = lk_value($call['activity_id']); if ($curAct) echo '<option value="'.(int)$curAct['id'].'" selected>'.e($curAct['label']).'</option>'; } ?>
@@ -367,6 +369,23 @@ document.addEventListener('DOMContentLoaded', function () {
 <section class="fs-pane" data-tab="Offices &amp; money">
   <h3 class="tab-sub" style="margin-top:0">4. Which <?= e(TP('office')) ?>, and the money between them</h3>
   <div class="form-grid">
+    <?php // Bill to (owner, 29 Nov 2026): which of the client's billing addresses (GSTINs) this
+          // call is invoiced at — set from the quotation / contract, chosen here once, and read by
+          // the invoice raised from its deputation. Shown only when the client has more than one
+          // (the same list and rule as the quotation's "Billing location"); none = the main one.
+      $locMap = function_exists('custid_location_map') ? custid_location_map() : [];
+      $billCur = !empty($call['id']) && function_exists('custid_call_location') ? custid_call_location($call) : 0; ?>
+    <?php if ($locMap): ?>
+    <div class="ff ff-wide" id="call_bill_ff" hidden><label for="call_bill_sel">Bill to <span class="muted">— which of the <?= e(Tl('client')) ?>'s billing addresses the invoice is made out to</span></label>
+      <select class="form-control" name="billing_address_id" id="call_bill_sel" data-cur="<?= (int) $billCur ?>" style="max-width:640px"></select>
+      <small class="muted">Set from the <?= e(Tl('quote')) ?> or contract. The invoice raised from this <?= e(Tl('call')) ?>'s <?= e(Tlp('job')) ?> uses it — nothing to change at invoice time.</small></div>
+    <script>(function(){ var map = <?= json_encode($locMap, JSON_UNESCAPED_UNICODE) ?>, c = document.getElementById('client_sel'), s = document.getElementById('call_bill_sel'), ff = document.getElementById('call_bill_ff');
+      if (!c || !s || !ff) return;
+      function sync(){ var cur = s.getAttribute('data-cur'), l = map[c.value] || []; s.innerHTML = ''; l.forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (String(o[0]) === String(cur)) op.selected = true; s.appendChild(op); });
+        ff.hidden = l.length < 2; s.disabled = l.length < 2; }
+      window.__callBillFromQuote = function (id) { if (id === undefined || id === null) return; s.setAttribute('data-cur', String(id)); sync(); };
+      c.addEventListener('change', function(){ s.setAttribute('data-cur', '0'); sync(); }); sync(); })();</script>
+    <?php endif; ?>
     <div class="ff"><label>Contracting <?= e(T('office')) ?> <span class="muted">— who holds the order</span></label>
       <select class="form-control searchable" id="ibo_sel" name="ibo_office_id"><option value="">— my <?= e(T('office')) ?> —</option>
         <?php $iboCur = $call['ibo_office_id'] ?? (current_user()['home_office_id'] ?? null);
@@ -889,8 +908,18 @@ document.addEventListener('DOMContentLoaded', function () {
         narrowToLine(null, window.__quoteTypes);
         // Carry the commercial terms across. On a fresh call fill everything; on
         // an existing one only fill blanks, so a deliberate change is not undone.
-        var sbu=document.getElementById('sbu_sel');
-        if (sbu && ctx.sbu && (!initial || !sbu.value)) { sbu.value = ctx.sbu; sbu.dispatchEvent(new Event('change')); }
+        // Owner, 29 Nov 2026 — the business unit comes from the quotation: its own box,
+        // else its line items when they share one unit; otherwise say why it is blank.
+        var sbu=document.getElementById('sbu_sel'), sbuNote=document.getElementById('sbu_q_note');
+        var qUnit = ctx.sbu || ctx.unit || '';
+        if (window.__callBillFromQuote && (!initial || !<?= !empty($call['id']) ? 'true' : 'false' ?>)) window.__callBillFromQuote(ctx.billing_address_id);
+        if (sbu && qUnit && (!initial || !sbu.value)) { sbu.value = qUnit; sbu.dispatchEvent(new Event('change')); }
+        if (sbuNote) {
+          var why = '';
+          if (!qUnit && ctx.units_label) why = 'This ' + (window.TERM_QUOTE || 'quotation') + ' covers ' + ctx.units_label + ' — pick the line item on step 1, or choose the ' + (window.TERM_SBU || 'business unit') + ' here.';
+          else if (!qUnit) why = 'This ' + (window.TERM_QUOTE || 'quotation') + ' has no ' + (window.TERM_SBU || 'business unit') + ' — please choose one.';
+          sbuNote.textContent = why; sbuNote.hidden = !why || (sbu && !!sbu.value);
+        }
         var prod=document.getElementById('product_sel');
         if (prod && ctx.product_category) setIfEmpty(prod, ctx.product_category);
         var insp=document.getElementById('insp_sel');
@@ -1155,6 +1184,8 @@ document.addEventListener('DOMContentLoaded', function () {
 </div>
 <script>window.ACTIVITY = <?= json_encode($act) ?>;
 window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
+window.TERM_QUOTE = window.TERM_QUOTE || <?= json_encode(Tl('quote')) ?>;
+(function(){ var s=document.getElementById('sbu_sel'), n=document.getElementById('sbu_q_note'); if (s && n) s.addEventListener('change', function(){ if (s.value) n.hidden = true; }); })();
 window.__callWord = <?= json_encode(Tl('call')) ?>;
 window.INSPTYPES = <?= json_encode(lk_options_or('inspection_type', INSPECTION_TYPES)) ?>;</script>
 

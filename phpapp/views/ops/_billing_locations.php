@@ -40,7 +40,8 @@ $blBackIn = '<input type="hidden" name="back" value="' . $blBack . '">';
           <?php if (!$l['is_main']): $blEdits[] = $l; ?>
             <a class="btn small secondary" href="#bl-edit-<?= (int) $l['id'] ?>" onclick="var d=document.getElementById('bl-edit-<?= (int) $l['id'] ?>');if(d){d.open=true;}">✎ Change</a>
           <?php elseif ($l['addr']): ?>
-            <a class="btn small secondary" href="/partner?id=<?= (int) $pp['id'] ?>&amp;tab=addresses" title="The head-office address is kept on the master record's Addresses tab">✎ Change head office</a>
+            <?php // Opens that address's own Edit, with every box filled (owner, 29 Nov 2026). ?>
+            <a class="btn small secondary" href="/partner?id=<?= (int) $pp['id'] ?>&amp;tab=addresses#addr-edit-<?= (int) $l['addr']['id'] ?>" title="The head-office address is kept on the master record's Addresses tab">✎ Change head office</a>
           <?php endif; ?>
         </td><?php endif; ?>
       </tr>
@@ -52,15 +53,11 @@ $blBackIn = '<input type="hidden" name="back" value="' . $blBack . '">';
         // phone screen (owner test BL-03, 27 Nov 2026: "no option to edit"). The GSTIN stays. ?>
   <?php foreach ($blEdits as $l): ?>
     <details class="bl-edit" id="bl-edit-<?= (int) $l['id'] ?>" style="margin-top:8px"><summary class="btn small secondary">✎ Change <?= e($l['label']) ?> (<?= e($l['gstin']) ?>)</summary>
-      <form method="post" action="/partner-billing-location?id=<?= (int) $pp['id'] ?>" class="inline-add" style="margin-top:6px">
-        <input type="hidden" name="do" value="update"><?= $blBackIn ?><input type="hidden" name="loc" value="<?= (int) $l['id'] ?>">
-        <div class="ff"><label>GSTIN <span class="muted">(stays — it is what this address is)</span></label><input class="form-control" value="<?= e($l['gstin']) ?> · <?= e($l['state']) ?>" readonly></div>
-        <div class="ff"><label>Name</label><input class="form-control" name="label" value="<?= e($l['label']) ?>" maxlength="150"></div>
-        <div class="ff"><label>Address line</label><input class="form-control" name="line1" value="<?= e($l['addr']['line1'] ?? '') ?>" maxlength="255"></div>
-        <div class="ff"><label>City</label><input class="form-control" name="city" value="<?= e($l['addr']['city'] ?? '') ?>" maxlength="120"></div>
-        <div class="ff"><label>PIN</label><input class="form-control" name="pincode" value="<?= e($l['addr']['pincode'] ?? '') ?>" maxlength="15"></div>
-        <button class="btn small" type="submit">Save</button>
-      </form>
+      <?php // The same address form as every other address (owner, 29 Nov 2026); its GSTIN stays. ?>
+      <?php $af_p = $pp; $af_a = $l['addr'] ?: ['id' => (int) $l['id'], 'is_billing' => 1, 'gstin' => $l['gstin'], 'state' => $l['state'], 'label' => $l['label']];
+            $af_a['is_billing'] = 1; $af_a['gstin'] = $af_a['gstin'] ?? $l['gstin']; $af_a['label'] = $af_a['label'] ?? $l['label'];
+            $af_back = $blBack; $af_fid = 'bl-ed-' . (int) $l['id']; $af_type = '';
+            include __DIR__ . '/_address_form.php'; ?>
       <form method="post" action="/partner-billing-location?id=<?= (int) $pp['id'] ?>" style="margin-top:6px" onsubmit="return confirm('Stop billing at this location? Bills already raised keep it.')">
         <input type="hidden" name="do" value="stop"><?= $blBackIn ?><input type="hidden" name="loc" value="<?= (int) $l['id'] ?>">
         <button class="btn small secondary" type="submit">Stop using for new bills</button>

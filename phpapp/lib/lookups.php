@@ -301,6 +301,10 @@ function lk_module_lists() {
         ['relationship_type',   'Relationship type',         REL_TYPES,              'Directory'],
         ['po_type',             'Purchase order type',       PO_TYPES,               'Directory'],
         ['gst_state',           'GST state',                 GST_STATES,             'Directory'],
+        //  Address dropdowns (owner, 29 Nov 2026). A city typed with "+ Add your city" is
+        //  offered from then on without touching this list; the list is the starting set.
+        ['address_city',        'City',                      defined('ADDR_CITIES') ? ADDR_CITIES : [],        'Directory'],
+        ['metro_city',          'Metro city',                defined('ADDR_METRO_CITIES') ? ADDR_METRO_CITIES : [], 'Directory'],
         // --- Reporting -------------------------------------------------------
         ['report_category',     'Report category',           IDEMS_CATEGORIES,       'Reporting'],
         ['report_status',       'Report status',             IDEMS_STATUS,           'Reporting'],

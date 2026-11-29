@@ -56,7 +56,7 @@
     echo '<div class="info-party"><strong>' . e($p['display_name'] ?: $p['legal_name']) . '</strong> <span class="muted">' . e($p['code']) . '</span>';
     if ($p['gstin']) echo '<div class="muted">GSTIN ' . e($p['gstin']) . '</div>';
     $addr = $info['addresses'][0] ?? null;
-    if ($addr) echo '<div class="muted">' . e(trim(($addr['line1'] ?? '') . ' ' . ($addr['city'] ?? '') . ' ' . ($addr['state'] ?? ''))) . '</div>';
+    if ($addr) echo '<div class="muted">' . e(function_exists('addr_text') ? addr_text(array_diff_key($addr, ['pincode' => 1])) : trim(($addr['line1'] ?? '') . ' ' . ($addr['city'] ?? '') . ' ' . ($addr['state'] ?? ''))) . '</div>';
     if ($info['contacts']) {
       echo '<table class="mini"><tr><th>Contact</th><th>Designation</th><th>Mobile</th><th>Email</th></tr>';
       foreach ($info['contacts'] as $c) echo '<tr><td>' . e($c['name']) . '</td><td>' . e($c['designation'] ?: '—') . '</td><td>' . e($c['mobile'] ?: $c['phone'] ?: '—') . '</td><td>' . e($c['email'] ?: '—') . '</td></tr>';

@@ -572,7 +572,7 @@
   };
   $addrLine = function ($a) {
     if (!$a) return '';
-    $bits = array_filter([$a['line1'] ?? '', $a['line2'] ?? '', $a['city'] ?? '', $a['state'] ?? '', $a['pincode'] ?? '']);
+    $bits = function_exists('addr_text') ? array_filter([addr_text($a)]) : array_filter([$a['line1'] ?? '', $a['line2'] ?? '', $a['city'] ?? '', $a['state'] ?? '', $a['pincode'] ?? '']);
     return implode(', ', $bits);
   };
   // The site: the address named on the call, else the vendor's primary address,
