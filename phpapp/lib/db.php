@@ -888,6 +888,7 @@ function run_schema($withSeeds = true) {
     //  is already ours. Built here rather than on first use, so a workspace that
     //  has never had such a sign-up still has somewhere to put the first one.
     if (function_exists('connect_access_request_migrate')) connect_access_request_migrate();
+    if (function_exists('call_seq_migrate')) call_seq_migrate();     // release 3 — the call number's two running counters (lib/numbering.php)
     // Secondary indexes, last of all: every table it references now exists.
     if (function_exists('indexes_migrate')) indexes_migrate();
     ensure_admin();

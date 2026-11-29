@@ -27,7 +27,9 @@ t_eq($call['inspection_required_date'], '2026-09-15', 'the wanted-by date carrie
 t_ok(strpos((string)$call['notes'], 'pressure vessels') !== false, 'the client brief is folded into the call notes');
 t_ok(strpos((string)$call['notes'], 'Bharuch works') !== false, 'the site is recorded on the call');
 t_ok(strpos((string)$call['notes'], 'R. Shah') !== false, 'the client contact is recorded on the call');
-t_ok(strncmp((string)$call['call_code'], 'CALL', 4) === 0, 'the call gets a normal call code');
+//  Release 3 (owner, 29 Nov 2026): a normal call code is now BRANCH-CLIENT-DDMMYY-BRANCHNO-COMPANYNO
+//  (or CALL-… when Settings keep the Classic layout).
+t_ok(preg_match(CALL_NUMBER_RE, (string)$call['call_code']) === 1 || strncmp((string)$call['call_code'], 'CALL', 4) === 0, 'the call gets a normal call code');
 
 // Link the request, as the handler does, then confirm idempotency.
 db()->prepare("UPDATE portal_requests SET status='CONVERTED', call_id=? WHERE id=?")->execute([$callId, $reqId]);
