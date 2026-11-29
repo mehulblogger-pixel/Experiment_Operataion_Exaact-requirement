@@ -125,8 +125,8 @@ document.addEventListener('DOMContentLoaded', function () {
       <?php if ($cnInherited): ?><small class="muted">A <?= e(Tl('call')) ?> inherits its contract number — it never creates a new one.</small><?php endif; ?>
       <?php // OA-07 (owner, 29 Nov 2026): a number not in the register (or a contract not
             //  yet opened, for Master Admin) is saved only after this tick. ?>
-      <?php if (!empty($contractAck['name'])): ?>
-        <label class="chk" style="margin-top:6px"><input type="checkbox" name="<?= e($contractAck['name']) ?>" value="1"> <?= e($contractAck['text']) ?></label>
+      <?php if (!empty($contractAck['field'])): ?>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" name="<?= e($contractAck['field']) ?>" value="1"> <?= e($contractAck['text']) ?></label>
       <?php endif; ?></div>
 
     <div class="ff ff-wide"><label>Line item on the <?= e(Tl('quote')) ?> <span class="muted">— which part of the order this <?= e(Tl('call')) ?> draws on</span></label>

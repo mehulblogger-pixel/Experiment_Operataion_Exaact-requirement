@@ -204,7 +204,7 @@
         </td>
         <td data-col="actions" style="white-space:nowrap">
           <a class="btn small secondary" href="/call?id=<?= (int)$c['id'] ?>">Open</a>
-          <?php if (is_coordinator_level() && (!function_exists('call_edit_scope_allows') || call_edit_scope_allows($c))): // OK-07 — raising office only ?><a class="btn small" href="/call-edit?id=<?= (int)$c['id'] ?>">Edit</a><?php endif; ?>
+          <?php if (is_coordinator_level() && (!function_exists('call_edit_scope_allows') || call_edit_scope_allows($c))): /* OK-07 — raising office only */ ?><a class="btn small" href="/call-edit?id=<?= (int)$c['id'] ?>">Edit</a><?php endif; ?>
         </td>
       </tr>
     <?php endforeach; ?>

@@ -113,7 +113,7 @@ try {
 
     // ---- OA-07: contract checks + note ------------------------------------------
     t_ok(strpos($ops, "belongs to ' . (\$owner ?: 'another '") !== false, 'OA-07 · another client\'s contract number is refused, naming its owner');
-    t_ok(strpos($ops, "'contract_unreg_ok'") !== false && strpos($form, '$contractAck[\'name\']') !== false, 'OA-07 · an unregistered number needs the "Save anyway" tick');
+    t_ok(strpos($ops, "'contract_unreg_ok'") !== false && strpos($form, '$contractAck[\'field\']') !== false, 'OA-07 · an unregistered number needs the "Save anyway" tick');
     t_ok(strpos($ops, "'contract_open_ok'") !== false, 'OA-07 · Master Admin is asked to tick for a contract not yet opened, instead of the check being skipped silently');
     $g = call_contract_gap(['contract_number' => 'ZZI-NOT-REGISTERED-1', 'quotation_id' => 0]);
     t_eq($g['kind'] ?? '', 'UNREGISTERED', 'OA-07 · a call carrying an unregistered number keeps saying so');

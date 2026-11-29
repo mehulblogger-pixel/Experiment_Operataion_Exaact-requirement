@@ -6245,7 +6245,7 @@ function ops_calls($route, $method) {
                 }
                 if (!$ctRows && empty($b['contract_unreg_ok'])) {
                     view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['contract_number'],
-                        'contractAck' => ['name' => 'contract_unreg_ok', 'text' => 'Save anyway — the contract will be registered later'],
+                        'contractAck' => ['field' => 'contract_unreg_ok', 'text' => 'Save anyway — the contract will be registered later'],
                         'error' => 'Contract ' . $cnum . ' is not in the contract register. If the ' . Tl('client') . ' has sent work before the paperwork, tick "Save anyway" beside the box and save again — the '
                             . Tl('call') . ' will keep saying the contract is not registered until it is. Otherwise correct the number. Nothing was saved yet.']));
                     return;
@@ -6255,7 +6255,7 @@ function ops_calls($route, $method) {
                     $why = 'Contract ' . $cnum . ' is not open yet — it needs a manager to endorse it and the branch manager to approve it (Contract openings) before ' . Tlp('call') . ' can be raised against it.';
                     view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['contract_number'], 'error' =>
                         $why . (is_master() ? ' As Master Admin you may still go ahead: tick "Save anyway" beside the box and save again.' : ''),
-                        'contractAck' => is_master() ? ['name' => 'contract_open_ok', 'text' => 'Save anyway — I am raising it before the contract is opened (Master Admin)'] : null]));
+                        'contractAck' => is_master() ? ['field' => 'contract_open_ok', 'text' => 'Save anyway — I am raising it before the contract is opened (Master Admin)'] : null]));
                     return;
                 }
             }
