@@ -117,7 +117,8 @@ try {
     t_ok(strpos($ops, "'contract_open_ok'") !== false, 'OA-07 · Master Admin is asked to tick for a contract not yet opened, instead of the check being skipped silently');
     $g = call_contract_gap(['contract_number' => 'ZZI-NOT-REGISTERED-1', 'quotation_id' => 0]);
     t_eq($g['kind'] ?? '', 'UNREGISTERED', 'OA-07 · a call carrying an unregistered number keeps saying so');
-    t_ok(strpos($det, "'Contract not in the register'") !== false, 'OA-07 · under its own heading on the call page');
+    //  Release 2 (29 Nov 2026): shown inside the "Sold under" contract box.
+    t_ok(strpos($det, 'Contract not in the register') !== false, 'OA-07 · named on the call page (contract box)');
     t_ok(strpos($form, 'id="rate_src"') !== false && strpos($ops, "\$call['_rate_from']") !== false, 'OA-07 · a rate filled from the PO says so under the rate box');
 
     // ---- OA-06: linking a contract brings its quotation -------------------------

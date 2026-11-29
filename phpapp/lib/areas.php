@@ -309,7 +309,7 @@ function ops_area_def($area) {
             $t($fx('act_can_view') && act_can_view(), '🕘', 'Activity', '/activities', 'A timeline of what happened.');
             $t(can('mod.clients.view'), '🏢', T_REG('client'), '/clients', 'The client register.');
             $t(can('mod.vendors.view'), '🚚', T_REG('vendor'), '/vendors', 'The vendor register.');
-            $t(is_master() || can('settings.manage') || ($fx('is_coordinator_level') && is_coordinator_level()), '⛔', 'Client holds', '/client-holds', 'Put a client on hold or block them before ordering.');
+            $t(is_master() || can('settings.manage') || ($fx('is_coordinator_level') && is_coordinator_level()), '⛔', 'Client holds', '/client-holds', 'Put a client on hold (with a reason) before ordering.');
             $t(($fx('is_admin_level') && is_admin_level()) || can('mod.clients.edit') || can('mod.vendors.edit'),
                '🔍', 'Find duplicates', '/duplicates',
                'Companies recorded twice — review and merge them.');   // M11 — was reachable only by typing the address

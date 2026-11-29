@@ -21,11 +21,18 @@ t_ok($h['label'] === PARTNER_HOLD_STATES['HOLD'], 'the label resolves');
 // HOLD warns but never blocks (even a non-manager).
 t_ok(partner_hold_blocks($cid) === false, 'HOLD never blocks — it only warns');
 
-// BLOCK it.
+// OA-04 (owner, 29 Nov 2026 — one status list): "Blocked" is no longer made; asking
+// for it gives an ordinary hold. A client ALREADY stored as BLOCKED keeps that
+// value and reason (nothing rewritten), reads "On hold", and is still refused new
+// work by partner_trade_block() (rule D-12).
 partner_hold_set($cid, 'BLOCKED', 'Legal dispute');
-t_eq(partner_hold($cid)['status'], 'BLOCKED', 'the client is now BLOCKED');
+t_eq(partner_hold($cid)['status'], 'HOLD', 'asking for BLOCKED now makes an ordinary hold');
+$pdo->prepare("UPDATE business_partners SET hold_status='BLOCKED', hold_reason='Legal dispute' WHERE id=?")->execute([$cid]);
+t_eq([partner_hold($cid)['status'], partner_hold($cid)['label'], partner_hold($cid)['reason']], ['BLOCKED', 'On hold', 'Legal dispute'], 'a client stored as BLOCKED keeps its value and reason, and reads "On hold"');
 // In the test run there is no logged-in manager, so a block bites.
-t_ok(partner_hold_blocks($cid) === true, 'BLOCKED stops a non-manager');
+t_ok(partner_hold_blocks($cid) === true, 'the stored BLOCKED still stops a non-manager (legacy check)');
+t_ok(strpos(partner_trade_block($cid), 'on hold (Legal dispute)') !== false, 'and the D-12 refusal says "on hold" with the reason');
+t_ok(!isset(PARTNER_HOLD_OFFER['BLOCKED']) && isset(PARTNER_HOLD_OFFER['HOLD']), 'the Client holds screen offers no hold / On hold only');
 
 // Clear it.
 partner_hold_set($cid, '', '');

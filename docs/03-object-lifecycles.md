@@ -759,6 +759,13 @@ client record sets the status back to Active. Before this rule, BLACKLISTED and
 INACTIVE stopped nothing, HOLD only warned, and BLOCKED stopped only a
 non-manager's quotation or work order.
 
+**One list (owner, 29 Nov 2026 — OA-04, release 2).** The hold offers only **On
+hold** now; "Blocked" is no longer made (asking for it gives an ordinary hold). A
+client already stored as BLOCKED keeps that value and its reason — nothing is
+rewritten — reads "On hold" everywhere, and is refused new work exactly as above.
+The customer status list is unchanged: Prospect · Active · Inactive · On hold ·
+Blacklisted. No status is added.
+
 ---
 
 ## Contract opening (`partner_contracts.open_status`)

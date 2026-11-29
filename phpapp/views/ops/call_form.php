@@ -622,6 +622,16 @@ document.addEventListener('DOMContentLoaded', function () {
             foreach ($rtUsedCli as $k => $v) $rtUsedCli[$k] = array_keys($v);
             $catLbl = ['TPIA_REPORT' => 'Inspection reports', 'INSPECTION' => 'Inspection (builder)', 'RELEASE' => 'Release & certificates', 'VENDOR' => 'Vendor & audits',
                        'DEPUTATION' => 'Deputation reports', 'SUMMARY' => 'Summaries', 'ISSUE' => 'Issues & deviations', 'ADMIN' => 'Time, travel & expenses']; ?>
+      <?php // OA-01.2 (owner, 29 Nov 2026): one choice, shown in two places. The service line on
+            //  step 2 CHOOSES the report format; this step shows what it gave and lets you add more. ?>
+      <div class="msg msg-info" id="rt_from" hidden style="margin:0 0 8px;padding:6px 10px;font-size:13px"></div>
+      <script>(function(){ var s = document.getElementById('service_sel'), box = document.getElementById('rt_from'); if (!s || !box) return;
+        var go = function(){ var o = s.options[s.selectedIndex]; if (!s.value || !o) { box.hidden = true; return; }
+          box.innerHTML = ''; var b = document.createElement('b'); b.textContent = o.textContent.trim();
+          var a = document.createElement('a'); a.href = '#'; a.textContent = 'change'; a.addEventListener('click', function(e){ e.preventDefault();
+            var t = [...document.querySelectorAll('.tabbar .tabbtn')][1]; if (t) t.click(); setTimeout(function(){ s.focus(); }, 80); });
+          box.append('Reports for: ', b, ' (chosen in step 2) · ', a); box.hidden = false; };
+        s.addEventListener('change', go); go(); })();</script>
       <div class="checkgrid" id="rt_pick"></div>
       <p class="muted" id="rt_none" style="margin:4px 0">Pick a service line in step 2 to see its usual reports here.</p>
       <small class="muted" style="display:block;margin:2px 0 4px">Shown: the reports set for the service line, the ones this <?= e(Tl('client')) ?> had before, and the ones used most.</small>

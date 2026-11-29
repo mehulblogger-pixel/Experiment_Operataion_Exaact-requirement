@@ -1866,8 +1866,12 @@
       var bar = document.createElement('div');
       //  A form may ask for the numbered step bar (owner's picture, 28 Nov 2026):
       //  circles 1..n, a tick on every step already passed, the open one bold.
-      var isStepper = wrap.getAttribute('data-tabs-style') === 'stepper';
-      bar.className = 'tabbar' + (isStepper ? ' stepper' : '') + (wrap.getAttribute('data-tabs-class') ? ' ' + wrap.getAttribute('data-tabs-class') : '');
+      //  data-tabs-style="numbered" (owner, 29 Nov 2026 — release 2, the call page):
+      //  the same circles and line on a RECORD page, where the tabs are not a
+      //  sequence — so no tick on the tabs before the open one, and counts shown.
+      var isNumbered = wrap.getAttribute('data-tabs-style') === 'numbered';
+      var isStepper = wrap.getAttribute('data-tabs-style') === 'stepper' || isNumbered;
+      bar.className = 'tabbar' + (isStepper ? ' stepper' : '') + (isNumbered ? ' numbered' : '') + (wrap.getAttribute('data-tabs-class') ? ' ' + wrap.getAttribute('data-tabs-class') : '');
       bar.setAttribute('role', 'tablist');
       var btns = [];
       groups.forEach(function (g, i) {
@@ -1876,7 +1880,8 @@
         b.className = 'tabbtn';
         b.setAttribute('role', 'tab');
         var safe = g.label.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        if (isStepper) b.innerHTML = '<span class="st-num" aria-hidden="true">' + (i + 1) + '</span><span class="st-lab">' + safe + '</span>';
+        if (isStepper) b.innerHTML = '<span class="st-num" aria-hidden="true">' + (i + 1) + '</span><span class="st-lab">' + safe
+          + (isNumbered && g.count > 0 ? ' <span class="tabcnt">' + g.count + '</span>' : '') + '</span>';
         else b.innerHTML = (g.icon ? '<svg class="rec-i" viewBox="0 0 24 24" aria-hidden="true">' + g.icon + '</svg>' : '')
           + '<span>' + safe + '</span>' + (g.count > 0 ? ' <span class="tabcnt">' + g.count + '</span>' : '');
         b.addEventListener('click', function () { show(i, true); });
@@ -2124,7 +2129,7 @@
       function show(i, push) {
         curIdx = i;
         groups.forEach(function (g, j) { g.panels.forEach(function (p) { p.hidden = j !== i; }); });
-        btns.forEach(function (b, j) { b.classList.toggle('on', j === i); b.classList.toggle('done', isStepper && j < i); b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+        btns.forEach(function (b, j) { b.classList.toggle('on', j === i); b.classList.toggle('done', isStepper && !isNumbered && j < i); b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
         if (isForm) {
           var last = i === groups.length - 1;
           backBtn.style.visibility = i > 0 ? 'visible' : 'hidden';

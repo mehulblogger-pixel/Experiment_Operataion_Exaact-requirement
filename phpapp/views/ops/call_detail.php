@@ -1,71 +1,23 @@
 <?= function_exists('chain_strip') ? chain_strip('CALL', (int)$call['id'], 'CALL', (int)$call['id']) : '' ?>
-<?php // The join between selling and doing. It was empty on all 160 orders,
-      // because the field existed and no screen ever asked about it. Saying so
-      // here is how it stops being empty on the next one. ?>
-<?php // OK-07 (owner, 29 Nov 2026): only the office that raised the call edits it.
-      $canEditCall = is_coordinator_level() && (!function_exists('call_edit_scope_allows') || call_edit_scope_allows($call)); ?>
-<?php if (empty($call['quotation_id'])): ?>
-  <div class="msg msg-warning" style="margin-bottom:12px">
-    <b>No quotation is linked to this order.</b>
-    Nobody can check the rate that was agreed, and the sale never joins up with the work or the invoice.
-    <?php if ($canEditCall): ?><a href="/call-edit?id=<?= (int)$call['id'] ?>"><b>Set the quotation</b></a>
-    — or type the contract number there if this was a direct order under a running contract.<?php else: ?>The <?= e(Tl('office')) ?> that raised it can set it.<?php endif; ?>
-  </div>
-<?php endif; ?>
-<?php // ---- Point 3, the other direction ------------------------------------
-      //  The client, the contract and the purchase order were all entered before
-      //  this work came in. When this record is missing one of them, the answer is
-      //  almost always already on file — so the right candidates are offered here
-      //  to be attached in a click, rather than left to be hunted for on the edit
-      //  form. The same two rules the raise-a-work-order path enforces apply: the
-      //  contract must belong to this client and must be open. ?>
-<?php $lc = $linkCands ?? []; if (!empty($canLinkCommercial) && (!empty($lc['contracts']) || !empty($lc['pos']))): ?>
-  <div class="panel" style="margin-bottom:12px;border:1px solid var(--warn)">
-    <b>⚓ Link this <?= e(Tl('call')) ?> to what it was sold under</b>
-    <p class="muted" style="margin:4px 0 10px">
-      <?= !empty($lc['need_contract']) && !empty($lc['need_po']) ? 'It has neither a contract nor a purchase order on it.'
-          : (!empty($lc['need_contract']) ? 'It has no contract number on it.' : 'It has no purchase order on it.') ?>
-      Everything below is already recorded for this <?= e(Tl('client')) ?> — pick it here and the rate, the dates and the
-      billing branch are read off it instead of being typed again.
-    </p>
-    <form method="post" action="/call-link-commercial" class="inline-add">
-      <input type="hidden" name="id" value="<?= (int)$call['id'] ?>">
-      <?php if (!empty($lc['contracts'])): ?>
-        <div class="ff"><label>Its contract</label>
-          <select class="form-control searchable" name="contract_id"><option value="">— leave as it is —</option>
-            <?php foreach ($lc['contracts'] as $lcc): ?>
-              <option value="<?= (int)$lcc['id'] ?>"><?= e($lcc['contract_number']
-                . (trim((string)($lcc['title'] ?? '')) !== '' ? ' — ' . mb_substr((string)$lcc['title'], 0, 60) : '')
-                . (($lcc['end_date'] ?? '') !== '' ? ' · to ' . fdate($lcc['end_date']) : '')) ?></option>
-            <?php endforeach; ?>
-          </select>
-          <small class="muted">Only this <?= e(Tl('client')) ?>&rsquo;s open contracts, and only ones with time and quantity left.</small></div>
-      <?php endif; ?>
-      <?php if (!empty($lc['pos'])): ?>
-        <div class="ff"><label>Its purchase order</label>
-          <select class="form-control searchable" name="po_id"><option value="">— leave as it is —</option>
-            <?php foreach ($lc['pos'] as $lcp): ?>
-              <option value="<?= (int)$lcp['id'] ?>"><?= e(($lcp['po_number'] ?: 'unnumbered')
-                . ' — ' . fmoney((float)($lcp['value'] ?? 0))
-                . ' · ' . ((int)($lcp['line_count'] ?? 0) ? (int)$lcp['line_count'] . ' line(s)' : 'no line items')) ?></option>
-            <?php endforeach; ?>
-          </select>
-          <small class="muted">Linking it also joins the order to the contract, so the next <?= e(Tl('call')) ?> fills itself in.</small></div>
-      <?php endif; ?>
-      <button class="btn small" type="submit">Link it</button>
-    </form>
-  </div>
-<?php endif; ?>
-<?php //  B10-CL-5 — the same .crumbs component the recruitment records use.
-      //  Hierarchy is the application's own: the rail groups these under
-      //  Operations, and /calls is the register this record belongs to. Each
-      //  ancestor is a LINK only where the viewer may actually open it — the
-      //  Operations home and the register enforce the same rights this checks,
-      //  so a breadcrumb can never advertise a door that refuses. ?>
-<div class="master-head">
-  <div><h1><?= e(T_DETAIL('call', $call['call_code'])) ?></h1>
-    <p class="sub"><?= e($call['client_disp'] ?: $call['client_name'] ?: 'No client') ?> · <?= e(OPS_REGIONS[$call['region']] ?? '') ?></p></div>
 <?php
+  // ==========================================================================
+  //  Release 2 — the call page as drawn (owner, 29 Nov 2026: "OK, go ahead and
+  //  build release 2 as drawn"). Four parts instead of up to ten full-width
+  //  boxes; nothing is deleted, every function moved:
+  //    1  one header card — number, status, client, offices, dates, buttons
+  //       (Open in Outlook and Delete under "More")
+  //    2  one next-step line (.nowband) — the old status band + Order playbook,
+  //       read from the playbook's own steps (tosrm_call_playbook())
+  //    3  one "Sold under" card — contract · quotation · PO, each with its Link;
+  //       replaces "No quotation is linked", "Link this call…", "Contract number
+  //       not available" and the contract-cover warning (its exception request
+  //       is kept, inside the contract box)
+  //    4  numbered tabs; Communication has its own tab; "Status & questions"
+  //       (the operations service request) shows for a client with client-portal
+  //       access (call_status_tab_shown())
+  // ==========================================================================
+  //  OK-07 (owner, 29 Nov 2026): only the office that raised the call edits it.
+  $canEditCall = is_coordinator_level() && (!function_exists('call_edit_scope_allows') || call_edit_scope_allows($call));
   // Who may see commercial figures on this call. Credit follows data.credit,
   // revenue (billable value) follows data.revenue/admin, cost/profit follows the
   // profitability/salary permission. Operational staff without these see neither.
@@ -84,228 +36,291 @@
     "\n\n(Attach the original client inspection-request email before sending.)";
   $mailBody = rawurlencode($bodyLines);
   $mailtoHref = 'mailto:' . rawurlencode($mailTo) . '?' . ($mailCc ? 'cc=' . rawurlencode($mailCc) . '&' : '') . 'subject=' . $subj . '&body=' . $mailBody;
-?>
-  <div class="row-actions">
-    <?php if ($mailTo): ?><a class="btn secondary" href="<?= e($mailtoHref) ?>">✉️ Open in Outlook</a><?php endif; ?>
-    <?php $canAllocTop = function_exists('call_can_allocate') ? call_can_allocate($call) : is_coordinator_level();
-          $topHasJobs = !empty($jobs);
-          $topClosed  = strtoupper((string)($call['status'] ?? '')) === 'CLOSED'; ?>
-    <?php if (is_coordinator_level()): ?>
-      <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
-      <?php // Once the call has been allocated it is not offered for allocation as
-            // if it were new — the prominent button is replaced by a quiet
-            // "allocate another" for genuine extra visits, and nothing at all once
-            // the call is closed. ?>
-      <?php if ($canAllocTop && !$topClosed): ?>
-        <?php if (!$topHasJobs): ?><a class="btn" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate <?= e(Tl('job')) ?></a>
-        <?php else: ?><a class="btn secondary" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate another <?= e(Tl('job')) ?></a><?php endif; ?>
-      <?php endif; ?>
-      <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
-    <?php endif; ?>
-    <?php if (is_master() || can('ops.call.delete')): ?>
-      <form method="post" action="/call-delete?id=<?= (int)$call['id'] ?>" style="display:inline" onsubmit="return confirm('Delete this call and its jobs? This cannot be undone.')">
-        <button class="btn danger" type="submit">Delete call</button></form>
-    <?php endif; ?>
-  </div>
-</div>
 
-<?php // ---- Where this order stands, and the one next thing ------------------ ?>
-<?php
   $jobsN = count($jobs);
-  $schedN = 0; $closedN = 0;
-  foreach ($jobs as $j) {
-    if (!empty($j['scheduled_date'])) $schedN++;
-    if (!empty($j['closed_flag'])) $closedN++;
-  }
-  $callDone = strtoupper((string)($call['status'] ?? '')) === 'CLOSED'
-              || ($jobsN > 0 && $closedN === $jobsN);
   $canAlloc = function_exists('call_can_allocate') ? call_can_allocate($call) : is_coordinator_level();
+  $callClosed = strtoupper((string)($call['status'] ?? '')) === 'CLOSED';
   // A contracting-office coordinator sees the call but cannot allocate it — the
-  // executing office does that. Say so, rather than silently hiding the button.
+  // executing office does that. Said in the next-step line, not by hiding things.
   $contractOnly = (function_exists('job_allocate_role_can') ? job_allocate_role_can() : is_coordinator_level()) && !$canAlloc;
   $execName = $contractOnly ? ops_val("SELECT name FROM offices WHERE id=?", [call_exec_office($call)]) : '';
-?>
-<?php if ($contractOnly): ?>
-<div class="nowband" style="border-left:4px solid var(--info,#1c5a86)">
-  <div class="step">Carried out by <?= e($execName ?: 'another ' . Tlp('office')) ?>.</div>
-  <p class="next">Your <?= e(Tl('office')) ?> contracts this <?= e(Tl('call')) ?> and will invoice it, so you can
-    see and track it here — but allocating the <?= e(Tl('engineer')) ?> is the executing <?= e(Tl('office')) ?>'s
-    responsibility, and so is the <?= e(Tl('report')) ?>.</p>
-</div>
-<?php endif; ?>
-<div class="nowband">
-  <?php if ($callDone): ?>
-    <div class="step">Done — the work is finished.</div>
-    <p class="next">All <?= $jobsN > 1 ? 'jobs on this order have' : 'work on this order has' ?> been carried out and closed. Nothing more to do here.</p>
-  <?php elseif ($jobsN === 0): ?>
-    <div class="step">Nothing has been given out yet.</div>
-    <p class="next">The order is in, but no engineer has the work. <b>Next:</b> allocate a <?= e(Tl('job')) ?> so someone can be sent.</p>
-    <?php if ($canAlloc): ?><div class="cta"><a class="btn small" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate a <?= e(Tl('job')) ?> →</a></div><?php endif; ?>
-  <?php elseif ($schedN === 0): ?>
-    <div class="step"><?= (int)$jobsN ?> <?= $jobsN > 1 ? 'jobs' : 'job' ?> given out — no date set yet.</div>
-    <p class="next">The work has gone to a branch but no visit date is fixed. <b>Next:</b> open the <?= e(Tl('job')) ?> below and set the scheduled date so the engineer knows when to go.</p>
-  <?php else: ?>
-    <div class="step">Work is under way — <?= (int)$schedN ?> of <?= (int)$jobsN ?> <?= $jobsN > 1 ? 'jobs' : 'job' ?> scheduled.</div>
-    <p class="next">Track each visit in the <a href="#jobs"><?= e(Tlp('job')) ?> list below</a>. It closes here once every <?= e(Tl('job')) ?> is done.</p>
-    <?php if ($canAlloc): ?><div class="cta"><a class="btn small secondary" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate another <?= e(Tl('job')) ?></a></div><?php endif; ?>
-  <?php endif; ?>
-</div>
+  $coordWho = function_exists('call_coordinator_name') ? call_coordinator_name($call) : '';
+  $cLc = function_exists('call_status_label') ? call_status_label($call) : ['label' => $call['status'], 'tone' => 'p-mut'];
+  $sbuLabel = lk_options_or('sbu', OPS_SBUS)[$call['sbu']] ?? '';
+  $statusTab = function_exists('call_status_tab_shown') ? call_status_tab_shown($call) : true;
+  $playbook = function_exists('tosrm_call_playbook') ? tosrm_call_playbook($call) : null;
 
-<?php // Whose desk this call is on. A call handed to an office used to vanish into
-      // a shared inbox; naming the coordinator on the call is what makes it
-      // findable — "it went to one coordinator which I am unable to find" should
-      // not happen again. Shown whenever the call names one.
-      $coordWho = function_exists('call_coordinator_name') ? call_coordinator_name($call) : '';
-      if ($coordWho !== ''):
-        $coordOffice = ops_val("SELECT name FROM offices WHERE id=?", [call_exec_office($call) ?: (int)($call['ibo_office_id'] ?? 0)]); ?>
-<div class="panel" style="margin-top:8px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-  <span class="pill p-info" style="font-size:12px">👤 On <?= e($coordWho) ?>’s desk<?= $coordOffice ? ' · ' . e($coordOffice) : '' ?></span>
-  <span class="muted" style="font-size:12px">This <?= e(Tl('call')) ?> was forwarded to <?= e($coordWho) ?> to coordinate.</span>
-</div>
-<?php endif; ?>
-
-<?php
-  // Contract cover behind this call: dates and quantity. Shown before the
-  // coordinator tries to allocate, not after they have filled a form.
+  // ---- Sold under: the contract, its quotation and the PO -------------------
+  $cno   = trim((string)($call['contract_number'] ?? ''));
+  $ctRow = $cno !== '' ? (ops_one("SELECT * FROM partner_contracts WHERE contract_number=? AND (partner_id=? OR partner_id IS NULL OR partner_id=0) ORDER BY id DESC LIMIT 1", [$cno, (int)($call['client_id'] ?? 0)])
+                        ?: ops_one("SELECT * FROM partner_contracts WHERE contract_number=? ORDER BY id DESC LIMIT 1", [$cno])) : null;
   $cqid  = (int)($call['quotation_id'] ?? 0);
+  $qRow  = $cqid ? ops_one("SELECT id, quote_no, rev, status FROM quotations WHERE id=?", [$cqid]) : null;
+  $poRow = (int)($call['po_id'] ?? 0) ? ops_one("SELECT id, po_number FROM partner_purchase_orders WHERE id=?", [(int)$call['po_id']]) : null;
+  $poLine = ($poRow && (int)($call['po_line_item_id'] ?? 0)) ? ops_one("SELECT description FROM po_line_items WHERE id=?", [(int)$call['po_line_item_id']]) : null;
+  // Contract cover (dates and quantity) — before the coordinator tries to allocate.
   $cgate = ($cqid && function_exists('contract_gate')) ? contract_gate($cqid) : null;
-  $cinfo = $cgate['info'] ?? null;
+  $cinfo = $cgate['info'] ?? (($ctRow && function_exists('contract_state_row')) ? contract_state_row($ctRow) : null);
   $fmtq  = fn($n) => rtrim(rtrim(nf((float)$n, 2), '0'), '.');
+  $cgap  = function_exists('call_contract_gap') ? call_contract_gap($call) : null;
+  $lc    = $linkCands ?? [];
+  $canLink = !empty($canLinkCommercial) && empty($lc['billed']);
 ?>
-<?php if ($cinfo && in_array($cinfo['state'], ['EXPIRING','QTY_LOW','EXPIRED','EXHAUSTED'], true)):
-        $bad = in_array($cinfo['state'], ['EXPIRED','EXHAUSTED'], true); ?>
-<div class="panel" style="border:1px solid var(--<?= $bad ? 'bad' : 'warn' ?>);background:color-mix(in srgb,var(--<?= $bad ? 'bad' : 'warn' ?>) 7%,transparent)">
-  <b style="color:var(--<?= $bad ? 'bad' : 'warn' ?>)">
-    <?= $bad ? '⛔' : '⚠' ?> <?= e(CONTRACT_STATES[$cinfo['state']] ?? $cinfo['state']) ?></b>
-  <div class="muted" style="margin-top:4px">
-    <?php if ($cinfo['end_date'] !== ''): ?>
-      Contract ends <?= e(fdate($cinfo['end_date'])) ?><?php
-        if ($cinfo['days_left'] !== null) echo $cinfo['days_left'] < 0
-          ? ' — <b>' . abs((int)$cinfo['days_left']) . ' day(s) ago</b>'
-          : ' — ' . (int)$cinfo['days_left'] . ' day(s) left'; ?>.
-    <?php endif; ?>
-    <?php if ($cinfo['qty_total'] !== null): ?>
-      Quantity <?= e($fmtq($cinfo['qty_used'])) ?> of <?= e($fmtq($cinfo['qty_total'])) ?> used<?php
-        if ($cinfo['qty_left'] !== null) echo ', ' . e($fmtq(max(0, $cinfo['qty_left']))) . ' left'; ?>.
-    <?php endif; ?>
-    <?php if ($bad): ?>
-      <br><b>No further <?= e(Tlp('job')) ?> can be allocated against this order</b> until an exception is granted.
-    <?php else: ?>
-      <br>Nothing is blocked — this is the time to get it renewed or extended.
-    <?php endif; ?>
-  </div>
 
-  <?php if ($bad): ?>
-    <?php if (!empty($cgate['override'])): ?>
-      <div style="margin-top:8px"><span class="pill p-ok">Exception granted</span>
-        <span class="muted">by <?= e($cgate['override']['decided_by']) ?> —
-          <?= (int)$cgate['override']['uses_taken'] ?> of <?= (int)$cgate['override']['uses_allowed'] ?> allocation(s) used.</span></div>
-    <?php elseif (!empty($cgate['pending'])): ?>
-      <div style="margin-top:8px"><span class="pill p-warn"><?= e(override_status_text($cgate['pending'])) ?></span>
-        <span class="muted">requested by <?= e($cgate['pending']['requested_by']) ?>.</span>
-        <a class="btn small secondary" href="/contract-overrides" style="margin-left:6px">See the request</a></div>
-    <?php elseif (is_coordinator_level() || is_master()): ?>
-      <form method="post" action="/contract-override" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:end">
-        <input type="hidden" name="do" value="request">
-        <input type="hidden" name="quotation_id" value="<?= (int)$cqid ?>">
-        <input type="hidden" name="call_id" value="<?= (int)$call['id'] ?>">
-        <input type="hidden" name="kind" value="<?= $cinfo['state'] === 'EXPIRED' ? 'EXPIRED' : 'EXHAUSTED' ?>">
-        <input type="hidden" name="back" value="/call?id=<?= (int)$call['id'] ?>">
-        <div class="ff" style="margin:0;flex:1;min-width:260px"><label>Why must this go ahead anyway?</label>
-          <input class="form-control" name="reason" required placeholder="e.g. renewal signed, paperwork follows next week"></div>
-        <div class="ff" style="margin:0"><label>Allocations needed</label>
-          <input class="form-control" type="number" name="uses_allowed" value="1" min="1" max="99" style="width:120px"></div>
-        <button class="btn small" type="submit">Request an exception</button>
-      </form>
-      <p class="muted" style="margin:6px 0 0"><?= e(override_flow_text($cinfo['state'] === 'EXPIRED' ? 'EXPIRED' : 'EXHAUSTED')) ?></p>
-    <?php endif; ?>
-  <?php endif; ?>
-</div>
-<?php endif; ?>
-
-<?php $cgap = function_exists('call_contract_gap') ? call_contract_gap($call) : null; ?>
-<?php if ($cgap): ?>
-  <?php // Shown on every visit until it is fixed. Scheduling is deliberately NOT
-        // blocked — the work does not wait for the paperwork, it just has to stay
-        // visible that the paperwork is outstanding. ?>
-  <div class="panel" style="border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent)">
-    <b style="color:var(--warn)">⚠ <?= (($cgap['kind'] ?? '') === 'UNREGISTERED') ? 'Contract not in the register' : 'Contract number not available' ?></b>
-    <div class="muted" style="margin-top:4px"><?= e($cgap['text']) ?></div>
-    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-      <?php if ($canEditCall): ?>
-        <a class="btn small secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Add it on this <?= e(Tl('call')) ?></a>
-      <?php endif; ?>
-      <?php if (!empty($cgap['quote_id'])): ?>
-        <a class="btn small secondary" href="/quote?id=<?= (int)$cgap['quote_id'] ?>">Open <?= e($cgap['quote_no']) ?></a>
-      <?php endif; ?>
+<?php // ---- 1 · the header card ------------------------------------------------ ?>
+<div class="cd-head">
+  <div class="cd-id">
+    <h1><?= e(T_DETAIL('call', $call['call_code'])) ?> <span class="pill <?= e($cLc['tone']) ?>"><?= e($cLc['label']) ?></span>
+      <?php $prio = strtoupper(trim((string)($call['priority'] ?? ''))); if ($prio !== '' && $prio !== 'NORMAL'): ?><span class="pill p-warn"><?= e(ucfirst(strtolower($prio))) ?></span><?php endif; ?></h1>
+    <div class="cd-meta">
+      <span><b><?= e($clientNm ?: 'No client') ?></b></span>
+      <?php if ($sbuLabel !== ''): ?><span><?= e($sbuLabel) ?></span><?php endif; ?>
+      <span title="Contracting <?= e(Tl('office')) ?> → executing <?= e(Tl('office')) ?>"><?= e($call['ibo_name'] ?: '—') ?> → <?= e($call['exec_name'] ?: ($call['ibo_name'] ?: '—')) ?></span>
+      <span>Received <b><?= e($call['call_received_date'] ? fdate($call['call_received_date']) : '—') ?></b></span>
+      <span><?= e(TH('client')) ?> needs <b><?= e($call['inspection_required_date'] ? fdate($call['inspection_required_date']) : '—') ?></b></span>
+      <?php if ($coordWho !== ''): ?><span>👤 On <b><?= e($coordWho) ?></b>’s desk</span><?php endif; ?>
     </div>
   </div>
-<?php endif; ?>
+  <div class="cd-acts">
+    <?php if (is_coordinator_level()): ?>
+      <?php if ($canAlloc && !$callClosed): ?>
+        <a class="btn" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate <?= $jobsN ? 'another ' : '' ?><?= e(Tl('job')) ?></a>
+      <?php endif; ?>
+      <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
+      <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
+    <?php endif; ?>
+    <?php $canDel = is_master() || can('ops.call.delete'); if ($mailTo || $canDel): ?>
+      <details class="cd-more"><summary class="btn secondary">⋯ More</summary>
+        <div class="cd-menu">
+          <?php if ($mailTo): ?><a href="<?= e($mailtoHref) ?>">✉️ Open in Outlook</a><?php endif; ?>
+          <?php if ($canDel): ?>
+            <form method="post" action="/call-delete?id=<?= (int)$call['id'] ?>" onsubmit="return confirm('Delete this call and its jobs? This cannot be undone.')">
+              <button class="cd-del" type="submit">🗑 Delete call</button></form>
+          <?php endif; ?>
+        </div></details>
+    <?php endif; ?>
+  </div>
+</div>
 
-<?php // The record below is organised into tabs (app.js). Header, status band
-      // and contract alerts above stay pinned; panels sharing a data-tab label
-      // become one tab. ?>
-<div data-tabs data-tabs-key="call">
-<div class="panel" data-tab="Overview">
-  <div class="kv-grid">
-    <div><span class="k">Client</span><?= e($call['client_disp'] ?: $call['client_name'] ?: '—') ?></div>
-    <div><span class="k">Vendor / Site</span><?= e($call['vendor_name'] ?: '—') ?></div>
-    <div><span class="k">Contracting <?= e(Tl('office')) ?></span><?= $call['ibo_name'] ? e($call['ibo_name']) : '<span class="muted">not set</span>' ?></div>
-    <div><span class="k">Executing branch</span><?= $call['exec_name'] ? e($call['exec_name']) : '<span class="muted">same ' . e(Tl('office')) . '</span>' ?><?= $call['coordinator_name'] ? '<br><small class="muted">Coord: '.e($call['coordinator_name']).'</small>' : '' ?></div>
-    <div><span class="k"><?= e(T("sbu")) ?></span><?= e(lk_options_or('sbu', OPS_SBUS)[$call['sbu']] ?? '—') ?></div>
-    <div><span class="k">Charged to the <?= e(Tl('client')) ?></span><?php $cl = chargeable_head_labels($call);
-      echo $cl ? e(implode(', ', $cl)) . ' <span class="muted">— bills required</span>' : '<span class="muted">nothing beyond the fee</span>'; ?></div>
-    <div><span class="k">Activity</span><?= e($call['activity_id'] ? lk_value_path($call['activity_id']) : '—') ?></div>
-    <div><span class="k">Type of inspection</span><?= e(($call['inspection_type']??'')==='OTHER' ? ($call['inspection_type_other'] ?: 'Other') : (INSPECTION_TYPES[$call['inspection_type']??''] ?? '—')) ?></div>
-    <?php // Bill to (owner, 29 Nov 2026) — where the invoice from this call is made out; shown when the client has more than one billing address.
-          if (function_exists('custid_call_location') && !empty($call['client_id'])):
-            $cdLocs = custid_locations((int) $call['client_id']);
-            if (count($cdLocs) > 1):
-              $cdLoc = custid_call_location($call); $cdWords = '';
-              foreach ($cdLocs as $cl) if ((int) $cl['id'] === (int) $cdLoc) $cdWords = custid_location_words($cl, $cdLocs); ?>
-      <div><span class="k">Bill to</span><?= e($cdWords ?: 'Main') ?></div>
-    <?php endif; endif; ?>
-    <?php if (($call['site_address_id']??null)): $sa = ops_one("SELECT * FROM partner_addresses WHERE id=?", [$call['site_address_id']]); ?>
-      <div><span class="k"><?= e(TH('job')) ?> site</span><?= e($sa ? trim(($sa['label']?:'Site') . ' — ' . (function_exists('addr_text') ? addr_text(['village' => $sa['village'] ?? '', 'town_village' => $sa['town_village'] ?? '', 'city' => $sa['city'] ?? '', 'state' => $sa['state'] ?? '']) : trim($sa['town_village'].' '.$sa['city'].' '.$sa['state'])), ' —') : '—') ?></div><?php endif; ?>
-    <?php if (($call['po_id']??null)): $po = ops_one("SELECT po_number FROM partner_purchase_orders WHERE id=?", [$call['po_id']]); $liw = ($call['po_line_item_id']??null) ? ops_one("SELECT description FROM po_line_items WHERE id=?", [$call['po_line_item_id']]) : null; ?>
-      <div><span class="k">Against PO</span><?= e($po['po_number'] ?? '—') ?><?= $liw ? ' · '.e($liw['description']) : '' ?></div><?php endif; ?>
-    <?php //  TPIA Phase 1 — each reference opens the inspection history matched on it. ?>
-    <?php $hb = '/call?id=' . (int)$call['id'] . '&hist='; ?>
-    <div><span class="k"><?= e(T('client')) ?>'s call no.</span><?= trim((string)($call['client_call_ref'] ?? '')) !== ''
-        ? '<a href="' . e($hb . 'ref#tpia-history') . '" title="Inspection history for this number">' . e($call['client_call_ref']) . '</a>' : '<span class="muted">—</span>' ?></div>
-    <div><span class="k"><?= e(T('client')) ?> PO (on the <?= e(Tl('manufacturer')) ?>)</span><?= trim((string)($call['supply_po_ref'] ?? '')) !== ''
-        ? '<a href="' . e($hb . 'po#tpia-history') . '" title="Inspection history for this PO">' . e($call['supply_po_ref']) . '</a>' : '<span class="muted">—</span>' ?></div>
-    <?php //  Order chain — other POs (owner, 25 Nov 2026). Each PO opens the same history. ?>
-    <?php foreach ((function_exists('pochain_lines') ? pochain_lines((int)$call['id']) : []) as $pcI => $pcR): $pcT = pochain_line_text($pcR); if ($pcT === '') continue; ?>
-      <div><span class="k"><?= $pcI === 0 ? 'Order chain — other POs' : '&nbsp;' ?></span><?= e(trim(($pcR['placed_by'] !== '' || $pcR['placed_on'] !== '') ? trim($pcR['placed_by'] . ($pcR['placed_by'] !== '' && $pcR['placed_on'] !== '' ? ' → ' : '') . $pcR['placed_on']) : '')) ?>
-        <?php if (trim((string)$pcR['po_no']) !== ''): ?><?= ($pcR['placed_by'] !== '' || $pcR['placed_on'] !== '') ? ' · ' : '' ?><a href="<?= e($hb . 'po&po=' . rawurlencode(trim((string)$pcR['po_no'])) . '#tpia-history') ?>" title="Inspection history for this PO">PO <?= e($pcR['po_no']) ?></a><?php endif; ?>
-        <?php $pcRole = pochain_roles()[$pcR['role_code']] ?? ''; if ($pcRole !== ''): ?> <span class="muted">· <?= e($pcRole) ?></span><?php endif; ?></div>
+<?php // ---- 2 · the next step (the playbook's own four steps, one line) ---------- ?>
+<div class="nowband cd-next">
+  <?php
+    $steps = $playbook['steps'] ?? [];
+    $short = ['details' => 'Details', 'allocate' => 'Allocate', 'schedule' => 'Visit dates', 'close' => 'Close'];
+    $now = null; foreach ($steps as $s) if (in_array($s['state'] ?? '', ['now', 'blocked'], true)) { $now = $s; break; }
+    $allDone = !empty($playbook['closed']);
+  ?>
+  <?php if ($steps): ?>
+  <div class="cd-dots" aria-label="Where this <?= e(Tl('call')) ?> stands">
+    <?php foreach ($steps as $i => $s): $st = !empty($s['done']) ? 'done' : (($now && $now['key'] === $s['key']) ? 'now' : ''); ?>
+      <?php if ($i): ?><span class="cd-ln<?= !empty($s['done']) || $st === 'now' ? ' on' : '' ?>"></span><?php endif; ?>
+      <span class="cd-d <?= $st ?>"><span class="cd-c"><?= !empty($s['done']) ? '✓' : ($i + 1) ?></span><?= e($short[$s['key']] ?? $s['label']) ?></span>
     <?php endforeach; ?>
-    <div><span class="k">Lot / stage / qty offered</span><?= trim((string)($call['offered_scope'] ?? '')) !== '' ? e($call['offered_scope']) : '<span class="muted">—</span>' ?></div>
-    <?php if ((int)($call['vendor_id'] ?? 0) > 0): ?>
-      <div><span class="k">History at this <?= e(Tl('manufacturer')) ?></span><a href="<?= e($hb . 'mfr#tpia-history') ?>">All <?= e(Tlp('call')) ?> at <?= e($call['vendor_name'] ?: Tl('manufacturer')) ?> →</a></div>
+  </div>
+  <?php endif; ?>
+  <div class="cd-txt">
+    <?php if ($allDone): ?>
+      <span class="step">Done — the work is finished.</span> <span class="next">Every <?= e(Tl('job')) ?> on this order is carried out and closed.</span>
+    <?php elseif ($now && $now['key'] === 'details'): ?>
+      <span class="step">Next: complete the order details.</span> <span class="next"><?= e($now['line']) ?></span>
+    <?php elseif ($now && $now['key'] === 'allocate'): ?>
+      <span class="step">Next: allocate a <?= e(Tl('job')) ?>.</span>
+      <span class="next"><?= $contractOnly ? 'Carried out by ' . e($execName ?: 'another ' . Tl('office')) . ' — allocating the ' . e(Tl('engineer')) . ' is their responsibility; you can track it here.' : 'No ' . e(Tl('engineer')) . ' has this work yet.' ?></span>
+    <?php elseif ($now && $now['key'] === 'schedule'): ?>
+      <span class="step">Next: set the visit dates.</span> <span class="next"><?= e($now['line']) ?></span>
+    <?php else: ?>
+      <span class="step">Work is under way.</span> <span class="next">Each visit is tracked on the <?= e(Tlp('job')) ?> tab; this closes once every <?= e(Tl('job')) ?> is done.</span>
     <?php endif; ?>
-    <?php if (function_exists('ops_report_progress_line')): foreach ($jobs as $pj): $pl = ops_report_progress_line($pj); if ($pl === '') continue; ?>
-      <div><span class="k"><?= e(TH('report')) ?>s — <?= e($pj['job_code']) ?></span><?= e($pl) ?></div>
-    <?php endforeach; endif; ?>
-    <div><span class="k">Product</span><?= e((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?: '—')) ?></div>
-    <div><span class="k">Engagement</span><?= e($call['deputation_type'] ?: '—') ?></div>
-    <?php if (!empty($sameOffice)): ?>
-      <?php if ($seeRev): ?><div><span class="k">Billable (ex-GST)</span><?= fmoney($call['billable_value']) ?><?= ($call['billable_basis']??'') ? ' <small class="muted">('.e(CREDIT_TYPES[$call['billable_basis']] ?? '').')</small>' : '' ?></div><?php endif; ?>
-    <?php elseif ($seeCredit): ?>
-      <div><span class="k">Credit to executing</span><?= fmoney($call['expected_credit']) ?><?= $call['credit_type'] ? ' <small class="muted">('.e(CREDIT_TYPES[$call['credit_type']] ?? '').')</small>' : '' ?></div>
+  </div>
+  <div class="cta">
+    <?php if (!$allDone && $now && $now['key'] === 'allocate' && $canAlloc): ?>
+      <a class="btn small" href="/job-new?call=<?= (int)$call['id'] ?>">Allocate a <?= e(Tl('job')) ?> →</a>
+    <?php elseif (!$allDone && $now && $now['key'] === 'details' && $canEditCall): ?>
+      <a class="btn small" href="/call-edit?id=<?= (int)$call['id'] ?>">Complete the details →</a>
+    <?php elseif (!$allDone && $jobsN): ?>
+      <a class="btn small secondary" href="#call=<?= e(strtolower(preg_replace('/[^a-z0-9]+/i', '-', Tlp('job')))) ?>" data-cd-tab="<?= e(ucfirst(Tlp('job'))) ?>">Open the <?= e(Tlp('job')) ?></a>
     <?php endif; ?>
-    <?php // Module 04 — the one user-facing lifecycle status (over both status systems).
-          // The raw legacy value is diagnostic only, shown to admins, not leaked to everyone. ?>
-    <?php $cLc = function_exists('call_status_label') ? call_status_label($call) : ['label'=>$call['status'], 'tone'=>'p-mut']; ?>
-    <div><span class="k">Status</span><span class="pill <?= e($cLc['tone']) ?>"><?= e($cLc['label']) ?></span>
+  </div>
+</div>
+
+<?php // ---- 3 · sold under: contract · quotation · PO --------------------------- ?>
+<div class="cd-sold">
+  <div class="cd-sold-h">Sold under</div>
+  <div class="cd-sold-g">
+    <?php // -- Contract -- ?>
+    <div class="cd-cell">
+      <span class="cd-lab">Contract</span>
+      <?php if ($cno !== ''): ?>
+        <span class="cd-val"><?= $ctRow ? '<a href="/contract?id=' . (int)$ctRow['id'] . '">' . e($cno) . '</a>' : e($cno) ?></span>
+        <span class="cd-sub">
+          <?php if ($cinfo && ($cinfo['end_date'] ?? '') !== ''): ?>valid to <?= e(fdate($cinfo['end_date'])) ?><?php endif; ?>
+          <?php if ($cinfo && ($cinfo['qty_total'] ?? null) !== null): ?> · <span class="chip-ok"><?= e($fmtq(max(0, (float)($cinfo['qty_left'] ?? 0)))) ?> of <?= e($fmtq($cinfo['qty_total'])) ?> left</span><?php endif; ?>
+          <?php if ($cinfo && in_array($cinfo['state'] ?? '', ['EXPIRING', 'QTY_LOW', 'EXPIRED', 'EXHAUSTED'], true)): $bad = contract_state_blocks($cinfo['state']); ?>
+            <span class="<?= $bad ? 'chip-bad' : 'chip-warn' ?>"><?= $bad ? '⛔ ' : '' ?><?= e(CONTRACT_STATES[$cinfo['state']] ?? $cinfo['state']) ?><?php
+              if (($cinfo['days_left'] ?? null) !== null && in_array($cinfo['state'], ['EXPIRING', 'EXPIRED'], true)) echo $cinfo['days_left'] < 0 ? ' — ' . abs((int)$cinfo['days_left']) . ' day(s) ago' : ' — ' . (int)$cinfo['days_left'] . ' day(s) left'; ?></span>
+          <?php endif; ?>
+        </span>
+        <?php if ($cgap && ($cgap['kind'] ?? '') === 'UNREGISTERED'): ?><span class="cd-warn" title="<?= e($cgap['text']) ?>">⚠ Contract not in the register</span><?php endif; ?>
+      <?php else: ?>
+        <span class="cd-warn">⚠ Not linked</span>
+        <span class="cd-sub"><?= !empty($lc['contracts']) ? count($lc['contracts']) . ' open contract' . (count($lc['contracts']) === 1 ? '' : 's') . ' for this ' . e(Tl('client')) : (($cgap['kind'] ?? '') === 'PENDING' ? e('Contract number not yet created for ' . ($cgap['quote_no'] ?? 'the quotation') . ' — Accounts have been notified.') : 'No open contract on file for this ' . e(Tl('client'))) ?></span>
+      <?php endif; ?>
+      <div class="cd-row">
+        <?php if ($cno === '' && $canLink && !empty($lc['contracts'])): ?>
+          <form method="post" action="/call-link-commercial" class="cd-link">
+            <input type="hidden" name="id" value="<?= (int)$call['id'] ?>">
+            <select class="form-control" name="contract_id" aria-label="Its contract" required><option value="">— pick the contract —</option>
+              <?php foreach ($lc['contracts'] as $lcc): ?><option value="<?= (int)$lcc['id'] ?>"><?= e($lcc['contract_number'] . (($lcc['end_date'] ?? '') !== '' ? ' · to ' . fdate($lcc['end_date']) : '')) ?></option><?php endforeach; ?>
+            </select>
+            <button class="btn small secondary" type="submit">Link contract</button>
+          </form>
+        <?php elseif ($cno === '' && $canEditCall): ?>
+          <a class="btn small secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Add it on this <?= e(Tl('call')) ?></a>
+        <?php endif; ?>
+        <?php if (!empty($cgap['quote_id'])): ?><a class="btn small secondary" href="/quote?id=<?= (int)$cgap['quote_id'] ?>">Open <?= e($cgap['quote_no']) ?></a><?php endif; ?>
+      </div>
+    </div>
+    <?php // -- Quotation -- ?>
+    <div class="cd-cell">
+      <span class="cd-lab"><?= e(T('quote')) ?></span>
+      <?php if ($qRow): ?>
+        <span class="cd-val"><a href="/quote?id=<?= (int)$qRow['id'] ?>"><?= e(function_exists('quote_label') ? quote_label($qRow) : $qRow['quote_no']) ?></a></span>
+        <span class="cd-sub"><?= e(ucfirst(strtolower((string)$qRow['status']))) ?></span>
+      <?php else: ?>
+        <span class="cd-warn">⚠ Not linked</span>
+        <span class="cd-sub"><?= $cno === '' ? 'Comes with the contract when you link it.' : 'Nobody can check the agreed rate until it is set.' ?></span>
+      <?php endif; ?>
+      <div class="cd-row"><?php if (!$qRow && $canEditCall): ?><a class="btn small secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Set the <?= e(Tl('quote')) ?></a><?php endif; ?></div>
+    </div>
+    <?php // -- Purchase order -- ?>
+    <div class="cd-cell">
+      <span class="cd-lab">Purchase order</span>
+      <?php if ($poRow): ?>
+        <span class="cd-val"><?= e($poRow['po_number'] ?: 'Open order') ?></span>
+        <span class="cd-sub"><?= $poLine ? e($poLine['description']) : '&nbsp;' ?></span>
+      <?php else: ?>
+        <span class="cd-none">None</span><span class="cd-sub">Optional</span>
+      <?php endif; ?>
+      <div class="cd-row">
+        <?php if (!$poRow && $canLink && !empty($lc['pos'])): ?>
+          <form method="post" action="/call-link-commercial" class="cd-link">
+            <input type="hidden" name="id" value="<?= (int)$call['id'] ?>">
+            <select class="form-control" name="po_id" aria-label="Its purchase order" required><option value="">— pick the order —</option>
+              <?php foreach ($lc['pos'] as $lcp): ?><option value="<?= (int)$lcp['id'] ?>"><?= e(($lcp['po_number'] ?: 'unnumbered') . ((int)($lcp['line_count'] ?? 0) ? ' · ' . (int)$lcp['line_count'] . ' line(s)' : '')) ?></option><?php endforeach; ?>
+            </select>
+            <button class="btn small secondary" type="submit">Link PO</button>
+          </form>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+  <?php // The contract has run out of time or quantity: no further job until an exception is granted. Kept as it was. ?>
+  <?php if ($cqid && $cinfo && contract_state_blocks($cinfo['state'] ?? '')): ?>
+    <div class="cd-exc">
+      <b><?= e(CONTRACT_STATES[$cinfo['state']] ?? $cinfo['state']) ?> — no further <?= e(Tlp('job')) ?> can be allocated against this order until an exception is granted.</b>
+      <?php if (!empty($cgate['override'])): ?>
+        <div style="margin-top:6px"><span class="pill p-ok">Exception granted</span>
+          <span class="muted">by <?= e($cgate['override']['decided_by']) ?> — <?= (int)$cgate['override']['uses_taken'] ?> of <?= (int)$cgate['override']['uses_allowed'] ?> allocation(s) used.</span></div>
+      <?php elseif (!empty($cgate['pending'])): ?>
+        <div style="margin-top:6px"><span class="pill p-warn"><?= e(override_status_text($cgate['pending'])) ?></span>
+          <span class="muted">requested by <?= e($cgate['pending']['requested_by']) ?>.</span>
+          <a class="btn small secondary" href="/contract-overrides" style="margin-left:6px">See the request</a></div>
+      <?php elseif (is_coordinator_level() || is_master()): ?>
+        <form method="post" action="/contract-override" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:end">
+          <input type="hidden" name="do" value="request">
+          <input type="hidden" name="quotation_id" value="<?= (int)$cqid ?>">
+          <input type="hidden" name="call_id" value="<?= (int)$call['id'] ?>">
+          <input type="hidden" name="kind" value="<?= $cinfo['state'] === 'EXPIRED' ? 'EXPIRED' : 'EXHAUSTED' ?>">
+          <input type="hidden" name="back" value="/call?id=<?= (int)$call['id'] ?>">
+          <div class="ff" style="margin:0;flex:1;min-width:240px"><label>Why must this go ahead anyway?</label>
+            <input class="form-control" name="reason" required placeholder="e.g. renewal signed, paperwork follows next week"></div>
+          <div class="ff" style="margin:0"><label>Allocations needed</label>
+            <input class="form-control" type="number" name="uses_allowed" value="1" min="1" max="99" style="width:120px"></div>
+          <button class="btn small" type="submit">Request an exception</button>
+        </form>
+        <p class="muted" style="margin:6px 0 0"><?= e(override_flow_text($cinfo['state'] === 'EXPIRED' ? 'EXPIRED' : 'EXHAUSTED')) ?></p>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+  <?php if (!empty($lc['billed'])): ?><p class="muted cd-foot">Already invoiced — the contract and order on this <?= e(Tl('call')) ?> are fixed; a wrong one is corrected with a credit note.</p>
+  <?php elseif ($cno === '' && $canLink): ?><p class="muted cd-foot">Link the contract and its <?= e(Tl('quote')) ?> comes with it; the rate, dates and billing branch are then read off it.</p><?php endif; ?>
+</div>
+
+<?php // The record below is organised into numbered tabs (app.js,
+      // data-tabs-style="numbered"); panels sharing a data-tab label become one tab. ?>
+<?php $depLab = ucfirst(Tlp('job'));
+      // Communication count for its tab; the activity spine is shared, so read it here once.
+      $commN = function_exists('act_for_entity') ? count(act_for_entity('CALL', (int)$call['id'])) : 0; ?>
+<div data-tabs data-tabs-key="call" data-tabs-style="numbered" data-tabs-order="Overview,Money,Timing &amp; SLA,<?= e($depLab) ?>,Communication,Status &amp; questions,Inspection history">
+<div class="panel cd-ov-wrap" data-tab="Overview">
+  <?php $hb = '/call?id=' . (int)$call['id'] . '&hist='; ?>
+  <div class="cd-ov">
+    <?php // -- The order -- ?>
+    <div class="cd-grp"><h4>The order</h4><div class="cd-kv">
+      <span class="k"><?= e(T('client')) ?></span><span class="v"><?= e($call['client_disp'] ?: $call['client_name'] ?: '—') ?></span>
+      <span class="k">Vendor / Site</span><span class="v"><?= e($call['vendor_name'] ?: '—') ?></span>
+      <?php if (($call['site_address_id']??null)): $sa = ops_one("SELECT * FROM partner_addresses WHERE id=?", [$call['site_address_id']]); ?>
+        <span class="k"><?= e(TH('job')) ?> site</span><span class="v"><?= e($sa ? trim(($sa['label']?:'Site') . ' — ' . (function_exists('addr_text') ? addr_text(['village' => $sa['village'] ?? '', 'town_village' => $sa['town_village'] ?? '', 'city' => $sa['city'] ?? '', 'state' => $sa['state'] ?? '']) : trim($sa['town_village'].' '.$sa['city'].' '.$sa['state'])), ' —') : '—') ?></span>
+      <?php endif; ?>
+      <span class="k"><?= e(T("sbu")) ?></span><span class="v"><?= e($sbuLabel ?: '—') ?></span>
+      <span class="k">Activity</span><span class="v"><?= e($call['activity_id'] ? lk_value_path($call['activity_id']) : '—') ?></span>
+      <?php // A type stored as words (older calls, OK-08) is shown as it was saved.
+            $ovIt = (string)($call['inspection_type'] ?? ''); $ovTypes = lk_options_or('inspection_type', INSPECTION_TYPES); ?>
+      <span class="k">Type of inspection</span><span class="v"><?= e($ovIt === 'OTHER' ? ($call['inspection_type_other'] ?: 'Other') : (($ovTypes[$ovIt] ?? INSPECTION_TYPES[$ovIt] ?? $ovIt) ?: '—')) ?></span>
+      <span class="k">Product</span><span class="v"><?= e((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?: '—')) ?></span>
+      <span class="k">Engagement</span><span class="v"><?= e($call['deputation_type'] ?: (function_exists('engagement_types') ? (engagement_types()[$call['engagement_type'] ?? ''] ?? '—') : '—')) ?></span>
+      <?php if (!empty($sameOffice)): ?>
+        <?php if ($seeRev): ?><span class="k">Billable (ex-GST)</span><span class="v"><?= fmoney($call['billable_value']) ?><?= ($call['billable_basis']??'') ? ' <small class="muted">('.e(CREDIT_TYPES[$call['billable_basis']] ?? '').')</small>' : '' ?></span><?php endif; ?>
+      <?php elseif ($seeCredit): ?>
+        <span class="k">Credit to executing</span><span class="v"><?= fmoney($call['expected_credit']) ?><?= $call['credit_type'] ? ' <small class="muted">('.e(CREDIT_TYPES[$call['credit_type']] ?? '').')</small>' : '' ?></span>
+      <?php endif; ?>
+    </div></div>
+    <?php // -- Offices & people -- ?>
+    <div class="cd-grp"><h4><?= e(TP('office')) ?> &amp; people</h4><div class="cd-kv">
+      <span class="k">Contracting <?= e(Tl('office')) ?></span><span class="v"><?= $call['ibo_name'] ? e($call['ibo_name']) : '<span class="muted">not set</span>' ?></span>
+      <span class="k">Executing <?= e(Tl('office')) ?></span><span class="v"><?= $call['exec_name'] ? e($call['exec_name']) : '<span class="muted">same ' . e(Tl('office')) . '</span>' ?></span>
+      <span class="k">Coordinator</span><span class="v"><?= e($coordWho ?: ($call['coordinator_name'] ?: '—')) ?></span>
+      <?php // Bill to (owner, 29 Nov 2026) — where the invoice from this call is made out; shown when the client has more than one billing address.
+            if (function_exists('custid_call_location') && !empty($call['client_id'])):
+              $cdLocs = custid_locations((int) $call['client_id']);
+              if (count($cdLocs) > 1):
+                $cdLoc = custid_call_location($call); $cdWords = '';
+                foreach ($cdLocs as $cl) if ((int) $cl['id'] === (int) $cdLoc) $cdWords = custid_location_words($cl, $cdLocs); ?>
+        <span class="k">Bill to</span><span class="v"><?= e($cdWords ?: 'Main') ?></span>
+      <?php endif; endif; ?>
+      <span class="k">Charged to the <?= e(Tl('client')) ?></span><span class="v"><?php $cl = chargeable_head_labels($call);
+        echo $cl ? e(implode(', ', $cl)) . ' <span class="muted">— bills required</span>' : '<span class="muted">nothing beyond the fee</span>'; ?></span>
       <?php if ((function_exists('is_admin_level') && is_admin_level()) || (function_exists('is_master') && is_master())): ?>
-        <small class="muted"> · system: <?= e($call['status'] ?: '—') ?><?= trim((string)($call['op_status'] ?? '')) !== '' ? ' / ' . e($call['op_status']) : '' ?></small>
-      <?php endif; ?></div>
-    <div class="kv-wide"><span class="k">Notes</span><?= e($call['notes'] ?: '—') ?></div>
-    <?php foreach (custom_display('call', $call['id']) as $cf): ?>
-      <div><span class="k"><?= e($cf['label']) ?></span><?= e($cf['value']) ?></div>
-    <?php endforeach; ?>
+        <span class="k">System status</span><span class="v"><small class="muted">system: <?= e($call['status'] ?: '—') ?><?= trim((string)($call['op_status'] ?? '')) !== '' ? ' / ' . e($call['op_status']) : '' ?></small></span>
+      <?php endif; ?>
+    </div></div>
+    <?php // -- The client's references (TPIA Phase 1 — each opens the inspection history matched on it) -- ?>
+    <div class="cd-grp"><h4><?= e(T('client')) ?>'s references</h4><div class="cd-kv">
+      <span class="k"><?= e(T('client')) ?>'s call no.</span><span class="v"><?= trim((string)($call['client_call_ref'] ?? '')) !== ''
+          ? '<a href="' . e($hb . 'ref#tpia-history') . '" title="Inspection history for this number">' . e($call['client_call_ref']) . '</a>' : '<span class="muted">—</span>' ?></span>
+      <span class="k"><?= e(T('client')) ?> PO (on the <?= e(Tl('manufacturer')) ?>)</span><span class="v"><?= trim((string)($call['supply_po_ref'] ?? '')) !== ''
+          ? '<a href="' . e($hb . 'po#tpia-history') . '" title="Inspection history for this PO">' . e($call['supply_po_ref']) . '</a>' : '<span class="muted">—</span>' ?></span>
+      <?php //  Order chain — other POs (owner, 25 Nov 2026). Each PO opens the same history. ?>
+      <?php foreach ((function_exists('pochain_lines') ? pochain_lines((int)$call['id']) : []) as $pcI => $pcR): $pcT = pochain_line_text($pcR); if ($pcT === '') continue; ?>
+        <span class="k"><?= $pcI === 0 ? 'Order chain — other POs' : '&nbsp;' ?></span><span class="v"><?= e(trim(($pcR['placed_by'] !== '' || $pcR['placed_on'] !== '') ? trim($pcR['placed_by'] . ($pcR['placed_by'] !== '' && $pcR['placed_on'] !== '' ? ' → ' : '') . $pcR['placed_on']) : '')) ?>
+          <?php if (trim((string)$pcR['po_no']) !== ''): ?><?= ($pcR['placed_by'] !== '' || $pcR['placed_on'] !== '') ? ' · ' : '' ?><a href="<?= e($hb . 'po&po=' . rawurlencode(trim((string)$pcR['po_no'])) . '#tpia-history') ?>" title="Inspection history for this PO">PO <?= e($pcR['po_no']) ?></a><?php endif; ?>
+          <?php $pcRole = pochain_roles()[$pcR['role_code']] ?? ''; if ($pcRole !== ''): ?> <span class="muted">· <?= e($pcRole) ?></span><?php endif; ?></span>
+      <?php endforeach; ?>
+      <span class="k">Lot / stage / qty offered</span><span class="v"><?= trim((string)($call['offered_scope'] ?? '')) !== '' ? e($call['offered_scope']) : '<span class="muted">—</span>' ?></span>
+      <?php if ((int)($call['vendor_id'] ?? 0) > 0): ?>
+        <span class="k">History at this <?= e(Tl('manufacturer')) ?></span><span class="v"><a href="<?= e($hb . 'mfr#tpia-history') ?>">All <?= e(Tlp('call')) ?> at <?= e($call['vendor_name'] ?: Tl('manufacturer')) ?> →</a></span>
+      <?php endif; ?>
+      <?php if (function_exists('ops_report_progress_line')): foreach ($jobs as $pj): $pl = ops_report_progress_line($pj); if ($pl === '') continue; ?>
+        <span class="k"><?= e(TH('report')) ?>s — <?= e($pj['job_code']) ?></span><span class="v"><?= e($pl) ?></span>
+      <?php endforeach; endif; ?>
+    </div></div>
+    <?php // -- Notes and the company's own extra fields -- ?>
+    <div class="cd-grp cd-wide"><h4>Notes</h4>
+      <div class="cd-notes"><?= e($call['notes'] ?: '—') ?></div>
+      <?php $cfs = custom_display('call', $call['id']); if ($cfs): ?>
+        <div class="cd-kv" style="margin-top:10px"><?php foreach ($cfs as $cf): ?><span class="k"><?= e($cf['label']) ?></span><span class="v"><?= e($cf['value']) ?></span><?php endforeach; ?></div>
+      <?php endif; ?>
+    </div>
   </div>
 </div>
 
@@ -357,19 +372,16 @@
   // Assignment confirmation banner (executing branch has allocated an inspector)
   $engKind = ['ASSET'=>'own employee','FREELANCER'=>'freelancer','SUBCON'=>'sub-contractor'];
   foreach ($jobs as $aj) { if ($aj['inspector_name'] && $aj['scheduled_date']): ?>
-    <div class="msg msg-success" data-tab="Overview">✅ Call assigned to <strong><?= e($aj['inspector_name']) ?></strong> for <strong><?= e($aj['scheduled_date']) ?></strong> — engineer is <?= e($engKind[$aj['staff_kind'] ?? 'ASSET'] ?? 'own employee') ?><?= $aj['subcon_agency'] ? ' (' . e($aj['subcon_agency']) . ')' : '' ?>. Job <?= e($aj['job_code']) ?>, stage: <?= e(function_exists('job_stage_label') ? job_stage_label($aj) : '') ?>.</div>
+    <div class="msg msg-success" data-tab="<?= e($depLab) ?>">✅ Call assigned to <strong><?= e($aj['inspector_name']) ?></strong> for <strong><?= e($aj['scheduled_date']) ?></strong> — engineer is <?= e($engKind[$aj['staff_kind'] ?? 'ASSET'] ?? 'own employee') ?><?= $aj['subcon_agency'] ? ' (' . e($aj['subcon_agency']) . ')' : '' ?>. Job <?= e($aj['job_code']) ?>, stage: <?= e(function_exists('job_stage_label') ? job_stage_label($aj) : '') ?>.</div>
   <?php endif; } ?>
-<?php // Phase 9 (TOSRM) — the coordinator/manager console: order playbook plus the
-      // service-request panel (status lifecycle, priority/criticality/source,
-      // validation gate + override, clarifications). Operations management, so it
-      // is shown only to those who can manage operations — never to an inspector.
-      if (function_exists('tosrm_can_edit') && tosrm_can_edit()): ?>
-  <?php if (function_exists('tosrm_render_call_playbook')): ?>
-    <div data-tab="Overview"><a id="playbook"></a><?php tosrm_render_call_playbook($call); ?></div>
-  <?php endif; ?>
-  <?php if (function_exists('tosrm_render_call_panel')): ?>
-    <div data-tab="Overview"><a id="ops"></a><?php tosrm_render_call_panel($call); ?></div>
-  <?php endif; ?>
+<?php // Phase 9 (TOSRM) — the operations service request (status lifecycle,
+      // priority/criticality/source, validation gate + override, clarifications).
+      // Release 2 (owner, 29 Nov 2026): its own tab, "Status & questions", shown
+      // for a client with client-portal access (call_status_tab_shown()) — those
+      // clients read this status in their portal. Never to an inspector. The
+      // order playbook's steps now drive the one next-step line at the top.
+      if (function_exists('tosrm_can_edit') && tosrm_can_edit() && $statusTab && function_exists('tosrm_render_call_panel')): ?>
+  <div data-tab="Status &amp; questions"><a id="ops"></a><?php tosrm_render_call_panel($call); ?></div>
 <?php endif; ?>
 <?php // Phase 9 (TOSRM Slice D) — turnaround, SLA and delay on the call.
       if (function_exists('tosrm_render_call_sla')): ?>
@@ -377,10 +389,10 @@
 <?php endif; ?>
 <?php // Phase 9 (TOSRM Slice E) — communication log (reuses the activity spine).
       if (function_exists('tosrm_render_comms')): ?>
-  <div data-tab="Overview"><a id="comms"></a><?php tosrm_render_comms('CALL', (int)$call['id']); ?></div>
+  <div data-tab="Communication" data-count="<?= (int)$commN ?>"><a id="comms"></a><?php tosrm_render_comms('CALL', (int)$call['id']); ?></div>
 <?php endif; ?>
 
-<div data-tab="Jobs"><h3 class="tab-sub" id="jobs">Jobs allocated from this call</h3>
+<div data-tab="<?= e($depLab) ?>" data-count="<?= (int)$jobsN ?>"><h3 class="tab-sub" id="jobs">Jobs allocated from this call</h3>
 <table class="grid">
   <tr><th><?= e(TH('job')) ?></th><th>Inspector</th><th>Engineer</th><th>Scheduled</th><th>Stage</th><th>Expected credit</th><th>Closed</th><th></th></tr>
   <?php foreach ($jobs as $j): ?>
@@ -400,3 +412,16 @@
 </div><!-- /Jobs -->
 <?= function_exists('chain_history_panel') ? chain_history_panel($call, (string)($_GET['hist'] ?? ''), (string)($_GET['po'] ?? '')) : '' ?>
 </div><!-- /data-tabs (work order) -->
+<script>
+// Release 2 — "⋯ More" closes when you click elsewhere; "Open the deputations" opens that tab.
+(function () {
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.cd-more[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    var a = e.target.closest && e.target.closest('[data-cd-tab]'); if (!a) return;
+    var want = a.getAttribute('data-cd-tab');
+    var btn = Array.prototype.find.call(document.querySelectorAll('.tabbar .tabbtn'), function (b) {
+      var l = b.querySelector('.st-lab'); return l && l.firstChild && l.firstChild.textContent.trim() === want; });
+    if (btn) { e.preventDefault(); btn.click(); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  });
+})();
+</script>

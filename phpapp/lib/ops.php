@@ -981,7 +981,13 @@ function ops_next_code($table, $col, $prefix) {
 //  them (stop), and raising a quote or a call for them surfaces it. Nothing is
 //  hardcoded — the reasons are free text and the states are the two below.
 // ---------------------------------------------------------------------------
-const PARTNER_HOLD_STATES = ['' => 'Active (no hold)', 'HOLD' => 'On hold', 'BLOCKED' => 'Blocked'];
+//  OA-04 (owner, 29 Nov 2026 — "there is no status 'blocked'"; release 2 OK): one
+//  list. A hold is only "On hold" now. A client already marked BLOCKED keeps its
+//  stored value and reason — nothing is rewritten — and simply reads "On hold";
+//  it is still refused new work exactly as before (partner_trade_block()).
+const PARTNER_HOLD_STATES = ['' => 'Active (no hold)', 'HOLD' => 'On hold', 'BLOCKED' => 'On hold'];
+// What the Client holds screen offers for a NEW hold.
+const PARTNER_HOLD_OFFER = ['' => 'Active (no hold)', 'HOLD' => 'On hold'];
 // The hold state of a client, or null when none / not applicable. Returns
 // ['status'=>'HOLD'|'BLOCKED', 'reason'=>..., 'label'=>...].
 function partner_hold($id) {
@@ -996,6 +1002,7 @@ function partner_hold($id) {
 function partner_hold_set($id, $status, $reason = '') {
     $id = (int)$id; if (!$id) return false;
     $status = strtoupper(trim((string)$status));
+    if ($status === 'BLOCKED') $status = 'HOLD';            // OA-04 — no new "Blocked"
     if (!array_key_exists($status, PARTNER_HOLD_STATES)) $status = '';
     db()->prepare("UPDATE business_partners SET hold_status=?, hold_reason=? WHERE id=?")
         ->execute([$status, $status === '' ? '' : substr(trim((string)$reason), 0, 400), $id]);

@@ -321,6 +321,20 @@ function tosrm_can_edit() {
     return false;
 }
 
+// Release 2 (owner, 29 Nov 2026): "Status & questions" — the service-request
+// panel — is shown on a call only where it means something to the client: the
+// client has client-portal access (an active portal login), or the call came in
+// from a portal request. Those clients read this status in their portal. A call
+// that already carries clarifications keeps showing them, so nothing recorded is
+// ever hidden. Display only — the routes behind the panel are unchanged.
+function call_status_tab_shown($call) {
+    $cid = (int)($call['client_id'] ?? 0); $id = (int)($call['id'] ?? 0);
+    try { if ($cid && (int) ops_val("SELECT COUNT(*) FROM client_users WHERE partner_id=? AND COALESCE(is_active,1)=1", [$cid]) > 0) return true; } catch (Throwable $e) {}
+    try { if ($id && (int) ops_val("SELECT COUNT(*) FROM portal_requests WHERE call_id=?", [$id]) > 0) return true; } catch (Throwable $e) {}
+    try { if ($id && (int) ops_val("SELECT COUNT(*) FROM call_clarifications WHERE call_id=?", [$id]) > 0) return true; } catch (Throwable $e) {}
+    return false;
+}
+
 // B2 / DEF-OPS-046 — BRANCH SCOPE IS ASKED BEFORE ANYTHING IS SAVED.
 //
 // The actions below checked only the role (tosrm_can_edit()), wrote, and then
