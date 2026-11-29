@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.11 · df41e176 · 2026-11-29 03:54 UTC · 762 files';
+$RELEASE = 'v2026.11.12 · 247e1f30 · 2026-11-29 06:09 UTC · 762 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -127,7 +127,7 @@ $EXPECT  = [
     'lib/cvp.php' => ['s'=>73775,'h'=>'809b497cd0223a3b'],
     'lib/datacontrol.php' => ['s'=>37699,'h'=>'f25a7bbf59d3e3dd'],
     'lib/datatable.php' => ['s'=>15699,'h'=>'dfea30bbc69ccef3'],
-    'lib/db.php' => ['s'=>61050,'h'=>'b6c44edde945821a'],
+    'lib/db.php' => ['s'=>62703,'h'=>'c3a9b104e3565f53'],
     'lib/decisionrules.php' => ['s'=>12116,'h'=>'7f7d5a9cd6e144ef'],
     'lib/dedupe.php' => ['s'=>12572,'h'=>'150c89bd813334d0'],
     'lib/deptorg.php' => ['s'=>36122,'h'=>'1407a36dc1683f07'],
@@ -183,7 +183,7 @@ $EXPECT  = [
     'lib/numbering.php' => ['s'=>9566,'h'=>'a25fc05a5781006a'],
     'lib/onboarding.php' => ['s'=>4308,'h'=>'1c5b3e553b964601'],
     'lib/opportunities.php' => ['s'=>109287,'h'=>'ba468d50e385a004'],
-    'lib/ops.php' => ['s'=>847794,'h'=>'ba0ce469adc48f07'],
+    'lib/ops.php' => ['s'=>849653,'h'=>'d074fca8ab389e9b'],
     'lib/opskpi.php' => ['s'=>15865,'h'=>'606da952f08259a7'],
     'lib/orgadmin.php' => ['s'=>80222,'h'=>'2d0099f01ed2b5ea'],
     'lib/organogram.php' => ['s'=>20449,'h'=>'b2f7eb7b0c9d4c4f'],
@@ -197,7 +197,7 @@ $EXPECT  = [
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
     'lib/portal.php' => ['s'=>132773,'h'=>'037527c042694ece'],
     'lib/position.php' => ['s'=>19441,'h'=>'a0a9d1a9e6a9b10c'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'5b401879f3b0bf5a'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'8ed5e4081055fe0a'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>152535,'h'=>'7bc5ef6b81df76da'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
@@ -248,7 +248,7 @@ $EXPECT  = [
     'lib/seed_scenario_s04.php' => ['s'=>15797,'h'=>'afbaeeaef614756d'],
     'lib/seed_scenario_s05.php' => ['s'=>10982,'h'=>'77ae3daf8c427816'],
     'lib/seed_scenario_s06.php' => ['s'=>13472,'h'=>'7e7c02ab15233f58'],
-    'lib/seed_testpack.php' => ['s'=>17649,'h'=>'a65dbf6cdfaacf73'],
+    'lib/seed_testpack.php' => ['s'=>27447,'h'=>'b2116f35a3bc58bd'],
     'lib/seed_testpack_ops_a.php' => ['s'=>19550,'h'=>'cd63f949157d7037'],
     'lib/seed_testpack_ops_b.php' => ['s'=>25208,'h'=>'f277cc97eb6cedc3'],
     'lib/seed_testpack_ops_c.php' => ['s'=>35845,'h'=>'b22c4dfde28e88a9'],
@@ -657,7 +657,7 @@ $EXPECT  = [
     'views/ops/search.php' => ['s'=>5963,'h'=>'dd6a5c4fca87e87c'],
     'views/ops/service_formats.php' => ['s'=>2923,'h'=>'0da7c4881ffb154c'],
     'views/ops/service_scope.php' => ['s'=>8596,'h'=>'580a7c044d31aa3c'],
-    'views/ops/settings.php' => ['s'=>80052,'h'=>'9825f53bf3be8888'],
+    'views/ops/settings.php' => ['s'=>82383,'h'=>'9850219c1b5b4e60'],
     'views/ops/setup.php' => ['s'=>5663,'h'=>'f9d9e1cef4975535'],
     'views/ops/setup_questions.php' => ['s'=>2595,'h'=>'324bf9f30effcc08'],
     'views/ops/site_docs.php' => ['s'=>4927,'h'=>'f03c1d9c89e53436'],
