@@ -41,4 +41,8 @@ dist/
 # Test artefacts: the app creates these ABOVE the app folder when tests run.
 exaact_data/
 exaact_backups/
+# The test copy's own data and backups (and any copy the automatic tests make) —
+# data, never code; never committed and never in an update zip (CLAUDE.md).
+exaact_data_*/
+exaact_backups_*/
 data.sqlite
