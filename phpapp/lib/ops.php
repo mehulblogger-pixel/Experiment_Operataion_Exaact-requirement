@@ -4331,6 +4331,27 @@ function ops_dispatch($route, $method) {
             redirect('/settings'); return true;
         // TEST PACK — the ready-made test-book data. Test copy only, Master Admin only:
         // refused here, again in the engine (tp_refusal), and in the CLI.
+        //  "Set up the test people first" (owner, 29 Nov 2026) — the logins, staff records and
+        //  offices the test pack looks up, made only where missing. Test copy + Master Admin only.
+        case $route === 'testpack-people':
+            ops_require(is_master(), 'Only the Master Admin can set up the test people.');
+            ops_require(function_exists('app_is_test_copy') && app_is_test_copy(), 'The test people are only for the test copy.');
+            if ($method === 'POST' && function_exists('tp_people_setup')) {
+                try {
+                    $r = tp_people_setup((string)($_POST['tp_pw'] ?? ''), (string)($_POST['tp_pw2'] ?? ''));
+                    if (!empty($r['err'])) flash($r['err'], 'error');
+                    else {
+                        $msg = $r['made'] ? count($r['made']) . ' test login(s) made: ' . implode(', ', $r['made']) . '.' : 'Every test login was already here — nothing new was made.';
+                        if ($r['offices']) $msg .= ' Offices added: ' . implode(', ', $r['offices']) . '.';
+                        if ($r['staff']) $msg .= ' ' . (int)$r['staff'] . ' staff record(s) added.';
+                        if ($r['there'] && $r['made']) $msg .= ' Already here, left as they were: ' . count($r['there']) . '.';
+                        if ($r['blocked']) $msg .= ' Not made: ' . implode(', ', $r['blocked']) . ($r['why_blocked'] !== '' ? ' — ' . strip_tags($r['why_blocked']) : '') . '.';
+                        $msg .= $r['made'] ? ' They sign in with the password you typed. Now press "Load test pack".' : '';
+                        flash($msg, $r['blocked'] ? 'warning' : 'success');
+                    }
+                } catch (Throwable $e) { flash('Test people: ' . $e->getMessage(), 'error'); }
+            }
+            redirect('/settings#test-pack'); return true;
         case $route === 'testpack-load' || $route === 'testpack-remove':
             ops_require(is_master(), 'Only the Master Admin can load or remove the test pack.');
             ops_require(function_exists('app_is_test_copy') && app_is_test_copy(), 'The test pack is only for the test copy.');

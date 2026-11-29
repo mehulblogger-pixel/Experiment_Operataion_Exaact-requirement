@@ -670,7 +670,29 @@ if (!function_exists('current_tenant') || current_tenant() === ''): ?>
   $tp = tp_status(); $tpMap = tp_map(); $tpN = array_sum($tp['counts'] ?? []); ?>
 <div class="panel settings-card" id="test-pack">
   <h3 class="tab-sub" style="margin-top:0;">Test pack (Operations)</h3>
-  <p class="sub" style="margin-bottom:8px">Ready-made records for the Operations test book, so each check can be opened and tried without typing the set-up first. It uses the test logins that already exist (it makes no logins and no passwords). <strong>Only on this test copy</strong> — the live site refuses it.</p>
+  <p class="sub" style="margin-bottom:8px">Ready-made records for the Operations test book, so each check can be opened and tried without typing the set-up first. It uses the test logins that already exist; the pack itself makes no logins — if they are missing, <b>Step 1</b> below makes them, with a password you type. <strong>Only on this test copy</strong> — the live site refuses it.</p>
+  <?php // Set up the test people first (owner, 29 Nov 2026): a second test company starts with
+        // nobody in it, and the pack looks people up — it never makes them. One button makes the
+        // missing ones: the 19 test logins with their roles, offices and reporting lines, a staff
+        // record for each, and the Ahmedabad and Mumbai offices. Nothing that exists is changed.
+    $tpPeople = function_exists('tp_people_missing') ? tp_people_missing() : ['logins' => [], 'offices' => []]; ?>
+  <?php if ($tpPeople['logins'] || $tpPeople['offices']): ?>
+    <div class="msg msg-warning" style="margin:0 0 10px">
+      <b>Step 1 — set up the test people first.</b>
+      <?= count($tpPeople['logins']) ?> of <?= count(TP_PEOPLE) ?> test logins are not in this company<?= $tpPeople['offices'] ? ', nor the ' . e(implode(' and ', $tpPeople['offices'])) . ' office' . (count($tpPeople['offices']) > 1 ? 's' : '') : '' ?>.
+      This makes only the missing ones — the same people, roles and offices as the main test company — and changes nothing that is already here.
+      Type one password for all the new test logins (it is not shown or kept anywhere else).
+      <form method="post" action="/testpack-people" class="inline-add" style="margin-top:8px" autocomplete="off">
+        <div class="ff"><label for="tp_pw">Password for the new test logins</label><input class="form-control" type="password" id="tp_pw" name="tp_pw" required autocomplete="new-password"></div>
+        <div class="ff"><label for="tp_pw2">Type it again</label><input class="form-control" type="password" id="tp_pw2" name="tp_pw2" required autocomplete="new-password"></div>
+        <button class="btn" type="submit">Set up the test people first</button>
+      </form>
+      <details style="margin-top:6px"><summary class="muted" style="font-size:12.5px">Who will be made (<?= count($tpPeople['logins']) ?>)</summary>
+        <p class="muted" style="font-size:12.5px;margin:4px 0 0"><?= e(implode(', ', $tpPeople['logins'])) ?></p></details>
+    </div>
+  <?php else: ?>
+    <p class="sub" style="margin:0 0 8px"><span class="pill p-ok">Test people</span> all <?= count(TP_PEOPLE) ?> test logins and the Ahmedabad and Mumbai offices are here.</p>
+  <?php endif; ?>
   <?php if (!empty($tp['missing_logins'])): ?>
     <p class="sub" style="margin:0 0 8px"><span class="pill p-warn">Missing logins</span> <?= e(implode(', ', $tp['missing_logins'])) ?> — create them in Users first; jobs for a missing engineer are left without one.</p>
   <?php endif; ?>

@@ -29,6 +29,22 @@ if (!defined('SQLITE_BUSY_TIMEOUT_SEC')) {
     define('SQLITE_BUSY_TIMEOUT_SEC', ($__sbt !== false && $__sbt !== '' && (int) $__sbt >= 0) ? (int) $__sbt : 5);
     unset($__sbt);
 }
+// WAL — READERS AND THE WRITER NO LONGER BLOCK EACH OTHER (owner's test copy,
+// 29 Nov 2026: "SQLSTATE[HY000]: General error: 5 database is locked" when the
+// test users signed in). In SQLite's default rollback-journal mode a page that is
+// still READING (a dashboard, a long list) stops anybody else from SAVING; the
+// save waits the busy timeout above and is then refused — a sign-in, which saves
+// the sign-in time and a History line, was refused that way. Write-ahead logging
+// (WAL) lets reads carry on while one write is saved, which is the mode SQLite
+// itself recommends for a web application. The mode is stored in the database
+// file, so this is a no-op once set; it adds two small companion files beside it
+// (-wal, -shm) that belong with it. A host whose disk cannot do WAL (a network
+// share) simply stays in the old mode. SQLITE_WAL=0 turns it off.
+if (!defined('SQLITE_WAL')) {
+    $__w = getenv('SQLITE_WAL');
+    define('SQLITE_WAL', !($__w !== false && $__w !== '' && in_array(strtolower((string) $__w), ['0', 'off', 'no', 'false'], true)));
+    unset($__w);
+}
 
 function db($reset = false) {
     static $pdo = null;
@@ -64,6 +80,14 @@ function db($reset = false) {
         //  nothing, and two interchangeable lines mean neither can be tested:
         //  removing either one left the behaviour intact. A mutation proved it.
         try { $pdo->setAttribute(PDO::ATTR_TIMEOUT, SQLITE_BUSY_TIMEOUT_SEC); } catch (Throwable $e) {}
+        if (SQLITE_WAL) {
+            try {
+                if (strtolower((string) $pdo->query('PRAGMA journal_mode')->fetchColumn()) !== 'wal') $pdo->query('PRAGMA journal_mode=WAL')->fetchColumn();
+                //  NORMAL is the setting SQLite pairs with WAL: still safe if the app or PHP stops
+                //  mid-save; only a power cut at that instant can lose that last save.
+                $pdo->exec('PRAGMA synchronous=NORMAL');
+            } catch (Throwable $e) { /* stays in the old mode — never a reason to fail the page */ }
+        }
     } else {
         $dsn = "mysql:host={$d['host']};dbname={$d['name']};charset=utf8mb4";
         // Every CREATE TABLE in this application omits a charset, so each table
