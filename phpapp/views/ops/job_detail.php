@@ -148,7 +148,7 @@
     <p class="next"><b>Next:</b> no site check-in or <?= e(Tl('report')) ?> is on file yet — record the check-in, or write the <?= e(Tl('report')) ?> if the visit took place.</p>
     <div class="cta"><a class="btn small secondary" href="#checkin">Site check-in</a> <a class="btn small secondary" href="#reports">Go to the <?= e(Tl('report')) ?></a></div>
   <?php elseif ($jSched): ?>
-    <div class="step">Scheduled for <?= e($job['scheduled_date']) ?>.</div>
+    <div class="step">Scheduled for <?= e($job['scheduled_date']) ?><?php if (function_exists('job_day_hours') && ((float)($job['day_hours'] ?? 0) > 0 || job_day_factor($job) < 1)): ?> · <?= e(hrs_txt(job_day_hours($job))) ?> a day · <?= e(job_day_unit_label($job)) ?><?php endif; ?>.</div>
     <p class="next"><b>Next:</b> the engineer goes to site and taps <b>Record this</b> on arrival (below).</p>
     <div class="cta"><a class="btn small secondary" href="#checkin">Site check-in</a></div>
   <?php else: ?>

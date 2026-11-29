@@ -50,9 +50,13 @@
 // A legacy open order that already has a person on a job reads ASSIGNED (B2: it
 // is no longer "awaiting triage").
 function opk_status_sql($a = 'c') {
-    return "(CASE WHEN COALESCE($a.op_status,'')<>'' THEN $a.op_status"
-         . " WHEN $a.status='CLOSED' THEN 'CLOSED'"
-         . " WHEN $a.status='CANCELLED' THEN 'CANCELLED'"
+    //  Owner, 29 Nov 2026 (Q-2): every deputation closed → COMPLETED by itself, unless the
+    //  call already reads Completed / Report pending / On hold / a closing status.
+    return "(CASE WHEN COALESCE($a.op_status,'') IN ('CLOSED','CANCELLED','REJECTED','ON_HOLD','COMPLETED','REPORT_PENDING') THEN $a.op_status"
+         . " WHEN COALESCE($a.op_status,'')='' AND $a.status='CLOSED' THEN 'CLOSED'"
+         . " WHEN COALESCE($a.op_status,'')='' AND $a.status='CANCELLED' THEN 'CANCELLED'"
+         . " WHEN " . opk_call_done_sql($a) . " THEN 'COMPLETED'"
+         . " WHEN COALESCE($a.op_status,'')<>'' THEN $a.op_status"
          . " WHEN $a.status='ALLOCATED' THEN 'ASSIGNED'"
          . " WHEN $a.status='FORWARDED' THEN 'READY_TO_SCHEDULE'"
          . " WHEN " . opk_has_person_sql($a) . " THEN 'ASSIGNED'"

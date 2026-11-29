@@ -1037,6 +1037,9 @@
       });
       var jobId = (document.querySelector('[name=_job_id]') || {}).value;
       if (jobId) body.set('job', jobId);
+      // Owner, 29 Nov 2026 — the hours a day this deputation takes (blank = the whole day).
+      var dh = document.getElementById('day_hours');
+      if (dh && dh.value) body.set('day_hours', dh.value);
       // Every POST carries the one-per-session ticket; without it the request is
       // turned away as a forgery and the panel simply never appears.
       var tok = document.querySelector('input[name=_csrf]');
@@ -1065,7 +1068,7 @@
         bits.push('<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">');
         d.days.forEach(function (x) {
           var cls = !x.free ? 'p-bad' : 'p-ok';
-          var t = x.weekday + ' ' + x.pretty + (x.busy ? ' — ' + x.busy : '');
+          var t = x.weekday + ' ' + x.pretty + (x.busy ? ' — ' + x.busy : (x.booked ? ' — ' + x.booked : ''));
           bits.push('<span class="pill ' + cls + '">' + t + '</span>');
         });
         bits.push('</div>');
@@ -1228,16 +1231,27 @@
     });
     // Man-days of 0 means "count them from the dates", and the schedule knows
     // how many that is.
+    // Owner, 29 Nov 2026 — a half man-day deputation counts each day as 0.5.
+    var dUnit = document.getElementById('day_unit'), dHrs = document.getElementById('day_hours');
+    var unitTouched = false;
+    function factor() { return (dUnit && dUnit.value === 'HALF') ? 0.5 : 1; }
     function days() {
       var typed = parseFloat(md.value || '0');
       if (typed > 0) return typed;
       var n = (typeof window.__schedCount === 'number' && window.__schedCount > 0) ? window.__schedCount : 1;
-      return n;
+      return n * factor();
     }
+    if (dUnit) dUnit.addEventListener('change', function () { unitTouched = true; recalc(); creditRecalc(); });
+    // Up to the half-day hours is suggested as a half man-day — until somebody picks it by hand.
+    if (dHrs && dUnit) dHrs.addEventListener('input', function () {
+      var h = parseFloat(dHrs.value || '0'), half = parseFloat(dHrs.getAttribute('data-half') || '4');
+      if (!unitTouched) dUnit.value = (h > 0 && h <= half) ? 'HALF' : 'FULL';
+      recalc(); creditRecalc();
+    });
     function recalc() {
       var d = days();
       if (mdNote) mdNote.textContent = parseFloat(md.value || '0') > 0
-        ? '' : 'Counted from the dates — ' + d + ' day(s).';
+        ? '' : 'Counted from the dates — ' + d + ' man-day(s)' + (factor() < 1 ? ' (half man-days)' : '') + '.';
       var r = parseFloat(rate ? rate.value || '0' : '0');
       if (touched) return;
       if (!(r > 0)) {

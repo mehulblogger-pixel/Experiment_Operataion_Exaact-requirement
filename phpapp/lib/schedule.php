@@ -502,9 +502,79 @@ function sched_summary($row, $officeId = null) {
 //  Is the engineer free?
 // ---------------------------------------------------------------------------
 
+// ============================================================================
+//  More than one inspection call on one day (owner, 29 Nov 2026: "an option to
+//  assign one, two and three inspection calls in a day, clearly mentioning the
+//  hours of work against each call ... all working hours total shall be 8, not
+//  exceeding it ... then half man-day or full man-day").
+//
+//  Each deputation may carry its hours on site per visit day (jobs.day_hours)
+//  and whether that day is billed as a full or a half man-day (jobs.day_unit).
+//  A deputation with no hours typed takes the WHOLE day — exactly as before, so
+//  nothing already allocated changes. Both limits are settings (Settings →
+//  Financial & norms), starting at the owner's figures: 8 hours and 3 calls.
+// ============================================================================
+function day_book_hours_max() { $v = (float) (function_exists('setting_get') ? setting_get('day_book_hours_max', '') : ''); return $v > 0 ? $v : 8.0; }
+function day_book_calls_max() { $v = (int) (function_exists('setting_get') ? setting_get('day_book_calls_max', '') : ''); return $v > 0 ? $v : 3; }
+// The hours one visit day of this deputation takes; blank = the whole day.
+function job_day_hours($job) {
+    $h = (float) ($job['day_hours'] ?? 0); $max = day_book_hours_max();
+    return $h > 0 ? min($h, $max) : $max;
+}
+// 0.5 for a deputation billed as half man-days, else 1.
+function job_day_factor($job) { return strtoupper(trim((string) ($job['day_unit'] ?? ''))) === 'HALF' ? 0.5 : 1.0; }
+function job_day_unit_label($job) { return job_day_factor($job) < 1 ? 'half man-day' : 'full man-day'; }
+function hrs_txt($h) { return rtrim(rtrim(number_format((float) $h, 2, '.', ''), '0'), '.') . ' h'; }
+// What each date already holds for this engineer: [date => ['hours' => h, 'jobs' => [job_code => h]]].
+// The same sources as inspector_busy_on(): live deputations (every date of their
+// engagement) and per-visit bookings on other deputations.
+function inspector_day_load($inspectorId, $exceptJobId = 0) {
+    $inspectorId = (int) $inspectorId; $exceptJobId = (int) $exceptJobId;
+    if (!$inspectorId) return [];
+    $out = [];
+    $add = function ($d, $code, $h) use (&$out) {
+        $d = substr(trim((string) $d), 0, 10); if ($d === '') return;
+        if (isset($out[$d]['jobs'][$code])) return;            // one deputation counts once a day
+        $out[$d]['jobs'][$code] = $h;
+        $out[$d]['hours'] = ($out[$d]['hours'] ?? 0) + $h;
+    };
+    try {
+        foreach (ops_all("SELECT id, job_code, engagement_type, days_count, months_count, pattern_kind, day_hours,
+                                 pattern_n, schedule_weekdays, schedule_end_date, inspection_dates,
+                                 scheduled_date, inspection_start_date, inspection_end_date, executing_office_id
+                          FROM jobs WHERE inspector_id=? AND id<>? AND COALESCE(closed_flag,0)=0"
+                          . (function_exists('res_job_holds_sql') ? " AND " . res_job_holds_sql() : ''),
+                         [$inspectorId, $exceptJobId]) as $j) {
+            $r = sched_resolve($j, $j['executing_office_id'] ?? null);
+            foreach ($r['dates'] as $d) $add($d, $j['job_code'], job_day_hours($j));
+        }
+    } catch (Throwable $e) {}
+    try {
+        foreach (ops_all("SELECT v.visit_date, j.job_code, j.day_hours FROM job_visits v JOIN jobs j ON j.id=v.job_id
+                          WHERE v.inspector_id=? AND j.id<>? AND COALESCE(j.closed_flag,0)=0", [$inspectorId, $exceptJobId]) as $v)
+            $add($v['visit_date'], $v['job_code'], job_day_hours($v));
+    } catch (Throwable $e) {}
+    return $out;
+}
+// Does a new deputation of $hours fit on $date? '' when it does, else why not.
+function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0) {
+    $L = inspector_day_load($inspectorId, $exceptJobId)[substr((string) $date, 0, 10)] ?? null;
+    if (!$L) return '';
+    $max = day_book_hours_max(); $n = day_book_calls_max();
+    $list = implode(', ', array_map(fn($c, $h) => $c . ' ' . hrs_txt($h), array_keys($L['jobs']), $L['jobs']));
+    if (count($L['jobs']) + 1 > $n)
+        return 'already on ' . count($L['jobs']) . ' ' . Tlp('call') . ' that day (' . $list . ') — at most ' . $n . ' a day';
+    if ($L['hours'] + (float) $hours > $max + 0.001)
+        return 'already ' . hrs_txt($L['hours']) . ' booked that day (' . $list . '); this needs ' . hrs_txt($hours)
+             . ' and a day holds ' . hrs_txt($max) . ' — ' . hrs_txt(max(0, $max - $L['hours'])) . ' left';
+    return '';
+}
+
 // What the engineer is already doing on a date: another job, or a day marked
-// off. Returns '' when the day is free.
-function inspector_busy_on($inspectorId, $date, $exceptJobId = 0) {
+// off. Returns '' when the day is free. With $hours (the new deputation's hours
+// a day) a part-booked day that still has room counts as free (owner, 29 Nov 2026);
+// without it, any booking is busy — as before, for every older caller.
+function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null) {
     $inspectorId = (int)$inspectorId; $date = substr((string)$date, 0, 10);
     if (!$inspectorId || $date === '') return '';
     // A day the coordinator has marked — leave, training, anything not available.
@@ -514,6 +584,7 @@ function inspector_busy_on($inspectorId, $date, $exceptJobId = 0) {
         if ($st && strtoupper((string)$st['status']) !== 'AVAILABLE')
             return trim((string)($st['note'] ?: $st['status']));
     } catch (Throwable $e) {}
+    if ($hours !== null) return inspector_day_fits($inspectorId, $date, (float) $hours, $exceptJobId);
     // A visit already booked on another job.
     try {
         $v = ops_one("SELECT j.job_code FROM job_visits v JOIN jobs j ON j.id=v.job_id
@@ -538,10 +609,11 @@ function inspector_busy_on($inspectorId, $date, $exceptJobId = 0) {
 
 // Every date of an engagement, with whoever is proposed for it and whether
 // they can actually be there. This is what the allocate screen draws.
-function sched_availability($dates, $inspectorId, $exceptJobId = 0, $officeId = null) {
+function sched_availability($dates, $inspectorId, $exceptJobId = 0, $officeId = null, $hours = null) {
     $out = [];
     foreach ((array)$dates as $d) {
-        $busy = inspector_busy_on($inspectorId, $d, $exceptJobId);
+        $busy = inspector_busy_on($inspectorId, $d, $exceptJobId, $hours);
+        $L = ($hours !== null && $inspectorId) ? (inspector_day_load($inspectorId, $exceptJobId)[$d] ?? null) : null;
         $out[] = [
             'date'    => $d,
             'pretty'  => fdate($d),
@@ -550,6 +622,9 @@ function sched_availability($dates, $inspectorId, $exceptJobId = 0, $officeId = 
             'why'     => non_working_reason($d, $officeId),
             'busy'    => $busy,
             'free'    => $busy === '',
+            //  A part-booked day that still has room: what is on it already.
+            'booked'  => ($L && $busy === '') ? 'also ' . implode(', ', array_map(fn($c, $h) => $c . ' ' . hrs_txt($h), array_keys($L['jobs']), $L['jobs']))
+                                                . ' — ' . hrs_txt(max(0, day_book_hours_max() - $L['hours'] - (float) $hours)) . ' left after this' : '',
         ];
     }
     return $out;
@@ -822,7 +897,9 @@ function ops_sched_preview() {
     $r = sched_resolve($row, $office, null, $client);
     $inspector = (int)($b['inspector'] ?? 0);
     $exceptJob = (int)($b['job'] ?? 0);
-    $days = sched_availability($r['dates'], $inspector, $exceptJob, $office);
+    //  The deputation's hours a day (blank = the whole day) — a part-booked day fits when they do.
+    $hrs = (float) ($b['day_hours'] ?? 0);
+    $days = sched_availability($r['dates'], $inspector, $exceptJob, $office, $hrs > 0 ? $hrs : day_book_hours_max());
     // Only look for stand-ins where there is a clash — this walks every job.
     if ($inspector) {
         foreach ($days as $i => $d) {

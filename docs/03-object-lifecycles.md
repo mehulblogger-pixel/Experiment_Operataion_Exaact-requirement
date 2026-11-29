@@ -57,6 +57,12 @@ complete, or the existing validation override was recorded with a reason. A
 transition override does not skip this check. The status list itself is
 unchanged.
 
+**Completed by itself (owner, 29 Nov 2026, Q-2 "Yes"):** a call whose every (not cancelled)
+deputation is closed — and that has at least one — reads **COMPLETED** (`tosrm_call_work_done()`,
+`opk_status_sql()`), whether its status was blank or a status picked by hand that is still before
+Completed. On hold, Report pending, Completed and the closing statuses are left as they are.
+CLOSED is still set by a person. No status is added.
+
 > States (by rank): RECEIVED/DRAFT (1) → UNDER_REVIEW/CLARIFICATION (2) → ACCEPTED (3)
 > → READY_TO_SCHEDULE (4) → SCHEDULED (5) → ASSIGNED (6) → IN_PROGRESS (7) →
 > COMPLETED/REPORT_PENDING (8) → CLOSED (9); plus ON_HOLD, REJECTED, CANCELLED

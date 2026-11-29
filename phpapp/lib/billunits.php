@@ -365,9 +365,11 @@ function billunit_generate_for_job($jobId, $asOf = null) {
             $d = substr((string)$v['visit_date'], 0, 10);
             if ($d > $limit) continue;
             $ins = (int)($v['inspector_id'] ?: ($job['inspector_id'] ?? 0));
+            //  A half man-day deputation bills each day as 0.5 (owner, 29 Nov 2026).
+            $f = function_exists('job_day_factor') ? job_day_factor($job) : 1.0;
             billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + [
-                'inspector_id' => $ins, 'qty' => 1, 'unit' => 'man-day', 'rate' => $rate, 'amount' => $rate,
-                'period_from' => $d, 'period_to' => $d, 'calc_rule' => '1 man-day × work-order rate',
+                'inspector_id' => $ins, 'qty' => $f, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($f * $rate, 2),
+                'period_from' => $d, 'period_to' => $d, 'calc_rule' => ($f < 1 ? '½' : '1') . ' man-day × work-order rate',
                 'evidence' => 'Visit day closed with its report' . (!empty($v['report_doc_id']) ? ' (report #' . (int)$v['report_doc_id'] . ')' : ''),
             ]);
         }

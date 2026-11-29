@@ -385,6 +385,10 @@ function ops_migrate() {
     // #2 — a manager's recorded reason for allocating somebody already booked on
     // one of the job's dates (a deliberate double-booking). Empty = no override.
     ensure_column('jobs', 'dblbook_override_note', "VARCHAR(400) DEFAULT ''");
+    //  Owner, 29 Nov 2026 — hours on site per visit day (blank = the whole day) and
+    //  whether the day is billed as a FULL or a HALF man-day.
+    ensure_column('jobs', 'day_hours', "DECIMAL(5,2) NULL");
+    ensure_column('jobs', 'day_unit', "VARCHAR(8) DEFAULT ''");
     ensure_column('jobs', 'dblbook_override_by', "VARCHAR(150) DEFAULT ''");
     ensure_column('jobs', 'activity_id', 'INT NULL');
     ensure_column('jobs', 'report_custom_days', 'INT NULL');
@@ -818,6 +822,15 @@ function call_alloc_allowed($execOffice, $scopeOffices, $isCoord) {
     $exec = (int)$execOffice;
     if ($exec <= 0) return true;
     return in_array($exec, array_map('intval', $scopeOffices), true);
+}
+//  Owner, 29 Nov 2026 (Q-1 "Yes") — a call with no unit rate and no value is worth ₹0
+//  and is not allocated until somebody types its rate (Edit call → step 4).
+function call_value_missing($call) {
+    return (float)($call['billable_rate'] ?? 0) <= 0 && (float)($call['billable_value'] ?? 0) <= 0;
+}
+function call_value_missing_msg($call) {
+    return 'This ' . Tl('call') . ' is worth ' . cur_sym() . '0 — it has no unit rate. Type the unit rate on the '
+         . Tl('call') . ' first (Edit call → step 4 "Offices & money"), then allocate it.';
 }
 function call_can_allocate($call) {
     return call_alloc_allowed(call_exec_office($call), scope_offices(), job_allocate_role_can());
@@ -1310,7 +1323,25 @@ function partner_readable($partnerId) {
     return partner_view_level($row) === 'FULL';
 }
 function clients_list() { return ops_all("SELECT id, legal_name, display_name FROM business_partners WHERE is_client=1 AND " . partner_office_sql() . " ORDER BY legal_name"); }
-function vendors_list() { return ops_all("SELECT id, legal_name, display_name FROM business_partners WHERE is_vendor=1 AND " . partner_office_sql() . " ORDER BY legal_name"); }
+function vendors_list() { return ops_all("SELECT id, legal_name, display_name, home_branch_id FROM business_partners WHERE is_vendor=1 AND " . partner_office_sql() . " ORDER BY legal_name"); }
+//  Owner, 29 Nov 2026 (Q-5): the vendor on an inspection call may sit near ANOTHER office —
+//  its "nearest executing office". Its name is basic identity, which every office may
+//  see (partner_access_level(): contact and commercial details stay with the owning
+//  office), so the call's vendor box lists your offices' vendors first and then every
+//  other vendor with the office it sits near. Nothing else of theirs is shown.
+function vendors_for_call() {
+    $mine = vendors_list(); $seen = [];
+    foreach ($mine as $v) $seen[(int)$v['id']] = true;
+    $others = ops_all("SELECT p.id, p.legal_name, p.display_name, p.home_branch_id, o.name office_name FROM business_partners p
+                       LEFT JOIN offices o ON o.id=p.home_branch_id
+                       WHERE p.is_vendor=1 AND COALESCE(p.status,'ACTIVE')='ACTIVE' ORDER BY p.legal_name") ?: [];
+    foreach ($others as $v) {
+        if (isset($seen[(int)$v['id']])) continue;
+        if (trim((string)($v['office_name'] ?? '')) !== '') $v['display_name'] = pname($v) . ' — near ' . $v['office_name'];
+        $mine[] = $v;
+    }
+    return $mine;
+}
 function offices_list() { return ops_all("SELECT * FROM offices ORDER BY is_ahmedabad DESC, name"); }
 function office($id) { return $id ? ops_one("SELECT * FROM offices WHERE id=?", [$id]) : null; }
 
@@ -1974,11 +2005,18 @@ function inspector_suggestions($call, array $dates = [], $exceptJobId = 0, $reqT
     $dates = array_values(array_filter(array_map(fn($d) => substr(trim((string)$d), 0, 10), $dates)));
     $out = [];
     foreach ($score as $id => $s) {
-        $busy = $dates ? inspector_busy_dates($id, $exceptJobId) : [];
-        $clash = array_values(array_filter($dates, fn($d) => isset($busy[$d])));
+        //  Owner, 29 Nov 2026 — a day is "busy" only when it is full (its hours or its
+        //  number of calls at the limit); a part-booked day shows its hours instead.
+        $load = ($dates && function_exists('inspector_day_load')) ? inspector_day_load($id, $exceptJobId) : [];
+        $clash = []; $part = [];
+        foreach ($dates as $d) {
+            if (!isset($load[$d])) continue;
+            if ($load[$d]['hours'] >= day_book_hours_max() - 0.001 || count($load[$d]['jobs']) >= day_book_calls_max()) $clash[] = $d;
+            else $part[$d] = $load[$d]['hours'];
+        }
         $tradeId = (int)($names[$id]['trade_id'] ?? 0);
         $out[] = ['id' => $id, 'name' => (string)$names[$id]['name'], 'emp_code' => (string)($names[$id]['emp_code'] ?? ''),
-                  'score' => $s, 'reason' => $reason[$id], 'clash' => $clash, 'available' => empty($clash),
+                  'score' => $s, 'reason' => $reason[$id], 'clash' => $clash, 'available' => empty($clash), 'part' => $part,
                   'team_role' => (string)($names[$id]['team_role'] ?? 'FIELD'),
                   'trade_id' => $tradeId,
                   // null when no discipline was asked for; else true/false so the
@@ -2537,7 +2575,8 @@ function days_between($a, $b) {
 function job_mandays($job) {
     if ((float)($job['mandays'] ?? 0) > 0) return (float)$job['mandays'];
     $d = days_between($job['inspection_start_date'] ?? '', $job['inspection_end_date'] ?? '');
-    return $d !== null ? max(1, $d + 1) : 1;
+    $f = function_exists('job_day_factor') ? job_day_factor($job) : 1;   // half man-day deputation
+    return ($d !== null ? max(1, $d + 1) : 1) * $f;
 }
 function job_expenses_total($jobId) {
     $base = (float)(ops_one("SELECT COALESCE(SUM(travel+local+food+lodging+misc),0) t FROM expenses WHERE job_id=?", [$jobId])['t'] ?? 0);
@@ -3079,6 +3118,9 @@ function ops_mail($to, $subject, $body, $cc = '', $kind = '', $attachments = [])
         $testCopy = false;
     }
     if ($testCopy && !app_test_mail_allowed($to, $cc)) {
+        //  Counted for this page, so its "e-mail sent" message can say it was not (flash()).
+        $GLOBALS['APP_MAIL_HELD'] = (int)($GLOBALS['APP_MAIL_HELD'] ?? 0) + 1;
+        if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['APP_MAIL_HELD'] = 1;
         $err = 'not sent: this is a test copy (config.local.php test_copy)'
              . (!empty($GLOBALS['APP_TEST_MAIL_TO']) ? ' and the address is not on its test_mail_to list' : '');
     } elseif ($to) {
@@ -5182,6 +5224,11 @@ function ops_dispatch($route, $method) {
                 'inspection_types' => array_values(array_filter(explode(',', (string)($q['inspection_types'] ?? '')))),
                 'total_amount'     => (float)$q['subtotal'],   // ex-GST: what is billable
                 'payment_terms'    => (string)($q['payment_terms'] ?? ''),
+                //  Owner, 29 Nov 2026 (Q-5 "If available in quote yes"): the vendor on the quotation
+                //  — its own box, else the vendor of its one vendor site.
+                'vendor_id'        => $qv = (int)($q['vendor_id'] ?? 0) ?: (int)(ops_val("SELECT vendor_id FROM quote_locations WHERE quote_id=? AND COALESCE(vendor_id,0)>0 ORDER BY sort_order, id LIMIT 1", [(int)$q['id']]) ?: 0),
+                'vendor_label'     => $qv ? (string)(ops_val("SELECT COALESCE(NULLIF(display_name,''), legal_name) FROM business_partners WHERE id=?", [$qv]) ?: '') : '',
+                'vendor_office_id' => $qv ? (int)(ops_val("SELECT home_branch_id FROM business_partners WHERE id=?", [$qv]) ?: 0) : 0,
                 'lines'            => $lines,
             ]);
             return true;
@@ -6798,7 +6845,7 @@ function call_form_vars($call, $posted = null) {
         'call' => $call,
         'errorFields' => [],
         'isEdit' => !empty($call['call_code']),
-        'clients' => clients_list(), 'vendors' => vendors_list(), 'offices' => offices_list(),
+        'clients' => clients_list(), 'vendors' => vendors_for_call(), 'offices' => offices_list(),
         'cfvals' => !empty($call['id']) ? custom_values_map('call', $call['id']) : [],
         // §a.i — quotes for the client already on the call, so an edit opens ready.
         'quotes' => $call ? call_quotes_for_client((int)($call['client_id'] ?? 0)) : [],
@@ -6862,7 +6909,7 @@ function job_save_fields() {
         'engagement_type','days_count','months_count','pattern_kind','pattern_n',
         'schedule_weekdays','schedule_end_date','force_dates','manmonth_basis','manmonth_min_days',
         'invoice_value','contracting_office_id','expected_credit','credit_rate','credit_type','credit_direction',
-        'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays',
+        'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays','day_hours','day_unit',
         'subcon_cost','other_cost','other_cost_note','quotation_id','is_outstation','chargeable_heads',
         'cert_override_note','cert_override_by',
         'sitedoc_override_note','sitedoc_override_by',
@@ -9486,6 +9533,12 @@ function ops_jobs($route, $method) {
             flash($msg, 'error');
             redirect('/call?id=' . (int)$call['id']);
         }
+        //  Owner, 29 Nov 2026 (Q-1 "Yes"): an inspection call worth ₹0 — no unit rate and
+        //  no value on it — is not allocated. A deputation already allocated is untouched.
+        if ($call && !$job && function_exists('call_value_missing') && call_value_missing($call)) {
+            flash(call_value_missing_msg($call), 'error');
+            redirect('/call?id=' . (int)$call['id']);
+        }
         if ($method === 'POST') {
             $b = $_POST;
             // A job that ran out of time is fixed as it stands. Documents can
@@ -9574,7 +9627,8 @@ function ops_jobs($route, $method) {
             $invAuto = ($b['invoice_value_auto'] ?? '1') !== '0';
             $unitRate = (float)($call['billable_rate'] ?? 0);
             $mdQty = (float)($b['mandays'] ?? 0);
-            if ($mdQty <= 0) $mdQty = max(1, count($jdates));
+            //  A half man-day deputation counts each visit day as 0.5 (owner, 29 Nov 2026).
+            if ($mdQty <= 0) $mdQty = max(1, count($jdates)) * (function_exists('job_day_factor') ? job_day_factor($b) : 1);
             if ($invAuto && $unitRate > 0) {
                 $b['invoice_value'] = round($unitRate * $mdQty, 2);
             } elseif (($b['invoice_value'] ?? '') === '') {
@@ -9676,17 +9730,32 @@ function ops_jobs($route, $method) {
             // reason is kept against the job. Nobody without that permission can
             // double-book. This is core (not a pack): two deputations on one
             // person on one day is wrong whatever the trade.
+            //  Hours a day on this deputation (blank = the whole day) and how the day is counted.
+            $b['day_unit'] = in_array(strtoupper((string)($b['day_unit'] ?? '')), ['FULL', 'HALF'], true) ? strtoupper((string)$b['day_unit']) : '';
+            $dhRaw = trim((string)($b['day_hours'] ?? ''));
+            if ($dhRaw !== '' && function_exists('day_book_hours_max') && ((float)$dhRaw <= 0 || (float)$dhRaw > day_book_hours_max())) {
+                view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => 'Hours on site each day must be more than 0 and at most '
+                    . hrs_txt(day_book_hours_max()) . ' — or leave the box empty for the whole day.', 'errorFields' => ['day_hours']]));
+                return;
+            }
             $b['dblbook_override_note'] = trim((string)($b['dblbook_override_note'] ?? ''));
             if (!empty($b['inspector_id']) && !empty($jdates)) {
-                $busy  = inspector_busy_dates((int)$b['inspector_id'], (int)($job['id'] ?? 0));
-                $clash = array_values(array_filter($jdates, fn($d) => isset($busy[$d])));
+                //  Owner, 29 Nov 2026 — one, two or three calls a day, the hours of all of
+                //  them together never above the day's limit. A deputation with no hours
+                //  typed takes the whole day, so two of those still clash as before.
+                $myHrs = function_exists('job_day_hours') ? job_day_hours($b) : 8;
+                $clash = []; $clashWhy = [];
+                foreach ($jdates as $d) {
+                    $why = function_exists('inspector_day_fits') ? inspector_day_fits((int)$b['inspector_id'], $d, $myHrs, (int)($job['id'] ?? 0)) : '';
+                    if ($why !== '') { $clash[] = $d; $clashWhy[] = $d . ': ' . $why; }
+                }
                 if ($clash) {
                     $canOv = function_exists('competence_can_override') && competence_can_override();
                     if ($b['dblbook_override_note'] !== '' && $canOv) {
                         $b['dblbook_override_by'] = user_name(current_user());
                     } else {
                         $who = ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$b['inspector_id']]);
-                        $why = ($who ?: ucfirst(Tl('engineer'))) . ' is already booked on ' . implode(', ', $clash) . '.';
+                        $why = ($who ?: ucfirst(Tl('engineer'))) . ' is already booked on ' . implode(', ', $clash) . ' — ' . implode('; ', $clashWhy) . '.';
                         $vars = array_merge(call_job_form_vars($job, $call), ['error' => $why
                             . ($canOv ? ' To go ahead anyway, state the reason in the box below.'
                                       : ' Pick ' . Tla('engineer') . ' who is free, or change the dates.')]);
@@ -10308,7 +10377,7 @@ function nzc($f, $v) {
     if ($f === 'is_outstation') return empty($v) ? 0 : 1;   // an unticked box posts nothing
     $nullable = ['executing_office_id','contracting_office_id','inspector_id','subcon_id','boss_id','activity_id','req_trade_id','report_custom_days','quotation_id'];
     if (in_array($f, $nullable) && $v === '') return null;
-    if (in_array($f, ['expected_credit','invoice_value','credit_rate','mandays','subcon_cost','other_cost']) && $v === '') return 0;
+    if (in_array($f, ['expected_credit','invoice_value','credit_rate','mandays','subcon_cost','other_cost','day_hours']) && $v === '') return 0;
     if (in_array($f, ['days_count','months_count','pattern_n','manmonth_min_days'], true)) return $v === '' ? 0 : (int)$v;
     return $v;
 }
@@ -12158,6 +12227,11 @@ function ops_settings($method) {
         //  Q-OP-03 — only written when the form carried it (Operations plans only).
         if (isset($_POST['call_rate_max']) && trim((string)$_POST['call_rate_max']) !== '')
             setting_set('call_rate_max', (string) max(0, round((float)$_POST['call_rate_max'], 2)));
+        //  Owner, 29 Nov 2026 — hours and calls one engineer may be booked in a day.
+        if (isset($_POST['day_book_hours_max']) && (float)$_POST['day_book_hours_max'] > 0)
+            setting_set('day_book_hours_max', (string) min(24, round((float)$_POST['day_book_hours_max'] * 2) / 2));
+        if (isset($_POST['day_book_calls_max']) && (int)$_POST['day_book_calls_max'] > 0)
+            setting_set('day_book_calls_max', (string) min(10, (int)$_POST['day_book_calls_max']));
         // P2 — e-mail the client when their report is issued (portal link + verify
         // code only, never the report itself). On by default; a customer can switch
         // it off here.

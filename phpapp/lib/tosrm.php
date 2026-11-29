@@ -123,6 +123,8 @@ function tosrm_derive_status($call) {
     $legacy = strtoupper((string)($call['status'] ?? ''));
     if ($legacy === 'CLOSED')    return 'CLOSED';
     if ($legacy === 'CANCELLED') return 'CANCELLED';
+    //  Owner, 29 Nov 2026 (Q-2 "Yes"): every deputation on it closed → Completed, by itself.
+    if (tosrm_call_work_done($call)) return 'COMPLETED';
     if ($legacy === 'ALLOCATED') return 'ASSIGNED';
     if ($legacy === 'FORWARDED') return 'READY_TO_SCHEDULE';
     //  Stage 1 B2 — a legacy open order that already has somebody on a job is not
@@ -133,8 +135,18 @@ function tosrm_derive_status($call) {
     }
     return 'RECEIVED';
 }
+//  Has every (not cancelled) deputation on the call been closed — and is there at least one?
+function tosrm_call_work_done($call) {
+    if (empty($call['id']) || !function_exists('opk_call_done_sql')) return false;
+    try { return (int) ops_val("SELECT COUNT(*) FROM calls c WHERE c.id=? AND " . opk_call_done_sql('c'), [(int) $call['id']]) > 0; }
+    catch (Throwable $e) { return false; }
+}
 function tosrm_call_status($call) {
     $op = trim((string)($call['op_status'] ?? ''));
+    //  A status picked by hand that is still before "Completed" moves on by itself once the
+    //  work is done (owner, 29 Nov 2026); On hold, Report pending, Closed etc. are left alone.
+    $rk = tosrm_status_rank();
+    if ($op !== '' && isset($rk[$op]) && $rk[$op] < $rk['COMPLETED'] && tosrm_call_work_done($call)) return 'COMPLETED';
     if ($op !== '') return $op;
     // A register row already carries the same reading computed in SQL (opk_status_sql)
     // — use it rather than one more query per row.

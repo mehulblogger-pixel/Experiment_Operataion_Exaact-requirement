@@ -148,9 +148,23 @@ function redirect_back($fallbackRoute = '') {
 function flash($text, $tag = 'success') {
     $_SESSION['flash'][] = ['text' => $text, 'tag' => $tag];
 }
+//  Owner, 29 Nov 2026 (Q-4 "Ok"): on a test copy no e-mail leaves, so a message that
+//  says one was sent or somebody was notified says so — only when the request that
+//  made the message really held a mail back (ops_mail() marks the session), never on
+//  the live site. Applied when the messages are shown, because a page often says
+//  "e-mail sent" just before it sends it.
+function flash_mail_note($text) {
+    if (!is_string($text) || stripos($text, 'test copy') !== false || stripos($text, 'could not') !== false) return $text;
+    if (!preg_match('/\b(e-?mail(ed)?\b[^.|]*\bsent|sent\b[^.|]*\be-?mail|notified|e-?mailed)\b/i', $text)) return $text;
+    return rtrim($text) . ' (test copy — not sent)';
+}
 function take_flash() {
     $f = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
+    if (!empty($_SESSION['APP_MAIL_HELD']) || !empty($GLOBALS['APP_MAIL_HELD'])) {
+        foreach ($f as $i => $m) $f[$i]['text'] = flash_mail_note($m['text'] ?? '');
+        unset($_SESSION['APP_MAIL_HELD']);
+    }
     return $f;
 }
 

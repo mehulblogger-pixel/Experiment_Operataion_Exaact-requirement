@@ -44,7 +44,7 @@
     <div class="ff"><label>Contact e-mail</label><input class="form-control" type="email" name="contact_email" value="<?= e((string)($old['contact_email'] ?? $_GET['contact_email'] ?? '')) ?>" placeholder="name@company.com"></div>
     <div class="ff"><label>Contact mobile</label><input class="form-control" name="contact_mobile" value="<?= e((string)($old['contact_mobile'] ?? $_GET['contact_mobile'] ?? '')) ?>" placeholder="Phone / mobile"></div>
     <?php endif; ?>
-    <?php if (!$p): $branchWord = ($defaultRole === 'is_vendor') ? 'Executing' : 'Contracting'; ?>
+    <?php if (!$p): $branchWord = ($defaultRole === 'is_vendor') ? 'Nearest executing' : 'Contracting'; ?>
     <div class="ff"><label><span id="branch_word"><?= $branchWord ?></span> office <span class="muted">(drives the code)</span></label>
       <select class="form-control searchable" name="home_branch_id">
         <?php foreach (($offices ?? []) as $o): ?><option value="<?= (int)$o['id'] ?>" <?= (isset($old['home_branch_id']) ? (string) $old['home_branch_id'] === (string) $o['id'] : $o['code']==='AHM') ? 'selected' : '' ?>><?= e($o['name']) ?> (<?= e($o['code']) ?>)</option><?php endforeach; ?>
@@ -84,7 +84,7 @@
         if (!vn) return;
         function sync(){
           var isCl = cl && cl.checked, isVn = vn.checked || (sc && sc.checked);
-          if (bw) bw.textContent = (isVn && isCl) ? 'Contracting / Executing' : (isVn ? 'Executing' : 'Contracting');
+          if (bw) bw.textContent = (isVn && isCl) ? 'Contracting / Executing' : (isVn ? 'Nearest executing' : 'Contracting');
           if (tw) tw.textContent = (isVn && isCl) ? 'Partner' : (isVn ? 'Vendor' : 'Client');
         }
         [cl, vn, sc].forEach(function(el){ if (el) el.addEventListener('change', sync); });

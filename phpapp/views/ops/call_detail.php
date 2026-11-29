@@ -403,7 +403,7 @@
     <td><a href="/job?id=<?= (int)$j['id'] ?>"><?= e($j['job_code']) ?></a></td>
     <td><?= e($j['inspector_name'] ?: ($j['subcon_agency'] ?: '—')) ?></td>
     <td><?= e($engKind[$j['staff_kind'] ?? 'ASSET'] ?? '—') ?></td>
-    <td><?= e($j['scheduled_date'] ?: '—') ?></td>
+    <td><?= e($j['scheduled_date'] ?: '—') ?><?php if (function_exists('job_day_hours') && ((float)($j['day_hours'] ?? 0) > 0 || job_day_factor($j) < 1)): ?><br><small class="muted"><?= e(hrs_txt(job_day_hours($j))) ?> · <?= e(job_day_unit_label($j)) ?></small><?php endif; ?></td>
     <?php $jsk = function_exists('job_stage_key') ? job_stage_key($j) : ''; ?><td><span class="badge <?= $jsk==='CLOSED'?'GREEN':($jsk==='CANCELLED'?'':'AMBER') ?>"><?= e(function_exists('job_stage_label') ? job_stage_label($j) : '') ?></span></td>
     <td><?= fmoney($j['expected_credit']) ?></td>
     <td><?= $j['closed_flag'] ? '<span class="badge GREEN">Closed</span>' : '<span class="badge AMBER">Open</span>' ?></td>

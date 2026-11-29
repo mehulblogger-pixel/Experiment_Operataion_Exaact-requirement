@@ -140,12 +140,13 @@ document.addEventListener('DOMContentLoaded', function () {
           // go and flag the client as a vendor first. ?>
     <div class="ff"><label><?= e(T('vendor')) ?> / <?= e(Tl('manufacturer')) ?> (site)<span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="vendor">+ Add new</a></label>
       <select class="form-control searchable" id="vendor_sel" name="vendor_id"<?= $rq('vendor_id') ?>><option value="">—</option>
-        <?php foreach ($vendors as $v): ?><option value="<?= (int)$v['id'] ?>" <?= ($call && $call['vendor_id']==$v['id'])?'selected':'' ?>><?= e(pname($v)) ?></option><?php endforeach; ?>
+        <?php foreach ($vendors as $v): ?><option value="<?= (int)$v['id'] ?>" data-office="<?= (int)($v['home_branch_id'] ?? 0) ?>" <?= ($call && $call['vendor_id']==$v['id'])?'selected':'' ?>><?= e(pname($v)) ?></option><?php endforeach; ?>
       </select>
       <label class="chk" style="margin-top:5px"><input type="checkbox" id="site_is_client">
         Inspection is at the <?= e(Tl('client')) ?>'s own premises</label>
       <small class="muted">Pick the <?= e(Tl('vendor')) ?> / site, or tick the box if the inspection is at the <?= e(Tl('client')) ?>'s own works.</small>
-      <small class="muted" id="sic_note" style="display:none">The <?= e(Tl('client')) ?> is recorded as the site too.</small></div>
+      <small class="muted" id="sic_note" style="display:none">The <?= e(Tl('client')) ?> is recorded as the site too.</small>
+      <small class="muted" id="vendor_q_note" hidden></small></div>
     <?php //  TPIA Phase 1 (owner, 25 Nov 2026) — typed by our coordinator from the
           //  client's request. All optional; a new lot or stage is a new call. ?>
     <div class="ff"><label for="client_call_ref"><?= e(T('client')) ?>'s inspection call no. <span class="muted">— optional</span></label>
@@ -714,6 +715,28 @@ document.addEventListener('DOMContentLoaded', function () {
   ex.addEventListener('change', function () { syncMoney(); if (window.__recalcCredit) window.__recalcCredit(); });
   syncMoney();
 
+  // ---- Owner, 29 Nov 2026 (Q-5): the vendor's nearest executing office ----------------
+  // A vendor carries the office nearest to its works ("Nearest executing office" on its
+  // record). Picking the vendor on a NEW call fills the executing office with it, while
+  // nobody has chosen one by hand; the coordinator can still change it. Same as the
+  // contracting office = "the same office". A saved call is never changed by this.
+  var vSel=document.getElementById('vendor_sel'), exTouched=<?= !empty($call['id']) ? 'true' : 'false' ?>;
+  var exNote=document.createElement('small'); exNote.className='muted'; exNote.hidden=true;
+  var exFf = ex ? (ex.closest('.ff') || ex.parentNode) : null; if (exFf) exFf.appendChild(exNote);
+  if (ex) ex.addEventListener('change', function(e){ if (e.isTrusted || !ex.__auto) exTouched=true; ex.__auto=false; });
+  function vendorOffice(){
+    if (!vSel || exTouched) return;
+    var o=vSel.options[vSel.selectedIndex], off=o ? (o.dataset.office||'') : '';
+    if (!off || off==='0' || !vSel.value || vSel.value===(document.getElementById('client_sel')||{}).value) { exNote.hidden=true; return; }
+    var want = (off===String(ibo.value||'')) ? '' : off;
+    if (ex.value!==want) { ex.__auto=true; ex.value=want; ex.dispatchEvent(new Event('change',{bubbles:true})); }
+    var nm=''; Array.prototype.forEach.call(ex.options, function(x){ if (x.value===off) nm=x.text.split(' · ')[0]; });
+    exNote.textContent = want ? ('Filled from the vendor\'s nearest executing office (' + nm + ') — change it if another office goes.')
+                              : ('The vendor\'s nearest executing office is ' + (nm||'this office') + ' — the same office does the work.');
+    exNote.hidden=false;
+  }
+  if (vSel) vSel.addEventListener('change', vendorOffice);
+
   // (the old date-grid toggle lived here; the engagement shape now decides
   //  which boxes exist at all — see initEngagement in app.js)
 
@@ -1009,6 +1032,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         var prod=document.getElementById('product_sel');
         if (prod && ctx.product_category) setIfEmpty(prod, ctx.product_category);
+        // Owner, 29 Nov 2026 (Q-5): the vendor comes from the quotation when it names one;
+        // otherwise it is picked or added by hand (+ Add new), with its nearest executing office.
+        var vs=document.getElementById('vendor_sel'), vq=document.getElementById('vendor_q_note');
+        if (vs && ctx.vendor_id && !vs.value) {
+          var has=false; Array.prototype.forEach.call(vs.options, function(o){ if (o.value===String(ctx.vendor_id)) has=true; });
+          if (!has) { var vo=document.createElement('option'); vo.value=String(ctx.vendor_id); vo.textContent=ctx.vendor_label||('Vendor #'+ctx.vendor_id); vo.dataset.office=String(ctx.vendor_office_id||''); vs.appendChild(vo); }
+          vs.value=String(ctx.vendor_id); vs.dispatchEvent(new Event('change',{bubbles:true}));
+          if (vq) { vq.textContent='From the ' + (window.TERM_QUOTE || 'quotation') + ' — change it if this call is at another works.'; vq.hidden=false; }
+        } else if (vq && !ctx.vendor_id && !(vs && vs.value)) {
+          vq.textContent='The ' + (window.TERM_QUOTE || 'quotation') + ' names no vendor — pick one, or "+ Add new" with its nearest executing office.'; vq.hidden=false;
+        }
         var insp=document.getElementById('insp_sel');
         if (insp && ctx.inspection_types && ctx.inspection_types.length) setIfEmpty(insp, ctx.inspection_types[0]);
         // Deliberately NOT the quote total: that prices the whole order. A call

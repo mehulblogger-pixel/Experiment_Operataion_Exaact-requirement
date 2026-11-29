@@ -40,6 +40,23 @@ Charts. Both work-starters live on this first screen.
 - **Only the raising (contracting) office edits a call** (owner, 29 Nov 2026 — `call_edit_scope_allows()`); the executing office opens, allocates and runs it. The contracting office box offers only your own offices; another branch does the work through the executing office.
 - **Contract number (29 Nov 2026):** another client's number is refused; a number not in the register saves only after "Save anyway" and stays flagged on the call; the client's status / hold shows the moment the client is picked.
 
+**When the contracting and the executing office are the same (owner's question, 29 Nov 2026):**
+the coordinator of that one office raises the call, leaves "Executing office" as "the same office",
+and allocates it from the call page (+ Allocate deputation) — nothing is forwarded and no credit
+passes between offices; the client value is the call's rate × man-days. When they differ, the
+contracting office raises the call, it is forwarded to the executing office, and only the
+executing office's coordinators allocate (`call_can_allocate()`); they see the credit proposed
+and may counter it.
+
+**Several calls in one day (owner, 29 Nov 2026):** on allocation, "Hours on site each day" and
+"Counted as" (full / half man-day). One engineer may take up to 3 calls a day whose hours add up
+to at most 8 (both Settings → Financial & norms). Blank hours = the whole day. A call worth ₹0
+is not allocated until its unit rate is typed.
+
+**Vendor (owner, 29 Nov 2026):** taken from the quotation when it names one; otherwise picked
+(other offices' vendors are listed by name with the office they sit near) or added with
+"+ Add new", stating its nearest executing office — which then fills the call's executing office.
+
 **Handoff points (named):**
 - **Coordinator → Inspector:** the moment a job is allocated with an `inspector_id`, it appears in that inspector's **My Jobs** (`/my-jobs`, `ops.php:5917`) and their dashboard KPIs.
 - **Upstream (Finance/Branch Manager → Coordinator):** the coordinator can only raise a call after Accounts registered the contract and the Branch Manager opened it; "won quotes without a contract number" shows on the exec/coordinator dashboard (`dashboard.php:290-315`).

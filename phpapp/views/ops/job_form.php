@@ -320,6 +320,8 @@
             <?php if (!empty($s['trade_match'])): ?><span class="pill p-ok trade-mark" style="margin-left:6px;">✓ discipline</span><?php endif; ?>
             <?php if ($s['score'] >= 2): ?><span class="pill <?= $cls ?>" style="margin-left:6px;"><?= $s['score'] >= 4 ? '★ last on this client & vendor' : 'worked for client' ?></span><?php endif; ?>
             <?php if (!$s['available']): ?><span class="pill p-warn" style="margin-left:6px;">busy <?= e(implode(', ', $s['clash'])) ?></span>
+            <?php elseif (!empty($s['part'])): // owner, 29 Nov 2026 — part-booked: say how much is left ?>
+              <?php foreach ($s['part'] as $pd => $ph): ?><span class="pill p-info" style="margin-left:6px;" title="Already <?= e(hrs_txt($ph)) ?> booked on <?= e($pd) ?>"><?= e(hrs_txt(max(0, day_book_hours_max() - $ph))) ?> free on <?= e($pd) ?></span><?php endforeach; ?>
             <?php else: ?><span class="pill p-ok" style="margin-left:6px;">free</span><?php endif; ?>
             <?php if ($lapsedS): ?><span class="pill p-warn" style="margin-left:6px;">cert lapsed</span><?php endif; ?>
             <?php // Module 24 — the headline eligibility verdict, mirroring the save-time gate.
@@ -444,6 +446,24 @@
       <input class="form-control" type="date" id="req_date" name="scheduled_date"
              value="<?= e($_POST['scheduled_date'] ?? (($job['scheduled_date'] ?? '') ?: ($call['inspection_required_date'] ?? ''))) ?>">
       <small class="muted">Move this and the end date moves with it.</small></div>
+
+    <?php // Owner, 29 Nov 2026 — one, two or three inspection calls a day for one engineer,
+          // each with its hours; all of them together never above the day's limit. Blank
+          // hours = the whole day, exactly as before. ?>
+    <?php $dayMax = function_exists('day_book_hours_max') ? day_book_hours_max() : 8;
+          $halfH = function_exists('company_half_day_hours') ? company_half_day_hours() : 4;
+          $curDh = $_POST['day_hours'] ?? ((float)($job['day_hours'] ?? 0) > 0 ? rtrim(rtrim((string)$job['day_hours'], '0'), '.') : '');
+          $curDu = strtoupper((string)($_POST['day_unit'] ?? ($job['day_unit'] ?? ''))); ?>
+    <div class="ff"><label>Hours on site each day <span class="muted">— blank = the whole day (<?= e(hrs_txt($dayMax)) ?>)</span></label>
+      <input class="form-control" type="number" step="0.5" min="0.5" max="<?= e((string)$dayMax) ?>" id="day_hours" name="day_hours"
+             value="<?= e((string)$curDh) ?>" placeholder="e.g. 3" data-half="<?= e((string)$halfH) ?>" data-max="<?= e((string)$dayMax) ?>">
+      <small class="muted">Up to <?= (int)(function_exists('day_book_calls_max') ? day_book_calls_max() : 3) ?> <?= e(Tlp('call')) ?> a day for one <?= e(Tl('engineer')) ?>, together at most <?= e(hrs_txt($dayMax)) ?>.</small></div>
+    <div class="ff"><label>Counted as</label>
+      <select class="form-control" id="day_unit" name="day_unit">
+        <option value="FULL" <?= $curDu !== 'HALF' ? 'selected' : '' ?>>Full man-day</option>
+        <option value="HALF" <?= $curDu === 'HALF' ? 'selected' : '' ?>>Half man-day</option>
+      </select>
+      <small class="muted" id="day_unit_note">Up to <?= e(hrs_txt($halfH)) ?> is suggested as a half man-day; change it if the <?= e(Tl('client')) ?> is billed otherwise.</small></div>
 
     <?php // The shape is settled on the call; it is shown here and can be
           // corrected, and the boxes that shape needs appear with it. ?>
@@ -807,20 +827,29 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
         box = document.getElementById('insp_show_all'), wrap = document.getElementById('insp_all_wrap'), txt = document.getElementById('insp_all_txt');
     if (!sel || !pick || !box || !wrap) return;
     var ALL = Array.prototype.map.call(pick.options, function(o){ return o.cloneNode(true); });
+    // Owner, 29 Nov 2026: when NOBODY has the discipline on their record yet, the filter
+    // must not hide everyone — the whole list shows, and the note says where it is set.
+    var noneNote = document.createElement('small'); noneNote.className = 'muted'; noneNote.hidden = true;
+    wrap.parentNode.insertBefore(noneNote, wrap.nextSibling);
     function apply(){
       var want = sel.value || '', cur = pick.value, hidden = 0;
+      var holders = ALL.filter(function(o){ return o.value && want && o.getAttribute('data-trade') === want; }).length;
+      var showAll = box.checked || (want && holders === 0);
+      noneNote.hidden = !(want && holders === 0);
+      if (!noneNote.hidden) noneNote.innerHTML = 'Nobody has <b>' + (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : 'this discipline')
+        + '</b> on their record yet, so everyone is listed. Set each person\'s discipline on Admin → Masters → Inspectors → Edit → "Trade / discipline".';
       pick.innerHTML = '';
       ALL.forEach(function(o){
-        var keep = !o.value || !want || box.checked || o.getAttribute('data-trade') === want || o.value === cur;
+        var keep = !o.value || !want || showAll || o.getAttribute('data-trade') === want || o.value === cur;
         if (!keep) { hidden++; return; }
         var c = o.cloneNode(true); c.selected = (c.value === cur); pick.appendChild(c);
       });
       var others = ALL.filter(function(o){ return o.value && want && o.getAttribute('data-trade') !== want; }).length;
-      wrap.style.display = want ? '' : 'none';
+      wrap.style.display = (want && holders > 0) ? '' : 'none';
       if (txt) txt.textContent = 'Show everyone (' + others + ' more with other disciplines)';
       var w = pick.closest('.ss-wrap'); if (w) { var inp = w.querySelector('input'); if (inp) inp.value = pick.options[pick.selectedIndex] ? pick.options[pick.selectedIndex].textContent.trim() : ''; }
       Array.prototype.forEach.call(document.querySelectorAll('#best_insp_panel .sugg-chip'), function(c){
-        c.style.display = (!want || box.checked || c.getAttribute('data-trade') === want) ? '' : 'none'; });
+        c.style.display = (!want || showAll || c.getAttribute('data-trade') === want) ? '' : 'none'; });
     }
     sel.addEventListener('change', apply); box.addEventListener('change', apply); apply();
   })();

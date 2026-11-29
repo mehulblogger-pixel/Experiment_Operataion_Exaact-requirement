@@ -215,6 +215,15 @@
       <input class="form-control" type="number" step="1" min="0" name="call_rate_max" value="<?= e((string)(function_exists('call_rate_max') ? call_rate_max() : '')) ?>">
       <small class="muted">A rate above this is refused when a <?= e(Tl('call')) ?> is saved. Starting value <?= e(cur_sym()) ?>2,50,000 — the owner's figure of 22 Nov 2026.
         0 means no limit. <?= e(Tlp('call')) ?> already saved are not changed.</small></div>
+    <?php // Owner, 29 Nov 2026 — one, two or three inspection calls a day for one engineer, the
+          // hours of all of them together never above the day's limit. The owner's figures
+          // (8 h, 3 calls) are the starting values; an administrator changes them here. ?>
+    <div class="ff"><label>Inspection hours one <?= e(Tl('engineer')) ?> may be booked in a day</label>
+      <input class="form-control" type="number" step="0.5" min="1" max="24" name="day_book_hours_max" value="<?= e((string)(function_exists('day_book_hours_max') ? day_book_hours_max() : 8)) ?>">
+      <small class="muted">The hours of every <?= e(Tl('job')) ?> on one day added together may not go above this. A <?= e(Tl('job')) ?> with no hours typed takes the whole day. Starting value 8 — the owner's figure of 29 Nov 2026.</small></div>
+    <div class="ff"><label>Most <?= e(Tlp('call')) ?> for one <?= e(Tl('engineer')) ?> in a day</label>
+      <input class="form-control" type="number" step="1" min="1" max="10" name="day_book_calls_max" value="<?= e((string)(function_exists('day_book_calls_max') ? day_book_calls_max() : 3)) ?>">
+      <small class="muted">Starting value 3 — the owner's figure of 29 Nov 2026. A day up to "Hours on a half day" (above) is suggested as a half man-day.</small></div>
     <div class="ff"><label>Employee code prefix <span class="muted">(own staff)</span></label>
       <input class="form-control" name="emp_code_prefix" value="<?= e(setting_get('emp_code_prefix','')) ?>" placeholder="EMP">
       <small class="muted">Sub-contractors stay <code>SC-</code>, freelancers <code>FL-</code>.</small></div>
