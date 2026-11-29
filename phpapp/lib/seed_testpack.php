@@ -281,3 +281,117 @@ function tp_status() {
         'allowed' => tp_refusal() === '',
     ];
 }
+
+// ============================================================================
+//  Set up the test people first (owner, 29 Nov 2026: "build the set up test
+//  people button"). A second test company starts with nobody in it, so the
+//  test pack — which looks people up and never creates them — had nothing to
+//  hang its records on. This makes, ONLY where missing, the same people as the
+//  main test company: the Ahmedabad and Mumbai offices, one staff record per
+//  test person (its employee number EMP01…EMP19), and the 19 test logins with
+//  their roles, offices and reporting lines. One password, typed on the screen
+//  by the Master Admin, for all the new logins — never stored anywhere else.
+//  Test copy + Master Admin only (tp_refusal). Nothing that exists is changed;
+//  the company's own login limit is respected. Removing the test pack does not
+//  remove these people (they are logins, not pack records).
+// ============================================================================
+//  username, role, first, last, office, department, reports to, employee no., position, scope offices, scope units
+const TP_PEOPLE = [
+    ['test.director',    'BUSINESS_DIRECTOR',    'Test', 'Director',    'AHM', 'Management',     '',                 'EMP01', '',              '',    'ALL'],
+    ['test.sbuhead',     'SBU_HEAD',             'Test', 'SBUHead',     'AHM', 'Management',     'test.director',    'EMP02', '',              '',    'IND'],
+    ['test.finance',     'FINANCE',              'Test', 'Finance',     'AHM', 'Finance',        'test.director',    'EMP03', '',              'ALL', 'ALL'],
+    ['test.qualityhead', 'QUALITY_HEAD',         'Test', 'QualityHead', 'AHM', 'Quality',        'test.director',    'EMP04', '',              '',    'ALL'],
+    ['test.techhead',    'TECHNICAL_HEAD',       'Test', 'TechHead',    'AHM', 'Quality',        'test.director',    'EMP05', '',              '',    'ALL'],
+    ['test.mktmgr',      'MARKETING_MANAGER',    'Test', 'MktMgr',      'AHM', 'Sales',          'test.director',    'EMP06', '',              'ALL', 'ALL'],
+    ['test.branchmgr',   'BRANCH_MANAGER',       'Test', 'BranchMgr',   'AHM', 'Management',     'test.sbuhead',     'EMP07', '',              '',    'ALL'],
+    ['test.branchmgr2',  'BRANCH_MANAGER',       'Test', 'BranchMgr2',  'MUM', 'Management',     'test.sbuhead',     'EMP08', '',              '',    'ALL'],
+    ['test.bam',         'BRANCH_APP_MANAGER',   'Test', 'BAM',         'AHM', 'Administration', 'test.branchmgr',   'EMP09', '',              '',    'ALL'],
+    ['test.opsmgr',      'OPERATION_MANAGER',    'Test', 'OpsMgr',      'AHM', 'Operations',     'test.branchmgr',   'EMP10', '',              '',    'ALL'],
+    ['test.asstmgr',     'ASST_MANAGER',         'Test', 'AsstMgr',     'AHM', 'Operations',     'test.opsmgr',      'EMP11', '',              '',    'ALL'],
+    ['test.coord',       'COORDINATOR',          'Test', 'Coord',       'AHM', 'Operations',     'test.opsmgr',      'EMP12', '',              '',    'ALL'],
+    ['test.coord2',      'COORDINATOR',          'Test', 'Coord2',      'MUM', 'Operations',     'test.branchmgr2',  'EMP13', '',              '',    'ALL'],
+    ['test.bdm',         'BUSINESS_DEV_MANAGER', 'Test', 'BDM',         'AHM', 'Sales',          'test.branchmgr',   'EMP14', '',              '',    'ALL'],
+    ['test.kam',         'KEY_ACCOUNTS_MANAGER', 'Test', 'KAM',         'MUM', 'Sales',          'test.branchmgr2',  'EMP15', '',              '',    'ALL'],
+    ['test.mktexec',     'MARKETING_EXECUTIVE',  'Test', 'MktExec',     'AHM', 'Sales',          'test.branchmgr',   'EMP16', '',              '',    'ALL'],
+    ['test.srinspector', 'SR_INSPECTOR',         'Test', 'SrInspector', 'AHM', 'Operations',     'test.opsmgr',      'EMP17', 'Sr. Inspector', '',    'ALL'],
+    ['test.inspector',   'INSPECTOR',            'Test', 'Inspector',   'AHM', 'Operations',     'test.srinspector', 'EMP18', 'Inspector',     '',    'ALL'],
+    ['test.inspector2',  'INSPECTOR',            'Test', 'Inspector2',  'MUM', 'Operations',     'test.coord2',      'EMP19', 'Inspector',     '',    'ALL'],
+];
+const TP_PEOPLE_MAIL = 'tb-test.example';   // a reserved, never-delivered address domain
+
+/** Who of the test people is still missing here: ['logins' => [...], 'offices' => [...]]. */
+function tp_people_missing() {
+    $logins = [];
+    foreach (TP_PEOPLE as $p) if (!ops_val("SELECT id FROM users WHERE LOWER(username)=?", [strtolower($p[0])])) $logins[] = $p[0];
+    $off = [];
+    foreach (['AHM' => 'ahmedabad', 'MUM' => 'mumbai'] as $code => $like)
+        if (!ops_val("SELECT id FROM offices WHERE LOWER(name) LIKE ? OR LOWER(city) LIKE ?", ['%' . $like . '%', '%' . $like . '%'])) $off[] = ucfirst($like);
+    return ['logins' => $logins, 'offices' => $off];
+}
+
+/**
+ * Make what is missing. Returns ['err' => '…'] when refused, else
+ * ['made' => [usernames], 'there' => [usernames], 'blocked' => [usernames], 'why_blocked' => '…',
+ *  'offices' => [names made], 'staff' => n made].
+ */
+function tp_people_setup($pw, $pw2) {
+    if (($why = tp_refusal()) !== '') return ['err' => $why];
+    $pw = (string) $pw;
+    if ($pw !== (string) $pw2) return ['err' => 'The two passwords are not the same. Nothing was made.'];
+    if (function_exists('password_problem_text') && ($pp = password_problem_text($pw, 'test')) !== '') return ['err' => $pp . ' Nothing was made.'];
+    $out = ['made' => [], 'there' => [], 'blocked' => [], 'why_blocked' => '', 'offices' => [], 'staff' => 0];
+    $now = date('c');
+    // 1. Offices — Ahmedabad and Mumbai, found by name or city, made only when missing.
+    $offId = [];
+    foreach (['AHM' => ['Ahmedabad', 1], 'MUM' => ['Mumbai', 0]] as $code => [$name, $isAhm]) {
+        $id = (int) (ops_val("SELECT id FROM offices WHERE LOWER(name) LIKE ? OR LOWER(city) LIKE ? ORDER BY id LIMIT 1", ['%' . strtolower($name) . '%', '%' . strtolower($name) . '%']) ?: 0);
+        if (!$id) {
+            $useCode = ops_val("SELECT id FROM offices WHERE code=?", [$code]) ? '' : $code;
+            $flagAhm = $isAhm && !ops_val("SELECT id FROM offices WHERE is_ahmedabad=1") ? 1 : 0;
+            db()->prepare("INSERT INTO offices (code,name,city,is_ahmedabad,office_type,is_active,weekly_working_days) VALUES (?,?,?,?,'BRANCH',1,6)")
+                ->execute([$useCode, $name, $name, $flagAhm]);
+            $id = (int) db()->lastInsertId();
+            $out['offices'][] = $name;
+            if (function_exists('idems_log')) idems_log('office', $id, 'CREATE', ['field' => $name, 'reason' => 'test people set-up (test copy)']);
+        }
+        $offId[$code] = $id;
+    }
+    // 2. People — a staff record and a login for each one that is missing.
+    $uid = [];
+    foreach (TP_PEOPLE as [$user, $role, $first, $last, $off, $dept, $rt, $emp, $pos, $scopeOff, $scopeSbu]) {
+        $have = ops_one("SELECT id FROM users WHERE LOWER(username)=?", [strtolower($user)]);
+        if ($have) { $uid[$user] = (int) $have['id']; $out['there'][] = $user; continue; }
+        if (!isset(ORG_ROLES[$role])) { $out['blocked'][] = $user; continue; }
+        // The company's own login limit is never stepped over.
+        $seat = '';
+        if (function_exists('saas_seat_block')) $seat = saas_seat_block($role);
+        if ($seat === '' && function_exists('lk_seat_block')) $seat = lk_seat_block($role);
+        if ($seat !== '') { $out['blocked'][] = $user; $out['why_blocked'] = $seat; continue; }
+        $name = $first . ' ' . $last; $mail = $user . '@' . TP_PEOPLE_MAIL;
+        // Staff record: the test one if it is here; a real person's employee number is never borrowed.
+        $insId = (int) (ops_val("SELECT id FROM inspectors WHERE emp_code=? AND LOWER(name)=?", [$emp, strtolower($name)]) ?: 0);
+        if (!$insId) {
+            $code = ops_val("SELECT id FROM inspectors WHERE emp_code=?", [$emp]) ? 'TEST-' . $emp : $emp;
+            db()->prepare("INSERT INTO inspectors (name,first_name,last_name,emp_code,email,status,staff_kind,team_role,roll_type,home_office_id,weekly_working_days,designation,department,created_at)
+                           VALUES (?,?,?,?,?,'ACTIVE','ASSET','FIELD','OWN',?,6,?,?,?)")
+                ->execute([$name, $first, $last, $code, $mail, $offId[$off] ?: null, $pos, $dept, $now]);
+            $insId = (int) db()->lastInsertId();
+            $out['staff']++;
+        }
+        db()->prepare("INSERT INTO users (username,password_hash,first_name,last_name,email,role,is_superuser,is_active,inspector_id,home_office_id,
+                       scope_offices,scope_sbus,permissions,position_title,department,weekly_working_days,pwd_changed_at,must_change_pwd)
+                       VALUES (?,?,?,?,?,?,0,1,?,?,?,?,'',?,?,6,?,0)")
+            ->execute([$user, password_hash($pw, PASSWORD_DEFAULT), $first, $last, $mail, $role, $insId, $offId[$off] ?: null, $scopeOff, $scopeSbu, $pos, $dept, $now]);
+        $uid[$user] = (int) db()->lastInsertId();
+        $out['made'][] = $user;
+        if (function_exists('idems_log')) idems_log('user', $uid[$user], 'CREATE', ['field' => $user, 'new' => $role, 'reason' => 'test people set-up (test copy)']);
+    }
+    // 3. Reporting lines — only on the logins made now.
+    foreach (TP_PEOPLE as $p) {
+        if ($p[6] === '' || !in_array($p[0], $out['made'], true) || empty($uid[$p[6]])) continue;
+        db()->prepare("UPDATE users SET reports_to_id=? WHERE id=?")->execute([$uid[$p[6]], $uid[$p[0]]]);
+        $ri = (int) (ops_val("SELECT inspector_id FROM users WHERE id=?", [$uid[$p[6]]]) ?: 0);
+        if ($ri) try { db()->prepare("UPDATE inspectors SET reports_to_id=? WHERE id=(SELECT inspector_id FROM users WHERE id=?)")->execute([$ri, $uid[$p[0]]]); } catch (Throwable $e) {}
+    }
+    return $out;
+}
