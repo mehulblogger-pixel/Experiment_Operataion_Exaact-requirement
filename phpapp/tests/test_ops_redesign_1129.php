@@ -20,12 +20,12 @@ $src = fn($rel) => (string) file_get_contents($root . '/' . $rel);
 
 // ---- A. the red-* boxes are checked on the server ------------------------------------
 $req = call_required_fields();
-t_eq(array_keys($req), ['client_id', 'sbu', 'activity_id', 'inspection_type', 'call_received_date', 'inspection_required_date', 'engagement_type', 'billable_rate', 'billable_basis'],
-     'the nine red-* boxes are the ones the owner approved (Q1, 28 Nov)');
+t_eq(array_keys($req), ['client_id', 'vendor_id', 'sbu', 'activity_id', 'inspection_type', 'call_received_date', 'inspection_required_date', 'engagement_type', 'billable_rate', 'billable_basis'],
+     'the red-* boxes are the ones the owner approved (Q1, 28 Nov; vendor / site added 29 Nov)');
 [$m, $bad] = call_required_problems([], null);
-t_eq(count($bad), 9, 'a new call with nothing filled names all nine boxes');
+t_eq(count($bad), 10, 'a new call with nothing filled names all ten boxes');
 t_ok(strpos($m, 'Nothing was saved yet') !== false, '… and says nothing was saved');
-$full = ['client_id' => 5, 'sbu' => 'IND', 'activity_id' => 3, 'inspection_type' => 'TPI', 'call_received_date' => date('Y-m-d'),
+$full = ['client_id' => 5, 'vendor_id' => 5, 'sbu' => 'IND', 'activity_id' => 3, 'inspection_type' => 'TPI', 'call_received_date' => date('Y-m-d'),
          'inspection_required_date' => date('Y-m-d'), 'engagement_type' => 'SINGLE', 'billable_rate' => '0', 'billable_basis' => 'MANDAY'];
 t_eq(call_required_problems($full, null), ['', []], 'every box filled (a rate of 0 counts as filled) → saves');
 $old = ['id' => 9, 'client_id' => 5, 'sbu' => '', 'activity_id' => ''];
@@ -40,7 +40,7 @@ ob_start();
 try { (function () use ($tpl, $vars) { extract($vars); include $tpl; })(); } catch (Throwable $e) { echo 'THREW ' . $e->getMessage(); }
 $h = (string) ob_get_clean();
 t_ok(strpos($h, 'THREW') === false && strpos($h, 'data-tabs-style="stepper"') !== false, 'the call form uses the numbered step bar');
-t_eq(substr_count($h, ' data-required'), 9, 'all nine red-* boxes carry the browser check on a new call');
+t_eq(substr_count($h, ' data-required'), 10, 'all ten red-* boxes carry the browser check on a new call');
 t_eq(substr_count($h, 'name="quote_line_id"'), 1, 'the quotation line is asked ONCE (the step-5 duplicate is gone)');
 t_ok(preg_match('/id="po_chain".*Main PO no\..*name="supply_po_ref"/s', $h) === 1, '"Main PO no." sits inside the Purchase orders box');
 t_ok(strpos($h, 'Show all') !== false && strpos($h, 'report types') !== false && strpos($h, 'id="rt_pick"') !== false, 'report types: suggested first, every type under "Show all"');

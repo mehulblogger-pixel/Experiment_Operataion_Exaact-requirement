@@ -39,6 +39,11 @@
     wrap.appendChild(input); wrap.appendChild(list); wrap.appendChild(select);
     function cur() { var o = select.options[select.selectedIndex]; return o ? o.textContent.trim() : ''; }
     input.value = cur();
+    //  Owner, 29 Nov 2026: clicking a "Suggested inspection engineer" set the hidden
+    //  list but the box on screen kept showing the old name, so nothing seemed to
+    //  happen. The visible box now follows ANY change to the list — made by the
+    //  person or by the screen — unless the person is typing in it right now.
+    select.addEventListener('change', function () { if (document.activeElement !== input) input.value = cur(); });
 
     // Setting select.value in script does NOT fire a change event. Without this
     // every cascade hanging off a searchable dropdown was dead: choosing a
@@ -294,8 +299,14 @@
     var other = document.getElementById('insp_other');
     if (!client && !insp) return;
     function toggleOther() { if (other && insp) other.style.display = insp.value === 'OTHER' ? 'block' : 'none'; }
-    function toggleSite() { if (siteFf && insp) siteFf.style.display = insp.value === 'DEPUTATION' ? 'block' : 'none'; }
-    if (insp) insp.addEventListener('change', function () { toggleOther(); toggleSite(); });
+    //  Owner's test, 29 Nov 2026: the client's site box is only for a resident / site
+    //  posting. It is hidden for every other type, but a client with ONE address had
+    //  it picked silently — so an inspection at the vendor's works printed the
+    //  client's head office as the "Place of inspection". Hidden now means empty.
+    function siteShown() { return !!(siteFf && insp && insp.value === 'DEPUTATION'); }
+    //  (A saved call opened for editing keeps what it has — only changing the type clears it.)
+    function toggleSite(clear) { if (siteFf && insp) { siteFf.style.display = siteShown() ? 'block' : 'none'; if (clear && !siteShown() && site && site.value) { site.value = ''; site.dispatchEvent(new Event('change', { bubbles: true })); } } }
+    if (insp) insp.addEventListener('change', function () { toggleOther(); toggleSite(true); });
     toggleOther(); toggleSite();
     // §g — a list the user still has to open is not "automatically selected".
     // When there is exactly one sensible answer, take it and fire change so the
@@ -357,7 +368,7 @@
     function loadClientLinks() {
       var id = client ? client.value : '';
       if (!id) { fillSelect(site, [], ''); fillSelect(po, [], ''); fillSelect(poLine, [], ''); return; }
-      if (site) fetch('/partner-sites?id=' + encodeURIComponent(id), {headers:{'X-Requested-With':'fetch'}}).then(function (r) { return r.json(); }).then(function (rows) { fillSelect(site, rows, site.value); autoPick(site, rows); }).catch(function () {});
+      if (site) fetch('/partner-sites?id=' + encodeURIComponent(id), {headers:{'X-Requested-With':'fetch'}}).then(function (r) { return r.json(); }).then(function (rows) { fillSelect(site, rows, site.value); if (siteShown()) autoPick(site, rows); }).catch(function () {});
       if (po) fetch('/partner-pos?id=' + encodeURIComponent(id), {headers:{'X-Requested-With':'fetch'}}).then(function (r) { return r.json(); })
         .then(function (rows) {
           fillSelect(po, rows, po.value);

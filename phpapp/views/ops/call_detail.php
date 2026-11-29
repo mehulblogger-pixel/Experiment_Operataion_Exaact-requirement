@@ -324,7 +324,10 @@
   </div>
 </div>
 
-<details class="fold" id="credit" data-tab="Money">
+<?php //  Owner, 29 Nov 2026 ("under Money it's all zero"): the Money tab held only this
+      //  folded box, so the tab looked empty until the fold was clicked. Inside its own
+      //  tab it now opens by itself (same for Timing & SLA below). ?>
+<details class="fold" id="credit" data-tab="Money" open>
   <summary>Money — credit, billing &amp; cost so far <span class="sub">who bills whom, and what it has cost</span></summary>
   <div class="fold-body">
   <div class="kv-grid">
@@ -353,7 +356,7 @@
   </div>
 </details>
 
-<details class="fold" data-tab="Timing &amp; SLA">
+<details class="fold" data-tab="Timing &amp; SLA" open>
   <summary>Timing &amp; lead time <span class="sub">when it came in, and how fast it moved</span></summary>
   <div class="fold-body">
   <div class="kv-grid">

@@ -712,6 +712,9 @@ function call_entry_problems(array $b, $call = null) {
 function call_required_fields() {
     return [
         'client_id'                => T('client'),
+        //  Owner, 29 Nov 2026: "vendor is mandatory to be selected, or tick 'Inspection
+        //  is at the client's own premises'" — the tick fills this box with the client.
+        'vendor_id'                => T('vendor') . ' / site',
         'sbu'                      => T('sbu'),
         'activity_id'              => 'Activity code',
         'inspection_type'          => 'Type of inspection',

@@ -257,7 +257,20 @@ function ops_books($route, $method) {
 
     if ($route === 'invoice-new') {
         if ($method === 'POST') {
-            $r = books_invoice_create($_POST);
+            //  Owner's test, 29 Nov 2026: "Draft invoice for the ticked work" on the
+            //  To-bill list sends only the customer and the ticked jobs. The draft then
+            //  had no credit days (due the same day — overdue at once), no payment
+            //  terms and no contract number, though the customer record and the work
+            //  hold them. Fill what is not given from books_carry_for() — the same
+            //  defaults the manual invoice form shows. A value the caller sends wins;
+            //  two contracts in one tick list stay blank (a decision for a person).
+            $in = $_POST;
+            if (!empty($in['jobs']) && function_exists('books_carry_for')) {
+                $carry = books_carry_for((int)($in['partner_id'] ?? 0), array_map('intval', (array)$in['jobs']));
+                foreach (['payment_terms', 'credit_days', 'contract_number', 'po_number'] as $k)
+                    if (trim((string)($in[$k] ?? '')) === '' && (string)($carry[$k] ?? '') !== '') $in[$k] = $carry[$k];
+            }
+            $r = books_invoice_create($in);
             if (!empty($r['err'])) { flash($r['err'], 'error'); redirect_back('/invoices'); }
             //  Any field this company added to the invoice header. Saved only
             //  once books_invoice_create() has SUCCEEDED and returned an id —

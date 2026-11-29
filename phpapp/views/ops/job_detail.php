@@ -101,6 +101,10 @@
   $jLockedReport = (int) ops_val("SELECT COUNT(*) FROM report_docs WHERE job_id=? AND deleted=0 AND (finalized=1 OR status IN ('APPROVED','ISSUED'))", [(int)$job['id']]);
   $jOnSite   = false;
   if (function_exists('site_visit_window')) { $jw = site_visit_window((int)$job['id']); $jOnSite = ($jw['minutes'] ?? null) !== null; }
+  //  Owner's test, 29 Nov 2026: after "Arrived on site" the page still said "Site
+  //  check-in not recorded yet" and "the engineer goes to site". A visit is complete
+  //  with its arrival AND its departure (unchanged); in between it now says so.
+  $jArrivedAt = (!$jOnSite && !empty($jw['in']['at']) && empty($jw['out'])) ? substr((string)$jw['in']['at'], 11, 5) : '';
   $jCanClose = !$jClosed && empty($lock['locked']);
 ?>
 <div class="nowband">
@@ -132,6 +136,10 @@
     <div class="step">Inspection done on site.</div>
     <p class="next"><b>Next:</b> write the report below, then close the <?= e(Tl('job')) ?>.</p>
     <div class="cta"><a class="btn small secondary" href="#reports">Go to the report</a></div>
+  <?php elseif ($jArrivedAt !== ''): ?>
+    <div class="step">On site since <?= e($jArrivedAt) ?>.</div>
+    <p class="next"><b>Next:</b> write the report below. When you leave the site, tap <b>Record this</b> with <b>Left site</b>.</p>
+    <div class="cta"><a class="btn small secondary" href="#reports">Go to the report</a> <a class="btn small secondary" href="#checkin">Site check-in</a></div>
   <?php elseif ($jSched && $job['scheduled_date'] < date('Y-m-d')): ?>
     <?php //  Owner, 29 Nov 2026 (bug fix) — the visit date has passed with no check-in
           //  or report on file. The page used to say "Scheduled … Next: the engineer
@@ -152,7 +160,8 @@
 <?php
   $ccItems = [];
   if (empty($job['closed_flag'])) {
-      $ccItems[] = [$jOnSite, $jOnSite ? 'Site check-in recorded' : 'Site check-in not recorded yet'];
+      $ccItems[] = [$jOnSite, $jOnSite ? 'Site check-in recorded'
+          : ($jArrivedAt !== '' ? 'Arrived on site at ' . $jArrivedAt . ' — record "Left site" when leaving' : 'Site check-in not recorded yet')];
       try { $ccOpen = function_exists('job_visits_open_days') ? (array) job_visits_open_days($job) : [];
             if (function_exists('job_visits') && count(job_visits((int)$job['id'])) > 1)
                 $ccItems[] = [!$ccOpen, $ccOpen ? count($ccOpen) . ' visit day(s) still open' : 'Every visit day closed']; } catch (Throwable $e) {}

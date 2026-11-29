@@ -918,7 +918,9 @@ function ops_trust($route, $method) {
             redirect('/job?id=' . $jobId);
         }
         $why = site_checkin($jobId, $_POST, $_FILES['photo'] ?? null, $insp);
-        flash($why !== '' ? $why : 'Checked in. That is a fact recorded on site, at the time — which is what the '
+        //  Owner's test, 29 Nov 2026: "Left site" also said "Checked in." — each kind now says what it recorded.
+        $kindSaid = ['EXIT' => 'Left site — recorded.', 'INTERIM' => 'Recorded while on site.'][(string)($_POST['kind'] ?? '')] ?? 'Checked in.';
+        flash($why !== '' ? $why : $kindSaid . ' That is a fact recorded on site, at the time — which is what the '
             . 'photographs are later compared against.', $why !== '' ? 'error' : 'success');
         redirect('/job?id=' . $jobId);
     }

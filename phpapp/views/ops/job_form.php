@@ -759,6 +759,9 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       if (!pick) return;
       var id = chip.dataset.insp, opt = null;
       Array.prototype.forEach.call(pick.options, function(o){ if (o.value === id) opt = o; });
+      // The discipline filter may have taken this person off the list — bring everyone back first.
+      if (!opt) { var sa = document.getElementById('insp_show_all'); if (sa && !sa.checked) { sa.checked = true; sa.dispatchEvent(new Event('change')); }
+        Array.prototype.forEach.call(pick.options, function(o){ if (o.value === id) opt = o; }); }
       if (!opt) return;
       var k = opt.dataset.kind || 'ASSET';
       if (kind && non && k !== wanted()) {

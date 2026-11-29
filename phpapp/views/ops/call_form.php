@@ -138,12 +138,13 @@ document.addEventListener('DOMContentLoaded', function () {
           // buys inspection of their own works. That partner is a client AND the
           // site, so it is offered here in one tick rather than making somebody
           // go and flag the client as a vendor first. ?>
-    <div class="ff"><label><?= e(T('vendor')) ?> / <?= e(Tl('manufacturer')) ?> (site) <a href="#" class="addlink" data-qa="vendor">+ Add new</a></label>
-      <select class="form-control searchable" id="vendor_sel" name="vendor_id"><option value="">—</option>
+    <div class="ff"><label><?= e(T('vendor')) ?> / <?= e(Tl('manufacturer')) ?> (site)<span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="vendor">+ Add new</a></label>
+      <select class="form-control searchable" id="vendor_sel" name="vendor_id"<?= $rq('vendor_id') ?>><option value="">—</option>
         <?php foreach ($vendors as $v): ?><option value="<?= (int)$v['id'] ?>" <?= ($call && $call['vendor_id']==$v['id'])?'selected':'' ?>><?= e(pname($v)) ?></option><?php endforeach; ?>
       </select>
       <label class="chk" style="margin-top:5px"><input type="checkbox" id="site_is_client">
         Inspection is at the <?= e(Tl('client')) ?>'s own premises</label>
+      <small class="muted">Pick the <?= e(Tl('vendor')) ?> / site, or tick the box if the inspection is at the <?= e(Tl('client')) ?>'s own works.</small>
       <small class="muted" id="sic_note" style="display:none">The <?= e(Tl('client')) ?> is recorded as the site too.</small></div>
     <?php //  TPIA Phase 1 (owner, 25 Nov 2026) — typed by our coordinator from the
           //  client's request. All optional; a new lot or stage is a new call. ?>

@@ -45,6 +45,8 @@ try {
         t_ok(password_verify($pw, (string) $u['password_hash']), 'the password typed on the screen signs it in');
         t_ok((int) $u['inspector_id'] > 0 && (int) $u['home_office_id'] > 0, 'it has its staff record and its office');
         t_eq((string) ops_val("SELECT username FROM users WHERE id=?", [(int) $u['reports_to_id']]), 'test.opsmgr', 'it reports to test.opsmgr, as on the main test company');
+        t_eq((string) ops_val("SELECT username FROM users WHERE id=(SELECT reports_to_id FROM inspectors WHERE id=?)", [(int) $u['inspector_id']]), 'test.opsmgr',
+             'its team-member record says the same — "Reports to" holds the manager\'s login (fix, 29 Nov 2026)');
         t_ok(substr((string) $u['email'], -strlen('@' . TP_PEOPLE_MAIL)) === '@' . TP_PEOPLE_MAIL, 'its e-mail is on a reserved address that is never delivered');
     }
     t_eq(tp_people_missing()['offices'], [], 'the Ahmedabad and Mumbai offices exist');

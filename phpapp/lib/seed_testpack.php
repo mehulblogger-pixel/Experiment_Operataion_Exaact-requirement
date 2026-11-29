@@ -390,8 +390,11 @@ function tp_people_setup($pw, $pw2) {
     foreach (TP_PEOPLE as $p) {
         if ($p[6] === '' || !in_array($p[0], $out['made'], true) || empty($uid[$p[6]])) continue;
         db()->prepare("UPDATE users SET reports_to_id=? WHERE id=?")->execute([$uid[$p[6]], $uid[$p[0]]]);
-        $ri = (int) (ops_val("SELECT inspector_id FROM users WHERE id=?", [$uid[$p[6]]]) ?: 0);
-        if ($ri) try { db()->prepare("UPDATE inspectors SET reports_to_id=? WHERE id=(SELECT inspector_id FROM users WHERE id=?)")->execute([$ri, $uid[$p[0]]]); } catch (Throwable $e) {}
+        //  inspectors.reports_to_id holds the manager's LOGIN (users.id) — the team
+        //  member form and the voucher approvals read it that way. It used to be
+        //  given the manager's team-member id, so "Reports to" showed somebody else
+        //  (owner's test, 29 Nov 2026: Test Inspector showed "Test MktExec").
+        try { db()->prepare("UPDATE inspectors SET reports_to_id=? WHERE id=(SELECT inspector_id FROM users WHERE id=?)")->execute([$uid[$p[6]], $uid[$p[0]]]); } catch (Throwable $e) {}
     }
     return $out;
 }
