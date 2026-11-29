@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && $call['sbu']===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
       </select>
       <?php // Owner, 29 Nov 2026 — said beside the box when the quotation cannot settle it. ?>
-      <small class="msg msg-warning" id="sbu_q_note" hidden style="display:block;margin:6px 0 0;padding:6px 10px;font-size:12.5px"></small></div>
+      <div class="msg msg-warning" id="sbu_q_note" hidden style="margin:6px 0 0;padding:6px 10px;font-size:12.5px"></div></div>
     <div class="ff"><label>Activity code<span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="activity">+ Add new</a></label>
       <select class="form-control" id="activity_sel" name="activity_id"<?= $rq('activity_id') ?>><option value="">— pick <?= e(T('sbu')) ?> first —</option>
         <?php if ($call && ($call['activity_id']??null)) { $curAct = lk_value($call['activity_id']); if ($curAct) echo '<option value="'.(int)$curAct['id'].'" selected>'.e($curAct['label']).'</option>'; } ?>
@@ -377,8 +377,8 @@ document.addEventListener('DOMContentLoaded', function () {
       $billCur = !empty($call['id']) && function_exists('custid_call_location') ? custid_call_location($call) : 0; ?>
     <?php if ($locMap): ?>
     <div class="ff ff-wide" id="call_bill_ff" hidden><label for="call_bill_sel">Bill to <span class="muted">— which of the <?= e(Tl('client')) ?>'s billing addresses the invoice is made out to</span></label>
-      <select class="form-control" name="billing_address_id" id="call_bill_sel" data-cur="<?= (int) $billCur ?>" style="max-width:640px"></select>
-      <small class="muted">Set from the <?= e(Tl('quote')) ?> or contract. The invoice raised from this <?= e(Tl('call')) ?>'s <?= e(Tlp('job')) ?> uses it — nothing to change at invoice time.</small></div>
+      <select class="form-control" name="billing_address_id" id="call_bill_sel" data-cur="<?= (int) $billCur ?>" style="max-width:640px;display:block"></select>
+      <small class="muted" style="display:block;margin-top:4px">Set from the <?= e(Tl('quote')) ?> or contract. The invoice raised from this <?= e(Tl('call')) ?>'s <?= e(Tlp('job')) ?> uses it — nothing to change at invoice time.</small></div>
     <script>(function(){ var map = <?= json_encode($locMap, JSON_UNESCAPED_UNICODE) ?>, c = document.getElementById('client_sel'), s = document.getElementById('call_bill_sel'), ff = document.getElementById('call_bill_ff');
       if (!c || !s || !ff) return;
       function sync(){ var cur = s.getAttribute('data-cur'), l = map[c.value] || []; s.innerHTML = ''; l.forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (String(o[0]) === String(cur)) op.selected = true; s.appendChild(op); });

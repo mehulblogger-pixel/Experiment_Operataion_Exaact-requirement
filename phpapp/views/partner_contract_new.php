@@ -57,7 +57,7 @@ $nlc = count($liveContracts);
       <?php if (!$awaiting): ?><small class="muted">Every <?= e(Tl('quote')) ?> for this <?= e(Tl('client')) ?> already has a contract number.</small><?php endif; ?></div>
     <div class="ff"><label>Title</label><input class="form-control" id="ct_title" name="title" value="<?= e($preTitle) ?>"></div>
     <div class="ff"><label for="ct_sbu"><?= e(T("sbu")) ?></label><select class="form-control searchable" id="ct_sbu" name="sbu"><option value="">—</option><?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select>
-      <small class="msg msg-warning" id="ct_sbu_note" hidden style="display:block;margin:6px 0 0;padding:6px 10px;font-size:12.5px"></small></div>
+      <div class="msg msg-warning" id="ct_sbu_note" hidden style="margin:6px 0 0;padding:6px 10px;font-size:12.5px"></div></div>
     <div class="ff"><label>Value before GST</label><input class="form-control" type="number" step="0.01" id="ct_value" name="value"></div>
     <div class="ff"><label>Start date</label><input class="form-control" type="date" name="start_date" value="<?= e(date('Y-m-d')) ?>"></div>
     <?php // Without an end date a contract never expires, and the expiry warnings
@@ -77,7 +77,7 @@ $nlc = count($liveContracts);
           </tr>
         </tbody></table>
       <button type="button" class="btn small secondary cl-add" data-cl-rows="add">+ Add line</button>
-      <small class="msg msg-warning" id="ct_lines_note" hidden style="display:block;margin:6px 0 0;padding:6px 10px;font-size:12.5px"></small>
+      <div class="msg msg-warning" id="ct_lines_note" hidden style="margin:6px 0 0;padding:6px 10px;font-size:12.5px"></div>
     </div>
     <button class="btn" type="submit">Add contract</button>
   </form>
