@@ -76,7 +76,8 @@ document.addEventListener('DOMContentLoaded', function () {
       // a concurrent save by someone else is refused instead of silently overwritten. ?>
 <input type="hidden" name="row_version" value="<?= e($call['updated_at'] ?? '') ?>">
 
-<div data-tabs data-tabs-key="callform" data-tabs-style="stepper"<?= $isEdit ? ' data-tabs-save="always" data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">
+<?php // OA-01.3 (owner, 29 Nov 2026) — Save on every step, grey until every * box is filled. ?>
+<div data-tabs data-tabs-key="callform" data-tabs-style="stepper" data-tabs-save="ready"<?= $isEdit ? ' data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">
 <section class="fs-pane" data-tab="<?= e(T('client')) ?> &amp; <?= e(Tl('quote')) ?>">
   <h3 class="tab-sub" style="margin-top:0">1. <?= e(T('client')) ?> &amp; <?= e(Tl('quote')) ?></h3>
   <?php // §b — a party added in a hurry has a name and nothing else. Say so here,
@@ -87,7 +88,21 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="ff"><label><?= e(T('client')) ?><span class="req" aria-hidden="true">*</span> <a href="#" class="addlink" data-qa="client">+ Add new</a></label>
       <select class="form-control searchable" id="client_sel" name="client_id"<?= $rq('client_id') ?>><option value="">—</option>
         <?php foreach ($clients as $c): ?><option value="<?= (int)$c['id'] ?>" <?= ($call && $call['client_id']==$c['id'])?'selected':'' ?>><?= e(pname($c)) ?></option><?php endforeach; ?>
-      </select></div>
+      </select>
+      <?php // OA-03 (owner, 29 Nov 2026): the client's status shows the moment it is
+            //  picked — not only when Save is pressed. Facts only: status, reason,
+            //  the date of their last call. ?>
+      <div class="msg cf-flag" id="client_flag" hidden></div>
+      <script>(function(){ var F = <?= json_encode(call_client_flags($clients) ?: new stdClass, JSON_UNESCAPED_UNICODE) ?>, isEdit = <?= $isEdit ? 'true' : 'false' ?>,
+        c = document.getElementById('client_sel'), box = document.getElementById('client_flag'); if (!c || !box) return;
+        var show = function(){ var f = F[c.value]; box.className = 'msg cf-flag';
+          if (!c.value || !f) { box.hidden = !c.value; if (c.value) { box.classList.add('msg-info'); box.textContent = 'No earlier <?= e(Tl('call')) ?> for this <?= e(Tl('client')) ?>.'; } return; }
+          var t = f.txt || '';
+          if (f.lvl === 'stop') { box.classList.add(isEdit ? 'msg-warning' : 'msg-error'); t = (isEdit ? 'Note: ' : '⛔ ') + t + (isEdit ? ' Editing this <?= e(Tl('call')) ?> is still allowed.' : ''); }
+          else box.classList.add('msg-info');
+          if (f.last) t += (t ? ' ' : '') + 'Last <?= e(Tl('call')) ?>: ' + f.last + '.';
+          box.textContent = t; box.hidden = false; };
+        c.addEventListener('change', show); show(); })();</script></div>
     <div class="ff"><label><?= e(T('quote')) ?> <span class="muted">— what was sold</span></label>
       <select class="form-control searchable" id="quote_sel" name="quotation_id" data-cur="<?= (int)($call['quotation_id'] ?? 0) ?>">
         <option value="">— pick a <?= e(Tl('client')) ?> first —</option>
@@ -107,7 +122,12 @@ document.addEventListener('DOMContentLoaded', function () {
              <?= $cnInherited ? 'readonly style="background:var(--soft)"' : '' ?>
              placeholder="pick a <?= e(Tl('quote')) ?>, or type it for a direct <?= e(Tl('call')) ?>">
       <small class="muted" id="cn_note" style="display:none">Typed by hand — no <?= e(Tl('quote')) ?> is driving this <?= e(Tl('call')) ?>.</small>
-      <?php if ($cnInherited): ?><small class="muted">A <?= e(Tl('call')) ?> inherits its contract number — it never creates a new one.</small><?php endif; ?></div>
+      <?php if ($cnInherited): ?><small class="muted">A <?= e(Tl('call')) ?> inherits its contract number — it never creates a new one.</small><?php endif; ?>
+      <?php // OA-07 (owner, 29 Nov 2026): a number not in the register (or a contract not
+            //  yet opened, for Master Admin) is saved only after this tick. ?>
+      <?php if (!empty($contractAck['name'])): ?>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" name="<?= e($contractAck['name']) ?>" value="1"> <?= e($contractAck['text']) ?></label>
+      <?php endif; ?></div>
 
     <div class="ff ff-wide"><label>Line item on the <?= e(Tl('quote')) ?> <span class="muted">— which part of the order this <?= e(Tl('call')) ?> draws on</span></label>
       <select class="form-control searchable" id="qline_sel" name="quote_line_id" data-cur="<?= (int)($call['quote_line_id'] ?? 0) ?>">
@@ -251,7 +271,8 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
     <div class="ff"><label>Type of inspection<span class="req" aria-hidden="true">*</span> <span class="muted">(narrows to the <?= e(Tl('client')) ?>'s types)</span></label>
       <select class="form-control searchable" id="insp_sel" name="inspection_type"<?= $rq('inspection_type') ?>><option value="">—</option>
-        <?php foreach (lk_options_or('inspection_type', INSPECTION_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && ($call['inspection_type']??'')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
+        <?php [$inspOpts, $inspCur] = call_inspection_type_options($call['inspection_type'] ?? ''); // OK-08 — the saved type always has its option
+              foreach ($inspOpts as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($inspCur !== '' && $inspCur === (string)$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
         <option value="OTHER" <?= ($call && ($call['inspection_type']??'')==='OTHER')?'selected':'' ?>>Other (type below)…</option>
       </select>
       <input class="form-control" id="insp_other" name="inspection_type_other" value="<?= e($call['inspection_type_other'] ?? '') ?>" placeholder="Other inspection type" style="margin-top:6px;<?= ($call && ($call['inspection_type']??'')==='OTHER')?'':'display:none' ?>"></div>
@@ -278,9 +299,29 @@ document.addEventListener('DOMContentLoaded', function () {
   <h3 class="tab-sub" style="margin-top:0">3. When</h3>
   <div class="form-grid">
     <div class="ff"><label><?= e(TH('call')) ?> received<span class="req" aria-hidden="true">*</span> <span class="muted">— the day the contracting <?= e(Tl('office')) ?> got it</span></label>
-      <input class="form-control" type="date" name="call_received_date"<?= $rq('call_received_date') ?> max="<?= e(date('Y-m-d')) ?>" value="<?= e($call['call_received_date'] ?? date('Y-m-d')) ?>"></div>
+      <input class="form-control" type="date" name="call_received_date"<?= $rq('call_received_date') ?> max="<?= e(date('Y-m-d')) ?>" value="<?= e($call['call_received_date'] ?? date('Y-m-d')) ?>">
+      <small class="req-msg" id="recv_date_msg" hidden></small></div>
     <div class="ff"><label><?= e(TH('client')) ?>'s required date<span class="req" aria-hidden="true">*</span> <span class="muted">— when they want it</span></label>
-      <input class="form-control" type="date" id="req_date" name="inspection_required_date"<?= $rq('inspection_required_date') ?> value="<?= e($call['inspection_required_date'] ?? '') ?>"></div>
+      <input class="form-control" type="date" id="req_date" name="inspection_required_date"<?= $rq('inspection_required_date') ?> value="<?= e($call['inspection_required_date'] ?? '') ?>">
+      <small class="req-msg" id="req_date_msg" hidden></small></div>
+    <?php // OK-03 (owner, 29 Nov 2026): the date rules the server applies on Save
+          //  (Q-OP-01 received not after today, Q-OP-02 required not before received)
+          //  now speak the moment a date is typed. A required date already in the
+          //  past is only pointed out — it is not refused (no new rule). ?>
+    <script>(function(){ var rc = document.querySelector('[name=call_received_date]'), rq = document.getElementById('req_date'),
+        rm = document.getElementById('recv_date_msg'), qm = document.getElementById('req_date_msg'), today = <?= json_encode(date('Y-m-d')) ?>;
+      if (!rc || !rq || !rm || !qm) return;
+      var fd = function (d) { var p = String(d).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; };
+      var say = function (el, box, txt, hard) { var ff = el.closest('.ff');
+        box.textContent = txt; box.hidden = !txt; box.style.color = hard ? '' : 'var(--warn)';
+        el.setCustomValidity(hard ? txt : ''); if (ff) ff.classList.toggle('ff-bad', !!(txt && hard)); if (ff) ff.classList.toggle('ff-invalid', !!(txt && hard)); };
+      var check = function () { var r = rc.value, q = rq.value;
+        if (r && r > today) say(rc, rm, 'The received date cannot be after today (' + fd(today) + ').', true); else say(rc, rm, '', false);
+        if (q && r && q < r) say(rq, qm, 'The <?= e(Tl('client')) ?>\'s required date cannot be earlier than the received date (' + fd(r) + ').', true);
+        else if (q && q < today) say(rq, qm, 'This date is already past (' + fd(q) + ') — please check it.', false);
+        else say(rq, qm, '', false); };
+      rc.addEventListener('change', check); rc.addEventListener('input', check); rq.addEventListener('change', check); rq.addEventListener('input', check);
+      <?php if (!$isEdit): ?>check();<?php endif; ?> })();</script>
     <div class="ff"><label>Shape of the engagement<span class="req" aria-hidden="true">*</span></label>
       <select class="form-control" id="eng_sel" name="engagement_type"<?= $rq('engagement_type') ?>>
         <?php $curEng = ($call['engagement_type'] ?? '') ?: 'SINGLE';
@@ -389,18 +430,24 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="ff"><label>Contracting <?= e(T('office')) ?> <span class="muted">— who holds the order</span></label>
       <select class="form-control searchable" id="ibo_sel" name="ibo_office_id"><option value="">— my <?= e(T('office')) ?> —</option>
         <?php $iboCur = $call['ibo_office_id'] ?? (current_user()['home_office_id'] ?? null);
-          foreach ($offices as $o): ?><option value="<?= (int)$o['id'] ?>" <?= ($iboCur==$o['id'])?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
-      </select></div>
-    <div class="ff"><label>Executing <?= e(T('office')) ?> <span class="muted">— who does the work</span> <a href="#" class="addlink" data-qa="office">+ Add new</a></label>
+          //  OA-01.1 (owner, 29 Nov 2026) — only the offices this person works for.
+          //  An office already on the call stays visible, marked, so nothing is
+          //  silently changed; saving it is refused unless it is one of theirs.
+          foreach (call_contracting_offices($offices, (int)$iboCur) as $o): $mine = scope_allows((int)$o['id']); ?><option value="<?= (int)$o['id'] ?>" <?= ($iboCur==$o['id'])?'selected':'' ?>><?= e($o['name']) ?><?= $mine ? '' : ' (not your ' . e(Tl('office')) . ')' ?></option><?php endforeach; ?>
+      </select>
+      <small class="muted">Only your own <?= e(Tlp('office')) ?>. Work done by another branch is sent there with the executing <?= e(Tl('office')) ?>.</small></div>
+    <?php // One-line labels so the three office boxes line up (owner: "everything aligned"). ?>
+    <div class="ff"><label>Executing <?= e(T('office')) ?> <span class="muted">— who does the work</span></label>
       <select class="form-control searchable" id="exec_sel" name="executing_office_id"><option value="">— the same <?= e(T('office')) ?> —</option>
         <?php foreach ($offices as $o): ?><option value="<?= (int)$o['id'] ?>" <?= ($call && ($call['executing_office_id']??null)==$o['id'])?'selected':'' ?>><?= e($o['name']) ?><?= $o['coordinator_name']?' · '.e($o['coordinator_name']):'' ?></option><?php endforeach; ?>
-      </select></div>
+      </select>
+      <small class="muted">Not listed? <a href="#" class="addlink" data-qa="office">+ Add new</a></small></div>
     <?php // Forward BY NAME. An office has several coordinators; handing the call
           // to "the office" is exactly how one lands with someone the raiser can no
           // longer find. The list narrows to the executing office's coordinators
           // (or this office's, when the work stays here). ?>
     <div class="ff" id="coord_wrap">
-      <label>Forward to coordinator <span class="muted">— who owns this <?= e(Tl('call')) ?> in that <?= e(T('office')) ?></span></label>
+      <label>Forward to coordinator <span class="muted">— who owns it there</span></label>
       <select class="form-control searchable" id="coord_sel" name="coordinator_id">
         <option value="">— any coordinator in the <?= e(T('office')) ?> —</option>
       </select>
@@ -453,7 +500,10 @@ document.addEventListener('DOMContentLoaded', function () {
           // can only ever read 10,000. ?>
     <div class="form-grid" id="samebox">
       <div class="ff"><label>Unit rate — <strong>excluding GST</strong> (<?= e(cur_sym()) ?>)<span class="req" aria-hidden="true">*</span> <span class="muted">— as quoted</span></label>
-        <input class="form-control" type="number" step="0.01" min="0"<?= function_exists('call_rate_max') && call_rate_max() > 0 ? ' max="' . e((string) call_rate_max()) . '"' : '' ?> id="billable_rate" name="billable_rate"<?= $rq('billable_rate') ?> value="<?= e($call['billable_rate'] ?? '') ?>"></div>
+        <input class="form-control" type="number" step="0.01" min="0"<?= function_exists('call_rate_max') && call_rate_max() > 0 ? ' max="' . e((string) call_rate_max()) . '"' : '' ?> id="billable_rate" name="billable_rate"<?= $rq('billable_rate') ?> value="<?= e($call['billable_rate'] ?? '') ?>"
+               <?php if (function_exists('call_rate_max') && call_rate_max() > 0): ?>data-invalid-msg="Above the company's highest unit rate (<?= e(cur_sym() . nf(call_rate_max(), 0)) ?>, Settings → Financial &amp; norms). Correct the rate, or ask an administrator to change the limit."<?php endif; ?>>
+        <?php // OA-07 (owner, 29 Nov 2026): a rate that appeared by itself says where it came from, right here. ?>
+        <small class="muted" id="rate_src"<?= empty($call['_rate_from']) ? ' hidden' : '' ?>><?= !empty($call['_rate_from']) ? '✓ Taken from ' . e($call['_rate_from']) . '. Change it if this work is priced differently.' : '' ?></small></div>
       <div class="ff"><label>Basis<span class="req" aria-hidden="true">*</span> <span class="muted">— as quoted</span></label>
         <select class="form-control" id="billable_basis" name="billable_basis"<?= $rq('billable_basis') ?>><option value="">—</option>
           <?php foreach (lk_options_or('charge_unit', CHARGE_UNITS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && ($call['billable_basis']??'')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
@@ -656,6 +706,8 @@ document.addEventListener('DOMContentLoaded', function () {
   // one, because that is what "how many days are there in between" means once a
   // pattern has been expanded into actual dates. A lump-sum order has no
   // quantity to count, so it stays at one.
+  (function(){ var r=document.getElementById('billable_rate'), rs=document.getElementById('rate_src');
+    if (r && rs) r.addEventListener('input', function(){ rs.hidden=true; }); })();
   var rateBox = document.getElementById('billable_rate'), qtyBox = document.getElementById('billable_qty'),
       valBox  = document.getElementById('billable_value'), basisSel = document.getElementById('billable_basis'),
       calcNote = document.getElementById('calc_note'), qtyHint = document.getElementById('qty_hint');
@@ -1004,7 +1056,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // is then this call's own quantity times that rate, never the line's total,
     // which prices the whole order rather than this one visit.
     var br=document.getElementById('billable_rate');
-    if (br && o.dataset.rate) br.value=o.dataset.rate;
+    if (br && o.dataset.rate) { br.value=o.dataset.rate;
+      var rs=document.getElementById('rate_src'); if (rs) { rs.textContent='✓ Taken from the chosen line of the quotation. Change it if this work is priced differently.'; rs.hidden=false; } }
     var bb=document.getElementById('billable_basis');
     if (bb && o.dataset.unit) { bb.value=o.dataset.unit; bb.dispatchEvent(new Event('change', {bubbles:true})); }
     if (window.__recalcBillable) window.__recalcBillable();

@@ -2385,3 +2385,8 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .inline-add.ff-rows-aligned{align-items:start}
 .inline-add.ff-rows-aligned > button,.inline-add.ff-rows-aligned > .btn{align-self:end}
 .addr-edit > summary{display:inline-block}
+/* Owner, 29 Nov 2026 (OA-01.3, OK-04): Save shown on every step, greyed until the
+   boxes marked * are filled; a refused value is ringed with its reason, not "needed". */
+.btn.is-off{opacity:.55;filter:grayscale(.6);cursor:not-allowed}
+.ff-invalid > label::after{content:""}
+.cf-flag{margin:6px 0 0;padding:6px 10px;font-size:12.5px}

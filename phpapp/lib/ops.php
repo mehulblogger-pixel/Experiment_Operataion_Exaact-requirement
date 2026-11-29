@@ -735,6 +735,25 @@ function call_required_problems(array $b, $call = null) {
     if (!$miss) return ['', []];
     return ['Please fill in: ' . implode(', ', $miss) . '. These boxes are marked with a red * on the form. Nothing was saved yet.', $bad];
 }
+//  OK-08 (owner, 29 Nov 2026 — Operations test book, sheet 1 Intake). Older calls
+//  (and the test pack) hold the type of inspection as words — "Third-party
+//  inspection" — not as a code of the list. The box then showed "—", posted
+//  nothing, and Save said "Please fill in: Type of inspection" on a call nobody
+//  had changed. The stored value now always has its option: matched to the list
+//  entry when the words are the same, else kept exactly as saved. Nothing stored
+//  is ever rewritten by opening the form.
+//  Returns [options code => label, the value to select].
+function call_inspection_type_options($current) {
+    $opts = lk_options_or('inspection_type', INSPECTION_TYPES);
+    unset($opts['OTHER']);                       // the form adds its own "Other (type below)…"
+    $cur = trim((string) $current);
+    if ($cur === '' || $cur === 'OTHER' || isset($opts[$cur])) return [$opts, $cur];
+    $norm = fn($s) => strtolower(preg_replace('/[^a-z0-9]+/i', '', (string) $s));
+    foreach ($opts as $k => $v)
+        if ($norm($k) === $norm($cur) || $norm($v) === $norm($cur)) return [$opts, (string) $k];
+    $opts[$cur] = $cur . ' (as saved)';
+    return [$opts, $cur];
+}
 function row_version_token() { return date('c') . '.' . bin2hex(random_bytes(2)); }
 function stale_edit_block($table, $id, $postedVersion) {
     if (!in_array($table, ['calls', 'jobs', 'quotations'], true)) return '';   // allow-list — never interpolate arbitrary names
@@ -835,6 +854,64 @@ function call_view_scope_allows($call) {
     if (call_exec_scope_allows($call)) return true;
     $ibo = (int)($call['ibo_office_id'] ?? 0);
     return $ibo > 0 && scope_allows($ibo, $call['sbu'] ?? null);
+}
+// EDIT it (call-edit) — only the office that RAISED it (owner, 29 Nov 2026,
+// Operations test book OK-07 "OK"): the contracting office, which holds the
+// order. The office it was forwarded to still opens it, allocates and runs it
+// (call_exec_scope_allows() above), but does not change what was ordered. A
+// call that never named a contracting office belongs to its executing office,
+// as before. Company-wide scope and Master Admin are unchanged (scope_allows()).
+function call_raising_office($call) {
+    foreach (['ibo_office_id', 'contracting_office_id', 'executing_office_id'] as $k)
+        if ((int)($call[$k] ?? 0) > 0) return (int)$call[$k];
+    return 0;
+}
+function call_edit_scope_allows($call) {
+    if (!$call) return false;
+    $o = call_raising_office($call);
+    return scope_allows($o > 0 ? $o : null, $call['sbu'] ?? null);
+}
+// OA-01.1 (owner, 29 Nov 2026 — "Ahmedabad cannot issue calls for Mumbai
+// clients"): the contracting office of a call can only be an office the person
+// works for. The executing office (where the work is done) is NOT limited —
+// forwarding to another branch stays as it is.
+function call_contracting_offices($offices, $keepId = 0) {
+    $out = [];
+    foreach ((array) $offices as $o)
+        if (scope_allows((int) $o['id']) || (int) $o['id'] === (int) $keepId) $out[] = $o;
+    return $out;
+}
+// OA-03 (owner, 29 Nov 2026): what is known about each client, shown the moment
+// the client is picked rather than when Save is pressed. Read-only: the block
+// itself is still partner_trade_block() at save (rule D-12). Facts only — the
+// status, its reason and the date of the last call; no "old" threshold is
+// invented. Returns [client id => ['lvl' => stop|info, 'txt' => …, 'last' => …]].
+function call_client_flags(array $clients) {
+    $want = [];
+    foreach ($clients as $c) $want[(int) $c['id']] = true;
+    if (!$want) return [];
+    $out = [];
+    $stLabels = function_exists('lk_options_or') ? lk_options_or('partner_status', STATUSES) : STATUSES;
+    try {
+        $rows = ops_all("SELECT id, status, hold_status FROM business_partners WHERE is_client=1
+                         AND ((COALESCE(status,'') <> '' AND UPPER(status) <> 'ACTIVE') OR UPPER(COALESCE(hold_status,'')) IN ('HOLD','BLOCKED'))");
+    } catch (Throwable $e) { $rows = []; }
+    foreach ($rows as $r) {
+        $id = (int) $r['id']; if (!isset($want[$id])) continue;
+        $tb = partner_trade_block($id);
+        if ($tb !== '') { $out[$id] = ['lvl' => 'stop', 'txt' => $tb]; continue; }
+        $st = strtoupper(trim((string) $r['status']));
+        if ($st !== '') $out[$id] = ['lvl' => 'info', 'txt' => 'Status: ' . ($stLabels[$st] ?? $st) . '.'];
+    }
+    try {
+        $last = ops_all("SELECT client_id, MAX(COALESCE(NULLIF(call_received_date,''), SUBSTR(created_at,1,10))) d FROM calls
+                         WHERE client_id IS NOT NULL GROUP BY client_id");
+    } catch (Throwable $e) { $last = []; }
+    foreach ($last as $l) {
+        $id = (int) $l['client_id']; if (!isset($want[$id]) || (string) $l['d'] === '') continue;
+        $out[$id] = ($out[$id] ?? ['lvl' => '', 'txt' => '']) + ['last' => function_exists('fdate') ? fdate((string) $l['d']) : (string) $l['d']];
+    }
+    return $out;
 }
 function can_see_salary() { return can('data.salary'); } // salary/cost visibility
 // What the branch keeps out of an invoice. Deliberately a separate permission
@@ -5996,6 +6073,11 @@ function ops_calls($route, $method) {
             //  B2 — branch scope before the form is shown or saved: the two
             //  offices of the work order (executing, contracting), nobody else.
             ops_require(call_view_scope_allows($call), 'This ' . Tl('call') . ' is outside your office / branch scope.');
+            //  OK-07 (owner, 29 Nov 2026) — only the office that raised it edits it.
+            //  The office it was forwarded to opens, allocates and runs it.
+            ops_require(call_edit_scope_allows($call), 'Only the ' . Tl('office') . ' that raised this ' . Tl('call')
+                . ' (its contracting ' . Tl('office') . ', ' . (string) (office(call_raising_office($call))['name'] ?? '—') . ') can edit it. '
+                . 'You can still open it, allocate it and run it from the ' . Tl('call') . ' page.');
         }
         // Raised straight off a won quotation: the client, the contract number,
         // the commercials and the business unit come across so nobody has to
@@ -6073,7 +6155,13 @@ function ops_calls($route, $method) {
                 foreach (['po_id', 'po_line_item_id', 'billable_rate', 'billable_basis'] as $k) {
                     $v = $cp[$k] ?? null;
                     if ($v === null || $v === '' || $v === 0) continue;
-                    if (($call[$k] ?? '') === '' || ($call[$k] ?? null) === null) $call[$k] = $v;
+                    if (($call[$k] ?? '') === '' || ($call[$k] ?? null) === null) {
+                        $call[$k] = $v;
+                        //  OA-07 (owner, 29 Nov 2026): the 45,000 that "came by itself" was
+                        //  this — the contract's only PO and its only open line. Said
+                        //  under the rate box itself, not on another step.
+                        if ($k === 'billable_rate') $call['_rate_from'] = ($cp['from']['po_id'] ?? 'the purchase order') . ' (its only open line)';
+                    }
                 }
                 // Said out loud on the form, because a rate that appeared by itself
                 // is a rate nobody checks.
@@ -6121,21 +6209,54 @@ function ops_calls($route, $method) {
             // something has been submitted, the person may have chosen a different
             // order — so the claim is dropped rather than left standing over an
             // answer it no longer describes.
-            if (is_array($call)) unset($call['_prefill_note']);
+            if (is_array($call)) unset($call['_prefill_note'], $call['_rate_from']);
             // A call under a registered contract can only be raised once that
             // contract is OPEN — i.e. a manager has endorsed it and the branch
             // manager has approved it. A contract still PENDING is not ready for
             // operations. (A direct call whose number is not a registered contract
             // is unaffected — that is an ARC / typed number.) Master may override.
-            if ($route === 'call-new') {
-                $cnum = trim((string)($b['contract_number'] ?? ''));
-                if ($cnum !== '' && !is_master()) {
-                    $ctRow = ops_one("SELECT open_status FROM partner_contracts WHERE contract_number=? ORDER BY id DESC LIMIT 1", [$cnum]);
-                    if ($ctRow && strtoupper((string)($ctRow['open_status'] ?? 'OPEN')) !== 'OPEN') {
-                        view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['contract_number'], 'error' =>
-                            'Contract ' . $cnum . ' is not open yet — it needs a manager to endorse it and the branch manager to approve it (Contract openings) before ' . Tlp('call') . ' can be raised against it.']));
-                        return;
-                    }
+            //  Owner, 29 Nov 2026 (Operations test book OA-07, decision 1 "as per your
+            //  recommendation"): the contract number is checked against the register.
+            //    · registered to ANOTHER client → refused, for everyone;
+            //    · not registered at all → allowed, but only once the person ticks
+            //      "Save anyway"; the call then keeps showing "not in the contract
+            //      register" (call_contract_gap()) until it is registered;
+            //    · registered but not open → refused (call-new) as before; Master
+            //      Admin may still go ahead, now by ticking "Save anyway" instead of
+            //      the check being skipped without a word.
+            //  Only a number this save adds or changes is checked, so an old call is
+            //  never stopped by what it already carried.
+            $cnum = trim((string)($b['contract_number'] ?? ''));
+            $cnChanged = $cnum !== '' && (!$call || trim((string)($call['contract_number'] ?? '')) !== $cnum);
+            if ($cnChanged) {
+                $cliId = (int)($b['client_id'] ?? ($call['client_id'] ?? 0));
+                $ctRows = ops_all("SELECT id, partner_id, open_status FROM partner_contracts WHERE contract_number=? ORDER BY id DESC", [$cnum]) ?: [];
+                $mineCt = null; $otherCt = null;
+                foreach ($ctRows as $r) {
+                    if ((int)($r['partner_id'] ?? 0) === $cliId || (int)($r['partner_id'] ?? 0) === 0) { $mineCt = $mineCt ?: $r; }
+                    else $otherCt = $otherCt ?: $r;
+                }
+                if (!$mineCt && $otherCt && $cliId) {
+                    $owner = (string) ops_val("SELECT COALESCE(NULLIF(display_name,''), legal_name) FROM business_partners WHERE id=?", [(int)$otherCt['partner_id']]);
+                    view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['contract_number'], 'error' =>
+                        'Contract ' . $cnum . ' belongs to ' . ($owner ?: 'another ' . Tl('client')) . ', not to the ' . Tl('client') . ' on this ' . Tl('call')
+                        . '. Pick this ' . Tl('client') . '\'s own contract, or leave the box empty. Nothing was saved yet.']));
+                    return;
+                }
+                if (!$ctRows && empty($b['contract_unreg_ok'])) {
+                    view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['contract_number'],
+                        'contractAck' => ['name' => 'contract_unreg_ok', 'text' => 'Save anyway — the contract will be registered later'],
+                        'error' => 'Contract ' . $cnum . ' is not in the contract register. If the ' . Tl('client') . ' has sent work before the paperwork, tick "Save anyway" beside the box and save again — the '
+                            . Tl('call') . ' will keep saying the contract is not registered until it is. Otherwise correct the number. Nothing was saved yet.']));
+                    return;
+                }
+                if ($route === 'call-new' && $mineCt && strtoupper((string)($mineCt['open_status'] ?? 'OPEN') ?: 'OPEN') !== 'OPEN'
+                    && (!is_master() || empty($b['contract_open_ok']))) {
+                    $why = 'Contract ' . $cnum . ' is not open yet — it needs a manager to endorse it and the branch manager to approve it (Contract openings) before ' . Tlp('call') . ' can be raised against it.';
+                    view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['contract_number'], 'error' =>
+                        $why . (is_master() ? ' As Master Admin you may still go ahead: tick "Save anyway" beside the box and save again.' : ''),
+                        'contractAck' => is_master() ? ['name' => 'contract_open_ok', 'text' => 'Save anyway — I am raising it before the contract is opened (Master Admin)'] : null]));
+                    return;
                 }
             }
             // The owner's rule D-12: a blacklisted, inactive, on-hold or blocked
@@ -6164,6 +6285,19 @@ function ops_calls($route, $method) {
                 $b['ibo_office_id'] = ($call['ibo_office_id'] ?? '') ?: ($ctBranch ?: (current_user()['home_office_id'] ?? ''));
             }
             $mngOffice = ($b['ibo_office_id'] ?? '') !== '' ? (int)$b['ibo_office_id'] : null;
+            //  OA-01.1 (owner, 29 Nov 2026 — "Ahmedabad cannot issue calls for Mumbai
+            //  clients"): the contracting office must be one the person works for.
+            //  Checked when it is set or changed, so an old call is not stopped.
+            $iboChanged = !$call || (int)($call['ibo_office_id'] ?? 0) !== (int)($mngOffice ?? 0);
+            if ($mngOffice && $iboChanged && !scope_allows($mngOffice)) {
+                $on = (string)(office($mngOffice)['name'] ?? 'that office');
+                view('ops/call_form', array_merge(call_form_vars($call, $b), ['errorFields' => ['ibo_office_id'], 'error' =>
+                    'You can raise ' . Tlp('call') . ' only for your own ' . Tl('office') . '. ' . $on . ' holds this order'
+                    . ($cnum !== '' ? ' (contract ' . $cnum . ')' : '') . ', so a coordinator of ' . $on . ' raises it. '
+                    . 'If the work is to be done by another branch, keep your own ' . Tl('office') . ' as the contracting ' . Tl('office')
+                    . ' and choose the other branch as the executing ' . Tl('office') . '. Nothing was saved yet.']));
+                return;
+            }
             $crossOffice = $execOffice && (!$mngOffice || $mngOffice !== $execOffice);
             // §a.viii — when the contracting office is not the executing office, the
             // contracting office owes the executing office a credit in rupees. Say so
@@ -6443,7 +6577,7 @@ function ops_calls($route, $method) {
             // Point 3, the other direction — when this work order has no contract or
             // purchase order on it, the right ones to attach it to, ready to click.
             'linkCands' => function_exists('call_link_candidates') ? call_link_candidates($call) : ['need_contract' => false, 'need_po' => false],
-            'canLinkCommercial' => can('ops.call.create') || is_master()]);
+            'canLinkCommercial' => (can('ops.call.create') || is_master()) && call_edit_scope_allows($call)]);   // OK-07 — raising office
         return;
     }
 }

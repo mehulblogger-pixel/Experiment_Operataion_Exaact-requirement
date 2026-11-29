@@ -1891,7 +1891,12 @@
       // every field stays in the DOM, merely hidden — so a value typed on step
       // one is still there, and still submitted, when Save is pressed on step six.
       var isForm = wrap.classList.contains('form-tabs');
-      var saveAlways = wrap.getAttribute('data-tabs-save') === 'always';
+      //  data-tabs-save="ready" (owner, 29 Nov 2026 — OA-01.3): Save is on every
+      //  step, greyed until every box marked * is filled, and the line under it
+      //  names what is still needed and on which step. Pressing the grey Save
+      //  takes the person to the first missing box instead of doing nothing.
+      var saveReady = wrap.getAttribute('data-tabs-save') === 'ready';
+      var saveAlways = wrap.getAttribute('data-tabs-save') === 'always' || saveReady;
       //  The hint under an early Save is the screen's own (data-tabs-save-hint);
       //  without one the original wording for a person's record is used.
       var saveHintText = wrap.getAttribute('data-tabs-save-hint');
@@ -1954,11 +1959,28 @@
           }
           return null;
         };
+        //  OK-04 (owner, 29 Nov 2026 — "nothing is refused"): the browser's own
+        //  bubble for a value it refuses (a rate above the company limit, say)
+        //  shows for a moment and is gone, so the step simply did not move. The
+        //  box is now ringed in red with the reason written under it, and it
+        //  stays until the value is put right. A box may carry its own wording
+        //  in data-invalid-msg; else the browser's reason is used.
+        var markInvalid = function (el) {
+          var ff = el.closest('.ff'); if (!ff) return;
+          ff.classList.add('ff-bad', 'ff-invalid'); el.classList.add('field-bad');
+          var m = ff.querySelector('.req-msg');
+          if (!m) { m = document.createElement('small'); m.className = 'req-msg'; ff.appendChild(m); }
+          m.textContent = el.getAttribute('data-invalid-msg') || el.validationMessage || 'This value cannot be saved.';
+          var clear = function () { if (el.checkValidity && !el.checkValidity()) return;
+            ff.classList.remove('ff-bad', 'ff-invalid'); el.classList.remove('field-bad');
+            var mm = ff.querySelector('.req-msg'); if (mm) mm.remove(); };
+          el.addEventListener('input', clear); el.addEventListener('change', clear);
+        };
         var complain = function (el) {
           var p = panelOf(el);
           if (p >= 0 && p !== curIdx) goto(p);
-          try { el.focus({ preventScroll: false }); } catch (e) { try { el.focus(); } catch (e2) {} }
-          if (typeof el.reportValidity === 'function') el.reportValidity();
+          markInvalid(el);
+          setTimeout(function () { try { el.focus({ preventScroll: false }); } catch (e) { try { el.focus(); } catch (e2) {} } }, 50);
         };
 
         //  ---- MUST-FILL BOXES (data-required) — owner, 28/29 Nov 2026 ----
@@ -2030,6 +2052,49 @@
             }
           });
         });
+        //  ---- SAVE READY (data-tabs-save="ready") ------------------------------
+        //  Every missing * box across all steps, by its label and step number.
+        var labelOf = function (el) {
+          var ff = el.closest('.ff'), lab = ff && ff.querySelector('label');
+          if (!lab) return el.name || 'a box';
+          var c = lab.cloneNode(true);
+          Array.prototype.forEach.call(c.querySelectorAll('.muted, .req, a, small'), function (x) { x.remove(); });
+          return c.textContent.replace(/\s+/g, ' ').replace(/[*:]/g, '').trim() || el.name;
+        };
+        var allMissing = function () {
+          var out = [];
+          for (var gi = 0; gi < groups.length; gi++)
+            for (var pj = 0; pj < groups[gi].panels.length; pj++) {
+              var all = groups[gi].panels[pj].querySelectorAll('[data-required]');
+              for (var k = 0; k < all.length; k++) {
+                var el = all[k], ff = el.closest('.ff') || el;
+                if (el.disabled || !shownIn(ff, groups[gi].panels[pj])) continue;
+                if (String(el.value || '').trim() === '') out.push({ el: el, step: gi + 1 });
+              }
+            }
+          return out;
+        };
+        var refreshReady = null;
+        if (saveReady && actions) {
+          var saveBtn = actions.querySelector('button[type=submit]');
+          refreshReady = function () {
+            if (!saveBtn) return;
+            var miss = allMissing(), last = curIdx === groups.length - 1;
+            saveBtn.classList.toggle('is-off', miss.length > 0);
+            saveBtn.setAttribute('aria-disabled', miss.length ? 'true' : 'false');
+            if (!saveHint) return;
+            if (miss.length) saveHint.textContent = 'Still needed to save: ' + miss.slice(0, 6).map(function (m) { return labelOf(m.el) + ' (step ' + m.step + ')'; }).join(', ')
+              + (miss.length > 6 ? ' and ' + (miss.length - 6) + ' more' : '') + '.';
+            else saveHint.textContent = last ? '' : (saveHintText !== null ? saveHintText : 'Every box marked * is filled — you can save now, or carry on through the steps.');
+          };
+          if (saveBtn) saveBtn.addEventListener('click', function (ev) {
+            var miss = allMissing();
+            if (miss.length) { ev.preventDefault(); complainReq(miss[0].el); }
+          });
+          var rt = null, later = function () { clearTimeout(rt); rt = setTimeout(refreshReady, 120); };
+          wrap.addEventListener('input', later); wrap.addEventListener('change', later);
+          var hostForm = wrap.closest('form'); if (hostForm) { hostForm.addEventListener('input', later); hostForm.addEventListener('change', later); }
+        }
       }
 
       //  CARRY THE OPEN PANEL THROUGH A SUBMIT.
@@ -2080,7 +2145,8 @@
           if (actions) actions.style.display = (last || saveAlways) ? '' : 'none';
           stepOut.textContent = 'Step ' + (i + 1) + ' of ' + groups.length + (isStepper ? ' — ' + groups[i].label.replace(/&amp;/g, '&') : '');
           if (isStepper) { bar.style.setProperty('--st-pct', Math.round((i + 1) * 100 / groups.length) + '%'); bar.setAttribute('data-step', 'Step ' + (i + 1) + ' of ' + groups.length + ' — ' + groups[i].label.replace(/&amp;/g, '&')); }
-          if (saveAlways && saveHint && saveHintText !== null)
+          if (refreshReady) refreshReady();
+          else if (saveAlways && saveHint && saveHintText !== null)
             saveHint.textContent = last ? '' : saveHintText;
           else if (saveAlways && saveHint)
             saveHint.textContent = last ? '' : ('You can save now — the remaining '

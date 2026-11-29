@@ -676,7 +676,7 @@
       // that is never actually blocked for want of a contract number.
       if ($jgap && !$fieldInspector): ?>
 <div class="panel" data-tab="Schedule &amp; site" style="border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent)">
-  <b style="color:var(--warn)">⚠ Contract number not available</b>
+  <b style="color:var(--warn)">⚠ <?= (($jgap['kind'] ?? '') === 'UNREGISTERED') ? 'Contract not in the register' : 'Contract number not available' ?></b>
   <div class="muted" style="margin-top:4px"><?= e($jgap['text']) ?></div>
   <?php if (!empty($jgap['quote_id']) && (can('crm.contract.register') || is_master())): ?>
     <div style="margin-top:8px"><a class="btn small" href="/quote?id=<?= (int)$jgap['quote_id'] ?>#contract">Register the contract number</a></div>

@@ -2,12 +2,14 @@
 <?php // The join between selling and doing. It was empty on all 160 orders,
       // because the field existed and no screen ever asked about it. Saying so
       // here is how it stops being empty on the next one. ?>
+<?php // OK-07 (owner, 29 Nov 2026): only the office that raised the call edits it.
+      $canEditCall = is_coordinator_level() && (!function_exists('call_edit_scope_allows') || call_edit_scope_allows($call)); ?>
 <?php if (empty($call['quotation_id'])): ?>
   <div class="msg msg-warning" style="margin-bottom:12px">
     <b>No quotation is linked to this order.</b>
     Nobody can check the rate that was agreed, and the sale never joins up with the work or the invoice.
-    <a href="/call-edit?id=<?= (int)$call['id'] ?>"><b>Set the quotation</b></a>
-    — or type the contract number there if this was a direct order under a running contract.
+    <?php if ($canEditCall): ?><a href="/call-edit?id=<?= (int)$call['id'] ?>"><b>Set the quotation</b></a>
+    — or type the contract number there if this was a direct order under a running contract.<?php else: ?>The <?= e(Tl('office')) ?> that raised it can set it.<?php endif; ?>
   </div>
 <?php endif; ?>
 <?php // ---- Point 3, the other direction ------------------------------------
@@ -89,7 +91,7 @@
           $topHasJobs = !empty($jobs);
           $topClosed  = strtoupper((string)($call['status'] ?? '')) === 'CLOSED'; ?>
     <?php if (is_coordinator_level()): ?>
-      <a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a>
+      <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
       <?php // Once the call has been allocated it is not offered for allocation as
             // if it were new — the prominent button is replaced by a quiet
             // "allocate another" for genuine extra visits, and nothing at all once
@@ -227,10 +229,10 @@
         // blocked — the work does not wait for the paperwork, it just has to stay
         // visible that the paperwork is outstanding. ?>
   <div class="panel" style="border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent)">
-    <b style="color:var(--warn)">⚠ Contract number not available</b>
+    <b style="color:var(--warn)">⚠ <?= (($cgap['kind'] ?? '') === 'UNREGISTERED') ? 'Contract not in the register' : 'Contract number not available' ?></b>
     <div class="muted" style="margin-top:4px"><?= e($cgap['text']) ?></div>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-      <?php if (is_coordinator_level()): ?>
+      <?php if ($canEditCall): ?>
         <a class="btn small secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Add it on this <?= e(Tl('call')) ?></a>
       <?php endif; ?>
       <?php if (!empty($cgap['quote_id'])): ?>

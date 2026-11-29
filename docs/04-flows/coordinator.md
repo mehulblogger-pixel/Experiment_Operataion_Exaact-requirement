@@ -37,6 +37,8 @@ Charts. Both work-starters live on this first screen.
 - Client **HOLD/BLOCK**: BLOCKED stops a non-manager, HOLD warns (`ops.php:3803-3815`).
 - **Cross-office** call → the inter-office credit (₹) must be entered before save (`ops.php:3822-3834`).
 - A **contracting-office** coordinator cannot allocate — only the **executing** office does (`call_can_allocate`, `ops.php:5183-5190`).
+- **Only the raising (contracting) office edits a call** (owner, 29 Nov 2026 — `call_edit_scope_allows()`); the executing office opens, allocates and runs it. The contracting office box offers only your own offices; another branch does the work through the executing office.
+- **Contract number (29 Nov 2026):** another client's number is refused; a number not in the register saves only after "Save anyway" and stays flagged on the call; the client's status / hold shows the moment the client is picked.
 
 **Handoff points (named):**
 - **Coordinator → Inspector:** the moment a job is allocated with an `inspector_id`, it appears in that inspector's **My Jobs** (`/my-jobs`, `ops.php:5917`) and their dashboard KPIs.

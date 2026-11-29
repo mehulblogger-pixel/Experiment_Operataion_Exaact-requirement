@@ -4182,7 +4182,17 @@ function contract_wait_days($q) {
 // Is this call's commercial paperwork incomplete? Used by the call screens to
 // keep saying so until somebody fixes it.
 function call_contract_gap($call) {
-    if (trim((string)($call['contract_number'] ?? '')) !== '') return null;
+    $cn = trim((string)($call['contract_number'] ?? ''));
+    //  OA-07 (owner, 29 Nov 2026, decision 1): a number typed by hand that is not
+    //  in the contract register is allowed, and keeps saying so until it is.
+    if ($cn !== '') {
+        try { $reg = (int) ops_val("SELECT COUNT(*) FROM partner_contracts WHERE contract_number=?", [$cn]); }
+        catch (Throwable $e) { $reg = 1; }
+        if ($reg > 0) return null;
+        return ['kind' => 'UNREGISTERED',
+                'text' => 'Contract ' . $cn . ' is not in the contract register. The work can go ahead, but the contract\'s dates, '
+                        . 'quantity and balance cannot be checked against it until it is registered.'];
+    }
     $qid = (int)($call['quotation_id'] ?? 0);
     if (!$qid) {
         return ['kind' => 'DIRECT',

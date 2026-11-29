@@ -2364,6 +2364,15 @@ function call_link_commercial($callId, $contractId = 0, $poId = 0) {
             return ['err' => 'Contract ' . $ct['contract_number'] . ' is not open yet — it needs a manager to endorse it and the branch manager to approve it first.'];
         $set[] = 'contract_number=?'; $args[] = (string)$ct['contract_number'];
         $said[] = 'contract ' . $ct['contract_number'];
+        //  OA-06 (owner, 29 Nov 2026): linking the contract did not bring its
+        //  quotation, so "No quotation is linked" stayed. The contract's own
+        //  quotation now comes with it — only when the call has none (a quotation
+        //  already on the call is never replaced).
+        $ctQ = (int)($ct['quotation_id'] ?? 0);
+        if ($ctQ && (int)($call['quotation_id'] ?? 0) === 0) {
+            $qn = ops_one("SELECT quote_no, rev FROM quotations WHERE id=?", [$ctQ]);
+            if ($qn) { $set[] = 'quotation_id=?'; $args[] = $ctQ; $said[] = 'its ' . Tl('quote') . ' ' . (function_exists('quote_label') ? quote_label($qn) : $qn['quote_no']); }
+        }
     }
     if ($poId) {
         $po = ops_one("SELECT * FROM partner_purchase_orders WHERE id=?", [(int)$poId]);
@@ -2391,6 +2400,13 @@ function ops_call_link_commercial($method) {
     ops_require(can('ops.call.create') || is_master(), 'Only operations / coordinators can link a ' . Tl('call') . '.');
     if ($method !== 'POST') redirect('/');
     $id = (int)($_POST['id'] ?? 0);
+    //  OK-07 (owner, 29 Nov 2026): linking changes what the call was sold under —
+    //  the same right as editing it, so the raising office only.
+    $lc = ops_one("SELECT * FROM calls WHERE id=?", [$id]);
+    if ($lc && function_exists('call_edit_scope_allows') && !call_edit_scope_allows($lc)) {
+        flash('Only the ' . Tl('office') . ' that raised this ' . Tl('call') . ' can link it to its contract or order.', 'error');
+        redirect('/call?id=' . $id);
+    }
     $r = call_link_commercial($id, (int)($_POST['contract_id'] ?? 0), (int)($_POST['po_id'] ?? 0));
     if (!empty($r['err'])) { flash($r['err'], 'error'); redirect('/call?id=' . $id); }
     flash('Linked to ' . $r['said'] . '. The commercials now read off it instead of being typed again.');

@@ -40,8 +40,10 @@ t_ok(strpos($js, 'var panelOf = function (el)') !== false,
     'and which panel that field is on');
 t_ok(strpos($js, 'if (p >= 0 && p !== curIdx) goto(p)') !== false,
     '*** so an invalid field OPENS its panel instead of failing silently');
-t_ok(strpos($js, 'reportValidity') !== false,
-    'and the browser is then allowed to say which answer is missing');
+//  Owner, 29 Nov 2026 (OK-04 "nothing is refused"): the browser's own bubble shows
+//  for a moment and is gone, so the reason is now written under the box and stays.
+t_ok(strpos($js, 'var markInvalid = function (el)') !== false && strpos($js, 'el.validationMessage') !== false,
+    'and the box then says which answer is wrong, in words that stay on screen');
 t_ok(preg_match('/nextBtn\.addEventListener\(\'click\'.{0,400}firstInvalid/s', $js) === 1,
     '*** Next checks the panel being left, so a gap is caught where it is asked');
 
