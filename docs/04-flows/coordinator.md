@@ -195,3 +195,9 @@ itself, or press "Back on the list now".
 - **Client requests** ("What clients have asked for") and the **vendor portal people** list show your
   own office's clients and vendors only. **"New link"** for a vendor person is e-mailed to them; you
   are told only whether it was sent. See doc 02, "Batch 2".
+
+### Half man-day — only when it was sold (owner, 29 Nov 2026)
+
+- On **+ Allocate deputation**, "Billed as" offers **Half man-day — ₹price** only when the client's order line, the call's quotation or the quotation its contract was made from has a **Half man-day** line with its own price. You may still choose **Full man-day** when the client is charged the full day.
+- Otherwise it reads **Full man-day**, and the hours you type only book the engineer's day (up to 3 calls and 8 h a day).
+- Example: quotation has Man-day ₹8,000 and Half man-day ₹4,500 → 3 h on 5 Dec, Half → billed 1 half man-day × ₹4,500. Quotation with only Man-day ₹8,000 → billed 1 man-day × ₹8,000; the 3 h only hold the engineer's diary.

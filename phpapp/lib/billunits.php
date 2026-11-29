@@ -232,7 +232,7 @@ function billunit_label($e) {
     $fd = fn($d) => $d !== '' && strtotime($d) ? date('d M Y', strtotime($d)) : $d;
     switch ($e['source_kind'] ?? '') {
         case 'MANDAY':
-            return 'Man-day — ' . trim($code . ($who !== '' ? ' — ' . $who : '')) . ' — ' . $fd($from);
+            return ((($e['unit'] ?? '') === 'half man-day') ? 'Half man-day — ' : 'Man-day — ') . trim($code . ($who !== '' ? ' — ' . $who : '')) . ' — ' . $fd($from);
         case 'MANMONTH':
             $q = (float)($e['qty'] ?? 0);
             return 'Man-month — ' . $code . ' — ' . ($from !== '' ? date('F Y', strtotime($from)) : '') . ' (' . $fd($from) . ' to ' . $fd($to) . ')'
@@ -365,11 +365,17 @@ function billunit_generate_for_job($jobId, $asOf = null) {
             $d = substr((string)$v['visit_date'], 0, 10);
             if ($d > $limit) continue;
             $ins = (int)($v['inspector_id'] ?: ($job['inspector_id'] ?? 0));
-            //  A half man-day deputation bills each day as 0.5 (owner, 29 Nov 2026).
+            //  A half man-day deputation (owner, 29 Nov 2026): billed as one half man-day
+            //  at the half man-day price kept on it from the quotation / client order. A
+            //  half day saved before that price existed keeps 0.5 × the day rate.
             $f = function_exists('job_day_factor') ? job_day_factor($job) : 1.0;
-            billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + [
-                'inspector_id' => $ins, 'qty' => $f, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($f * $rate, 2),
-                'period_from' => $d, 'period_to' => $d, 'calc_rule' => ($f < 1 ? '½' : '1') . ' man-day × work-order rate',
+            $hr = function_exists('job_half_day_rate') ? job_half_day_rate($job) : 0.0;
+            $mdRow = ($f < 1 && $hr > 0)
+                ? ['qty' => 1, 'unit' => 'half man-day', 'rate' => $hr, 'amount' => $hr, 'calc_rule' => '1 half man-day × half man-day price']
+                : ['qty' => $f, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($f * $rate, 2), 'calc_rule' => ($f < 1 ? '½' : '1') . ' man-day × work-order rate'];
+            billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + $mdRow + [
+                'inspector_id' => $ins,
+                'period_from' => $d, 'period_to' => $d,
                 'evidence' => 'Visit day closed with its report' . (!empty($v['report_doc_id']) ? ' (report #' . (int)$v['report_doc_id'] . ')' : ''),
             ]);
         }
@@ -380,8 +386,12 @@ function billunit_generate_for_job($jobId, $asOf = null) {
             if ($md <= 0) $md = 1.0;
             $d = substr((string)(($job['inspection_start_date'] ?? '') ?: (($job['scheduled_date'] ?? '') ?: ($job['closed_at'] ?? date('Y-m-d')))), 0, 10);
             $ins = (int)($job['inspector_id'] ?? 0);
-            billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + [
-                'inspector_id' => $ins, 'qty' => $md, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($md * $rate, 2),
+            $hr = function_exists('job_half_day_rate') ? job_half_day_rate($job) : 0.0;
+            $mdRow = $hr > 0
+                ? ['qty' => round($md / 0.5, 2), 'unit' => 'half man-day', 'rate' => $hr, 'amount' => round($md / 0.5 * $hr, 2)]
+                : ['qty' => $md, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($md * $rate, 2)];
+            billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + $mdRow + [
+                'inspector_id' => $ins,
                 'period_from' => $d, 'period_to' => substr((string)(($job['inspection_end_date'] ?? '') ?: $d), 0, 10),
                 'calc_rule' => 'job man-days at closure × work-order rate', 'evidence' => TH('job') . ' closed — its man-days signed off',
             ]);
@@ -750,7 +760,8 @@ function billunit_reconciliation($jobId) {
         $out['units'][] = $u;
         if ($u['status'] === 'CANCELLED') { $out['cancelled'] += $a; continue; }
         $out['earned'] += $a;
-        if ($u['source_kind'] === 'MANDAY')   $out['mandays'] += (float)$u['qty'];
+        //  A half man-day row counts half a man-day each.
+        if ($u['source_kind'] === 'MANDAY')   $out['mandays'] += (float)$u['qty'] * (($u['unit'] ?? '') === 'half man-day' ? 0.5 : 1);
         if ($u['source_kind'] === 'MANMONTH') $out['months']  += (float)$u['qty'];
         if ($u['source_kind'] === 'ADJUSTMENT') $out['adjust'] += $a;
         if ($u['status'] === 'BILLED') { $out['billed'] += (float)$u['billed_amount']; continue; }

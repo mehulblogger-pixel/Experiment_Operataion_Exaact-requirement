@@ -859,7 +859,22 @@ function contract_open_rule() {
 function contract_amend_signatures() { return max(1, (int)contract_open_rule()['signatures']); }
 
 //  Does this person hold signature 1 (first) or 2 (final)? $u is a users row.
-function contract_sig_user_holds($i, $u, $rule = null) {
+//  $c (optional) is the contract: a person whose role is confined to their branch
+//  signs only that branch's contracts; central / all-India scope signs any
+//  (owner, 29 Nov 2026 — "Those with branch role they are limited to branch and
+//  with central or all India rights they can do approval").
+function contract_sig_user_holds($i, $u, $rule = null, $c = null) {
+    if (!contract_sig_role_holds($i, $u, $rule)) return false;
+    return $c === null || contract_sig_covers($u, $c);
+}
+//  Is the contract's branch inside this person's office scope? A contract with no
+//  branch recorded is not limited (as before).
+function contract_sig_covers($u, $c) {
+    $b = (int)(is_array($c) ? ($c['branch_id'] ?? 0) : 0);
+    if (!$b || !$u || !function_exists('user_scope_covers')) return true;
+    return user_scope_covers($u, $b, '');
+}
+function contract_sig_role_holds($i, $u, $rule = null) {
     if (!$u) return false;
     $rule = $rule ?: contract_open_rule(); $s = $rule['sig'][$i] ?? null; if (!$s) return false;
     if ($s['user'] && (int)($u['id'] ?? 0) === (int)$s['user']) return true;
@@ -875,10 +890,10 @@ function contract_sig_user_holds($i, $u, $rule = null) {
 }
 
 //  The first signature — only when the company asks for two.
-function can_endorse_contract_open() {
+function can_endorse_contract_open($c = null) {
     if (is_master()) return true;
     $rule = contract_open_rule();
-    return max(1, $rule['signatures']) >= 2 && contract_sig_user_holds(1, current_user(), $rule);
+    return max(1, $rule['signatures']) >= 2 && contract_sig_user_holds(1, current_user(), $rule, $c);
 }
 //  A signature between the first and the final one (only with three or more).
 function can_sign_contract_middle($u = null) {
@@ -908,8 +923,17 @@ function contract_mid_void($contractId, $amendmentId = 0) {
         ->execute([date('c'), (int)$contractId, (int)$amendmentId]); } catch (Throwable $e) {}
 }
 //  The final approval.
-function can_approve_contract_open() {
-    return is_master() || contract_sig_user_holds(2, current_user());
+function can_approve_contract_open($c = null) {
+    return is_master() || contract_sig_user_holds(2, current_user(), null, $c);
+}
+//  The refusal in words: not a signer at all, or a signer of another branch.
+function contract_sig_refusal($c, $what) {
+    $u = current_user();
+    if ($c && !contract_sig_covers($u, $c)) {
+        $b = (string)(ops_val("SELECT name FROM offices WHERE id=?", [(int)($c['branch_id'] ?? 0)]) ?: 'another branch');
+        return 'This contract belongs to ' . $b . '. Your role covers your own branch only, so ' . $what . ' must come from ' . $b . '\'s own people or from someone with central / all-India rights.';
+    }
+    return 'You are not one of the people who give ' . $what . '.';
 }
 
 //  The people who can give a signature, for the messages ("it now waits for
@@ -918,7 +942,7 @@ function can_approve_contract_open() {
 function contract_sig_people($i, $c = null, $exceptId = 0, $rule = null) {
     $rule = $rule ?: contract_open_rule(); $out = [];
     foreach (ops_all("SELECT * FROM users WHERE is_active=1 AND COALESCE(is_superuser,0)=0 AND role<>'MASTER_ADMIN' ORDER BY first_name, username") ?: [] as $u)
-        if ((int)$u['id'] !== (int)$exceptId && contract_sig_user_holds($i, $u, $rule)) $out[] = $u;
+        if ((int)$u['id'] !== (int)$exceptId && contract_sig_user_holds($i, $u, $rule, $c ?: null)) $out[] = $u;
     //  People who SIT in the contract's branch first, then others whose scope covers
     //  it, then the rest — so the three names shown are the ones to walk over to.
     $branch = (int)($c['branch_id'] ?? 0);
@@ -977,8 +1001,8 @@ function contract_sign_stage(array $first, $c = null, $amend = false, $mid = nul
     $rule = contract_open_rule(); $n = $amend ? contract_amend_signatures() : max(1, (int)$rule['signatures']);
     $me = current_user(); $meId = (int)($me['id'] ?? 0); $master = is_master();
     if ($n >= 3) return contract_sign_stage_many($n, $rule, $first, (array)$mid, $c, $me, $meId, $master);
-    $h1 = $n === 2 && ($master || contract_sig_user_holds(1, $me, $rule));
-    $h2 = $master || contract_sig_user_holds(2, $me, $rule);
+    $h1 = $n === 2 && ($master || contract_sig_user_holds(1, $me, $rule, $c ?: null));
+    $h2 = $master || contract_sig_user_holds(2, $me, $rule, $c ?: null);
     $signed = trim((string)($first['at'] ?? '')) !== '';
     $out = ['need' => 'final', 'waiting' => '', 'primary' => '', 'alt' => '', 'hint' => '', 'reject' => $h1 || $h2, 'signatures' => $n];
     if ($n === 2 && !$signed) {
@@ -1031,10 +1055,10 @@ function contract_sign_stage_many($n, $rule, array $first, array $mid, $c, $me, 
     foreach (array_slice($order, $step) as $slot) $rest[] = $part($slot);
     $waiting = ($given ? $given . ' of ' . $n . ' signatures given. ' : '') . 'Waiting for ' . $part($next) . '.'
              . ($rest ? ' Then ' . implode('; then ', $rest) . '.' : '');
-    $holds = $master || contract_sig_user_holds($next, $me, $rule);
+    $holds = $master || contract_sig_user_holds($next, $me, $rule, $c ?: null);
     $action = $next === 1 ? 'endorse' : ($next === 2 ? 'approve' : 'sign');
     $reject = $master;
-    foreach ($order as $slot) if (!$reject && contract_sig_user_holds($slot, $me, $rule)) $reject = true;
+    foreach ($order as $slot) if (!$reject && contract_sig_user_holds($slot, $me, $rule, $c ?: null)) $reject = true;
     $out = ['need' => $next === 1 ? 'first' : ($next === 2 ? 'final' : 'middle'), 'slot' => $next, 'step' => $step,
             'waiting' => $waiting, 'primary' => '', 'alt' => '', 'hint' => '', 'reject' => $reject, 'signatures' => $n];
     if ($master) {
@@ -1389,7 +1413,7 @@ function ops_contract_open($route, $method) {
     $status = $c['open_status'] ?: 'OPEN';
 
     if ($do === 'endorse') {
-        ops_require(can_endorse_contract_open(), 'You are not one of the people who give the first signature for opening a contract.');
+        ops_require(can_endorse_contract_open($c), contract_sig_refusal($c, 'the first signature for opening a contract'));
         if ($status !== 'PENDING') { flash('This contract is not awaiting a signature.', 'warning'); redirect($back); }
         if (trim((string)$c['mgr_endorsed_at']) !== '') { flash('The first signature has already been given.', 'warning'); redirect($back); }
         if (max(1, (int)contract_open_rule()['signatures']) < 2) { flash('Your company opens a contract with one approval — there is no first signature to give. Approve it instead.', 'warning'); redirect($back); }
@@ -1416,7 +1440,7 @@ function ops_contract_open($route, $method) {
         if ($n < 3) { flash('Your company asks for ' . ($n === 2 ? 'two signatures' : 'one approval') . ' — there is no middle signature to give.', 'warning'); redirect($back); }
         $stg = contract_open_stage($c); $slot = (int)($_POST['slot'] ?? 0);
         if ($stg['need'] !== 'middle' || (int)$stg['slot'] !== $slot) { flash('That signature is not the one waiting now. ' . $stg['waiting'], 'warning'); redirect($back); }
-        ops_require(is_master() || contract_sig_user_holds($slot, current_user(), $rule), 'You are not one of the people who give the ' . contract_sig_slot_name($slot, $n) . '.');
+        ops_require(is_master() || contract_sig_user_holds($slot, current_user(), $rule, $c), contract_sig_refusal($c, 'the ' . contract_sig_slot_name($slot, $n)));
         $mid = contract_mid_sigs((int)$c['id'], 0);
         if (!$rule['same_person'] && !is_master() && $meId !== 0 && in_array($meId, contract_signer_ids(['at' => $c['mgr_endorsed_at'], 'by_id' => $c['mgr_endorsed_by_id']], $mid), true)) {
             flash('You have already signed this contract, so the ' . contract_sig_slot_name($slot, $n) . ' must come from someone else. ' . $stg['waiting'], 'error'); redirect($back);
@@ -1429,7 +1453,7 @@ function ops_contract_open($route, $method) {
         redirect($back);
     }
     if ($do === 'approve') {
-        ops_require(can_approve_contract_open(), 'You are not one of the people who give the final approval for opening a contract.');
+        ops_require(can_approve_contract_open($c), contract_sig_refusal($c, 'the final approval for opening a contract'));
         if ($status !== 'PENDING') { flash('This contract is not awaiting approval.', 'warning'); redirect($back); }
         $rule = contract_open_rule(); $two = max(1, (int)$rule['signatures']) === 2;
         if (max(1, (int)$rule['signatures']) >= 3 && !is_master()) {
@@ -1494,7 +1518,7 @@ function ops_contract_open($route, $method) {
         if (!$am) { flash('There is no amendment waiting on this contract.', 'warning'); redirect('/contract?id=' . (int)$c['id']); }
         $to = '/contract?id=' . (int)$c['id'];
         if ($do === 'amend-endorse') {
-            ops_require(can_endorse_contract_open(), 'You are not one of the people who give the first signature on an amendment.');
+            ops_require(can_endorse_contract_open($c), contract_sig_refusal($c, 'the first signature on an amendment'));
             if (trim((string)$am['endorsed_at']) !== '') { flash('The first signature has already been given.', 'warning'); redirect($to); }
             if (contract_amend_signatures() < 2) { flash('Your company approves an amendment with one approval — there is no first signature to give. Approve it instead.', 'warning'); redirect($to); }
             db()->prepare("UPDATE contract_amendments SET endorsed_by=?, endorsed_by_id=?, endorsed_at=? WHERE id=?")->execute([$me, $meId, date('c'), (int)$am['id']]);
@@ -1507,7 +1531,7 @@ function ops_contract_open($route, $method) {
             if ($n < 3) { flash('There is no middle signature to give on this amendment.', 'warning'); redirect($to); }
             $stg = contract_amend_stage($c, $am); $slot = (int)($_POST['slot'] ?? 0);
             if ($stg['need'] !== 'middle' || (int)$stg['slot'] !== $slot) { flash('That signature is not the one waiting now. ' . $stg['waiting'], 'warning'); redirect($to); }
-            ops_require(is_master() || contract_sig_user_holds($slot, current_user(), $aRule), 'You are not one of the people who give the ' . contract_sig_slot_name($slot, $n) . '.');
+            ops_require(is_master() || contract_sig_user_holds($slot, current_user(), $aRule, $c), contract_sig_refusal($c, 'the ' . contract_sig_slot_name($slot, $n)));
             $mid = contract_mid_sigs((int)$c['id'], (int)$am['id']);
             if (!$aRule['same_person'] && !is_master() && $meId !== 0 && in_array($meId, contract_signer_ids(['at' => $am['endorsed_at'], 'by_id' => $am['endorsed_by_id']], $mid), true)) {
                 flash('You have already signed this amendment, so the ' . contract_sig_slot_name($slot, $n) . ' must come from someone else. ' . $stg['waiting'], 'error'); redirect($to);
@@ -1519,7 +1543,7 @@ function ops_contract_open($route, $method) {
             flash(ucfirst(contract_sig_slot_name($slot, $n)) . ' given on the amendment. ' . $now); redirect($to);
         }
         if ($do === 'amend-approve') {
-            ops_require(can_approve_contract_open(), 'You are not one of the people who give the final approval on an amendment.');
+            ops_require(can_approve_contract_open($c), contract_sig_refusal($c, 'the final approval on an amendment'));
             $aRule = contract_open_rule(); $aTwo = contract_amend_signatures() === 2;
             if (contract_amend_signatures() >= 3 && !is_master()) {
                 $stg = contract_amend_stage($c, $am);

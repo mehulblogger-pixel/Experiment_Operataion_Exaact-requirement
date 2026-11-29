@@ -389,6 +389,9 @@ function ops_migrate() {
     //  whether the day is billed as a FULL or a HALF man-day.
     ensure_column('jobs', 'day_hours', "DECIMAL(5,2) NULL");
     ensure_column('jobs', 'day_unit', "VARCHAR(8) DEFAULT ''");
+    //  The half man-day price from the quotation / client order, kept on the deputation
+    //  when it is allocated, so a later price change never rewrites it (owner, 29 Nov 2026).
+    ensure_column('jobs', 'half_day_rate', "DECIMAL(12,2) DEFAULT 0");
     ensure_column('jobs', 'dblbook_override_by', "VARCHAR(150) DEFAULT ''");
     ensure_column('jobs', 'activity_id', 'INT NULL');
     ensure_column('jobs', 'report_custom_days', 'INT NULL');
@@ -6909,7 +6912,7 @@ function job_save_fields() {
         'engagement_type','days_count','months_count','pattern_kind','pattern_n',
         'schedule_weekdays','schedule_end_date','force_dates','manmonth_basis','manmonth_min_days',
         'invoice_value','contracting_office_id','expected_credit','credit_rate','credit_type','credit_direction',
-        'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays','day_hours','day_unit',
+        'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays','day_hours','day_unit','half_day_rate',
         'subcon_cost','other_cost','other_cost_note','quotation_id','is_outstation','chargeable_heads',
         'cert_override_note','cert_override_by',
         'sitedoc_override_note','sitedoc_override_by',
@@ -9626,10 +9629,29 @@ function ops_jobs($route, $method) {
             // JavaScript ran is a figure that will one day be wrong.
             $invAuto = ($b['invoice_value_auto'] ?? '1') !== '0';
             $unitRate = (float)($call['billable_rate'] ?? 0);
+            //  Owner, 29 Nov 2026 (third message): HALF man-day only when the client's
+            //  order, the quotation or the contract's quotation sells a "Half man-day"
+            //  at its own price; that price is kept on the deputation. Full man-day can
+            //  always be chosen. Without a half price the hours only book the engineer.
+            $halfP = null;
+            if (strtoupper(trim((string)($b['day_unit'] ?? ''))) === 'HALF') {
+                $halfP = function_exists('call_half_day_price') ? call_half_day_price($call) : null;
+                if (!$halfP) {
+                    view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => 'Half man-day can be billed only when the '
+                        . Tl('client') . '\'s order, the quotation or the contract has a "Half man-day" line with its price — this '
+                        . Tl('call') . ' has none, so the day is billed as a full man-day. Choose "Full man-day", or add a Half man-day line to the quotation first. '
+                        . 'The hours still book the ' . Tl('engineer') . '\'s day.', 'errorFields' => ['day_unit']]));
+                    return;
+                }
+            }
+            $b['half_day_rate'] = $halfP ? (float)$halfP['rate'] : 0;
             $mdQty = (float)($b['mandays'] ?? 0);
-            //  A half man-day deputation counts each visit day as 0.5 (owner, 29 Nov 2026).
+            //  A half man-day deputation counts each visit day as 0.5 man-day (owner, 29 Nov 2026).
             if ($mdQty <= 0) $mdQty = max(1, count($jdates)) * (function_exists('job_day_factor') ? job_day_factor($b) : 1);
-            if ($invAuto && $unitRate > 0) {
+            if ($invAuto && $halfP) {
+                //  Half days × the half man-day price (2 half days = 2 × ₹4,500, not 1 × ₹8,000).
+                $b['invoice_value'] = round((float)$halfP['rate'] * ($mdQty / 0.5), 2);
+            } elseif ($invAuto && $unitRate > 0) {
                 $b['invoice_value'] = round($unitRate * $mdQty, 2);
             } elseif (($b['invoice_value'] ?? '') === '') {
                 $b['invoice_value'] = (float)($call['billable_value'] ?? 0);
@@ -10343,6 +10365,7 @@ function call_job_form_vars($job, $call) {
     }
     return [
         'job' => $job, 'call' => $call, 'error' => null, 'gate' => null,
+        'halfPrice' => function_exists('call_half_day_price') ? call_half_day_price($call) : null,
         'offices' => offices_list(), 'inspectors' => $inspectors, 'subcons' => subcons_list(),
         'boss' => boss_for_client($call['client_id']),
         'clientInfo' => partner_full($call['client_id']),
@@ -10377,7 +10400,7 @@ function nzc($f, $v) {
     if ($f === 'is_outstation') return empty($v) ? 0 : 1;   // an unticked box posts nothing
     $nullable = ['executing_office_id','contracting_office_id','inspector_id','subcon_id','boss_id','activity_id','req_trade_id','report_custom_days','quotation_id'];
     if (in_array($f, $nullable) && $v === '') return null;
-    if (in_array($f, ['expected_credit','invoice_value','credit_rate','mandays','subcon_cost','other_cost','day_hours']) && $v === '') return 0;
+    if (in_array($f, ['expected_credit','invoice_value','credit_rate','mandays','subcon_cost','other_cost','day_hours','half_day_rate']) && $v === '') return 0;
     if (in_array($f, ['days_count','months_count','pattern_n','manmonth_min_days'], true)) return $v === '' ? 0 : (int)$v;
     return $v;
 }

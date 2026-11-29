@@ -59,6 +59,8 @@ const QUOTE_LOCATION_TYPES = [
 // one set of codes. QUOTE_UNITS is kept as the name the CRM code already uses.
 const CHARGE_UNITS = [
     'MANDAY'    => 'Man-day',
+    //  Owner, 29 Nov 2026 — a half man-day is sold on its own line, at its own price.
+    'HALF_MANDAY' => 'Half man-day',
     'MANMONTH'  => 'Man-month',
     'VISIT'     => 'Per visit',
     'AUDIT_DAY' => 'Audit day',

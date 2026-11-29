@@ -523,6 +523,47 @@ function job_day_hours($job) {
 }
 // 0.5 for a deputation billed as half man-days, else 1.
 function job_day_factor($job) { return strtoupper(trim((string) ($job['day_unit'] ?? ''))) === 'HALF' ? 0.5 : 1.0; }
+//  Owner, 29 Nov 2026 (third message): a deputation may be billed as a HALF
+//  man-day only when what the call was sold under has a "Half man-day" line with
+//  its own price. Looked for in this order: the client's purchase order line the
+//  call draws on (its order), the call's quotation, then the quotation the call's
+//  contract was made from (a contract's lines carry quantities, not prices).
+//  Returns ['rate' => price, 'from' => where it came from, in words] or null.
+//  Without one, the hours on a deputation are only for booking the engineer.
+function call_half_day_price($call) {
+    if (!$call) return null;
+    $svc = '';
+    if ((int)($call['quote_line_id'] ?? 0)) $svc = (string)(ops_val("SELECT service_type FROM quote_lines WHERE id=?", [(int)$call['quote_line_id']]) ?: '');
+    if ($svc === '') $svc = (string)($call['inspection_type'] ?? '');
+    $fromQuote = function ($qid) use ($svc) {
+        if (!(int)$qid) return null;
+        $r = ops_one("SELECT ql.rate, ql.line_no, q.quote_no FROM quote_lines ql JOIN quotations q ON q.id = ql.quote_id
+                      WHERE ql.quote_id=? AND UPPER(COALESCE(ql.unit,''))='HALF_MANDAY' AND COALESCE(ql.rate,0) > 0
+                      ORDER BY CASE WHEN COALESCE(ql.service_type,'')=? THEN 0 ELSE 1 END, ql.line_no, ql.id LIMIT 1", [(int)$qid, $svc]);
+        return $r ? ['rate' => round((float)$r['rate'], 2), 'from' => 'quotation ' . $r['quote_no'] . ' (line ' . ((int)$r['line_no'] + 1) . ')'] : null;
+    };
+    //  1. the client's order
+    if ((int)($call['po_id'] ?? 0)) {
+        $r = ops_one("SELECT li.rate, o.po_number FROM po_line_items li JOIN partner_purchase_orders o ON o.id = li.purchase_order_id
+                      WHERE li.purchase_order_id=? AND UPPER(COALESCE(li.item_type,''))='HALF_MANDAY' AND COALESCE(li.rate,0) > 0 ORDER BY li.id LIMIT 1", [(int)$call['po_id']]);
+        if ($r) return ['rate' => round((float)$r['rate'], 2), 'from' => 'client order ' . $r['po_number']];
+    }
+    //  2. the quotation
+    if ($p = $fromQuote((int)($call['quotation_id'] ?? 0))) return $p;
+    //  3. the contract's quotation
+    $no = trim((string)($call['contract_number'] ?? ''));
+    if ($no !== '') {
+        $cid = (int)($call['client_id'] ?? 0);
+        $qid = (int)($cid ? ops_val("SELECT quotation_id FROM partner_contracts WHERE contract_number=? AND partner_id=? ORDER BY id DESC LIMIT 1", [$no, $cid])
+                          : ops_val("SELECT quotation_id FROM partner_contracts WHERE contract_number=? ORDER BY id DESC LIMIT 1", [$no]));
+        if ($p = $fromQuote($qid)) { $p['from'] = 'contract ' . $no . ' — ' . $p['from']; return $p; }
+    }
+    return null;
+}
+//  What a half man-day of this deputation is billed at: the price kept on it when it
+//  was allocated. 0 for a full day, and for a half day saved before the price rule
+//  (those keep the 0.5 × day rate they were saved with).
+function job_half_day_rate($job) { return job_day_factor($job) < 1 ? round((float)($job['half_day_rate'] ?? 0), 2) : 0.0; }
 function job_day_unit_label($job) { return job_day_factor($job) < 1 ? 'half man-day' : 'full man-day'; }
 function hrs_txt($h) { return rtrim(rtrim(number_format((float) $h, 2, '.', ''), '0'), '.') . ' h'; }
 // What each date already holds for this engineer: [date => ['hours' => h, 'jobs' => [job_code => h]]].

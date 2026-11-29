@@ -1235,6 +1235,8 @@
     var dUnit = document.getElementById('day_unit'), dHrs = document.getElementById('day_hours');
     var unitTouched = false;
     function factor() { return (dUnit && dUnit.value === 'HALF') ? 0.5 : 1; }
+    // The half man-day price from the quotation / client order (owner, 29 Nov 2026).
+    function halfRate() { return dUnit ? parseFloat(dUnit.getAttribute('data-half-rate') || '0') : 0; }
     function days() {
       var typed = parseFloat(md.value || '0');
       if (typed > 0) return typed;
@@ -1245,7 +1247,7 @@
     // Up to the half-day hours is suggested as a half man-day — until somebody picks it by hand.
     if (dHrs && dUnit) dHrs.addEventListener('input', function () {
       var h = parseFloat(dHrs.value || '0'), half = parseFloat(dHrs.getAttribute('data-half') || '4');
-      if (!unitTouched) dUnit.value = (h > 0 && h <= half) ? 'HALF' : 'FULL';
+      if (!unitTouched && halfRate() > 0) dUnit.value = (h > 0 && h <= half) ? 'HALF' : 'FULL';
       recalc(); creditRecalc();
     });
     function recalc() {
@@ -1254,8 +1256,16 @@
         ? '' : 'Counted from the dates — ' + d + ' man-day(s)' + (factor() < 1 ? ' (half man-days)' : '') + '.';
       var r = parseFloat(rate ? rate.value || '0' : '0');
       if (touched) return;
-      if (!(r > 0)) {
+      if (!(r > 0) && !(factor() < 1 && halfRate() > 0)) {
         if (note) note.textContent = 'No unit rate on the ' + (window.__callWord || 'call') + ' — enter the value by hand.';
+        return;
+      }
+      var hr = halfRate();
+      if (factor() < 1 && hr > 0) {
+        var hd = Math.round(d / 0.5 * 100) / 100;
+        inv.value = (Math.round(hr * hd * 100) / 100).toFixed(2);
+        if (note) note.textContent = hr.toLocaleString() + ' per half man-day × ' + hd + ' = ' + inv.value
+                                   + '. Type over it if this one is billed differently.';
         return;
       }
       inv.value = (Math.round(r * d * 100) / 100).toFixed(2);
