@@ -525,18 +525,23 @@ document.addEventListener('DOMContentLoaded', function () {
           // charge is, so it is entered the same way and totalled the same way.
           // Only the total was ever stored, which is why a six-day deputation
           // could carry one day's credit with nothing on screen to show it. ?>
+    <?php // OA-05 (owner, 29 Nov 2026 — release 3): the credit basis follows the quotation's
+          //  unit. Man-day: type the credit per man-day; the total is worked out and cannot
+          //  be typed over. Man-month (or lump sum / other): type the credit itself.
+          //  Working a man-month out from attendance comes later, as agreed. ?>
+    <?php $crType = (string)($call['credit_type'] ?? ''); if ($crType === '' && in_array((string)($call['billable_basis'] ?? ''), ['MANDAY', 'MANMONTH'], true)) $crType = (string)$call['billable_basis']; ?>
     <div class="form-grid" id="crossbox" style="display:none">
-      <div class="ff"><label>Credit per man-day to the executing <?= e(T('office')) ?> (<?= e(cur_sym()) ?>)</label>
-        <input class="form-control" type="number" step="0.01" id="credit_rate" name="credit_rate" value="<?= e(($call['credit_rate'] ?? '') ?: '') ?>">
-        <small class="muted">What the executing branch is paid for each day.</small></div>
-      <div class="ff"><label>Total credit (<?= e(cur_sym()) ?>) <span class="muted">— rate × quantity</span></label>
-        <input class="form-control" type="number" step="0.01" id="credit_total" name="expected_credit" value="<?= e($call['expected_credit'] ?? '') ?>">
-        <input type="hidden" id="credit_total_auto" name="expected_credit_auto" value="<?= ((float)($call['expected_credit'] ?? 0) > 0 && (float)($call['credit_rate'] ?? 0) <= 0) ? '0' : '1' ?>">
-        <small class="muted" id="credit_note">Type over it if this one is credited differently.</small></div>
-      <div class="ff"><label>Credit basis</label>
-        <select class="form-control" name="credit_type"><option value="">—</option>
-          <?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && ($call['credit_type']??'')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
+      <div class="ff"><label>Credit basis <span class="muted">— follows the <?= e(Tl('quote')) ?></span></label>
+        <select class="form-control" name="credit_type" id="credit_type"><option value="">—</option>
+          <?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= $crType===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
         </select></div>
+      <div class="ff" id="credit_rate_ff"><label>Credit per man-day to the executing <?= e(T('office')) ?> (<?= e(cur_sym()) ?>)</label>
+        <input class="form-control" type="number" step="0.01" min="0" id="credit_rate" name="credit_rate" value="<?= e(($call['credit_rate'] ?? '') ?: '') ?>">
+        <small class="muted">What the executing branch is paid for each day.</small></div>
+      <div class="ff"><label id="credit_total_lab">Total credit (<?= e(cur_sym()) ?>) <span class="muted">— worked out</span></label>
+        <input class="form-control" type="number" step="0.01" min="0" id="credit_total" name="expected_credit" value="<?= e($call['expected_credit'] ?? '') ?>">
+        <input type="hidden" id="credit_total_auto" name="expected_credit_auto" value="<?= ((float)($call['expected_credit'] ?? 0) > 0 && (float)($call['credit_rate'] ?? 0) <= 0) ? '0' : '1' ?>">
+        <small class="muted" id="credit_note"></small></div>
       <div class="ff"><label>Total invoice value to the <?= e(Tl('client')) ?> (<?= e(cur_sym()) ?>, ex-GST)</label>
         <input class="form-control" type="number" step="0.01" id="billable_value_x" name="billable_value_x" value="<?= e($call['billable_value'] ?? '') ?>" disabled
                title="Worked out above from the rate and the quantity"></div>
@@ -771,28 +776,47 @@ document.addEventListener('DOMContentLoaded', function () {
       creditNote  = document.getElementById('credit_note'),
       valueX      = document.getElementById('billable_value_x'),
       revBox      = document.getElementById('rev_box');
-  var creditTouched = creditAuto ? creditAuto.value === '0' : false;
-  if (creditTotal) creditTotal.addEventListener('input', function () {
-    creditTouched = true;
-    if (creditAuto) creditAuto.value = '0';
-    if (creditNote) creditNote.textContent = 'Typed by hand — saved exactly as entered.';
-    showRevenue();
+  var creditTypeSel = document.getElementById('credit_type'),
+      creditRateFf  = document.getElementById('credit_rate_ff'),
+      creditLab     = document.getElementById('credit_total_lab');
+  // Man-day (or no basis yet) = worked out; anything else = typed by the person.
+  function creditPerDay() { var t = creditTypeSel ? creditTypeSel.value : ''; return t === '' || t === 'MANDAY'; }
+  function creditMode() {
+    var perDay = creditPerDay(), t = creditTypeSel ? creditTypeSel.value : '';
+    if (creditRateFf) creditRateFf.style.display = perDay ? '' : 'none';
+    if (creditTotal) { creditTotal.readOnly = perDay; creditTotal.style.background = perDay ? 'var(--soft)' : ''; creditTotal.style.fontWeight = perDay ? '700' : ''; }
+    if (creditAuto) creditAuto.value = perDay ? '1' : '0';
+    if (creditLab) creditLab.innerHTML = perDay ? 'Total credit (<?= e(cur_sym()) ?>) <span class="muted">— worked out</span>'
+      : (t === 'MANMONTH' ? 'Credit for the month(s) (<?= e(cur_sym()) ?>) <span class="muted">— type it</span>' : 'Total credit (<?= e(cur_sym()) ?>) <span class="muted">— type it</span>');
+  }
+  // The credit basis follows the client's basis from the quotation, until the person picks one.
+  var creditTypeTouched = !!(creditTypeSel && creditTypeSel.value);
+  if (creditTypeSel) creditTypeSel.addEventListener('change', function () { creditTypeTouched = true; creditMode(); creditRecalc(); });
+  if (basisSel) basisSel.addEventListener('change', function () {
+    if (creditTypeTouched || !creditTypeSel) return;
+    if (basisSel.value === 'MANDAY' || basisSel.value === 'MANMONTH') { creditTypeSel.value = basisSel.value; creditMode(); creditRecalc(); }
   });
+  if (creditTotal) creditTotal.addEventListener('input', function () { showRevenue(); });
   function creditRecalc() {
     if (!creditTotal) return;
     var q = parseFloat(qtyBox ? qtyBox.value || '0' : '0') || 1;
     var cr = parseFloat(creditRate ? creditRate.value || '0' : '0');
-    if (!creditTouched) {
+    if (creditPerDay()) {
       if (cr > 0) {
         creditTotal.value = (Math.round(cr * q * 100) / 100).toFixed(2);
-        if (creditNote) creditNote.textContent = cr.toLocaleString() + ' × ' + q + ' = ' + creditTotal.value
-          + '. Type over it if this one is credited differently.';
-      } else if (creditNote) {
-        creditNote.textContent = 'Enter the credit per man-day, or type the total here.';
+        if (creditNote) creditNote.textContent = cr.toLocaleString() + ' × ' + q + ' man-day' + (q === 1 ? '' : 's') + ' = ' + Number(creditTotal.value).toLocaleString()
+          + '. Change the man-days or the visit dates and the total follows.';
+      } else {
+        if (creditNote) creditNote.textContent = 'Enter the credit per man-day — the total is worked out.';
       }
+    } else if (creditNote) {
+      creditNote.textContent = (creditTypeSel && creditTypeSel.value === 'MANMONTH')
+        ? 'Typed by you. Working it out from attendance (calendar month / 26 days, leave) comes later.'
+        : 'Typed by you — saved exactly as entered.';
     }
     showRevenue();
   }
+  creditMode();
   //  Invoice − credit. On a same-office call there is no credit, so the revenue
   //  is the whole invoice; the box only exists when it crosses offices.
   function showRevenue() {

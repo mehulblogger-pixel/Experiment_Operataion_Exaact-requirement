@@ -215,9 +215,11 @@
           if ($qidT) { try { $qTypes = array_values(array_filter(array_map('strval', array_column(ops_all("SELECT DISTINCT service_type FROM quote_lines WHERE quote_id=? AND COALESCE(service_type,'')<>''", [$qidT]) ?: [], 'service_type')))); } catch (Throwable $e) { $qTypes = []; } } ?>
     <div class="ff"><label>Type of inspection <span class="muted">(from the <?= e(Tl('call')) ?><?= $qTypes ? ', limited to what the ' . e(Tl('quote')) . ' sold' : '' ?>)</span></label>
       <select class="form-control searchable" id="insp_sel" name="inspection_type"><option value="">—</option>
-        <?php foreach (lk_options_or('inspection_type', INSPECTION_TYPES) as $k=>$v):
-              $inQ = !$qTypes || in_array((string)$k, $qTypes, true) || $curInsp === $k; ?>
-          <?php if ($inQ): ?><option value="<?= e($k) ?>" <?= $curInsp===$k?'selected':'' ?>><?= e($v) ?></option><?php endif; ?>
+        <?php // OK-08 on the allocation form too (29 Nov 2026): a type stored as words keeps its option.
+              [$jfTypes, $curInsp] = function_exists('call_inspection_type_options') ? call_inspection_type_options($curInsp) : [lk_options_or('inspection_type', INSPECTION_TYPES), $curInsp];
+              foreach ($jfTypes as $k=>$v):
+              $inQ = !$qTypes || in_array((string)$k, $qTypes, true) || $curInsp === (string)$k; ?>
+          <?php if ($inQ): ?><option value="<?= e($k) ?>" <?= $curInsp===(string)$k?'selected':'' ?>><?= e($v) ?></option><?php endif; ?>
         <?php endforeach; ?>
       </select>
       <?php if ($qTypes): ?>
@@ -260,6 +262,7 @@
           <option value="<?= (int)$tid ?>" <?= $reqTrade===(int)$tid?'selected':'' ?>><?= e($tlabel) ?></option>
         <?php endforeach; ?>
       </select>
+      <?php if (!empty($reqTradeFrom)): ?><small class="muted" id="req_trade_from">From the product category <b><?= e($reqTradeFrom) ?></b><?= !empty($prodTradeLabels) && count($prodTradeLabels) > 1 ? ' — its usual disciplines: ' . e(implode(', ', $prodTradeLabels)) : '' ?>.</small><?php endif; ?>
       <small class="muted">Set each person's discipline on their <a href="/m/inspectors" target="_blank">record</a>.</small></div>
     <?php endif; ?>
     <div class="ff"><label>Who does it</label>
@@ -364,7 +367,10 @@
           <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
         <?php endforeach; ?>
       </select>
-      <small class="muted" id="insp_hint"></small></div>
+      <small class="muted" id="insp_hint"></small>
+      <?php // OA-01.4 (owner, 29 Nov 2026 — release 3): with a discipline set, only the
+            //  engineers who hold it are listed; "Show everyone" brings back the rest. ?>
+      <?php if ($tradeOpts): ?><label class="chk" id="insp_all_wrap" style="margin-top:6px;display:none"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show everyone</span></label><?php endif; ?></div>
     <div class="ff" id="subcon_ff" style="<?= $curKind==='SUBCON'?'':'display:none' ?>"><label>Sub-contracting agency</label>
       <select class="form-control searchable" name="subcon_id"><option value="">—</option>
         <?php foreach ($subcons as $s): ?><option value="<?= (int)$s['id'] ?>" <?= ($job && $job['subcon_id']==$s['id'])?'selected':'' ?>><?= e($s['agency']) ?><?= $s['inspector_name']?' — '.e($s['inspector_name']):'' ?></option><?php endforeach; ?>
@@ -791,6 +797,30 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
     chips.forEach(function(c){ row.appendChild(c); });
   };
   if (document.getElementById('req_trade_sel') && document.getElementById('req_trade_sel').value) window.rankByTrade();
+  // OA-01.4 — the picker lists only the engineers holding the required discipline,
+  // until "Show everyone" is ticked. The person already picked is always kept.
+  (function(){
+    var sel = document.getElementById('req_trade_sel'), pick = document.getElementById('insp_pick'),
+        box = document.getElementById('insp_show_all'), wrap = document.getElementById('insp_all_wrap'), txt = document.getElementById('insp_all_txt');
+    if (!sel || !pick || !box || !wrap) return;
+    var ALL = Array.prototype.map.call(pick.options, function(o){ return o.cloneNode(true); });
+    function apply(){
+      var want = sel.value || '', cur = pick.value, hidden = 0;
+      pick.innerHTML = '';
+      ALL.forEach(function(o){
+        var keep = !o.value || !want || box.checked || o.getAttribute('data-trade') === want || o.value === cur;
+        if (!keep) { hidden++; return; }
+        var c = o.cloneNode(true); c.selected = (c.value === cur); pick.appendChild(c);
+      });
+      var others = ALL.filter(function(o){ return o.value && want && o.getAttribute('data-trade') !== want; }).length;
+      wrap.style.display = want ? '' : 'none';
+      if (txt) txt.textContent = 'Show everyone (' + others + ' more with other disciplines)';
+      var w = pick.closest('.ss-wrap'); if (w) { var inp = w.querySelector('input'); if (inp) inp.value = pick.options[pick.selectedIndex] ? pick.options[pick.selectedIndex].textContent.trim() : ''; }
+      Array.prototype.forEach.call(document.querySelectorAll('#best_insp_panel .sugg-chip'), function(c){
+        c.style.display = (!want || box.checked || c.getAttribute('data-trade') === want) ? '' : 'none'; });
+    }
+    sel.addEventListener('change', apply); box.addEventListener('change', apply); apply();
+  })();
 
   // §iv — change the executing office and the credit direction follows it. A
   // cross-office job means the contracting office gives; a same-office job has

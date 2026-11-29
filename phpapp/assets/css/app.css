@@ -2451,3 +2451,34 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
   .tabbar.stepper.numbered .tabbtn{display:flex;flex:0 0 86px}
   .tabbar.stepper.numbered .st-lab{display:block}
 }
+/* ---- Release 3 — the call page easier to see (owner, 29 Nov 2026: CP-06 "circles very plain,
+        add some background or colours"; CP-07 "labels bold, in the theme colour") ---------- */
+.nowband.cd-next{background:linear-gradient(90deg,color-mix(in srgb,var(--brand) 12%,var(--card)),color-mix(in srgb,var(--brand) 4%,var(--card)));
+  border:1px solid color-mix(in srgb,var(--brand) 30%,var(--card));border-left:4px solid var(--brand)}
+.cd-dots{gap:6px}
+.cd-d{padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted)}
+.cd-d .cd-c{border:1px solid var(--line);background:var(--soft)}
+.cd-d.done{background:var(--brand);color:#fff;border-color:var(--brand)}
+.cd-d.done .cd-c{background:#fff;color:var(--brand);border-color:#fff}
+.cd-d.now{background:#fff7ed;color:#9a3412;border-color:#fdba74;box-shadow:0 0 0 3px #ffedd5}
+.cd-d.now .cd-c{background:#ea580c;color:#fff;border-color:#ea580c}
+.cd-ln,.cd-ln.on{width:auto;height:auto;background:none;margin:0 2px}
+.cd-ln::before{content:"→";color:var(--muted);font-size:12px}
+.cd-next .cd-txt .step{color:var(--brand-ink)}
+.tabbar.stepper.numbered{display:flex;flex-wrap:wrap;gap:6px;padding:8px;margin:0 0 14px;border-radius:14px;
+  background:color-mix(in srgb,var(--brand) 7%,var(--card));border:1px solid color-mix(in srgb,var(--brand) 18%,var(--card))}
+.tabbar.stepper.numbered .tabbtn,.tabbar.stepper.numbered .tabbtn:hover{flex:1 1 0;min-width:112px;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;
+  padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:12.5px}
+.tabbar.stepper.numbered .tabbtn::before,.tabbar.stepper.numbered .tabbtn.on::before{display:none}
+.tabbar.stepper.numbered .st-num{width:26px;height:26px;flex:0 0 26px;border:0;font-size:12px;font-weight:800;
+  background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand-ink);box-shadow:none}
+.tabbar.stepper.numbered .st-lab{text-align:left}
+.tabbar.stepper.numbered .tabbtn.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 35%,transparent)}
+.tabbar.stepper.numbered .tabbtn.on .st-num{background:#fff;color:var(--brand)}
+.tabbar.stepper.numbered .tabbtn.on .tabcnt{background:rgba(255,255,255,.2);color:#fff;border-color:transparent}
+.tabbar.stepper.numbered .tabcnt{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+.cd-kv .k{color:var(--brand-ink);font-weight:700}
+@media (max-width:700px){
+  .tabbar.stepper.numbered{flex-wrap:nowrap;overflow-x:auto}
+  .tabbar.stepper.numbered .tabbtn{flex:0 0 auto;min-width:0}
+}

@@ -6374,9 +6374,14 @@ function ops_calls($route, $method) {
             // same quantity, so a six-day call cannot carry one day's credit.
             // Done here as well as in the browser: a figure that only exists if
             // JavaScript ran is a figure that will one day be wrong.
-            $creditAuto = ($b['expected_credit_auto'] ?? '1') !== '0';
+            //  OA-05 (owner, 29 Nov 2026 — release 3): the credit basis follows the
+            //  quotation's unit when none is chosen. Man-day: the total IS rate × man-days
+            //  (a typed-over total is not accepted). Man-month / lump sum / other: the
+            //  credit is what was typed.
+            $ct = strtoupper(trim((string)($b['credit_type'] ?? '')));
+            if ($ct === '' && in_array((string)($b['billable_basis'] ?? ''), ['MANDAY', 'MANMONTH'], true)) $b['credit_type'] = $ct = (string)$b['billable_basis'];
             $creditRate = (float)($b['credit_rate'] ?? 0);
-            if ($creditAuto && $creditRate > 0) $b['expected_credit'] = round($creditRate * $qty, 2);
+            if (($ct === '' || $ct === 'MANDAY') && $creditRate > 0) $b['expected_credit'] = round($creditRate * $qty, 2);
             // The client's expected date is the first visit, so the two never disagree.
             if ($dates && ($b['inspection_required_date'] ?? '') === '') $b['inspection_required_date'] = $dates[0];
             //  Owner, 22 Nov 2026 (Operations test book F-OP-03, Q-OP-01/02/03): the
@@ -6507,7 +6512,9 @@ function ops_calls($route, $method) {
                 flash("Call {$call['call_code']} updated." . ($forwardNow ? ' Forwarded — email sent to the branch.' : '') . $cfMsg);
                 redirect('/call?id=' . $call['id']);
             } else {
-                $code = ops_next_code('calls', 'call_code', 'CALL');
+                //  Release 3 (owner, 29 Nov 2026): BRANCH-CLIENT-DDMMYY-BRANCHNO-COMPANYNO,
+                //  from the contracting office and the client (call_code_next(), numbering.php).
+                $code = function_exists('call_code_next') ? call_code_next((int)($mngOffice ?? 0), (int)($b['client_id'] ?? 0)) : ops_next_code('calls', 'call_code', 'CALL');
                 $cols = array_merge(['call_code'], $fields, ['notify_manager','forwarded_at','status','created_by','created_at']);
                 $vals = array_merge([$code], array_map(fn($f)=> nzc_call($f, $b[$f] ?? ''), $fields),
                     [$notifyMgr, $execOffice ? date('c') : '', $execOffice ? 'FORWARDED' : 'OPEN', user_name(current_user()), date('c')]);
@@ -10238,6 +10245,19 @@ function call_job_form_vars($job, $call) {
     // present the picker lists the engineers who hold that trade first; it never
     // hides anyone, so an unusual assignment is always still possible.
     $reqTrade = (int)($job['req_trade_id'] ?? 0);
+    //  OA-01.4 (owner, 29 Nov 2026 — release 3): a new deputation takes its discipline
+    //  from the call's product category (Masters → Product categories → usual
+    //  disciplines). Only fills a blank; the coordinator can still change it.
+    $reqTradeFrom = ''; $prodTradeLabels = [];
+    $prodKey = (string)($call['product_category'] ?? '');
+    if ($prodKey !== '' && function_exists('product_trades_for')) {
+        $pt = product_trades_for($prodKey);
+        if ($pt) {
+            $topts = function_exists('trade_options') ? trade_options() : [];
+            foreach ($pt as $tid) if (isset($topts[$tid])) $prodTradeLabels[] = $topts[$tid];
+            if (!$job && !$reqTrade) { $reqTrade = (int) $pt[0]; $reqTradeFrom = (string)(lk_options_or('product', PRODUCT_CATS)[$prodKey] ?? $prodKey); }
+        }
+    }
     $inspectors = inspectors_list();
     if ($reqTrade) {
         // Stable matches-first sort for the full <select>, keeping the existing
@@ -10259,7 +10279,7 @@ function call_job_form_vars($job, $call) {
         'cfvals' => $job ? custom_values_map('job', $job['id']) : [],
         'suggestions' => inspector_suggestions($call, $jobDates, (int)($job['id'] ?? 0), $reqTrade),
         'jobDates' => $jobDates,
-        'reqTrade' => $reqTrade,
+        'reqTrade' => $reqTrade, 'reqTradeFrom' => $reqTradeFrom, 'prodTradeLabels' => $prodTradeLabels,
         'tradeOpts' => function_exists('trade_options') ? trade_options() : [],
         'pendingSiblings' => pending_allocation_siblings($call),
     ];

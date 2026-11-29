@@ -169,5 +169,101 @@ function numbering_save($key, array $post) {
         'fy_style' => (string)($post["num_{$key}_fy_style"] ?? 'YY-YY'),
         'start'    => (int)($post["num_{$key}_start"] ?? 0),
     ];
+    // Release 3 — the inspection call's layout and the month its running numbers restart.
+    if ($key === 'CALL') {
+        $s['layout'] = (($post['num_CALL_layout'] ?? 'BRANCH') === 'CLASSIC') ? 'CLASSIC' : 'BRANCH';
+        $rm = (int) ($post['num_CALL_reset_month'] ?? 0); if ($rm >= 1 && $rm <= 12) $s['reset_month'] = $rm;
+    }
     setting_set('numbering_' . $key, json_encode($s));
+}
+
+// ============================================================================
+//  INSPECTION CALL NUMBER — release 3 (owner, 29 Nov 2026: decision 6, picture B,
+//  "Yes ofcourse"): BRANCH-CLIENT-DDMMYY-BRANCHNO-COMPANYNO, e.g.
+//      AHM-TBPHA-291126-0042-00315
+//    AHM     the contracting (raising) office's code        branch_abbr()
+//    TBPHA   the client's five letters, as in its client code AHM-26-TBPHA-00002
+//    291126  the day the call is entered (a later date edit never renumbers it)
+//    0042    this branch's running number in the period
+//    00315   the company's running number in the period (all branches)
+//  Both running numbers restart on the first day of the reset month (default:
+//  the financial-year start month). Numbers already given never change. The
+//  "Classic" layout (CALL-00001, the scheme above) stays one setting away.
+//
+//  The two running numbers come from a small counter table, taken inside a
+//  transaction: two coordinators saving at the same moment can never be given
+//  the same company number (a scan of existing codes could not promise that,
+//  because their stems differ by branch and client).
+// ============================================================================
+function call_number_settings() {
+    $saved = json_decode((string) setting_get('numbering_CALL', ''), true);
+    $saved = is_array($saved) ? $saved : [];
+    $m = (int) ($saved['reset_month'] ?? 0);
+    if ($m < 1 || $m > 12) { $m = (int) setting_get('fy_start_month', 4); if ($m < 1 || $m > 12) $m = 4; }
+    return ['layout' => (($saved['layout'] ?? 'BRANCH') === 'CLASSIC') ? 'CLASSIC' : 'BRANCH', 'reset_month' => $m];
+}
+// First day of the running-number period that $ts falls in.
+function call_number_period_start($ts = null) {
+    $ts = $ts ?? time(); $m = call_number_settings()['reset_month'];
+    $Y = (int) date('Y', $ts); $mo = (int) date('n', $ts);
+    return sprintf('%04d-%02d-01', $mo >= $m ? $Y : $Y - 1, $m);
+}
+function call_seq_migrate() {
+    static $done = null;
+    if ($done === db_epoch()) return;
+    db()->exec("CREATE TABLE IF NOT EXISTS call_number_seq (seq_key VARCHAR(80) PRIMARY KEY, last_no INT NOT NULL DEFAULT 0)");
+    $done = db_epoch();
+}
+// The client's five letters: from its client code when it has one, else from its name.
+function call_client_letters($clientId) {
+    $p = (int) $clientId ? ops_one("SELECT code, legal_name, display_name FROM business_partners WHERE id=?", [(int) $clientId]) : null;
+    if ($p && preg_match('/^[A-Z0-9]+-\d{2}-([A-Z0-9]{2,8})-\d+$/', strtoupper(trim((string) $p['code'])), $m)) return $m[1];
+    $nm = $p ? (($p['display_name'] ?? '') ?: ($p['legal_name'] ?? '')) : '';
+    return $nm !== '' && function_exists('partner_short_name') ? partner_short_name($nm) : 'XXXXX';
+}
+const CALL_NUMBER_RE = '/^([A-Z0-9]+)-([A-Z0-9]+)-(\d{6})-(\d{4,})-(\d{5,})$/';
+// Take the next value of one counter. $seed() gives the highest number already
+// used, for a counter seen for the first time (codes made before the table).
+function call_seq_take($key, callable $seed) {
+    call_seq_migrate();
+    $pdo = db(); $own = !$pdo->inTransaction();
+    if ($own) $pdo->beginTransaction();
+    try {
+        $up = $pdo->prepare("UPDATE call_number_seq SET last_no = last_no + 1 WHERE seq_key=?");
+        $up->execute([$key]);
+        if ($up->rowCount() === 0) {
+            try { $pdo->prepare("INSERT INTO call_number_seq (seq_key, last_no) VALUES (?, ?)")->execute([$key, (int) $seed() + 1]); }
+            catch (Throwable $e) { $up->execute([$key]); }      // someone created it a moment ago
+        }
+        $n = (int) ops_val("SELECT last_no FROM call_number_seq WHERE seq_key=?", [$key]);
+        if ($own) $pdo->commit();
+        return $n;
+    } catch (Throwable $e) { if ($own && $pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}
+// The highest branch / company running number already used in a period.
+function call_number_seen($period, $branch = null) {
+    $max = 0;
+    foreach (ops_all("SELECT call_code FROM calls WHERE created_at >= ?", [$period]) ?: [] as $r) {
+        if (!preg_match(CALL_NUMBER_RE, (string) $r['call_code'], $m)) continue;
+        $max = max($max, (int) ($branch === null ? $m[5] : ($m[1] === $branch ? $m[4] : 0)));
+    }
+    return $max;
+}
+// The next inspection call number for a call raised by office $officeId for $clientId.
+function call_code_next($officeId, $clientId) {
+    if (call_number_settings()['layout'] === 'CLASSIC') return ops_next_code('calls', 'call_code', 'CALL');
+    $br = function_exists('branch_abbr') ? branch_abbr((int) $officeId ?: null) : 'HO';
+    $cl = call_client_letters($clientId);
+    $period = call_number_period_start();
+    for ($try = 0; $try < 20; $try++) {
+        $bn = call_seq_take('B:' . $br . ':' . $period, fn() => call_number_seen($period, $br));
+        $cn = call_seq_take('C:' . $period, fn() => call_number_seen($period));
+        $code = $br . '-' . $cl . '-' . date('dmy') . '-' . str_pad((string) $bn, 4, '0', STR_PAD_LEFT) . '-' . str_pad((string) $cn, 5, '0', STR_PAD_LEFT);
+        if (!ops_val("SELECT 1 FROM calls WHERE call_code=? LIMIT 1", [$code])) return $code;
+    }
+    throw new RuntimeException('Could not allocate a free inspection call number. Try again.');
+}
+// What the Settings screen shows as the example.
+function call_number_example() {
+    return call_number_settings()['layout'] === 'CLASSIC' ? numbering_preview('CALL') : 'AHM-TBPHA-' . date('dmy') . '-0042-00315';
 }

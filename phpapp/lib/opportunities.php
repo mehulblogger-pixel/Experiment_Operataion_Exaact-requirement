@@ -957,7 +957,7 @@ function opp_raise_order($oppId, array $b = []) {
     $q = opp_order_quote((int)$o['id']);
     $pdo = db();
     try {
-        $code = ops_next_code('calls', 'call_code', 'CALL');
+        $code = function_exists('call_code_next') ? call_code_next((int)($o['office_id'] ?? 0), (int)$o['partner_id']) : ops_next_code('calls', 'call_code', 'CALL');   // release 3 — the call number layout
         $pdo->prepare("INSERT INTO calls
             (call_code, client_id, quotation_id, contract_number, executing_office_id,
              sbu, billable_value, call_received_date, inspection_required_date,

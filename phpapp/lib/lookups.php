@@ -103,6 +103,7 @@ function lk_migrate() {
     lk_ensure_value('reporting_frequency', 'PER_DAY', 'One report per inspection day');
     // trade + skills (skills depend on trade) — seed on upgrade if missing
     if ((int)ops_val("SELECT COUNT(*) FROM lookup_types") > 0 && !lk_type('trade')) lk_seed_trade_skill();
+    if (lk_type('trade')) lk_add_trade_ec_once();
     // The acronyms are gone from the app. Existing installs still carry the old
     // list headings in the database, so rename those in place — once. Anyone who
     // has already renamed a list themselves is left alone, because only the exact
@@ -126,7 +127,45 @@ function trade_skill_data() {
         'Painting & Coating' => ['Surface Preparation','Blasting','Coating Inspection (NACE)','Galvanising','FBE / 3LPE'],
         'Welding' => ['Welding Inspection (CSWIP/AWS)','WPS/PQR Review','Welder Qualification'],
         'NDT' => ['RT','UT','MT','PT','Visual','PAUT / TOFD'],
+        //  Owner, 29 Nov 2026 (OA-01.5): "mechanical, electrical, civil, Electronics and
+        //  communication, safety … improvise the list". Starting skills, all editable.
+        'Electronics & Communication' => ['Telecom equipment','SCADA / RTU','Fibre optics','Radio & RF','Electronic assemblies (PCB)','Networking hardware'],
     ];
+}
+// Release 3 — an installation that already has the discipline list gets
+// "Electronics & Communication" once (never again, so an admin who removes it
+// keeps it removed). Nothing already on the list is changed.
+function lk_add_trade_ec_once() {
+    if (setting_get('trade_ec_added', '') === '1') return;
+    $t = lk_type('trade'); if (!$t) return;
+    $have = false;
+    foreach (lk_root_values($t['id']) as $r) if (strtolower(trim((string)$r['label'])) === 'electronics & communication') $have = true;
+    if (!$have) {
+        $tv = lk_add_value($t['id'], null, '', 'Electronics & Communication', 99);
+        $st = lk_type('skill');
+        if ($st && $tv) { $i = 0; foreach (trade_skill_data()['Electronics & Communication'] as $sk) lk_add_value($st['id'], $tv, '', $sk, $i++); }
+    }
+    setting_set('trade_ec_added', '1');
+}
+// OA-01.4 (owner, 29 Nov 2026 — release 3): each product category's usual
+// discipline(s), kept as one company setting {product key: [discipline ids]} and
+// edited on Masters → Product categories. A category with none set lists everyone.
+function product_trade_map() {
+    $m = json_decode((string) setting_get('product_trade_map', ''), true);
+    $out = [];
+    if (is_array($m)) foreach ($m as $k => $ids) { $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids)))); if ($ids) $out[(string) $k] = $ids; }
+    return $out;
+}
+function product_trades_for($productKey) { return product_trade_map()[(string) $productKey] ?? []; }
+function product_trade_map_save(array $post) {
+    $valid = function_exists('trade_options') ? trade_options() : [];
+    $out = [];
+    foreach ((array) ($post['ptm'] ?? []) as $k => $ids) {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids), fn($i) => isset($valid[$i]))));
+        if ($ids) $out[(string) $k] = $ids;
+    }
+    setting_set('product_trade_map', json_encode($out));
+    return count($out);
 }
 function lk_seed_trade_skill() {
     if (lk_type('trade')) return;
@@ -1160,6 +1199,12 @@ function lk_admin($route, $method) {
             lk_sync_forms($t, (array)($_POST['forms'] ?? []));
             flash('Updated where this list appears.');
             redirect('/lookup?key=' . $t['type_key']);
+        }
+        if ($method === 'POST' && isset($_POST['set_product_trades']) && $t['type_key'] === 'product') {
+            //  Release 3 — the usual discipline(s) of each product category.
+            $n = product_trade_map_save($_POST);
+            flash('Saved — ' . $n . ' product categor' . ($n === 1 ? 'y has' : 'ies have') . ' usual disciplines.');
+            redirect('/lookup?key=product#ptm');
         }
         if ($method === 'POST' && isset($_POST['reset_recruit'])) {
             // Put a list back to the recruitment-agency defaults on demand — for a

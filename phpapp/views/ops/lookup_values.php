@@ -128,6 +128,29 @@
   </form>
 </details>
 
+<?php // Release 3 (owner, 29 Nov 2026 — OA-01.4): on the Product categories list, the
+      //  usual discipline(s) of each category. Allocation fills the discipline from it
+      //  and lists only the engineers who hold it ("Show everyone" brings back the rest). ?>
+<?php if (($t['type_key'] ?? '') === 'product' && function_exists('product_trade_map') && function_exists('trade_options') && trade_options()):
+      $ptm = product_trade_map(); $tops = trade_options(); ?>
+<form method="post" action="/lookup?key=product" class="panel" id="ptm" style="margin-top:14px">
+  <input type="hidden" name="set_product_trades" value="1">
+  <h3 class="tab-sub" style="margin-top:0">Usual discipline(s) for each product category</h3>
+  <p class="muted" style="margin:0 0 10px">When a deputation is allocated, its discipline is filled from the <?= e(Tl('call')) ?>'s product category and only the <?= e(Tlp('engineer')) ?> holding it are listed. A category with nothing ticked lists everyone.</p>
+  <div style="overflow-x:auto"><table class="dt" style="min-width:560px">
+    <thead><tr><th style="width:30%">Product category</th><th>Usual discipline(s)</th></tr></thead>
+    <tbody>
+    <?php foreach (lk_options_or('product', defined('PRODUCT_CATS') ? PRODUCT_CATS : []) as $pk => $pl): $on = $ptm[(string)$pk] ?? []; ?>
+      <tr><td><b><?= e($pl) ?></b></td>
+        <td style="display:flex;flex-wrap:wrap;gap:4px 14px">
+          <?php foreach ($tops as $tid => $tl): ?><label class="chk" style="margin:0"><input type="checkbox" name="ptm[<?= e((string)$pk) ?>][]" value="<?= (int)$tid ?>" <?= in_array((int)$tid, $on, true) ? 'checked' : '' ?>> <?= e($tl) ?></label><?php endforeach; ?>
+        </td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+  <div style="margin-top:10px"><button class="btn" type="submit">Save usual disciplines</button></div>
+</form>
+<?php endif; ?>
+
 <script>
 (function () {
   //  Jump to the add form and put the cursor in it, so "+ Add a value" is one

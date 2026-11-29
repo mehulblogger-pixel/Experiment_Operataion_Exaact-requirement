@@ -43,6 +43,19 @@ function tp_seed_ops_a(array $ctx) {
         tp_insert('partner_contracts', ['partner_id' => $tbValves, 'contract_number' => 'TB-CT-PEND', 'title' => 'Test pack (TP) — contract awaiting opening',
             'start_date' => tp_d(-1), 'end_date' => tp_d(364), 'is_active' => 1, 'open_status' => 'PENDING', 'branch_id' => $ahm,
             'requested_by' => TP_BY, 'requested_at' => date('c'), 'sbu' => 'IND', 'notes' => 'Test pack (TP)']);
+    //  CP-05 (owner's test, 29 Nov 2026 — "no contract … nothing is shown up"): the pack
+    //  had no OPEN contract made from a quotation, so "Link contract" had nothing to
+    //  offer. TB Pharma now has one: accepted quotation TB-Q-OPEN → contract TB-CT-OPEN
+    //  (open), so linking it on TP-C-0102 brings the quotation too.
+    if (!ops_val("SELECT id FROM partner_contracts WHERE contract_number='TB-CT-OPEN'")) {
+        $qOpen = tp_insert('quotations', ['quote_no' => 'TB-Q-OPEN', 'rev' => 0, 'client_id' => $tbPharma, 'client_name' => 'TB Pharma LLP',
+            'status' => 'ACCEPTED', 'is_current' => 1, 'accepted_date' => tp_d(-3), 'sbu' => 'IND', 'office_id' => $ahm,
+            'contract_number' => 'TB-CT-OPEN', 'created_at' => date('c')]);
+        $ctOpen = tp_insert('partner_contracts', ['partner_id' => $tbPharma, 'contract_number' => 'TB-CT-OPEN', 'title' => 'Test pack (TP) — open contract from a quotation',
+            'quotation_id' => $qOpen, 'start_date' => tp_d(-3), 'end_date' => tp_d(360), 'is_active' => 1, 'open_status' => 'OPEN', 'branch_id' => $ahm,
+            'requested_by' => TP_BY, 'requested_at' => date('c'), 'sbu' => 'IND', 'notes' => 'Test pack (TP)']);
+        if ($qOpen && $ctOpen) try { db()->prepare("UPDATE quotations SET contract_id=? WHERE id=?")->execute([$ctOpen, $qOpen]); } catch (Throwable $e) {}
+    }
 
     // ---- People the book names that are not logins ------------------------------
     //  OB-02 / S1-B5-02 — "Mohan Rao (SC-001)" with a lapsed REQUIRED certificate.

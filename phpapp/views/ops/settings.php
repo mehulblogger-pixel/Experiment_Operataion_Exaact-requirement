@@ -313,6 +313,25 @@
     <?php endforeach; ?>
   </table>
   </div>
+  <?php // Release 3 (owner, 29 Nov 2026): the inspection call number's layout and the
+        //  month its two running numbers start again. ?>
+  <?php if (function_exists('call_number_settings') && isset(numbering_types_visible()['CALL'])): $cns = call_number_settings(); ?>
+  <div class="panel" style="margin-top:10px;padding:10px 14px">
+    <b>Inspection call number</b>
+    <div class="form-grid" style="margin-top:6px">
+      <div class="ff"><label for="num_CALL_layout">Layout</label>
+        <select class="form-control" id="num_CALL_layout" name="num_CALL_layout">
+          <option value="BRANCH" <?= $cns['layout'] === 'BRANCH' ? 'selected' : '' ?>>Branch – client – date – branch no. – company no.</option>
+          <option value="CLASSIC" <?= $cns['layout'] === 'CLASSIC' ? 'selected' : '' ?>>Classic (the row above, e.g. <?= e(numbering_preview('CALL')) ?>)</option>
+        </select></div>
+      <div class="ff"><label for="num_CALL_reset_month">Both running numbers start again on 1</label>
+        <select class="form-control" id="num_CALL_reset_month" name="num_CALL_reset_month">
+          <?php for ($mi = 1; $mi <= 12; $mi++): ?><option value="<?= $mi ?>" <?= $cns['reset_month'] === $mi ? 'selected' : '' ?>><?= e(date('F', mktime(0, 0, 0, $mi, 1))) ?></option><?php endfor; ?>
+        </select></div>
+    </div>
+    <small class="muted">Example: <code style="font-size:13px"><?= e(call_number_example()) ?></code> — branch AHM, client TBPHA, entered today, the branch's 42nd and the company's 315th call since the restart. Numbers already given never change.</small>
+  </div>
+  <?php endif; ?>
   <?php $reportingOn = !function_exists('licence_enabled') || licence_enabled('reporting') || licence_enabled('operations'); ?>
   <?php if ($reportingOn): ?>
   <p class="muted" style="font-size:12.5px;margin-top:8px"><b><?= e(Tl('report')) ?> numbers (IRN)</b> use a richer token

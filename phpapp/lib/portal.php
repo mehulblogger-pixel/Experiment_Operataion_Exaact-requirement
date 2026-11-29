@@ -655,7 +655,8 @@ function portal_request_to_call($r) {
     if ($contact !== '') $lines[] = 'Client contact: ' . $contact;
     $note = "Raised from a portal request.\n" . implode("\n", $lines);
 
-    $code = ops_next_code('calls', 'call_code', 'CALL');
+    //  Release 3 — the call number layout; a portal request belongs to the client's own branch.
+    $code = function_exists('call_code_next') ? call_code_next((int) ops_val("SELECT home_branch_id FROM business_partners WHERE id=?", [(int)$r['partner_id']]), (int)$r['partner_id']) : ops_next_code('calls', 'call_code', 'CALL');
     try {
         db()->prepare("INSERT INTO calls (call_code, client_id, call_received_date, inspection_required_date,
                        notes, status, created_by, created_at) VALUES (?,?,?,?,?,'OPEN',?,?)")

@@ -2735,3 +2735,20 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+// ---- Operations top menus (owner, 29 Nov 2026 — OB-01 remark) ----------------------
+//  "When one is clicked it opens the drop down and it does not close till it is
+//  clicked again, and if all four are opened all remain open." Opening one now
+//  closes the others; a click anywhere else, or Esc, closes them all.
+(function () {
+  function closeAll(except) {
+    document.querySelectorAll('details.sxw-grp[open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); });
+  }
+  document.addEventListener('toggle', function (e) {
+    var d = e.target; if (d && d.matches && d.matches('details.sxw-grp') && d.open) closeAll(d);
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('details.sxw-grp')) closeAll(null);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+})();
