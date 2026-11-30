@@ -31,6 +31,10 @@ folder `opstest.mghaiapps.com/exaact_test/app` + `exaact_data_test`) before the
 LIVE site (https://operations.mghaiapps.com). Both run the SAME code from the
 working branch; only each site's own `config.local.php` decides test mode.
 
+- **Owner, 30 Nov 2026: every module is tested on the test copy first, one module
+  at a time, with a manual test book (no test data; the owner's results and a
+  retest sheet filled into it) — only then is the live site updated.** Do not
+  offer or prepare a live update while modules remain untested.
 - **When the owner says testing is complete, ASK them first:** "Shall I prepare
   the live update?" Do not upload, merge or package for live without that yes.
 - **The update package (zip) for either site must NEVER contain:**
