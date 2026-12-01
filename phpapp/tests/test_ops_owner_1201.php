@@ -33,7 +33,7 @@ t_ok((bool) lk_type('product'), 'S-04 · the list exists here');
 
 // ---- Q-04 -------------------------------------------------------------------------
 $gs = $src('views/ops/_glance_strip.php');
-t_ok(strpos($gs, "\$gsGlance['actions'] = [];") !== false, 'Q-04 · the ranked "Your next actions" list is no longer drawn');
+t_ok(strpos($gs, "foreach (\$gsGlance['actions']") === false && strpos($gs, "if (\$gsGlance['mgmt']): ?>") !== false, 'Q-04 · the ranked "Your next actions" list is no longer drawn (only the managers\' pulse)');
 $hits = [];
 foreach (glob($root . '/views/{,*/,*/*/}*.php', GLOB_BRACE) as $f) {
     foreach (file($f) as $n => $line) if (strpos($line, 'Your next actions') !== false && !preg_match('~^\s*(//|\*|<\?php\s*//)~', $line)) $hits[] = basename($f) . ':' . ($n + 1);

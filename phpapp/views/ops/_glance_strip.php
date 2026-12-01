@@ -32,15 +32,14 @@ $gsGlance = $glanceWantMgmt
     ? (function_exists('dashboard_glance') ? dashboard_glance() : ['actions'=>[], 'mgmt'=>null])
     : ['actions' => [], 'mgmt' => null];
 //  Owner, 1 Dec 2026 (Q-04): "remove your next actions and just keep your pending tasks in
-//  all the screens for all users". The ranked list is no longer drawn here; every page that
-//  includes this strip shows "Your pending tasks" (ops_render_pending_tasks()) instead.
-$gsGlance['actions'] = [];
+//  all the screens for all users". The ranked list is no longer drawn here (only the managers'
+//  pulse is); every page that includes this strip shows "Your pending tasks" instead.
 ?>
 <?php //  DEF-20 (owner, 21 Nov 2026: "fix all the defects"): a second assignment here called
       //  dashboard_glance() again, unconditionally — so the "actions only" choice above was
       //  thrown away and every Dashboard and Operations home visit worked out the slow
       //  management pulse (and drew it). The choice made above is now the one used.
-      if ($gsGlance['actions'] || $gsGlance['mgmt']): ?>
+      if ($gsGlance['mgmt']): ?>
 <div class="panel" style="margin-top:14px">
   <?php if ($gsGlance['mgmt']): $gsM = $gsGlance['mgmt'];
         $gsHc = ['ok'=>'#15803d','warn'=>'#b45309','bad'=>'var(--bad,#c0392b)'][$gsM['health']] ?? '#15803d';
