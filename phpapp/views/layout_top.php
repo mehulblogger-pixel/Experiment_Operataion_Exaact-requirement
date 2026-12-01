@@ -196,6 +196,14 @@
         <?php endif; ?>
       <?php endif; ?>
     </nav>
+    <?php // Owner, 1 Dec 2026 (phone screens OK, question 1): on a phone the account links
+          // live here, in the ☰ menu, so the top bar is one row. On a laptop they stay in the bar. ?>
+    <div class="side-acct">
+      <a class="s-item" href="/my-signature"><span class="s-ic">✍️</span><span>Signature</span></a>
+      <a class="s-item" href="/change-password"><span class="s-ic">🔑</span><span>Change password</span></a>
+      <a class="s-item" href="/two-factor"><span class="s-ic"><?= twofa_on($u) ? '🛡️' : '🛡' ?></span><span>Two-step sign-in</span></a>
+      <a class="s-item" href="/logout"><span class="s-ic">⎋</span><span>Logout</span></a>
+    </div>
     <div class="side-foot">
       <span class="sf-av"><?= e(mb_strtoupper(mb_substr(user_name($u),0,2))) ?></span>
       <div class="sf-id">
@@ -615,7 +623,7 @@
                 ? nav_back_info($cur) : null;
       if ($__back && !empty($__back['url']) && trim($__back['url'], '/') !== $cur):
           $__bw = function_exists('nav_back_words') ? nav_back_words($__back) : $__back['label'];
-?>      <a class="crumb-back" href="<?= e($__back['url']) ?>"
+?>      <div class="crumbrow"><a class="crumb-back" href="<?= e($__back['url']) ?>"
          title="Back to <?= e($__bw) ?>">&larr; <?= e($__bw) ?></a>
 <?php endif;
       //  Owner, 22 Nov 2026 (design request 7a): on every Sales screen a "Sales home"
@@ -632,7 +640,8 @@
           if (!empty($__c['url'])) { ?><a href="<?= e($__c['url']) ?>"><?= e($__c['label']) ?></a><?php }
           else { ?><span aria-current="page"><?= e($__c['label']) ?></span><?php }
         endforeach; ?></nav>
-<?php endif; ?>
+<?php endif;
+      if (isset($__bw)) echo '</div>'; ?>
 <?php else: ?>
 <main class="container">
 <?php endif; ?>

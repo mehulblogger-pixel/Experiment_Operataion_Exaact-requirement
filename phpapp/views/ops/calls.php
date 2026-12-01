@@ -33,20 +33,20 @@
   <?php endif; ?></div>
   <div style="display:flex;gap:8px">
     <a class="btn secondary" href="/calls?<?= e(http_build_query(array_merge($_GET, ['export'=>'csv']))) ?>">⬇ CSV</a>
-    <?php if (is_coordinator_level()): ?><a class="btn" href="/call-new">➕ <?= e(ucfirst(T_NEW('call'))) ?></a><?php endif; ?>
+    <?php if (is_coordinator_level()): ?><a class="btn fab-new" href="/call-new">➕ <?= e(ucfirst(T_NEW('call'))) ?></a><?php endif; ?>
   </div>
 </div>
 
-<div class="chip-row">
+<div class="chip-row calls-chips">
   <span class="ct">Showing <b><?= count($rows) ?></b></span>
   <?php // Owner, 29 Nov 2026 — the chips filter the register (the same filters the
         //  Operations-home cards open), so a number is one tap from its rows. ?>
   <a class="ct" href="/calls?f=no_engineer" style="text-decoration:none"><span class="dot dot-warn"></span><?= $nSched ?> no engineer yet</a>
   <?php if ($nOverdue): ?><a class="ct" href="/calls?f=wo_overdue" style="text-decoration:none"><span class="dot dot-bad"></span><?= $nOverdue ?> overdue</a><?php endif; ?>
-  <span class="ct"><span class="dot dot-ok"></span><?= $nClosed ?> closed</span>
+  <a class="ct" href="/calls?f=closed" style="text-decoration:none"><span class="dot dot-ok"></span><?= $nClosed ?> closed</a>
 </div>
 
-<form method="get" action="/calls" class="filter-bar">
+<form method="get" action="/calls" class="filter-bar calls-filter">
   <input class="form-control" type="text" name="q" value="<?= e($q) ?>" placeholder="🔍 Search code, client or vendor…">
   <input class="form-control" type="number" name="mincost" value="<?= e($minCost ?? '') ?>" placeholder="Min cost <?= e(cur_sym()) ?>" style="max-width:140px">
   <button class="btn secondary" type="submit">Search</button>

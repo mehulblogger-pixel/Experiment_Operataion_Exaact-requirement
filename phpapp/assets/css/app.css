@@ -2500,3 +2500,121 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .sigchain li.sc-later{color:var(--muted,#667085)}
 .sigchain.compact{margin:0 0 6px;text-align:left}.sigchain.compact li{font-size:12px;padding:4px 8px}
 @media (prefers-color-scheme:dark){.sigchain li.sc-now{background:rgba(180,83,9,.15)}}
+
+/* =====================================================================================
+   PHONE LAYOUTS — owner's OK of 1 Dec 2026 on "Operations Screens — Before and After".
+   Layout only: every field, button, figure and permission stays exactly as it was.
+   ===================================================================================== */
+.side-acct{display:none}
+.crumbrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 0 10px}
+.crumbrow .crumb-back{margin:0}
+.crumbrow .crumbs{margin:0}
+@media (max-width:700px){
+  /* Top bar: one row — menu, back, company, search, Go to. Account links are in the ☰ menu. */
+  .topbar-slim{flex-wrap:nowrap;gap:6px;padding:6px 10px}
+  .topbar-slim .tb-user,.topbar-slim .tb-spacer,.topbar-slim .tb-chip{display:none}
+  .tb-brand{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+  .tb-search{margin-left:0;flex:0 0 auto}
+  .tb-cmdk{margin-left:0}
+  .side-acct{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-top:1px solid var(--line)}
+  /* Back and the trail share one row; the trail is big enough for a thumb. */
+  .crumbrow{flex-wrap:nowrap;overflow:hidden;margin:0 0 8px}
+  .crumbrow .crumb-back{flex:0 0 auto;min-height:40px}
+  .crumbrow .crumbs{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+  .crumbs a{display:inline-block;padding:8px 0}
+  main.container{font-size:15px}
+}
+/* ---- Inspection call list on a phone: short cards (status and date first, the number on one
+        line, client → vendor), big chips, the New button at the bottom of the screen ---- */
+@media (max-width:700px){
+  .calls-chips .ct{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-size:14px}
+  .calls-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .calls-filter input[name=q]{grid-column:1/-1;min-height:44px;font-size:16px}
+  .calls-filter input[name=mincost]{max-width:none!important;min-height:44px;font-size:16px}
+  .calls-filter .btn{min-height:44px}
+  .fab-new{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;
+    min-height:52px;padding:0 20px;border-radius:999px;box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 35%,transparent);font-size:15px}
+  body.inspector .fab-new{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #calltbl.rtable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 14px;margin:0 0 10px}
+  #calltbl.rtable td{display:block;padding:0;border:0;text-align:left;font-size:14.5px}
+  #calltbl.rtable td[data-label]::before{display:none}
+  #calltbl.rtable td[data-col=status]{order:-2;grid-column:1}
+  #calltbl.rtable td[data-col=status] br{display:none}
+  #calltbl.rtable td[data-col=status] small{margin-left:6px}
+  #calltbl.rtable td[data-col=required]{order:-1;grid-column:2;text-align:right;font-weight:700;white-space:nowrap}
+  #calltbl.rtable td[data-col=required]::before{display:inline!important;content:'Due ';font-weight:500;color:var(--muted);font-size:12px}
+  #calltbl.rtable td[data-col=call]{grid-column:1/-1;margin-top:6px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #calltbl.rtable td[data-col=call] *{white-space:normal}
+  #calltbl.rtable td[data-col=client]{grid-column:1/-1;font-weight:600}
+  #calltbl.rtable td[data-col=vendor]{grid-column:1/-1;color:var(--muted)}
+  #calltbl.rtable td[data-col=vendor]::before{display:inline!important;content:'→ ';font-weight:400;color:var(--muted)}
+  #calltbl.rtable td:not([data-col=status]):not([data-col=required]):not([data-col=call]):not([data-col=client]):not([data-col=vendor]):not([data-col=actions]){grid-column:1/-1;font-size:13.5px;color:var(--ink)}
+  #calltbl.rtable td:not([data-col=status]):not([data-col=required]):not([data-col=call]):not([data-col=client]):not([data-col=vendor]):not([data-col=actions])[data-label]::before{display:inline!important;content:attr(data-label) ': ';color:var(--muted);font-weight:600;font-size:12.5px}
+  #calltbl.rtable td[data-col=actions]{grid-column:1/-1;display:flex;gap:8px;margin-top:10px}
+  #calltbl.rtable td[data-col=actions] .btn{flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14.5px}
+}
+@media (max-width:700px){
+  .calls-filter input{width:100%}
+  main.container:has(.fab-new){padding-bottom:96px}
+}
+/* ---- Call page on a phone: linked records on one line, labels above values, Allocate at the bottom ---- */
+.chain-fold-btn{display:none}
+@media (max-width:700px){
+  .chain-fold-btn{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;margin:0 0 10px;
+    border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+  nav.chain.chain-folded{display:none}
+  .cd-kv{grid-template-columns:1fr;gap:2px}
+  .cd-kv .k{margin-top:8px;font-size:12.5px}
+  .cd-kv .v{font-size:15px;overflow-wrap:anywhere}
+  .cd-acts .fab-new{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;
+    flex:0 0 auto;min-height:52px;padding:0 20px;border-radius:999px;box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 35%,transparent)}
+}
+/* ---- Allocation (owner's OK, 1 Dec 2026): tappable client / vendor lines, folded "—" settings,
+        Full / Half man-day as two buttons, Back · Next at the bottom of a phone ---- */
+details.info-party > summary{cursor:pointer;list-style:none;padding:6px 0;font-size:14.5px}
+details.info-party > summary::-webkit-details-marker{display:none}
+details.info-party > summary::after{content:' ▾';color:var(--muted)}
+details.info-party[open] > summary::after{content:' ▴'}
+details.ro-more > summary{cursor:pointer;font-weight:600;color:var(--brand-ink);padding:10px 12px;border:1px dashed var(--line);border-radius:8px;min-height:44px;display:flex;align-items:center}
+details.ro-more .ro-more-in{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.seg-pick{display:flex;gap:8px;margin:0 0 6px}
+.seg-pick button{flex:1;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.seg-pick button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+select.seg-src{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media (max-width:700px){
+  .ro-line .ro-change{min-height:44px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--card);margin-top:4px;text-align:center}
+  .info-panel .panel-split{display:flex;flex-direction:column;gap:6px}
+  .info-panel table.mini{display:block;overflow-x:auto;max-width:100%}
+  .fs-nav{position:sticky;bottom:0;z-index:20;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid var(--line);margin-top:14px}
+  .fs-nav .btn{min-height:48px;font-size:15px}
+}
+/* ---- Forms on a phone (owner's OK, 1 Dec 2026): 16 px text (no zoom-in on tap), big tick boxes,
+        "+ Add new" as a real button, optional references folded under one line ---- */
+details.opt-fold > summary{cursor:pointer;font-weight:600;color:var(--brand-ink);padding:10px 12px;border:1px dashed var(--line);border-radius:8px;min-height:44px;display:flex;align-items:center}
+details.opt-fold[open] > summary{margin-bottom:10px}
+@media (max-width:700px){
+  form .form-control,form select,form textarea{font-size:16px;min-height:44px}
+  form label.chk,form label.ff-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+  form input[type=checkbox],form input[type=radio]{width:22px;height:22px;flex:0 0 22px;accent-color:var(--brand)}
+  form .ff > label{font-size:14px}
+  .addlink{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;margin-left:6px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;background:var(--card)}
+  form small.muted{font-size:13px}
+}
+/* ---- Operations home on a phone (owner's OK, 1 Dec 2026): New call full width, three equal buttons,
+        big chips and buttons, registers as compact rows (every column kept) ---- */
+@media (max-width:700px){
+  .ox-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+  .ox-acts .sxw-bt{min-height:44px;justify-content:center;text-align:center;font-size:13.5px;padding:0 6px}
+  .ox-acts .sxw-bt.p{grid-column:1/-1;font-size:15px;min-height:50px}
+  .ox-more-figs .ct{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;font-size:13.5px}
+  .ox-row .a .sxw-bt{min-height:44px;flex:1;justify-content:center}
+  .ox-row .a{display:flex;gap:8px;width:100%}
+  .sxw-seg a{min-height:40px;display:inline-flex;align-items:center}
+  :is(#backlog,#schedule,#assignments) table.rtable tr{display:flex;flex-wrap:wrap;gap:3px 12px;padding:10px 12px;margin:0 0 8px}
+  :is(#backlog,#schedule,#assignments) table.rtable td{display:inline-block;padding:0;border:0;text-align:left;font-size:13.5px;width:auto}
+  :is(#backlog,#schedule,#assignments) table.rtable td[data-label]::before{content:attr(data-label) ': ';display:inline;flex:none;font-size:12px}
+  :is(#backlog,#schedule,#assignments) table.rtable td:first-child{flex-basis:100%;font-weight:700;font-size:15px}
+  :is(#backlog,#schedule,#assignments) table.rtable td:first-child::before{display:none}
+  :is(#backlog,#schedule,#assignments) table.rtable td[data-label]:empty{display:none}
+}

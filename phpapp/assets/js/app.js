@@ -2787,3 +2787,25 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
 })();
+
+
+/* ---- Phone (owner's OK, 1 Dec 2026): the linked-records strip (Lead · Deal · Enquiry ·
+        Quotation · Contract · …) folds into ONE line, "Linked records (n)", so the page's
+        own title is on the first screen. Tap it to see all of them. Laptop unchanged. ---- */
+(function () {
+  function init() {
+    if (!window.matchMedia || !window.matchMedia('(max-width:700px)').matches) return;
+    //  Any <details class="ph-fold" open> is open on a laptop and folded on a phone.
+    document.querySelectorAll('details.ph-fold[open]').forEach(function (d) { d.removeAttribute('open'); });
+    document.querySelectorAll('nav.chain').forEach(function (nav) {
+      if (nav.dataset.folded) return; nav.dataset.folded = '1';
+      var n = nav.querySelectorAll('.chain-step:not(.chain-none)').length;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chain-fold-btn';
+      b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = '<span>🔗 Linked records <b>(' + n + ')</b></span><span aria-hidden="true">▾</span>';
+      nav.parentNode.insertBefore(b, nav); nav.classList.add('chain-folded');
+      b.addEventListener('click', function () { var open = nav.classList.toggle('chain-folded') === false; b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

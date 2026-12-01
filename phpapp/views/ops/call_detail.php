@@ -84,7 +84,7 @@
   <div class="cd-acts">
     <?php if (is_coordinator_level()): ?>
       <?php if ($canAlloc && !$callClosed): ?>
-        <a class="btn" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate <?= $jobsN ? 'another ' : '' ?><?= e(Tl('job')) ?></a>
+        <a class="btn fab-new" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate <?= $jobsN ? 'another ' : '' ?><?= e(Tl('job')) ?></a>
       <?php endif; ?>
       <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
       <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>

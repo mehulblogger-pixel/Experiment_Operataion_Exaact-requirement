@@ -53,7 +53,12 @@
   function contact_block($info, $role) {
     if (!$info) { echo '<div class="muted">No ' . e($role) . ' selected on the call.</div>'; return; }
     $p = $info['p'];
-    echo '<div class="info-party"><strong>' . e($p['display_name'] ?: $p['legal_name']) . '</strong> <span class="muted">' . e($p['code']) . '</span>';
+    //  Owner, 1 Dec 2026 (phone screens): name, first contact and mobile on one line you tap
+    //  for the full card (GSTIN, address, every contact). Open on a laptop, folded on a phone.
+    $c0 = $info['contacts'][0] ?? null;
+    echo '<details class="info-party ph-fold" open><summary><strong>' . e($p['display_name'] ?: $p['legal_name']) . '</strong>'
+       . ($c0 ? ' <span class="muted">· ' . e($c0['name']) . ((($c0['mobile'] ?? '') ?: ($c0['phone'] ?? '')) ? ' · ' . e(($c0['mobile'] ?? '') ?: ($c0['phone'] ?? '')) : '') . '</span>' : '') . '</summary>';
+    echo '<div class="muted">' . e($p['code']) . '</div>';
     if ($p['gstin']) echo '<div class="muted">GSTIN ' . e($p['gstin']) . '</div>';
     $addr = $info['addresses'][0] ?? null;
     if ($addr) echo '<div class="muted">' . e(function_exists('addr_text') ? addr_text(array_diff_key($addr, ['pincode' => 1])) : trim(($addr['line1'] ?? '') . ' ' . ($addr['city'] ?? '') . ' ' . ($addr['state'] ?? ''))) . '</div>';
@@ -62,7 +67,7 @@
       foreach ($info['contacts'] as $c) echo '<tr><td>' . e($c['name']) . '</td><td>' . e($c['designation'] ?: '—') . '</td><td>' . e($c['mobile'] ?: $c['phone'] ?: '—') . '</td><td>' . e($c['email'] ?: '—') . '</td></tr>';
       echo '</table>';
     } else echo '<div class="muted">No contact persons recorded.</div>';
-    echo '</div>';
+    echo '</details>';
   }
 ?>
 <div class="master-head">
@@ -167,85 +172,8 @@
 <input type="hidden" name="row_version" value="<?= e($job['updated_at'] ?? '') ?>">
 <div data-tabs data-tabs-key="jobform" data-tabs-style="stepper"<?= $job ? ' data-tabs-save="always" data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">
 <section class="fs-pane" data-tab="Who goes">
-  <h3 class="tab-sub" style="margin-top:0">Assignment</h3>
-  <div class="form-grid">
-    <div class="ff"><label>Executing office</label>
-      <select class="form-control searchable" id="jexec_sel" name="executing_office_id" data-contracting="<?= (int)($mng ?: 0) ?>">
-        <?php foreach ($offices as $o): $sel = $job ? $job['executing_office_id']==$o['id'] : (($call['executing_office_id']??null)? $call['executing_office_id']==$o['id'] : $o['code']==='AHM'); ?>
-          <option value="<?= (int)$o['id'] ?>" <?= $sel?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
-      </select></div>
-    <div class="ff"><label>Stage</label>
-      <select class="form-control" name="stage"><?php foreach (lk_options_or('job_stage', JOB_STAGES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['stage'] ?? 'ALLOCATED')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
-    <div class="ff"><label>How it is worked</label>
-      <select class="form-control" name="job_type"><?php foreach (lk_options_or('job_type', JOB_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['job_type'] ?? 'INSPECTION')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select>
-      <small class="muted">A resident posting runs over a period; set the start and completion dates.</small></div>
-    <div class="ff ff-wide ff-check">
-      <label><input type="checkbox" name="is_outstation" value="1"
-        <?= !empty($job['is_outstation'] ?? ($call['is_outstation'] ?? 0)) ? 'checked' : '' ?>>
-        Outstation — the <?= e(Tl('engineer')) ?> travels to reach this site</label>
-      <small class="muted">Carried from the <?= e(Tl('call')) ?>. Travel days either side are costed to this <?= e(Tl('sbu')) ?> and activity code.</small></div>
-    <?php // §svc — service line carried from the work order; it sets the report format.
-          $svcFmtJ = [];
-          foreach (svc_catalog() as $__s) {
-              if (function_exists('svc_globally_active') && !svc_globally_active($__s['code'])) continue;
-              $__pc = function_exists('svc_report_primary') ? svc_report_primary($__s['code'], (int)($call['client_id'] ?? 0)) : '';
-              if ($__pc !== '') { $__nm = ops_val("SELECT name FROM report_types WHERE code=?", [$__pc]); $svcFmtJ[$__s['code']] = ['code' => $__pc, 'name' => $__nm ?: $__pc]; }
-          } ?>
-    <div class="ff"><label>Service line <span class="muted">(from the <?= e(Tl('call')) ?> — sets the report format)</span></label>
-      <select class="form-control" id="service_sel" name="service_code"><option value="">—</option>
-        <?php foreach (svc_catalog() as $__s): if (function_exists('svc_globally_active') && !svc_globally_active($__s['code'])) continue; ?>
-          <option value="<?= e($__s['code']) ?>" <?= $curSvc===$__s['code']?'selected':'' ?>><?= e($__s['name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-      <p class="muted" id="svc_fmt_hint" style="margin:6px 0 0;font-size:12px"></p>
-      <script>
-        window.SVC_FMT = <?= json_encode($svcFmtJ) ?>;
-        (function(){ var sel=document.getElementById('service_sel'), h=document.getElementById('svc_fmt_hint');
-          function upd(){ var f=window.SVC_FMT[sel.value];
-            h.innerHTML = f ? ('→ Report format: <strong>'+f.name+'</strong> ('+f.code+') — allocated automatically. Tick different reports below to override.') : ''; }
-          if(sel){ sel.addEventListener('change',upd); upd(); }
-        })();
-      </script></div>
-    <?php //  Owner, 29 Nov 2026 (bug fix) — the label promised a narrowed list but
-          //  every type was shown. Narrowed, as on the inspection call form, to the
-          //  types the quotation sold (plus the one already chosen); "Show every
-          //  type" brings back the full list. No quotation → the full list. ?>
-    <?php $qTypes = [];
-          $qidT = (int)($curQuoteId ?: 0);
-          if ($qidT) { try { $qTypes = array_values(array_filter(array_map('strval', array_column(ops_all("SELECT DISTINCT service_type FROM quote_lines WHERE quote_id=? AND COALESCE(service_type,'')<>''", [$qidT]) ?: [], 'service_type')))); } catch (Throwable $e) { $qTypes = []; } } ?>
-    <div class="ff"><label>Type of inspection <span class="muted">(from the <?= e(Tl('call')) ?><?= $qTypes ? ', limited to what the ' . e(Tl('quote')) . ' sold' : '' ?>)</span></label>
-      <select class="form-control searchable" id="insp_sel" name="inspection_type"><option value="">—</option>
-        <?php // OK-08 on the allocation form too (29 Nov 2026): a type stored as words keeps its option.
-              [$jfTypes, $curInsp] = function_exists('call_inspection_type_options') ? call_inspection_type_options($curInsp) : [lk_options_or('inspection_type', INSPECTION_TYPES), $curInsp];
-              foreach ($jfTypes as $k=>$v):
-              $inQ = !$qTypes || in_array((string)$k, $qTypes, true) || $curInsp === (string)$k; ?>
-          <?php if ($inQ): ?><option value="<?= e($k) ?>" <?= $curInsp===(string)$k?'selected':'' ?>><?= e($v) ?></option><?php endif; ?>
-        <?php endforeach; ?>
-      </select>
-      <?php if ($qTypes): ?>
-        <small class="muted"><a href="#" id="insp_all_link">Show every type</a></small>
-        <script>
-        (function(){
-          var ALL = <?= json_encode(array_map(fn($k, $v) => [(string)$k, (string)$v], array_keys(lk_options_or('inspection_type', INSPECTION_TYPES)), array_values(lk_options_or('inspection_type', INSPECTION_TYPES)))) ?>;
-          var a = document.getElementById('insp_all_link'), sel = document.getElementById('insp_sel');
-          if (a && sel) a.addEventListener('click', function (e) {
-            e.preventDefault(); var cur = sel.value; sel.innerHTML = '<option value="">—</option>';
-            ALL.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (o[0] === cur) op.selected = true; sel.appendChild(op); });
-            sel.dispatchEvent(new Event('change', { bubbles: true })); a.parentNode.remove();
-          });
-        })();
-        </script>
-      <?php endif; ?></div>
-    <div class="ff"><label><?= e(T("sbu")) ?> <span class="muted">(from call)</span></label>
-      <select class="form-control" id="sbu_sel" name="sbu"><option value="">—</option><?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= $curSbu===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
-    <div class="ff"><label>Activity code <span class="muted">(from call)</span></label>
-      <select class="form-control" id="activity_sel" name="activity_id"><option value="">— pick <?= e(Tl("sbu")) ?> first —</option>
-        <?php if ($curActRow) echo '<option value="'.(int)$curActRow['id'].'" selected>'.e($curActRow['label']).'</option>'; ?>
-      </select></div>
-
-  </div>
-</section>
-<section class="fs-pane" data-tab="Who goes">
+<?php // Owner, 1 Dec 2026 (phone screens, question 4): choosing the engineer is the job of this
+      // screen, so "Who does it" comes first on step 1 and "Assignment" follows. ?>
   <h3 class="tab-sub" style="margin-top:0">Who does it</h3>
   <div class="form-grid">
     <?php // Discipline this deputation needs. Optional — when set, the engineers
@@ -390,6 +318,85 @@
     <div class="ff"><label>What was it for?</label>
       <input class="form-control" name="other_cost_note" value="<?= e($job['other_cost_note'] ?? '') ?>"
              placeholder="e.g. hired UT thickness gauge"></div>
+  </div>
+</section>
+<section class="fs-pane" data-tab="Who goes">
+  <h3 class="tab-sub" style="margin-top:0">Assignment</h3>
+  <div class="form-grid">
+    <div class="ff"><label>Executing office</label>
+      <select class="form-control searchable" id="jexec_sel" name="executing_office_id" data-contracting="<?= (int)($mng ?: 0) ?>">
+        <?php foreach ($offices as $o): $sel = $job ? $job['executing_office_id']==$o['id'] : (($call['executing_office_id']??null)? $call['executing_office_id']==$o['id'] : $o['code']==='AHM'); ?>
+          <option value="<?= (int)$o['id'] ?>" <?= $sel?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
+      </select></div>
+    <div class="ff"><label>Stage</label>
+      <select class="form-control" name="stage"><?php foreach (lk_options_or('job_stage', JOB_STAGES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['stage'] ?? 'ALLOCATED')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
+    <div class="ff"><label>How it is worked</label>
+      <select class="form-control" name="job_type"><?php foreach (lk_options_or('job_type', JOB_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['job_type'] ?? 'INSPECTION')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select>
+      <small class="muted">A resident posting runs over a period; set the start and completion dates.</small></div>
+    <div class="ff ff-wide ff-check">
+      <label><input type="checkbox" name="is_outstation" value="1"
+        <?= !empty($job['is_outstation'] ?? ($call['is_outstation'] ?? 0)) ? 'checked' : '' ?>>
+        Outstation — the <?= e(Tl('engineer')) ?> travels to reach this site</label>
+      <small class="muted">Carried from the <?= e(Tl('call')) ?>. Travel days either side are costed to this <?= e(Tl('sbu')) ?> and activity code.</small></div>
+    <?php // §svc — service line carried from the work order; it sets the report format.
+          $svcFmtJ = [];
+          foreach (svc_catalog() as $__s) {
+              if (function_exists('svc_globally_active') && !svc_globally_active($__s['code'])) continue;
+              $__pc = function_exists('svc_report_primary') ? svc_report_primary($__s['code'], (int)($call['client_id'] ?? 0)) : '';
+              if ($__pc !== '') { $__nm = ops_val("SELECT name FROM report_types WHERE code=?", [$__pc]); $svcFmtJ[$__s['code']] = ['code' => $__pc, 'name' => $__nm ?: $__pc]; }
+          } ?>
+    <div class="ff"><label>Service line <span class="muted">(from the <?= e(Tl('call')) ?> — sets the report format)</span></label>
+      <select class="form-control" id="service_sel" name="service_code"><option value="">—</option>
+        <?php foreach (svc_catalog() as $__s): if (function_exists('svc_globally_active') && !svc_globally_active($__s['code'])) continue; ?>
+          <option value="<?= e($__s['code']) ?>" <?= $curSvc===$__s['code']?'selected':'' ?>><?= e($__s['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <p class="muted" id="svc_fmt_hint" style="margin:6px 0 0;font-size:12px"></p>
+      <script>
+        window.SVC_FMT = <?= json_encode($svcFmtJ) ?>;
+        (function(){ var sel=document.getElementById('service_sel'), h=document.getElementById('svc_fmt_hint');
+          function upd(){ var f=window.SVC_FMT[sel.value];
+            h.innerHTML = f ? ('→ Report format: <strong>'+f.name+'</strong> ('+f.code+') — allocated automatically. Tick different reports below to override.') : ''; }
+          if(sel){ sel.addEventListener('change',upd); upd(); }
+        })();
+      </script></div>
+    <?php //  Owner, 29 Nov 2026 (bug fix) — the label promised a narrowed list but
+          //  every type was shown. Narrowed, as on the inspection call form, to the
+          //  types the quotation sold (plus the one already chosen); "Show every
+          //  type" brings back the full list. No quotation → the full list. ?>
+    <?php $qTypes = [];
+          $qidT = (int)($curQuoteId ?: 0);
+          if ($qidT) { try { $qTypes = array_values(array_filter(array_map('strval', array_column(ops_all("SELECT DISTINCT service_type FROM quote_lines WHERE quote_id=? AND COALESCE(service_type,'')<>''", [$qidT]) ?: [], 'service_type')))); } catch (Throwable $e) { $qTypes = []; } } ?>
+    <div class="ff"><label>Type of inspection <span class="muted">(from the <?= e(Tl('call')) ?><?= $qTypes ? ', limited to what the ' . e(Tl('quote')) . ' sold' : '' ?>)</span></label>
+      <select class="form-control searchable" id="insp_sel" name="inspection_type"><option value="">—</option>
+        <?php // OK-08 on the allocation form too (29 Nov 2026): a type stored as words keeps its option.
+              [$jfTypes, $curInsp] = function_exists('call_inspection_type_options') ? call_inspection_type_options($curInsp) : [lk_options_or('inspection_type', INSPECTION_TYPES), $curInsp];
+              foreach ($jfTypes as $k=>$v):
+              $inQ = !$qTypes || in_array((string)$k, $qTypes, true) || $curInsp === (string)$k; ?>
+          <?php if ($inQ): ?><option value="<?= e($k) ?>" <?= $curInsp===(string)$k?'selected':'' ?>><?= e($v) ?></option><?php endif; ?>
+        <?php endforeach; ?>
+      </select>
+      <?php if ($qTypes): ?>
+        <small class="muted"><a href="#" id="insp_all_link">Show every type</a></small>
+        <script>
+        (function(){
+          var ALL = <?= json_encode(array_map(fn($k, $v) => [(string)$k, (string)$v], array_keys(lk_options_or('inspection_type', INSPECTION_TYPES)), array_values(lk_options_or('inspection_type', INSPECTION_TYPES)))) ?>;
+          var a = document.getElementById('insp_all_link'), sel = document.getElementById('insp_sel');
+          if (a && sel) a.addEventListener('click', function (e) {
+            e.preventDefault(); var cur = sel.value; sel.innerHTML = '<option value="">—</option>';
+            ALL.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (o[0] === cur) op.selected = true; sel.appendChild(op); });
+            sel.dispatchEvent(new Event('change', { bubbles: true })); a.parentNode.remove();
+          });
+        })();
+        </script>
+      <?php endif; ?></div>
+    <div class="ff"><label><?= e(T("sbu")) ?> <span class="muted">(from call)</span></label>
+      <select class="form-control" id="sbu_sel" name="sbu"><option value="">—</option><?php foreach (lk_options_or('sbu', OPS_SBUS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= $curSbu===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
+    <div class="ff"><label>Activity code <span class="muted">(from call)</span></label>
+      <select class="form-control" id="activity_sel" name="activity_id"><option value="">— pick <?= e(Tl("sbu")) ?> first —</option>
+        <?php if ($curActRow) echo '<option value="'.(int)$curActRow['id'].'" selected>'.e($curActRow['label']).'</option>'; ?>
+      </select></div>
+
   </div>
 </section>
 <section class="fs-pane" data-tab="When">
@@ -961,5 +968,32 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
     d.querySelector('.ro-change').addEventListener('click', function () { d.remove(); ff.style.display = ''; var c = ff.querySelector('input.form-control,select'); if (c) try { c.focus(); } catch (e) {} if (window.alignFormRows) window.alignFormRows(); });
     ff.parentNode.insertBefore(d, ff); ff.style.display = 'none';
   });
+  //  Owner, 1 Dec 2026 (phone screens): carried values that say only "—" fold under one line
+  //  "More engagement settings (n)"; each keeps its own Change button. Nothing is removed.
+  var groups = new Map();
+  f.querySelectorAll('.ro-line').forEach(function (d) {
+    if (d.querySelector('.ro-v').textContent !== '—') return;
+    var host = d.parentNode; if (!groups.has(host)) groups.set(host, []); groups.get(host).push(d);
+  });
+  groups.forEach(function (list, host) {
+    if (list.length < 2) return;
+    var det = document.createElement('details'); det.className = 'ff ff-wide ro-more';
+    det.innerHTML = '<summary>More engagement settings (' + list.length + ')</summary><div class="ro-more-in"></div>';
+    host.insertBefore(det, list[0]);
+    var inner = det.querySelector('.ro-more-in');
+    list.forEach(function (d) { var ff = d.nextElementSibling; inner.appendChild(d); if (ff && ff.style.display === 'none') inner.appendChild(ff); });
+  });
+  //  "Billed as" Full / Half man-day as two big buttons (the list stays underneath, in step).
+  var du = document.getElementById('day_unit');
+  if (du && du.tagName === 'SELECT') {
+    var seg = document.createElement('div'); seg.className = 'seg-pick'; seg.setAttribute('role', 'group');
+    Array.prototype.forEach.call(du.options, function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.dataset.v = o.value;
+      b.addEventListener('click', function () { du.value = o.value; du.dispatchEvent(new Event('change', { bubbles: true })); sync(); });
+      seg.appendChild(b);
+    });
+    function sync() { seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === du.value ? 'true' : 'false'); }); }
+    du.parentNode.insertBefore(seg, du); du.classList.add('seg-src'); du.addEventListener('change', sync); sync();
+  }
 })();
 </script>

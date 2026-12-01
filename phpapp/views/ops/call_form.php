@@ -147,6 +147,14 @@ document.addEventListener('DOMContentLoaded', function () {
       <small class="muted">Pick the <?= e(Tl('vendor')) ?> / site, or tick the box if the inspection is at the <?= e(Tl('client')) ?>'s own works.</small>
       <small class="muted" id="sic_note" style="display:none">The <?= e(Tl('client')) ?> is recorded as the site too.</small>
       <small class="muted" id="vendor_q_note" hidden></small></div>
+    <?php //  Owner, 1 Dec 2026 (phone screens): the optional references fold under one line so the
+          //  boxes that must be filled stay together. Open when anything in it is already filled
+          //  or needs attention. Every box is still here. ?>
+    <?php $optOpen = !empty($dupRef) || trim((string)($call['client_call_ref'] ?? '') . ($call['offered_scope'] ?? '') . ($call['folder_link'] ?? '') . ($call['supply_po_ref'] ?? '')) !== ''
+                     || (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'); ?>
+    <details class="ff ff-wide opt-fold"<?= $optOpen ? ' open' : '' ?>>
+    <summary>Optional — <?= e(Tl('client')) ?>'s references (call no., purchase orders, lot, shared folder)</summary>
+    <div class="form-grid">
     <?php //  TPIA Phase 1 (owner, 25 Nov 2026) — typed by our coordinator from the
           //  client's request. All optional; a new lot or stage is a new call. ?>
     <div class="ff"><label for="client_call_ref"><?= e(T('client')) ?>'s inspection call no. <span class="muted">— optional</span></label>
@@ -229,6 +237,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="ff ff-wide"><label>Shared folder / drive link <span class="muted">— the client's papers and our working files</span></label>
       <input class="form-control" type="url" name="folder_link" value="<?= e($call['folder_link'] ?? '') ?>" placeholder="https://…  (SharePoint, Google Drive, OneDrive)">
       <small class="muted">Travels with the <?= e(Tl('job')) ?>, so the <?= e(Tl('engineer')) ?> gets it too.</small></div>
+    </div></details>
   </div>
 
 </section>

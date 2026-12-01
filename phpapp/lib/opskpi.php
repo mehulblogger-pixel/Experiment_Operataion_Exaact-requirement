@@ -107,6 +107,10 @@ function opk_call_defs() {
                             "$live AND $st='READY_TO_SCHEDULE'"],
         'wo_overdue'    => [$cPU . ' overdue', "client's required date passed",
                             "$live AND NOT $done AND COALESCE(c.inspection_required_date,'')<>'' AND c.inspection_required_date<'" . $today . "'"],
+        //  Owner, 1 Dec 2026 (phone screens, question 2): the "closed" chip on the register
+        //  filters like the others — the same reading as opk_progress_label()'s "Closed".
+        'closed'        => ['Closed', 'every ' . $jL . ' closed, or the ' . (function_exists('Tl') ? Tl('call') : 'inspection call') . ' closed',
+                            "(COALESCE(c.status,'')='CLOSED' OR $st='CLOSED' OR $done) AND COALESCE(c.status,'') NOT IN ('CANCELLED','REJECTED') AND $st NOT IN ('CANCELLED','REJECTED')"],
         'critical'      => ['Critical', 'flagged priority, still open',
                             "$live AND NOT $done AND c.priority='CRITICAL'"],
     ];
