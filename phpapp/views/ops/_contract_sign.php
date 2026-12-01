@@ -44,7 +44,11 @@ $sgSignForm = function ($primary) use ($sg, $sgId, $sgDo, $sgFrom) {
   </form>
 <?php };
 ?>
+<?php //  Owner, 1 Dec 2026 (Q-06): the whole chain — who signed, who it is with now, who comes after.
+      $sgRow = ops_one("SELECT * FROM partner_contracts WHERE id=?", [(int)$sgId]);
+      $sgChain = $sgRow ? contract_sig_chain($sgRow, $sgAmend ? contract_pending_amendment((int)$sgId) : null) : []; ?>
 <div class="csign">
+  <?= contract_sig_chain_html($sgChain, $sgCompact) ?>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center<?= $sgCompact ? ';justify-content:flex-end' : '' ?>">
     <?php if ($sg['primary'] === 'endorse') $sgEndorseForm(true); ?>
     <?php if ($sg['primary'] === 'sign') $sgSignForm(true); ?>
@@ -68,6 +72,6 @@ $sgSignForm = function ($primary) use ($sg, $sgId, $sgDo, $sgFrom) {
       <?php endif; ?>
     <?php endif; ?>
   </div>
-  <?php if (!$sgCompact || $sg['primary'] === ''): ?><p class="sub" style="margin:8px 0 0<?= $sgCompact ? ';font-size:12px;text-align:right' : '' ?>"><?= e($sg['waiting']) ?></p><?php endif; ?>
+  <?php if (!$sgChain && (!$sgCompact || $sg['primary'] === '')): ?><p class="sub" style="margin:8px 0 0<?= $sgCompact ? ';font-size:12px;text-align:right' : '' ?>"><?= e($sg['waiting']) ?></p><?php endif; ?>
   <?php if ($sg['hint'] !== ''): ?><p class="sub" style="margin:4px 0 0<?= $sgCompact ? ';font-size:12px;text-align:right' : '' ?>"><b><?= e($sg['hint']) ?></b></p><?php endif; ?>
 </div>

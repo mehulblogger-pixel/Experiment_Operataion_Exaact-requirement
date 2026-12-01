@@ -16,7 +16,9 @@ t_ok(strpos($view, "include __DIR__ . '/_glance_strip.php'") !== false,
     'the area landing pulls in the shared glance strip');
 foreach (glob(__DIR__ . '/../views/ops/_glance_strip.php') as $partial) $view .= file_get_contents($partial);
 t_ok(strpos($view, 'dashboard_glance()') !== false, 'the area landing renders the glance strip');
-t_ok(strpos($view, 'Your next actions') !== false, 'the strip shows the personal next-actions band');
+//  Owner, 1 Dec 2026 (Q-04): "remove your next actions and just keep your pending tasks" — the
+//  personal band is now "Your pending tasks" (ops_render_pending_tasks()), right under the strip.
+t_ok(strpos($view, 'Your next actions') === false && strpos($view, 'ops_render_pending_tasks()') !== false, 'the area landing shows "Your pending tasks" (no next-actions band)');
 t_ok(strpos($view, '/command-centre') !== false, 'the management pulse links to the Command Centre');
 
 $own = !db()->inTransaction(); if ($own) db()->beginTransaction();

@@ -2885,6 +2885,11 @@ function ops_crm_quotes($route, $method) {
         // fill in by themselves instead of being copied by hand.
         header('Content-Type: application/json');
         $pid = (int)($_GET['id'] ?? 0);
+        //  Contact detail keeps the office boundary (docs/02 19ab9 (5)): another office's vendor
+        //  is picked by name; its address is typed on the site row (owner, 1 Dec 2026).
+        if (function_exists('partner_readable') && !partner_readable($pid)) {
+            echo json_encode(['address' => null, 'contact' => null, 'addresses' => [], 'restricted' => true]); return;
+        }
         $addrs = crm_client_addresses($pid);
         $primary = $addrs[0] ?? null;
         $contacts = function_exists('crm_client_contacts') ? crm_client_contacts($pid) : [];
@@ -2903,6 +2908,10 @@ function ops_crm_quotes($route, $method) {
                 'name'   => (string)($c['name'] ?? ''),
                 'mobile' => (string)(($c['mobile'] ?? '') ?: ($c['phone'] ?? '')),
             ] : null,
+            //  Every address, so a vendor with several works can add each as a site (owner, 1 Dec 2026).
+            'addresses' => array_map(fn($a) => ['label' => (string)($a['label'] ?? ''), 'address_type' => (string)($a['address_type'] ?? ''),
+                'line1' => (string)($a['line1'] ?? ''), 'line2' => (string)($a['line2'] ?? ''), 'city' => (string)($a['city'] ?? ''),
+                'state' => (string)($a['state'] ?? ''), 'pincode' => (string)($a['pincode'] ?? ''), 'country' => (string)($a['country'] ?? 'India')], $addrs),
         ]);
         return;
     }
@@ -3100,7 +3109,9 @@ function ops_crm_quotes($route, $method) {
         }
         view('ops/crm/quote_form', ['q' => $q, 'lines' => $pLines ?? ($q ? crm_quote_lines($q['id']) : []), 'preInq' => $preInq, 'preLead' => $preLead, 'preClient' => $preClient,
             'locations' => $pLocs ?? ($q ? crm_quote_locations($q['id']) : []), 'posted' => $posted, 'dupOf' => $dupOf ?? null,
-            'clients' => clients_list(), 'vendors' => vendors_list(), 'offices' => offices_list(), 'sbuOpts' => lk_options_or('sbu', OPS_SBUS),
+            //  Owner, 1 Dec 2026 (Q-01): several vendors on a quotation — other offices' vendors are
+            //  listed by name too (the same list as the inspection call, docs/02 19ab9 (5)).
+            'clients' => clients_list(), 'vendors' => function_exists('vendors_for_call') ? vendors_for_call() : vendors_list(), 'offices' => offices_list(), 'sbuOpts' => lk_options_or('sbu', OPS_SBUS),
             'svcOpts' => lk_options_or('inspection_type', INSPECTION_TYPES), 'unitOpts' => lk_options_or('charge_unit', CHARGE_UNITS),
             'orderOpts' => lk_options_or('order_type', ORDER_TYPES), 'locTypes' => lk_options_or('site_location_type', SITE_LOCATION_TYPES),
             'payTerms' => lk_options_or('payment_term', PAYMENT_TERMS), 'origins' => lk_options_or('quote_origin', QUOTE_ORIGINS),

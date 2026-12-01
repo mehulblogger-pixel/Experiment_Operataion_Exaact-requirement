@@ -87,6 +87,7 @@ foreach ($sections as $sec):
                 <?php endif; ?>
               <?php elseif ($sec['key'] === 'contracts'): $sg = contract_open_stage($it); ?>
                 <?php // Stage 4 (item 13): the same signature the Contract openings screen offers, back to this inbox. ?>
+                <?= function_exists('contract_sig_chain_html') ? contract_sig_chain_html(contract_sig_chain($it), true) : '' ?>
                 <a class="btn small secondary" href="/contract-openings">Open</a>
                 <form method="post" action="/contract-open" class="sxap-f">
                   <input type="hidden" name="id" value="<?= (int)$it['id'] ?>">

@@ -394,6 +394,13 @@ function lk_register_module_lists() {
     $opsOn = !function_exists('licence_enabled') || licence_enabled('operations');
     if (!$tenant || $opsOn || (function_exists('licence_enabled') && licence_enabled('sales')))
         lk_ensure_type_map('sbu', 'Business Unit', OPS_SBUS, $opsOn ? 'Operations' : 'Sales');
+    // PRODUCT CATEGORY. The same gap: a company workspace had no "Product category" list
+    // in Masters, so the call form used the built-in values and the "Usual discipline(s)
+    // for each product category" box (on that list's page) never appeared — owner,
+    // 1 Dec 2026, S-04 "Nothing found". Same codes as the built-in values, so every call
+    // and quotation already saved keeps its category.
+    if (!$tenant || $opsOn || (function_exists('licence_enabled') && licence_enabled('sales')))
+        lk_ensure_type_map('product', 'Product category', PRODUCT_CATS, 'Operations');
     // Lists that already existed get their module tag too, so nothing is unfiled.
     foreach ([
         'sbu'=>($opsOn ? 'Operations' : 'Sales'), 'region'=>'Operations', 'product'=>'Operations', 'product_category'=>'Operations',

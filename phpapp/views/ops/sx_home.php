@@ -116,15 +116,16 @@ $fixN = count(array_filter($health, fn($h) => (int) $h[1] > 0));
   </div>
 
   <div class="sxw-g2">
-    <?php $acts = function_exists('action_centre') ? action_centre(4) : [];
-          rec_card_open('Your next actions', 'task', '<a class="rec-lnk" href="/my-work">My Work ' . rec_icon('right', 's') . '</a>'); ?>
-      <?php if (!$acts): ?><p class="sxw-empty">Nothing waiting for you right now.</p><?php endif; ?>
+    <?php //  Owner, 1 Dec 2026 (Q-04): only "Your pending tasks" — the same list as every other dashboard.
+          $acts = function_exists('ops_pending_tasks') ? ops_pending_tasks() : [];
+          rec_card_open('Your pending tasks', 'task', '<a class="rec-lnk" href="/my-work">My Work ' . rec_icon('right', 's') . '</a>'); ?>
+      <?php if (!$acts): ?><p class="sxw-empty">✓ You're all caught up — nothing is waiting on you right now.</p><?php endif; ?>
       <?php foreach ($acts as $a): ?>
         <a class="sxw-li" style="grid-template-columns:10px minmax(0,1fr) auto;color:var(--ink)" href="<?= e($a['href']) ?>">
-          <span class="sxw-dot <?= e(['bad' => 'bad', 'warn' => 'warn'][$a['tone']] ?? '') ?>"></span><b style="font-weight:600"><?= e($a['title']) ?></b>
-          <?= !empty($a['overdue']) ? '<span class="rec-tag bad">overdue</span>' : rec_icon('right', 's') ?></a>
+          <span class="sxw-dot <?= e(['bad' => 'bad', 'warn' => 'warn'][$a['tone']] ?? '') ?>"></span><b style="font-weight:600"><?= (int)$a['n'] ?> <?= $a['label'] ?? '' ?></b>
+          <?= rec_icon('right', 's') ?></a>
       <?php endforeach; ?>
-      <p class="rec-note">From your whole workspace, most urgent first — the same list as My Work. The workspace pulse is on the <a href="/command-centre">Command Centre</a>; every Sales screen is also on the <a href="/sales">Sales menu page</a>.</p>
+      <p class="rec-note">Everything waiting on you, across your work — the same list as My Work. The workspace pulse is on the <a href="/command-centre">Command Centre</a>; every Sales screen is also on the <a href="/sales">Sales menu page</a>.</p>
     <?php rec_card_close(); ?>
     <?php rec_card_open('Data health · fix these to keep reports trustworthy', 'alert', $fixN ? '<span class="rec-tag warn">' . $fixN . ' to fix</span>' : '<span class="rec-tag ok">all clear</span>'); ?>
       <?php foreach ($health as [$lab, $n, $href]): ?>

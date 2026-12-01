@@ -109,3 +109,9 @@ and the margin; "Work out the CTC and its break-up" finds what you can afford). 
 quantity box. Basis is chosen on the role; a new role starts with the last role's basis. Once you submit,
 the top of the costing lists every approval level by designation and name; only you can take it back out
 of approval.
+
+### Quotation — where is the inspection? (owner, 1 Dec 2026)
+
+- Offices tab: choose **At vendor / manufacturer works** (add one or more vendors — each gets its own site row with its address; the first is the vendor carried to the inspection call) or **At the client's own premises** (no vendor; the client's address becomes the site).
+- Line items start with the header's business unit; change it on a line if needed.
+- Another office's vendor is picked by name; type its works address (its address stays with its own office).

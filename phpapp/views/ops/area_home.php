@@ -39,6 +39,7 @@ $multi = count($d['sections']) > 1 || ($d['sections'] && $d['sections'][0]['labe
 </div>
 
 <?php include __DIR__ . '/_glance_strip.php'; ?>
+<?= function_exists('ops_render_pending_tasks') ? ops_render_pending_tasks() : '' ?>
 
 <?php
   // Two or more sections become tabs at the top (app.js → initSectionTabs),

@@ -266,7 +266,7 @@
         <input type="hidden" name="do" value="office-save"><input type="hidden" name="tab" value="offices">
         <input type="hidden" name="office_id" value="<?= (int)($o['id'] ?? 0) ?>">
         <div class="form-grid">
-          <div class="ff"><label>Code</label><input class="form-control" name="o_code" value="<?= e($o['code'] ?? '') ?>" placeholder="e.g. AMD"></div>
+          <div class="ff"><label>Short code <span class="muted">— starts every number (AHM-KESAR-…)</span></label><input class="form-control" name="o_code" value="<?= e($o['code'] ?? '') ?>" placeholder="e.g. AHM" maxlength="4"><small class="muted">2–4 letters. Left empty, the first three letters of the office name are used.</small></div>
           <div class="ff ff-wide"><label><?= e(TH('office')) ?> name *</label><input class="form-control" name="o_name" required value="<?= e($o['name'] ?? '') ?>"></div>
           <div class="ff"><label>Type</label><select class="form-control" name="o_type">
             <?php foreach (OFFICE_TYPES as $k => $v): ?>

@@ -2478,7 +2478,25 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .tabbar.stepper.numbered .tabbtn.on .tabcnt{background:rgba(255,255,255,.2);color:#fff;border-color:transparent}
 .tabbar.stepper.numbered .tabcnt{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
 .cd-kv .k{color:var(--brand-ink);font-weight:700}
+/* Owner, 1 Dec 2026 (CP-05): on a phone the tabs scrolled sideways, so nobody saw them all.
+   Now every tab is on screen: a grid of 3 per row (2 per row on a narrow phone), each a
+   44 px+ button, label allowed onto two lines; the open tab filled in the theme colour. */
 @media (max-width:700px){
-  .tabbar.stepper.numbered{flex-wrap:nowrap;overflow-x:auto}
-  .tabbar.stepper.numbered .tabbtn{flex:0 0 auto;min-width:0}
+  .tabbar.stepper.numbered{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;flex-wrap:wrap;padding:6px;background:color-mix(in srgb,var(--brand) 7%,var(--card))}
+  .tabbar.stepper.numbered .tabbtn,.tabbar.stepper.numbered .tabbtn:hover{flex:none;width:100%;min-width:0;min-height:48px;padding:6px 6px;gap:6px;
+    flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+  .tabbar.stepper.numbered .st-num{width:22px;height:22px;flex:0 0 22px;font-size:11px}
+  .tabbar.stepper.numbered .st-lab{text-align:center;min-width:0}
 }
+@media (max-width:380px){ .tabbar.stepper.numbered{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* Signature chain on contracts (owner, 1 Dec 2026 — Q-06): ✓ given · ⏳ waiting now · ○ later */
+.sigchain{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.sigchain li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.4;padding:7px 10px;border-radius:9px;background:var(--soft,#f4f7f7);border:1px solid var(--line,#e5e7eb)}
+.sigchain .sc-i{flex:none;width:20px;text-align:center;font-weight:700}
+.sigchain .sc-t{min-width:0;overflow-wrap:anywhere}
+.sigchain li.sc-done{border-left:3px solid #15803d}.sigchain li.sc-done .sc-i{color:#15803d}
+.sigchain li.sc-now{border-left:3px solid #b45309;background:#fff7ed}.sigchain li.sc-now .sc-i{color:#b45309}
+.sigchain li.sc-later{color:var(--muted,#667085)}
+.sigchain.compact{margin:0 0 6px;text-align:left}.sigchain.compact li{font-size:12px;padding:4px 8px}
+@media (prefers-color-scheme:dark){.sigchain li.sc-now{background:rgba(180,83,9,.15)}}

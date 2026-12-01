@@ -1340,7 +1340,8 @@ function vendors_for_call() {
                        WHERE p.is_vendor=1 AND COALESCE(p.status,'ACTIVE')='ACTIVE' ORDER BY p.legal_name") ?: [];
     foreach ($others as $v) {
         if (isset($seen[(int)$v['id']])) continue;
-        if (trim((string)($v['office_name'] ?? '')) !== '') $v['display_name'] = pname($v) . ' — near ' . $v['office_name'];
+        //  Owner, 1 Dec 2026 (IC-14): the plain name only — picking it sets the executing office.
+        $v['display_name'] = pname($v);
         $mine[] = $v;
     }
     return $mine;
@@ -1352,7 +1353,10 @@ function office($id) { return $id ? ops_one("SELECT * FROM offices WHERE id=?", 
 function branch_abbr($branchId) {
     $o = $branchId ? office($branchId) : null;
     if (!$o) $o = ops_one("SELECT * FROM offices WHERE is_ahmedabad=1 LIMIT 1");
-    $code = $o ? ($o['code'] ?: substr($o['name'], 4, 3)) : 'AHM';
+    //  An office with no short code: the first three letters of its name — "Ahmedabad"
+    //  → AHM, "Mumbai" → MUM. (It used to take letters 5–7, so "Ahmedabad" became DAB —
+    //  owner, 1 Dec 2026, CP-01.) Numbers already given out are never rewritten.
+    $code = $o ? (trim((string)$o['code']) !== '' ? $o['code'] : substr(preg_replace('/[^A-Za-z]/', '', (string)$o['name']), 0, 3)) : 'AHM';
     return strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $code), 0, 4)) ?: 'AHM';
 }
 function partner_short_name($name) {

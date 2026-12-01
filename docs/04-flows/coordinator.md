@@ -201,3 +201,9 @@ itself, or press "Back on the list now".
 - On **+ Allocate deputation**, "Billed as" offers **Half man-day — ₹price** only when the client's order line, the call's quotation or the quotation its contract was made from has a **Half man-day** line with its own price. You may still choose **Full man-day** when the client is charged the full day.
 - Otherwise it reads **Full man-day**, and the hours you type only book the engineer's day (up to 3 calls and 8 h a day).
 - Example: quotation has Man-day ₹8,000 and Half man-day ₹4,500 → 3 h on 5 Dec, Half → billed 1 half man-day × ₹4,500. Quotation with only Man-day ₹8,000 → billed 1 man-day × ₹8,000; the 3 h only hold the engineer's diary.
+
+### 1 Dec 2026 — what changed on your screens
+
+- Vendors are listed by their plain name; picking one sets the executing office (e.g. Sahyadri Castings → Mumbai) and the coordinator list then shows only that office's people.
+- On a phone the call page tabs are a grid — all six visible, tap any.
+- Only "Your pending tasks" on your home screens.

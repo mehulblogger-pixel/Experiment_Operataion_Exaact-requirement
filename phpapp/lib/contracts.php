@@ -1086,6 +1086,56 @@ function contract_signer_ids(array $first, array $mid) {
 //  Who a contract waits for — said to whoever just registered or signed it.
 function contract_waiting_words(array $c) { return contract_open_stage($c)['waiting']; }
 
+//  THE WHOLE SIGNATURE CHAIN, step by step (owner, 1 Dec 2026 — Q-06: "a full chain
+//  with whom what is pending is not shown"). One row per signature in signing order:
+//    ['slot', 'name' ("First signature"), 'state' done|now|later, 'by', 'at', 'who']
+//  'who' names the people who can give a step that is not yet given (only people who
+//  can sign THIS contract — its branch, see contract_sig_covers()). $am: the pending
+//  amendment when the chain is the amendment's.
+function contract_sig_chain(array $c, $am = null) {
+    $rule = contract_open_rule();
+    $n = $am ? contract_amend_signatures() : max(0, (int)$rule['signatures']);
+    $order = contract_sig_order($n);
+    if (!$order) return [];
+    $mid = contract_mid_sigs((int)($c['id'] ?? 0), $am ? (int)($am['id'] ?? 0) : 0);
+    $given = [];
+    $f = $am ? ['by' => $am['endorsed_by'] ?? '', 'id' => $am['endorsed_by_id'] ?? 0, 'at' => $am['endorsed_at'] ?? '']
+             : ['by' => $c['mgr_endorsed_by'] ?? '', 'id' => $c['mgr_endorsed_by_id'] ?? 0, 'at' => $c['mgr_endorsed_at'] ?? ''];
+    if ($n >= 2 && trim((string)$f['at']) !== '') $given[1] = $f;
+    foreach ($mid as $slot => $r) $given[(int)$slot] = ['by' => $r['signed_by'] ?? '', 'id' => $r['signed_by_id'] ?? 0, 'at' => $r['signed_at'] ?? ''];
+    $fin = $am ? (strtoupper((string)($am['status'] ?? '')) === 'APPROVED' ? ['by' => $am['decided_by'] ?? '', 'id' => $am['decided_by_id'] ?? 0, 'at' => $am['decided_at'] ?? ''] : null)
+               : (trim((string)($c['bm_approved_at'] ?? '')) !== '' ? ['by' => $c['bm_approved_by'] ?? '', 'id' => $c['bm_approved_by_id'] ?? 0, 'at' => $c['bm_approved_at'] ?? ''] : null);
+    if ($fin) $given[2] = $fin;
+    $signers = array_values(array_filter(array_map(fn($g) => (int)$g['id'], $given)));
+    $out = []; $nowSet = false;
+    foreach ($order as $slot) {
+        $row = ['slot' => $slot, 'name' => ucfirst(contract_sig_slot_name($slot, $n)), 'state' => 'later', 'by' => '', 'at' => '', 'who' => ''];
+        if (isset($given[$slot])) { $row['state'] = 'done'; $row['by'] = (string)$given[$slot]['by']; $row['at'] = (string)$given[$slot]['at']; }
+        else {
+            if (!$nowSet) { $row['state'] = 'now'; $nowSet = true; }
+            $people = array_filter(contract_sig_people($slot, $c, 0, $rule), fn($u) => $rule['same_person'] || !in_array((int)$u['id'], $signers, true));
+            $names = array_map('user_name', array_slice(array_values($people), 0, 3));
+            $row['who'] = $names ? implode(', ', $names) . (count($people) > 3 ? ' and ' . (count($people) - 3) . ' more' : '')
+                                 : 'nobody yet — ' . contract_sig_label($slot, $rule);
+        }
+        $out[] = $row;
+    }
+    return $out;
+}
+//  The chain drawn as numbered steps: ✓ given (by whom, when) · ⏳ waiting now (with whom) · ○ later.
+function contract_sig_chain_html(array $steps, $compact = false) {
+    if (!$steps) return '';
+    $h = '<ol class="sigchain' . ($compact ? ' compact' : '') . '" aria-label="Signatures">';
+    foreach ($steps as $i => $s) {
+        $ico = $s['state'] === 'done' ? '✓' : ($s['state'] === 'now' ? '⏳' : '○');
+        $txt = $s['state'] === 'done'
+            ? 'given by ' . e($s['by'] ?: '—') . ($s['at'] !== '' ? ' · ' . e(fdate(substr($s['at'], 0, 10))) . ' ' . e(substr($s['at'], 11, 5)) : '')
+            : ($s['state'] === 'now' ? 'waiting with ' . e($s['who']) : 'then ' . e($s['who']));
+        $h .= '<li class="sc-' . e($s['state']) . '"><span class="sc-i">' . $ico . '</span><span class="sc-t"><b>' . ($i + 1) . ' · ' . e($s['name']) . '</b> — ' . $txt . '</span></li>';
+    }
+    return $h . '</ol>';
+}
+
 //  A contract has just been registered as PENDING. A company that asks for no
 //  signature has it open there and then. Returns the status it now has.
 function contract_after_register($contractId, $quoteId = 0) {

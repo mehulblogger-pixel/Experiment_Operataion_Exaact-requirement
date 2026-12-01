@@ -129,15 +129,31 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
       <small class="muted">Each line item can then be assigned to one of these, so revenue and inter-<?= e(T('office')) ?> credit split correctly.</small></div>
   </div>
 
-  <?php // The manufacturer / vendor whose works are inspected. Chosen here so it
-        // carries straight onto the work-order's site dropdown when the quote is won. ?>
+  <?php // Owner, 1 Dec 2026 (Q-01): WHERE the inspection is decides the sites. At vendor works →
+        // pick one or more vendors here and the Sites tab gets a row per vendor with its address.
+        // At the client's own premises → no vendor; the Sites tab takes the client's address.
+        // The first vendor stays the quotation's vendor (carried to the inspection call); every
+        // vendor is kept on its own site row (quote_locations.vendor_id) — nothing new is stored.
+        $qVend = (int)($g('vendor_id') ?: 0); $qVendIds = $qVend ? [$qVend] : []; $qLocHas = false;
+        foreach ($locRows as $L) { if ((int)($L['vendor_id'] ?? 0) && !in_array((int)$L['vendor_id'], $qVendIds, true)) $qVendIds[] = (int)$L['vendor_id'];
+                                   if (trim((string)($L['label'] ?? '') . ($L['line1'] ?? '') . ($L['city'] ?? '')) !== '') $qLocHas = true; }
+        $qWhere = (!$qVendIds && $qLocHas) ? 'CLIENT' : 'VENDOR';
+        $qVName = []; foreach (($vendors ?? []) as $vd) $qVName[(int)$vd['id']] = $vd['display_name'] ?: $vd['legal_name']; ?>
+  <h3 class="tab-sub">Where is the inspection?</h3>
   <div class="form-grid">
-    <div class="ff"><label><?= e(T('vendor')) ?> / <?= e(Tl('manufacturer')) ?> site <a href="#" class="addlink" data-qa="vendor" data-target="select[name=&quot;vendor_id&quot;]">+ Add new</a> <span class="muted">— carried to the <?= e(Tl('call')) ?></span></label>
-      <select class="form-control searchable" name="vendor_id"><option value="">— none / decide later —</option>
-        <?php foreach (($vendors ?? []) as $vd): ?>
-          <option value="<?= (int)$vd['id'] ?>" <?= (string)$g('vendor_id')===(string)$vd['id']?'selected':'' ?>><?= e($vd['display_name'] ?: $vd['legal_name']) ?></option>
-        <?php endforeach; ?>
-      </select></div>
+    <div class="ff ff-wide"><div class="chip-row pickbox" role="radiogroup" aria-label="Where is the inspection?">
+      <label class="ff-check"><input type="radio" name="insp_where" value="VENDOR" <?= $qWhere === 'VENDOR' ? 'checked' : '' ?>> At <?= e(Tl('vendor')) ?> / <?= e(Tl('manufacturer')) ?> works</label>
+      <label class="ff-check"><input type="radio" name="insp_where" value="CLIENT" <?= $qWhere === 'CLIENT' ? 'checked' : '' ?>> At the <?= e(Tl('client')) ?>'s own premises — no <?= e(Tl('vendor')) ?></label>
+    </div></div>
+    <div class="ff ff-wide" id="qv_wrap"<?= $qWhere === 'CLIENT' ? ' hidden' : '' ?>><label><?= e(TP('vendor')) ?> <span class="muted">— pick one or more; each gets its own site row with its address</span> <a href="#" class="addlink" data-qa="vendor" data-target="#qv_pick">+ Add new</a></label>
+      <input type="hidden" name="vendor_id" id="qv_main" value="<?= $qVend ?: '' ?>">
+      <div id="qv_chips" class="chip-row" style="margin-bottom:6px">
+        <?php foreach ($qVendIds as $vid): ?><span class="pill p-info qv-chip" data-id="<?= $vid ?>" style="font-size:12.5px"><?= e($qVName[$vid] ?? ('#' . $vid)) ?> <button type="button" class="qv-x" aria-label="Remove" style="border:0;background:none;cursor:pointer;font-weight:700">✕</button></span><?php endforeach; ?>
+      </div>
+      <select class="form-control searchable" id="qv_pick"><option value="">— add a <?= e(Tl('vendor')) ?> —</option>
+        <?php foreach (($vendors ?? []) as $vd): ?><option value="<?= (int)$vd['id'] ?>"><?= e($vd['display_name'] ?: $vd['legal_name']) ?></option><?php endforeach; ?>
+      </select>
+      <small class="muted">The first one is the main <?= e(Tl('vendor')) ?> carried to the <?= e(Tl('call')) ?>.</small></div>
   </div>
 
 </section>
@@ -512,6 +528,7 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
               b.textContent = b.textContent.replace(/^✓ /, '+ '); }
   }
   function offerAddresses(list){
+    window.__qClientAddrs = list;   // for "At the client's own premises" (owner, 1 Dec 2026)
     if (document.getElementById('addrhint')) return;
     var d = document.createElement('div');
     d.id = 'addrhint'; d.className = 'panel'; d.style.margin = '8px 0';
@@ -736,6 +753,93 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
 
   lbody.querySelectorAll('.locrow').forEach(wireLoc);
   tbody.querySelectorAll('.lrow').forEach(wireLine);
+
+  // ---- Owner, 1 Dec 2026 (Q-01): where the inspection is → the sites fill themselves ----
+  (function(){
+    var pick = document.getElementById('qv_pick'), chips = document.getElementById('qv_chips'),
+        main = document.getElementById('qv_main'), wrap = document.getElementById('qv_wrap');
+    if (!pick || !chips) return;
+    function rowEmpty(tr){ var t = ''; tr.querySelectorAll('input[type=text],input:not([type])').forEach(function(i){ if (i.name !== 'loc_country[]') t += i.value; });
+                           var v = tr.querySelector('.loc-vendor'); return !t.trim() && !(v && v.value); }
+    function freeRow(){ var f = null; lbody.querySelectorAll('.locrow').forEach(function(tr){ if (!f && rowEmpty(tr)) f = tr; }); return f || addLoc(null); }
+    function ids(){ return Array.prototype.map.call(chips.querySelectorAll('.qv-chip'), function(c){ return c.dataset.id; }); }
+    function syncMain(){ var a = ids(); main.value = a.length ? a[0] : ''; }
+    function vendorRow(id){ var f = null; lbody.querySelectorAll('.locrow').forEach(function(tr){ var v = tr.querySelector('.loc-vendor'); if (!f && v && v.value === String(id)) f = tr; }); return f; }
+    // A vendor's other addresses as one-click chips under the Sites table.
+    function offerVendorAddresses(id, name, list){
+      if (!list || list.length < 2) return;
+      var box = document.getElementById('qv_addr_' + id); if (box) box.remove();
+      box = document.createElement('div'); box.id = 'qv_addr_' + id; box.className = 'panel'; box.style.margin = '6px 0';
+      box.innerHTML = '<b>' + name + '</b> <span class="muted" style="font-size:12px">has ' + list.length + ' addresses — click one to add it as another site.</span><br>';
+      list.slice(1).forEach(function(a){
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small secondary'; b.style.margin = '2px';
+        b.textContent = '+ ' + (a.label || 'Address') + (a.city ? ' — ' + a.city : '');
+        b.addEventListener('click', function(){ if (b.dataset.added) return; var tr = addLoc(a); var v = tr.querySelector('.loc-vendor'); if (v) v.value = String(id);
+          var ty = tr.querySelector('[name="loc_type[]"]'); if (ty) ty.value = 'WORKS'; tr._autoVendor = String(id); b.dataset.added = '1'; b.style.opacity = '.5'; refreshLocPickers(); });
+        box.appendChild(b);
+      });
+      var t = document.getElementById('locs').parentNode; t.parentNode.insertBefore(box, t.nextSibling);
+    }
+    function addVendor(id, name, fromLoad){
+      if (!id || ids().indexOf(String(id)) >= 0) return;
+      var c = document.createElement('span'); c.className = 'pill p-info qv-chip'; c.dataset.id = id; c.style.fontSize = '12.5px';
+      c.innerHTML = '<span></span> <button type="button" class="qv-x" aria-label="Remove" style="border:0;background:none;cursor:pointer;font-weight:700">✕</button>';
+      c.firstChild.textContent = name; chips.appendChild(c); syncMain();
+      if (fromLoad || vendorRow(id)) return;
+      var tr = freeRow(), v = tr.querySelector('.loc-vendor');
+      tr._autoVendor = String(id);
+      if (v) { v.value = String(id); v.dispatchEvent(new Event('change', { bubbles: true })); }   // fills the address (wireLoc)
+      fetch('/partner-address?id=' + encodeURIComponent(id)).then(function(r){ return r.json(); })
+        .then(function(d){
+          if (d.restricted) { var l1 = tr.querySelector('[name="loc_line1[]"]'); if (l1 && !l1.value) l1.placeholder = 'Type the address — it is kept by that vendor\'s own office'; }
+          offerVendorAddresses(id, name, d.addresses || []); }).catch(function(){});
+    }
+    pick.addEventListener('change', function(){
+      if (!pick.value) return; addVendor(pick.value, pick.options[pick.selectedIndex].text, false);
+      pick.value = ''; pick.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    chips.addEventListener('click', function(e){
+      var x = e.target.closest('.qv-x'); if (!x) return; var c = x.closest('.qv-chip'), id = c.dataset.id; c.remove(); syncMain();
+      // rows this picker added for that vendor and nobody changed by hand go with it
+      lbody.querySelectorAll('.locrow').forEach(function(tr){
+        if (tr._autoVendor !== id) return;
+        if (lbody.querySelectorAll('.locrow').length > 1) tr.remove();
+        else { tr.querySelectorAll('input').forEach(function(i){ if (i.name !== 'loc_id[]' && i.name !== 'loc_country[]') i.value = ''; });
+               tr.querySelectorAll('select').forEach(function(x){ x.selectedIndex = 0; }); tr._autoVendor = null; tr._autofill = null; }
+      });
+      var b = document.getElementById('qv_addr_' + id); if (b) b.remove(); refreshLocPickers();
+    });
+    document.querySelectorAll('input[name="insp_where"]').forEach(function(r){ r.addEventListener('change', function(){
+      if (!r.checked) return;
+      var client = r.value === 'CLIENT';
+      wrap.hidden = client;
+      if (client) {
+        // no vendor at the client's own premises: the vendor chips and their rows go; the client's address comes in
+        Array.prototype.forEach.call(chips.querySelectorAll('.qv-chip'), function(c){ c.querySelector('.qv-x').click(); });
+        lbody.querySelectorAll('.loc-vendor').forEach(function(v){ v.value = ''; });
+        var list = window.__qClientAddrs || [];
+        if (list.length && !addressAlreadyASite(list[0])) {
+          var tr = freeRow(), set = function(n, v){ var el = tr.querySelector('[name="' + n + '"]'); if (el && v) el.value = v; };
+          set('loc_label[]', list[0].label || list[0].address_type || 'Client premises'); set('loc_line1[]', list[0].line1); set('loc_line2[]', list[0].line2);
+          set('loc_city[]', list[0].city); set('loc_state[]', list[0].state); set('loc_pin[]', list[0].pincode);
+          var ty = tr.querySelector('[name="loc_type[]"]'); if (ty) ty.value = 'PLANT';
+          if (document.getElementById('addrhint')) { var ch = document.querySelector('#addrhint button'); if (ch) { tr._srcChip = ch; markChipAdded(ch, true); } }
+          refreshLocPickers();
+        }
+      }
+    }); });
+  })();
+
+  // ---- Owner, 1 Dec 2026 (Q-01): each line starts with the header's business unit ------
+  (function(){
+    var hdr = document.querySelector('select[name="sbu"]'); if (!hdr) return;
+    var prev = hdr.value;
+    function apply(tr, force){ var s = tr.querySelector('.l_sbu'); if (!s || !hdr.value) return;
+      if (s.value === '' || (force && s.value === prev)) { s.value = hdr.value; s.dispatchEvent(new Event('change', { bubbles: true })); } }
+    tbody.querySelectorAll('.lrow').forEach(function(tr){ apply(tr, false); });
+    hdr.addEventListener('change', function(){ tbody.querySelectorAll('.lrow').forEach(function(tr){ apply(tr, true); }); prev = hdr.value; });
+    document.getElementById('addrow').addEventListener('click', function(){ setTimeout(function(){ var rows = tbody.querySelectorAll('.lrow'); if (rows.length) apply(rows[rows.length - 1], false); }, 0); });
+  })();
   document.getElementById('addloc').addEventListener('click', function(){ addLoc(null); });
   document.getElementById('addrow').addEventListener('click', function(){
     var tr = tbody.querySelector('.lrow').cloneNode(true);

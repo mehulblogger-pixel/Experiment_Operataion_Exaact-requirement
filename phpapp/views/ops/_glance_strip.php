@@ -30,7 +30,11 @@
 $glanceWantMgmt = isset($glanceWantMgmt) ? (bool)$glanceWantMgmt : true;
 $gsGlance = $glanceWantMgmt
     ? (function_exists('dashboard_glance') ? dashboard_glance() : ['actions'=>[], 'mgmt'=>null])
-    : ['actions' => function_exists('action_centre') ? action_centre(4) : [], 'mgmt' => null];
+    : ['actions' => [], 'mgmt' => null];
+//  Owner, 1 Dec 2026 (Q-04): "remove your next actions and just keep your pending tasks in
+//  all the screens for all users". The ranked list is no longer drawn here; every page that
+//  includes this strip shows "Your pending tasks" (ops_render_pending_tasks()) instead.
+$gsGlance['actions'] = [];
 ?>
 <?php //  DEF-20 (owner, 21 Nov 2026: "fix all the defects"): a second assignment here called
       //  dashboard_glance() again, unconditionally — so the "actions only" choice above was
@@ -55,20 +59,7 @@ $gsGlance = $glanceWantMgmt
       <a href="/command-centre" class="btn small secondary" style="margin-left:auto">Command Centre →</a>
     </div>
   <?php endif; ?>
-  <?php if ($gsGlance['actions']): ?>
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
-      <h3 class="tab-sub" style="margin:0">Your next actions</h3><a href="/my-work" class="muted" style="font-size:12px;text-decoration:none">My Work →</a>
-    </div>
-    <div style="display:flex;flex-direction:column;margin-top:6px">
-      <?php foreach ($gsGlance['actions'] as $gsAct): $gsDot = ['info'=>'#2563eb','warn'=>'#b45309','bad'=>'var(--bad,#c0392b)'][$gsAct['tone']] ?? '#2563eb'; ?>
-        <a href="<?= e($gsAct['href']) ?>" style="display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line,#e5e7eb);text-decoration:none;color:inherit">
-          <span style="width:7px;height:7px;border-radius:50%;background:<?= $gsDot ?>;flex:none"></span>
-          <span style="flex:1;font-size:13.5px;font-weight:600"><?= e($gsAct['title']) ?></span>
-          <?php if (!empty($gsAct['overdue'])): ?><span style="font-size:11px;font-weight:700;color:var(--bad,#c0392b)">overdue</span><?php endif; ?>
-        </a>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
+  <?php // The ranked "next actions" list was removed (owner, 1 Dec 2026 — Q-04): "Your pending tasks" is the one list. ?>
 </div>
 <?php endif; ?>
 

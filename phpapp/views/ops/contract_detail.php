@@ -10,6 +10,14 @@
   <a class="btn secondary" href="/partner?id=<?= (int)$c['partner_id'] ?>&tab=contracts">← Contracts</a>
 </div>
 
+<?php //  Owner, 1 Dec 2026 (Q-06): the opening signatures, step by step — who signed, who it is with now.
+      if (in_array($os, ['PENDING', 'OPEN'], true) && function_exists('contract_sig_chain') && ($chainSteps = contract_sig_chain($c))
+          && ($os === 'PENDING' || !array_filter($chainSteps, fn($x) => $x['state'] !== 'done'))): ?>
+  <div class="panel" style="margin-top:14px"><h3 class="tab-sub" style="margin:0 0 8px">Opening signatures</h3>
+    <?php if ($os === 'PENDING'): $sg = contract_open_stage($c); $sgId = (int)$c['id']; $sgKind = 'open'; $sgCompact = false; include __DIR__ . '/_contract_sign.php';
+          else: echo contract_sig_chain_html($chainSteps); endif; ?>
+  </div>
+<?php endif; ?>
 <?php // ---- Going-idle heads-up: show the same idle rule the cron enforces, BEFORE
       // it acts, so an auto-close is never the first anyone hears of it. ----------
   if (function_exists('contract_idle_status')) { $idle = contract_idle_status($c);
