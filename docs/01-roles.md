@@ -197,3 +197,12 @@ These are **separate** from staff roles and must not be confused with them:
 A full role-by-role treatment of the portals is out of scope for this pass (Option A:
 staff roles in depth, portals summarised); they are flagged in `99-gaps-and-risks.md`
 as a distinct access surface to document next.
+
+## A right no role has by default — "See and depute other offices' engineers" (owner, 2 Dec 2026)
+
+`ops.engineer.all_offices`. An office allocates its own engineers. This right — given by the
+admin in Admin → Roles & access, to a role or to one person — shows every office on the
+Availability board (who is free, with what discipline) and lets the holder allocate another
+office's engineer (the inter-office credit then applies). No role has it by default; Master
+Admin and the all-access "Admin (legacy)" hold every right as always. See
+`docs/02-permission-matrix.md` entry 19ab14.

@@ -9661,6 +9661,18 @@ function ops_jobs($route, $method) {
             // What the client is charged comes off the order or the quotation
             // via the call, and rides on the job from here on.
             $b['contracting_office_id'] = $jMng ?: null;
+            //  Owner, 2 Dec 2026 (answers 2 and 3): on a call another office holds, the office
+            //  carrying it out sees only its inter-office credit (job_commercial_view(), the rule the
+            //  deputation page already follows). So from that office the save never changes the
+            //  quotation link or types a client price: the quotation stays the call's / deputation's,
+            //  and the client invoice value is either worked out by the system (rate × man-days, as
+            //  always) or kept as the contracting office left it.
+            $jComm = function_exists('job_commercial_view') ? job_commercial_view(['id' => (int)($job['id'] ?? 0), 'call_id' => (int)($call['id'] ?? 0),
+                         'executing_office_id' => $jExe, 'contracting_office_id' => $jMng, 'invoice_value' => $job['invoice_value'] ?? 0]) : 'FULL';
+            if ($jComm === 'CREDIT_ONLY') {
+                $b['quotation_id'] = (($job['quotation_id'] ?? null) ?: ($call['quotation_id'] ?? null)) ?: null;
+                if (($b['invoice_value_auto'] ?? '1') === '0') $b['invoice_value'] = $job ? ($job['invoice_value'] ?? 0) : ($call['billable_value'] ?? 0);
+            }
             // §price — the man-days are the quantity. A deputation of six days
             // against a per-day rate is worth six days, not the one the call was
             // priced at when it was still a single visit. Recomputed here as
@@ -9808,6 +9820,16 @@ function ops_jobs($route, $method) {
                 $who = (string)ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$b['inspector_id']]);
                 view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => ($who ?: 'This person') . ' is marked "Back office — never sent to site" on their team record, so they cannot be allocated. '
                     . 'Pick ' . Tla('engineer') . ' who goes to site — or change their type on the team record if that is wrong.', 'errorFields' => ['inspector_id']]));
+                return;
+            }
+            //  Owner, 2 Dec 2026 (cross-office): another office's engineer only with the admin-given
+            //  right 'ops.engineer.all_offices' (the person already on the deputation may stay).
+            if (!empty($b['inspector_id']) && (int)$b['inspector_id'] !== (int)($job['inspector_id'] ?? 0) && !can_see_other_office_engineers()
+                && inspector_is_other_office((int)$b['inspector_id'], job_exec_office_for($job, $call, $b['executing_office_id'] ?? null))) {
+                $whoR = ops_one("SELECT i.name, o.name office FROM inspectors i LEFT JOIN offices o ON o.id=i.home_office_id WHERE i.id=?", [(int)$b['inspector_id']]);
+                $who = $whoR ? ($whoR['name'] . ' (' . ($whoR['office'] ?: 'another office') . ')') : '';
+                view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => ($who ?: 'This person') . ' belongs to another office. '
+                    . 'An office deputes its own ' . Tlp('engineer') . ' — deputing another office\'s needs the right "See and depute other offices\' ' . Tlp('engineer') . '", which the admin gives.', 'errorFields' => ['inspector_id']]));
                 return;
             }
             //  Owner, 2 Dec 2026 (answer "B"): a deputation dated BEFORE today is allowed — the visit
@@ -10400,6 +10422,29 @@ function ops_jobs($route, $method) {
 // Everything the allocate-job screen needs. One place, because it is rendered
 // again on each validation failure and a field missed here shows up as an
 // undefined-variable warning on the re-render rather than at the happy path.
+//  Owner, 2 Dec 2026 — whose engineers an office may depute.
+//    · An office allocates its OWN engineers: those whose home office is the office
+//      carrying out the deputation (a person with no home office is everyone's).
+//    · Seeing and deputing ANOTHER office's engineers is the right
+//      'ops.engineer.all_offices', which the admin gives or withholds (Master Admin always).
+//  The person already on a deputation always stays visible, so a form never hides who it is.
+function can_see_other_office_engineers() {
+    return (function_exists('is_master') && is_master()) || (function_exists('can') && can('ops.engineer.all_offices'));
+}
+// The office carrying out this deputation: the job's own, else the call's executing office,
+// else the contracting office (call_exec_office()).
+function job_exec_office_for($job, $call, $posted = null) {
+    if ($posted !== null && $posted !== '') return (int)$posted;
+    if (!empty($job['executing_office_id'])) return (int)$job['executing_office_id'];
+    return function_exists('call_exec_office') ? (int)call_exec_office($call) : (int)($call['executing_office_id'] ?? 0);
+}
+// True when $inspId belongs to an office other than $execOffice (and so needs the right).
+function inspector_is_other_office($inspId, $execOffice) {
+    $execOffice = (int)$execOffice; if (!$execOffice || !$inspId) return false;
+    $home = (int)ops_val("SELECT COALESCE(home_office_id,0) FROM inspectors WHERE id=?", [(int)$inspId]);
+    return $home > 0 && $home !== $execOffice;
+}
+
 function call_job_form_vars($job, $call) {
     // The dates this deputation needs cover, so an inspector already booked on
     // one of them shows a clash. Take the job's own dates if it has them, else
@@ -10427,6 +10472,16 @@ function call_job_form_vars($job, $call) {
     //  this deputation stays visible, so the form never hides who it is).
     $curIns = (int)($job['inspector_id'] ?? 0);
     $inspectors = array_values(array_filter($inspectors, fn($i) => team_role_deputable($i['team_role'] ?? 'FIELD') || (int)$i['id'] === $curIns));
+    //  Owner, 2 Dec 2026: the carrying-out office's own engineers only; another office's
+    //  engineers come only with the admin-given right, marked with their office.
+    $execOff = job_exec_office_for($job, $call, $_POST['executing_office_id'] ?? null);
+    $seeOther = can_see_other_office_engineers();
+    $offName = []; foreach (offices_list() as $o) $offName[(int)$o['id']] = (string)$o['name'];
+    $inspectors = array_values(array_filter(array_map(function ($i) use ($execOff, $curIns, $offName) {
+        $h = (int)($i['home_office_id'] ?? 0);
+        $i['other_office'] = ($execOff && $h > 0 && $h !== $execOff) ? ($offName[$h] ?? 'another office') : '';
+        return $i;
+    }, $inspectors), fn($i) => $i['other_office'] === '' || $seeOther || (int)$i['id'] === $curIns));
     if ($reqTrade) {
         // Stable matches-first sort for the full <select>, keeping the existing
         // field-first order within each group.
@@ -10446,7 +10501,10 @@ function call_job_form_vars($job, $call) {
         'vendorInfo' => partner_full($call['vendor_id']),
         'quotes' => job_linkable_quotes($call['client_id'], (int)(($job['quotation_id'] ?? 0) ?: ($call['quotation_id'] ?? 0))),
         'cfvals' => $job ? custom_values_map('job', $job['id']) : [],
-        'suggestions' => inspector_suggestions($call, $jobDates, (int)($job['id'] ?? 0), $reqTrade),
+        //  Suggestions come from the carrying-out office's own engineers (owner, 2 Dec 2026).
+        'suggestions' => array_values(array_filter(inspector_suggestions($call, $jobDates, (int)($job['id'] ?? 0), $reqTrade),
+                            fn($sg) => !inspector_is_other_office((int)$sg['id'], $execOff) || (int)$sg['id'] === $curIns)),
+        'execOff' => $execOff, 'seeOtherOffices' => $seeOther,
         'jobDates' => $jobDates,
         'reqTrade' => $reqTrade, 'reqTradeFrom' => $reqTradeFrom, 'prodTradeLabels' => $prodTradeLabels,
         'tradeOpts' => function_exists('trade_options') ? trade_options() : [],

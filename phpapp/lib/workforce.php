@@ -672,8 +672,20 @@ function can_manage_availability() {
 }
 // Offices in the viewer's scope (int[] | 'ALL').
 function availability_scope_offices() {
+    //  Owner, 2 Dec 2026: with the admin-given right "See and depute other offices' engineers"
+    //  a manager sees every office on this board — who is free, with what discipline.
+    if (function_exists('can_see_other_office_engineers') && can_see_other_office_engineers()) return 'ALL';
     $s = scope_offices();
     return $s;
+}
+// Who may CHANGE an engineer's day status here: only for their own office(s) — seeing another
+// office's people on the board (the right above) never lets you mark them.
+function availability_can_set($inspId) {
+    if (function_exists('is_master') && is_master()) return true;
+    $s = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($s === 'ALL') return true;
+    $h = (int)ops_val("SELECT COALESCE(home_office_id,0) FROM inspectors WHERE id=?", [(int)$inspId]);
+    return $h === 0 || in_array($h, array_map('intval', (array)$s), true);
 }
 
 // -------------------------------------------------------------------------
@@ -688,6 +700,11 @@ function ops_inspector_availability($method) {
         $status = $_POST['status'] ?? 'AVAILABLE';
         $note = trim($_POST['note'] ?? '');
         if (!isset(avail_status_options()[$status])) $status = 'AVAILABLE';
+        if ($id && !availability_can_set($id)) {
+            if (!empty($_POST['ajax'])) { header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => 'Another office\'s ' . Tl('engineer') . ' — their own office sets their day.']); return true; }
+            flash('Another office\'s ' . Tl('engineer') . ' — their own office sets their day.', 'error');
+            redirect('/availability?day=' . urlencode($day));
+        }
         if ($id) {
             $pdo = db();
             // AVAILABLE / ON_JOB clear the manual override (system derives these);

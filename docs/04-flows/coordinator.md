@@ -213,3 +213,8 @@ itself, or press "Back on the list now".
 - The **scheduled date and hours** are at the top of "Who does it"; each suggested engineer shows **free / busy** for those dates and changes as the date changes.
 - A date **before today** needs **"Why is this entered late?"** — kept in History.
 
+
+## Owner, 2 Dec 2026 — a call another office holds
+- You are offered **your own office's engineers** only. Another office's engineers appear only for someone the admin gave **"See and depute other offices' engineers"** — with a tick "Show … of other offices", each marked with its office; the inter-office credit then applies.
+- On a call **another office holds**, you see only your **inter-office credit**: no client rate, no invoice value, and the quotation is shown by number, **fixed by the contracting office**. When both offices are the same, you see everything as before.
+- The **Availability** board shows your own office; with the right above it shows every office (who is free, with what discipline), and you can still change the day only for your own office's people.

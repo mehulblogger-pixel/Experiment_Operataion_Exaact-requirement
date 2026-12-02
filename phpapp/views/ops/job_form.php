@@ -41,6 +41,13 @@
   $exe  = ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null);
   if (isset($_POST['executing_office_id']) && $_POST['executing_office_id'] !== '') $exe = (int)$_POST['executing_office_id'];
   $cross = $exe && $mng && (int)$mng !== (int)$exe;
+  //  Owner, 2 Dec 2026 (answers 2 and 3): on a call another office holds, the office carrying it
+  //  out sees only its inter-office credit — the same rule as the deputation page
+  //  (job_commercial_view()). No client price, no quotation value, and the quotation is fixed.
+  $jcv = function_exists('job_commercial_view') ? job_commercial_view(['id' => (int)($job['id'] ?? 0), 'call_id' => (int)($call['id'] ?? 0),
+            'executing_office_id' => $exe, 'contracting_office_id' => $mng, 'invoice_value' => $job['invoice_value'] ?? 0]) : 'FULL';
+  $creditOnly = ($jcv === 'CREDIT_ONLY');
+  $mngName = $mng ? (string)ops_val("SELECT name FROM offices WHERE id=?", [(int)$mng]) : '';
   $curDir = $job ? ($job['credit_direction'] ?? '') : ($cross ? 'GIVEN' : '');
   $ex = credit_explainer($mng, $exe);
   // §b.vii — our own employee, or somebody else's.
@@ -323,7 +330,7 @@
                 //   soft-block (double-booking / cert), so the reason box can be
                 //   filled without re-choosing everybody. ?>
           <?php $selInsp = isset($_POST['inspector_id']) ? ($_POST['inspector_id']==$i['id']) : ($job && $job['inspector_id']==$i['id']); ?>
-          <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" data-team="<?= e($i['team_role'] ?? 'FIELD') ?>" <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
+          <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" data-team="<?= e($i['team_role'] ?? 'FIELD') ?>"<?= !empty($i['other_office']) ? ' data-xoff="1"' : '' ?> <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= !empty($i['other_office']) ? ' — ' . e($i['other_office']) . ' office' : '' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
         <?php endforeach; ?>
       </select>
       <small class="muted" id="insp_hint"></small>
@@ -331,7 +338,14 @@
             //  engineers who hold it are listed; "Show everyone" brings back the rest. ?>
       <?php // AL-10 (b), owner answer "A": field engineers are listed; coordinators and back-office
             //  people who can be deputed come with "Show everyone"; "never sent to site" never. ?>
-      <label class="chk" id="insp_all_wrap" style="margin-top:6px"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show everyone</span></label></div>
+      <label class="chk" id="insp_all_wrap" style="margin-top:6px"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show everyone</span></label>
+      <?php //  Owner, 2 Dec 2026: an office deputes its own engineers. With the admin-given right
+            //  "See and depute other offices' engineers", this tick adds the other offices' people,
+            //  each marked with their office (the inter-office credit then applies). ?>
+      <?php $xoffN = count(array_filter($inspectors, fn($i) => !empty($i['other_office']))); ?>
+      <?php if (!empty($seeOtherOffices) && $xoffN): ?>
+      <label class="chk" id="insp_xoff_wrap" style="margin-top:4px"><input type="checkbox" id="insp_show_xoff"> <span>Show <?= e(Tlp('engineer')) ?> of other offices (<?= (int)$xoffN ?>) — the inter-office credit applies</span></label>
+      <?php endif; ?></div>
     <div class="ff" id="subcon_ff" style="<?= $curKind==='SUBCON'?'':'display:none' ?>"><label>Sub-contracting agency</label>
       <select class="form-control searchable" name="subcon_id"><option value="">—</option>
         <?php foreach ($subcons as $s): ?><option value="<?= (int)$s['id'] ?>" <?= ($job && $job['subcon_id']==$s['id'])?'selected':'' ?>><?= e($s['agency']) ?><?= $s['inspector_name']?' — '.e($s['inspector_name']):'' ?></option><?php endforeach; ?>
@@ -459,10 +473,16 @@
     <?php // §viii — one heading, and it is the quotation. The contract number is
           // a property of the order, not a second thing to choose here: it is
           // shown beneath, read-only, exactly as it stands on the call. ?>
+    <?php if ($creditOnly): $qShow = null; foreach (($quotes ?? []) as $qq) if ((string)$qq['id'] === (string)$curQuoteId) $qShow = $qq; ?>
+    <div class="ff" data-ro="1"><label><?= e(T('quote')) ?> <span class="muted">— fixed by the <?= e($mngName ?: 'contracting') ?> office</span></label>
+      <input type="hidden" name="quotation_id" value="<?= e((string)$curQuoteId) ?>">
+      <div class="form-control" style="background:var(--soft)"><?= $qShow ? e($qShow['quote_no']) . ((int)$qShow['rev'] > 0 ? ' R' . (int)$qShow['rev'] : '') : '—' ?></div>
+    <?php else: ?>
     <div class="ff"><label><?= e(T('quote')) ?></label>
       <select class="form-control searchable" name="quotation_id"><option value="">— none —</option>
         <?php foreach (($quotes ?? []) as $qq): ?><option value="<?= (int)$qq['id'] ?>" <?= ((string)$curQuoteId===(string)$qq['id'])?'selected':'' ?>><?= e($qq['quote_no']) ?><?= (int)$qq['rev']>0?' R'.$qq['rev']:'' ?> · <?= e(cur_sym()) ?><?= nf((float)$qq['total_amount'],0) ?></option><?php endforeach; ?>
       </select>
+    <?php endif; ?>
       <small class="muted">Carried from the <?= e(Tl('call')) ?>. Links this <?= e(Tl('job')) ?> to the order — advance / payment-hold rules and deliverables carry over, and revenue is tracked against it.
         <?php if ($curContract !== ''): ?><br>Contract <b><?= e($curContract) ?></b>.
         <?php else: ?><br><span class="pill p-warn">contract number pending</span><?php endif; ?></small></div>
@@ -615,6 +635,12 @@
     <?php $unitRate = (float)($call['billable_rate'] ?? 0);
           $unitBasis = (string)($call['billable_basis'] ?? '');
           $unitLabel = $unitBasis ? (lk_options_or('charge_unit', CHARGE_UNITS)[$unitBasis] ?? $unitBasis) : 'unit'; ?>
+    <?php if ($creditOnly): ?>
+    <div class="ff ff-wide"><div class="msg" style="margin:0">The <?= e(Tl('client')) ?>'s price on this <?= e(Tl('call')) ?> is held by the <b><?= e($mngName ?: 'contracting') ?></b> office, which holds the contract. Your office sees its inter-office credit below.</div>
+      <input type="hidden" id="j_rate" name="billable_rate_display" value="<?= e($unitRate ?: '') ?>" data-basis="<?= e($unitLabel) ?>">
+      <input type="hidden" id="j_invoice" name="invoice_value" value="<?= e($job['invoice_value'] ?? $call['billable_value'] ?? '') ?>">
+      <input type="hidden" id="j_invoice_auto" name="invoice_value_auto" value="<?= ($job && (float)($job['invoice_value'] ?? 0) > 0) ? '0' : '1' ?>"></div>
+    <?php else: ?>
     <div class="ff"><label>Unit rate <span class="muted">— as quoted, from the <?= e(Tl('call')) ?></span></label>
       <input class="form-control" type="number" step="0.01" id="j_rate" name="billable_rate_display"
              value="<?= e($unitRate ?: '') ?>" readonly style="background:var(--soft)"
@@ -627,10 +653,11 @@
              value="<?= e($job['invoice_value'] ?? $call['billable_value'] ?? '') ?>">
       <input type="hidden" id="j_invoice_auto" name="invoice_value_auto" value="<?= ($job && (float)($job['invoice_value'] ?? 0) > 0) ? '0' : '1' ?>">
       <small class="muted" id="inv_note">Rate × man-days. Type over it if this one is billed differently.</small></div>
+    <?php endif; ?>
     <?php // §revenue — the one figure a branch is actually judged on, behind its
           // own permission. A coordinator needs the credit to do the job and has
           // no business seeing what the branch earns on it. ?>
-    <?php if (can_see_revenue()): ?>
+    <?php if (can_see_revenue() && !$creditOnly): ?>
       <div class="ff ff-wide"><div class="msg" id="j_rev" style="display:none;margin:0"></div>
         <input type="hidden" id="j_is_cross" value="<?= $cross ? '1' : '0' ?>"></div>
     <?php else: ?>
@@ -879,7 +906,10 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
     wrap.parentNode.insertBefore(noneNote, wrap.nextSibling);
     function apply(){
       var want = sel.value || '', cur = pick.value, hidden = 0;
-      var holders = ALL.filter(function(o){ return o.value && want && o.getAttribute('data-trade') === want; }).length;
+      //  Another office's people count only once "Show … of other offices" is ticked (owner, 2 Dec 2026).
+      var xoOn = !!(document.getElementById('insp_show_xoff') && document.getElementById('insp_show_xoff').checked);
+      var inPlay = function(o){ return o.getAttribute('data-xoff') !== '1' || xoOn; };
+      var holders = ALL.filter(function(o){ return o.value && inPlay(o) && want && o.getAttribute('data-trade') === want; }).length;
       var showAll = box.checked || (want && holders === 0);
       noneNote.hidden = !(want && holders === 0);
       if (!noneNote.hidden) noneNote.innerHTML = 'Nobody has <b>' + (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : 'this discipline')
@@ -888,18 +918,22 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       //  AL-10 (b): only field engineers until "Show everyone" (office people who can be deputed).
       var isField = function(o){ return (o.getAttribute('data-team') || 'FIELD') === 'FIELD'; };
       ALL.forEach(function(o){
+        var xo = document.getElementById('insp_show_xoff');
+        if (o.value && o.value !== cur && o.getAttribute('data-xoff') === '1' && !(xo && xo.checked)) { hidden++; return; }
         var keep = !o.value || o.value === cur || ((box.checked || isField(o)) && (!want || showAll || o.getAttribute('data-trade') === want));
         if (!keep) { hidden++; return; }
         var c = o.cloneNode(true); c.selected = (c.value === cur); pick.appendChild(c);
       });
-      var others = ALL.filter(function(o){ return o.value && o.value !== cur && !((isField(o)) && (!want || o.getAttribute('data-trade') === want || (want && holders === 0))); }).length;
+      var others = ALL.filter(function(o){ return o.value && o.value !== cur && o.getAttribute('data-xoff') !== '1' && !((isField(o)) && (!want || o.getAttribute('data-trade') === want || (want && holders === 0))); }).length;
       wrap.style.display = others > 0 || box.checked ? '' : 'none';
       if (txt) txt.textContent = 'Show everyone (' + others + ' more — office-based people who can be deputed' + (want && holders > 0 ? ', other disciplines' : '') + ')';
       var w = pick.closest('.ss-wrap'); if (w) { var inp = w.querySelector('input'); if (inp) inp.value = pick.options[pick.selectedIndex] ? pick.options[pick.selectedIndex].textContent.trim() : ''; }
       Array.prototype.forEach.call(document.querySelectorAll('#best_insp_panel .sugg-chip'), function(c){
         c.style.display = (!want || showAll || c.getAttribute('data-trade') === want) && (box.checked || (c.getAttribute('data-team') || 'FIELD') === 'FIELD' || c.dataset.insp === cur) ? '' : 'none'; });
     }
-    sel.addEventListener('change', apply); box.addEventListener('change', apply); apply();
+    sel.addEventListener('change', apply); box.addEventListener('change', apply);
+    var xoBox = document.getElementById('insp_show_xoff'); if (xoBox) xoBox.addEventListener('change', apply);
+    apply();
   })();
   // AL-10 (a), owner 2 Dec 2026: the chips say who is free on the dates typed ABOVE them —
   // redrawn every time the date or the hours change (same rule as the save).

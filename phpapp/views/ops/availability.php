@@ -227,7 +227,7 @@
           <td class="muted"><?= e(lk_options_or('sbu', OPS_SBUS)[$r['sbu']] ?? $r['sbu'] ?? '') ?></td>
           <td><span class="pill <?= $tonePill[$tone] ?? 'p-mut' ?>" id="av-pill-<?= $id ?>"><?= e(avail_label($eff)) ?></span></td>
           <td>
-            <select class="form-control av-sel" data-id="<?= $id ?>" <?= $eff==='ON_JOB' && !$r['manual'] ? 'title="Auto: on a job today"' : '' ?>>
+            <select class="form-control av-sel" data-id="<?= $id ?>" <?= $eff==='ON_JOB' && !$r['manual'] ? 'title="Auto: on a job today"' : '' ?><?= (function_exists('availability_can_set') && !availability_can_set($id)) ? ' disabled title="Another office — their own office sets their day"' : '' ?>>
               <?php foreach ($opts as $k=>$lbl): if ($k==='ON_JOB' && !$r['manual']) continue; ?>
                 <option value="<?= e($k) ?>" <?= $eff===$k?'selected':'' ?>><?= e($lbl) ?></option>
               <?php endforeach; ?>

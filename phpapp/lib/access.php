@@ -194,6 +194,9 @@ const PERMISSIONS = [
     'data.profitability' => 'See profitability by contract number',
     'ops.call.create' => 'Create / edit work orders',
     'ops.job.allocate'=> 'Allocate / edit jobs',
+    // Owner, 2 Dec 2026: an office allocates its OWN engineers. Seeing (and deputing) another
+    // office's engineers is a separate right the admin gives or withholds — no role has it by default.
+    'ops.engineer.all_offices' => 'See and depute other offices\' engineers',
     'ops.job.close'   => 'Close jobs',
     'ops.call.delete' => 'Delete work orders',
     'master.manage'   => 'Manage master data',
@@ -294,7 +297,7 @@ const PERMISSIONS = [
 function permission_groups() {
     return [
         'Dashboards & sensitive figures' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability'],
-        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.job.close','ops.call.delete','workforce.availability','workforce.report.approve'],
+        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.delete','workforce.availability','workforce.report.approve'],
         'Inspection documentation (IDEMS)' => ['idems.finalize','idems.type.manage','idems.timestamp.edit','idems.audit.view'],
         'Money'                          => ['finance.reconcile','data.customer_money'],
         'Marketing & Sales (CRM)'        => ['crm.quote.create','crm.quote.approve','crm.quote.send','crm.followup.manage','crm.contract.register','crm.template.manage',
@@ -409,7 +412,7 @@ function permission_nav_groups() {
                                       'crm.sales.see_all','crm.targets.set','crm.deal.view','crm.deal.edit','crm.pipeline.manage',
                                       'crm.lead.export','crm.deal.export','crm.quote.export','crm.settings.manage','crm.deal.add_customer','crm.deal.delete',
                                       'costing.view','costing.prepare','costing.heads.manage'],
-        'Operations'              => ['ops.call.create','ops.job.allocate','ops.job.close','ops.call.delete','workforce.availability','workforce.report.approve'],
+        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.delete','workforce.availability','workforce.report.approve'],
         //  R-14, second half. module_groups() gave recruitment its own heading on
         //  the ROLE screen, but this map feeds the PER-USER screen and was not
         //  touched — so these three landed in "Other" and the module stayed under
@@ -509,6 +512,7 @@ function perm_label($key, $fallback = '') {
         'data.revenue'           => 'See the revenue figure on a ' . Tl('call') . ' / ' . Tl('job'),
         'ops.call.create'        => 'Create / edit ' . Tlp('call'),
         'ops.job.allocate'       => 'Allocate / edit ' . Tlp('job'),
+        'ops.engineer.all_offices' => 'See and depute other offices\' ' . Tlp('engineer'),
         'ops.job.close'          => 'Close ' . Tlp('job'),
         'ops.call.delete'        => 'Delete ' . Tlp('call'),
         'workforce.availability' => 'Manage the ' . Tl('engineer') . ' availability board',
@@ -550,6 +554,7 @@ function perm_help($key) {
             // --- Operations ---
             'ops.call.create'  => 'Create and edit ' . $callP . ' — raise the work and forward it to the executing office. Who: coordinators and operations.',
             'ops.job.allocate' => 'Allocate a ' . $job . ' to an ' . $eng . ' and edit it. Who: coordinators.',
+            'ops.engineer.all_offices' => 'See every office\'s ' . $eng . 's on the availability board (who is free, with what discipline) and depute one from another office, with the inter-office credit. Without it an office sees and deputes only its own. Given by the admin only — no role has it by default.',
             'ops.job.close'    => 'Close a ' . $job . ' — record days & expenses and lock it. Who: coordinators (and the assigned ' . $eng . ' for their own ' . $job . ').',
             'ops.call.delete'  => 'Delete a ' . $call . '. Destructive — managers only.',
             'workforce.availability'   => 'Manage the ' . $eng . ' availability board (who is free when). Who: coordinators and resourcing.',
