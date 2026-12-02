@@ -224,7 +224,10 @@ t_eq(appr_sla_state($mk4(['status' => 'CANCELLED', 'sla_due' => $ago(9)])), 'COM
 t_eq(appr_sla_state($mk4([])), 'NOT_STARTED', 'M3.4 · no due date → Not started');
 t_eq(appr_sla_state($mk4(['sla_due' => $ago(1), 'escalated' => 1])), 'ESCALATED', 'M3.4 · escalated → Escalated');
 t_eq(appr_sla_state($mk4(['sla_due' => $ago(2)])), 'OVERDUE', 'M3.4 · past due → Overdue');
-t_eq(appr_sla_state($mk4(['sla_due' => date('c', time() + 3600)])), 'DUE', 'M3.4 · due later today → Due today');
+//  Read at 10:00 today with the step due at 11:00 — "one hour from now" read in the last
+//  hour of the day falls tomorrow, which made this check fail every night after 23:00.
+$tenAm = strtotime(date('Y-m-d') . ' 10:00:00');
+t_eq(appr_sla_state($mk4(['sla_due' => date('c', $tenAm + 3600)]), $tenAm), 'DUE', 'M3.4 · due later today → Due today');
 t_eq(appr_sla_state($mk4(['sla_due' => date('c', time() + 4 * 86400), 'reminder_at' => $ago(1)])), 'DUE_SOON',
      'M3.4 · past its reminder but not its due date → Due soon');
 t_eq(appr_sla_state($mk4(['sla_due' => date('c', time() + 4 * 86400), 'reminder_at' => date('c', time() + 86400)])), 'ON_TRACK',
