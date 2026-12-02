@@ -2904,3 +2904,10 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   .side-acct .sa-ic.is-on svg.rec-i{color:var(--ok)}
   .side-acct .sa-out{color:var(--bad)}
 }
+/* Owner, 2 Dec 2026 (picture of the New inspection call steps on a phone): a step name never
+   breaks in the middle of a word ("quotatio-n"); it wraps only between words. */
+.tabbar.stepper:not(.numbered) .st-lab{overflow-wrap:normal;word-break:normal;hyphens:manual}
+@media (max-width:700px){
+  .tabbar.stepper:not(.numbered) .st-lab{font-size:10.5px;letter-spacing:-.2px;line-height:1.2}
+  .tabbar.stepper:not(.numbered) .tabbtn{padding:0}
+}

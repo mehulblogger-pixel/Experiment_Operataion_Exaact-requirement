@@ -45,3 +45,5 @@ t_ok(strpos($mj, '.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0
 t_ok(strpos($mj, 'data-mcal="<?= $d ?>"') !== false && strpos($mj, 'data-mcalpane="<?= $d ?>"') !== false && strpos($mj, "wire('data-mcal','data-mcalpane')") !== false,
      '6 · tap a day to list its jobs under the calendar');
 t_ok(strpos($mj, '.cal-cell{min-height:0;aspect-ratio:1/1;') !== false && strpos($mj, '.cal-chips{display:none}') !== false, '6 · on a phone: square days with a count');
+// Owner's picture of the New inspection call steps (2 Dec 2026): a step name never breaks mid-word.
+t_ok(strpos($css, '.tabbar.stepper:not(.numbered) .st-lab{overflow-wrap:normal;word-break:normal;hyphens:manual}') !== false, '3 · step names wrap only between words ("quotation", not "quotatio-n")');
