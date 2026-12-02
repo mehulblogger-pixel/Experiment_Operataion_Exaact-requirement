@@ -2109,6 +2109,8 @@ function tosrm_schedule_register($offices = 'ALL', $from = null, $to = null) {
     $w = tosrm_call_office_sql($offices, 'c');
     return ops_all("SELECT j.id job_id, j.job_code, j.scheduled_date, j.stage, j.assign_state, j.accept_state,
                            j.closed_flag, j.inspector_id, j.subcon_id,
+                           j.day_unit, j.day_hours, j.site_label, j.client_confirm_required, j.client_confirmed, j.inspection_end_date,
+                           c.supply_po_ref, c.client_call_ref,
                            c.id call_id, c.call_code, c.inspection_type, bp.display_name client_name,
                            i.name inspector_name, i.staff_kind, s.agency subcon_agency
                     FROM jobs j JOIN calls c ON c.id=j.call_id
@@ -2487,12 +2489,15 @@ function tosrm_pending_scheduling($offices, $limit = 200) {
     try {
         return ops_all("SELECT c.id, c.call_code, c.client_id, c.inspection_type, c.sbu,
                                c.call_received_date, c.inspection_required_date,
+                               c.priority, c.supply_po_ref, c.client_call_ref,
+                               COALESCE(NULLIF(vp.display_name,''), vp.legal_name) vendor_name,
                                c.executing_office_id, c.ibo_office_id,
                                COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name,
                                eo.name exec_name
                         FROM calls c
                         LEFT JOIN business_partners bp ON bp.id=c.client_id
                         LEFT JOIN offices eo ON eo.id=c.executing_office_id
+                        LEFT JOIN business_partners vp ON vp.id=c.vendor_id
                         WHERE " . implode(' AND ', $w) . "
                         ORDER BY CASE WHEN c.inspection_required_date='' THEN 1 ELSE 0 END,
                                  c.inspection_required_date, c.id

@@ -125,6 +125,7 @@ try {
     require __DIR__ . '/lib/stepbar.php';        // the shared step bar (numbered circles; owner 2 Dec 2026)
     require __DIR__ . '/lib/install_mode.php';   // Cloud vs Licence deployment posture (onboarding adapts)
     require __DIR__ . '/lib/onboarding.php';      // Guided getting-started welcome (mode-aware)
+    require __DIR__ . '/lib/coorddash.php';       // The coordinator's Home (owner, 2 Dec 2026)
     require __DIR__ . '/lib/mkt_plans.php';        // Marketplace subscription plans & limits (Super-Admin owned)
     require __DIR__ . '/lib/mkt_subs.php';         // Marketplace subscriptions, access & usage limits
     require __DIR__ . '/lib/mkt_credits.php';       // Marketplace credit packs (top-ups when limits exhaust)
@@ -1410,6 +1411,9 @@ if ($route === '') {
         && function_exists('ops_recruitment_home') && function_exists('recruit_home_can') && recruit_home_can()) {
         return ops_recruitment_home($method);
     }
+    // Owner, 2 Dec 2026 (answer 4): Coordinators and Assistant Managers have their own
+    // Home — the coordinator dashboard (lib/coorddash.php). Everyone else: as before.
+    if (function_exists('coord_home_for') && coord_home_for()) return ops_coord_home();
     // Counted with the SAME branch rule as the register these tiles link to, so
     // the number on the dashboard and the rows in the directory always agree.
     [$bw, $ba] = function_exists('scope_office_clause') ? scope_office_clause('home_branch_id') : ['1=1', []];

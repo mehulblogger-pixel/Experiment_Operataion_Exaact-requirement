@@ -75,7 +75,11 @@ function sxw_bottom($current, $due = null, $area = 'sales') {
     if (!$items && !$punch) return;
     $n = count($items) + ($punch ? 1 : 0);
     echo '<nav class="sxw-bn" aria-label="' . e($area === 'operations' ? 'Operations' : 'Sales') . ' — quick switch" style="--n:' . $n . '">';
+    //  Owner, 2 Dec 2026: for a Coordinator / Assistant Manager the Operations bar's
+    //  "Home" is their own Home (the coordinator dashboard at /), not a second one.
+    $coordHome = $area === 'operations' && function_exists('coord_home_for') && coord_home_for();
     foreach ($items as [$r, $ic, $lab]) {
+        if ($coordHome && $r === '/operations') $r = '/';
         $b = ($r === '/sales-today' && $due) ? '<b>' . (int) $due . '</b>' : '';
         echo '<a href="' . e($r) . '"' . ($r === $current ? ' class="on" aria-current="page"' : '') . '>' . rec_icon($ic) . e($lab) . $b . '</a>';
     }

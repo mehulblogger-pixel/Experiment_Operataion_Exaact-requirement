@@ -218,3 +218,11 @@ itself, or press "Back on the list now".
 - You are offered **your own office's engineers** only. Another office's engineers appear only for someone the admin gave **"See and depute other offices' engineers"** — with a tick "Show … of other offices", each marked with its office; the inter-office credit then applies.
 - On a call **another office holds**, you see only your **inter-office credit**: no client rate, no invoice value, and the quotation is shown by number, **fixed by the contracting office**. When both offices are the same, you see everything as before.
 - The **Availability** board shows your own office; with the right above it shows every office (who is free, with what discipline), and you can still change the day only for your own office's people.
+
+
+## Owner, 2 Dec 2026 — your Home (coordinator dashboard)
+- **Home** (`/`) is your dashboard — the same for Assistant Managers. Every number opens the list it counts.
+- **Laptop:** eight boxes (open calls · waiting for an engineer · due today · overdue · reports to write · reports to sign off · completed this month · ready to bill), then three columns: today's priorities, needs a nudge, billing snapshot | where every open call stands, calls waiting for an engineer (Allocate), the last 6 months | today's schedule, engineer availability, this month's deputations.
+- **Phone:** today at a glance (6 boxes), today's priorities, today's schedule and availability, four buttons (New inspection call · Allocate · Schedule · Reports) and three tabs: Operations · People · Billing. The bottom bar's **Home** is this page.
+- **Billing snapshot** = your Money desk: deputations ready to bill (₹ to invoice), invoices awaiting payment (₹ outstanding), past due date, inter-office credit not received — your own office only. No yearly revenue, no revenue on a chart.
+- Allocating gives the engineer **and** the date in one step, so "to schedule" and "unallocated" are one number: **waiting for an engineer**.

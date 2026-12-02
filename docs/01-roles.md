@@ -105,7 +105,8 @@ whichever is offered first (owner, test book ONB-041, 25 Oct 2026).
 - **Context:** desk, laptop; scheduling-first.
 - **Sees:** Operations + Recruitment, Quality (complaints/capa), Reporting, Money (invoice tracker; billing workspace via `data.credit`), Insights, Directory, Admin (Masters, SLA targets).
 - **Accountable for:** turning a live contract into scheduled, completed, closed work.
-- **Must never:** see revenue/salary/profit (has `data.credit` only), approve their own reports, manage users or settings.
+- **Home (owner, 2 Dec 2026):** the coordinator dashboard (`lib/coorddash.php`, `views/ops/coord_home.php`) — the same Home for **Assistant Managers**. Its billing snapshot is the Money desk they already had (`data.credit`): the **amounts to invoice and to collect for their own office**, so they can raise and chase invoices.
+- **Must never:** see revenue totals (a yearly "revenue billed", revenue on a chart, a deputation's revenue figure — `data.revenue`), salary or profit; approve their own reports; manage users or settings. *Clarified 2 Dec 2026 (owner, answer A): the invoice amounts of their own office's deputations on the Money desk are billing work, not revenue reporting.*
 
 ## BUSINESS_DEV_MANAGER — "Business Development Manager"
 - **Key:** `BUSINESS_DEV_MANAGER` · `dash.operations, dash.financial, data.credit, crm.quote.create, crm.quote.send, crm.followup.manage`; offices `OWN`, sbus `ALL` (`access.php:456-457`, shared with KAM); edits inquiries/quotes/crm_orders, views crm_reports/clients/reports (`:348-350`). **Since 20 Oct 2026 (owner's rule D-01):** also opens and adds **leads and deals** (`mod.leads.view/add`, shared by all four sales roles — matrix fn. 19b), and records the customer's answer on **the quotations assigned to them** (fn. 19).

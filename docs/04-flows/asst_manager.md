@@ -18,3 +18,7 @@ flowchart TD
 - **Handoff:** allocating a job → inspector's `/my-jobs`.
 - **Quirk:** the Admin area appears for this role **only** because of the coordinator-level "SLA targets" tile (`areas.php:216`) — it has no real admin access. See `99-gaps-and-risks.md`.
 - Most common task = raise a call (~4 clicks) / allocate a job (~3 clicks).
+
+
+## Owner, 2 Dec 2026 — your Home
+- **Home** (`/`) is the coordinator dashboard — the same page coordinators have (see `coordinator.md`, "your Home"). Every number opens the list it counts, under your own scope. The billing snapshot shows only if you already have the Money desk; you have no money figures, so it is not shown to you.
