@@ -2899,7 +2899,7 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   .side-acct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 8px}
   .side-acct .sa-ic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:12px;
     color:var(--ink);font-size:11px;font-weight:600;text-decoration:none}
-  .side-acct .sa-ic:hover,.side-acct .sa-ic:focus-visible{background:color-mix(in srgb,var(--brand) 10%,transparent);text-decoration:none}
+  .side-acct .sa-ic:hover{background:color-mix(in srgb,var(--brand) 10%,transparent);text-decoration:none}
   .side-acct .sa-ic svg.rec-i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .side-acct .sa-ic.is-on svg.rec-i{color:var(--ok)}
   .side-acct .sa-out{color:var(--bad)}
