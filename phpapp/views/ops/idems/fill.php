@@ -133,12 +133,28 @@
           $role = $r['role']; $b = 'sb['.e($k).']['.e($role).']';
           echo '<div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:10px">';
           echo '<div style="font-weight:600;font-size:12px;margin-bottom:6px">'.e($role).($r['img']?' <span class="pill p-ok" style="font-size:9px;padding:0 4px" title="Signature on file — stamped automatically">signed</span>':'').'</div>';
-          echo '<input class="form-control" style="margin-bottom:5px" name="'.$b.'[name]" placeholder="Name" value="'.e($r['name']).'">';
-          echo '<input class="form-control" style="margin-bottom:5px" name="'.$b.'[desig]" placeholder="Designation" value="'.e($r['desig']).'">';
+          // RP-03 (owner, 2 Dec 2026): Reviewed by / Approved by are PICKED from the
+          // people allowed to sign them; the designation fills in from the person.
+          $sk = function_exists('idems_signoff_kind') ? idems_signoff_kind($role) : '';
+          if ($sk !== '') {
+            $ppl = idems_signoff_people($sk, $doc);
+            echo '<select class="form-control sb-pick" style="margin-bottom:5px" name="'.$b.'[name]" data-desig="sbd-'.e(md5($k.$role)).'">';
+            echo '<option value="">— pick who ' . ($sk === 'approve' ? 'approves' : 'reviews') . ' —</option>';
+            if ($r['name'] !== '' && !isset($ppl[$r['name']])) echo '<option value="'.e($r['name']).'" data-d="'.e($r['desig']).'" selected>'.e($r['name']).' (as saved)</option>';
+            foreach ($ppl as $pn => $pd) echo '<option value="'.e($pn).'" data-d="'.e($pd).'"'.($r['name'] === $pn ? ' selected' : '').'>'.e($pn).($pd !== '' ? ' — '.e($pd) : '').'</option>';
+            echo '</select>';
+            if (!$ppl) echo '<small class="muted" style="display:block;margin-bottom:5px">Nobody has the report review right yet — Admin → Users → give it to the people who review and approve reports.</small>';
+            echo '<input class="form-control" style="margin-bottom:5px" id="sbd-'.e(md5($k.$role)).'" name="'.$b.'[desig]" placeholder="Designation" value="'.e($r['desig']).'" readonly>';
+          } else {
+            echo '<input class="form-control" style="margin-bottom:5px" name="'.$b.'[name]" placeholder="Name" value="'.e($r['name']).'">';
+            echo '<input class="form-control" style="margin-bottom:5px" name="'.$b.'[desig]" placeholder="Designation" value="'.e($r['desig']).'">';
+          }
           echo '<input class="form-control" type="date" name="'.$b.'[date]" value="'.e($r['date']).'">';
           echo '</div>';
         }
-        echo '</div>'; break;
+        echo '</div>';
+        echo '<script>document.querySelectorAll(".sb-pick").forEach(function(s){if(s.dataset.w)return;s.dataset.w=1;s.addEventListener("change",function(){var o=s.options[s.selectedIndex],d=document.getElementById(s.dataset.desig);if(d)d.value=o?(o.getAttribute("data-d")||""):"";});});</script>';
+        break;
       case 'table':
         // Each column carries its own data type — a dropdown, number, date or
         // free text — so a "Result" column can be a Accepted/Rejected/Hold pick.

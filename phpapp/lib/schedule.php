@@ -522,6 +522,18 @@ function job_day_hours($job) {
     return $h > 0 ? min($h, $max) : $max;
 }
 // 0.5 for a deputation billed as half man-days, else 1.
+//  HM-05 (owner, 2 Dec 2026): a call raised on a quotation line sold per man-day or per
+//  half man-day carries that choice to the end — 'FULL' / 'HALF', or '' when the call has
+//  no such line (then the coordinator chooses at allocation).
+function call_line_day_unit($call) {
+    $lid = (int)($call['quote_line_id'] ?? 0);
+    if (!$lid) return ['', null];
+    $ln = ops_one("SELECT unit, line_no, rate FROM quote_lines WHERE id=?", [$lid]);
+    $u = strtoupper(trim((string)($ln['unit'] ?? '')));
+    if ($u === 'HALF_MANDAY') return ['HALF', $ln];
+    if (in_array($u, ['MANDAY', 'MANDAYS'], true)) return ['FULL', $ln];
+    return ['', $ln];
+}
 function job_day_factor($job) { return strtoupper(trim((string) ($job['day_unit'] ?? ''))) === 'HALF' ? 0.5 : 1.0; }
 //  Owner, 29 Nov 2026 (third message): a deputation may be billed as a HALF
 //  man-day only when what the call was sold under has a "Half man-day" line with
@@ -542,6 +554,12 @@ function call_half_day_price($call) {
                       ORDER BY CASE WHEN COALESCE(ql.service_type,'')=? THEN 0 ELSE 1 END, ql.line_no, ql.id LIMIT 1", [(int)$qid, $svc]);
         return $r ? ['rate' => round((float)$r['rate'], 2), 'from' => 'quotation ' . $r['quote_no'] . ' (line ' . ((int)$r['line_no'] + 1) . ')'] : null;
     };
+    //  0. HM-05 (owner, 2 Dec 2026): the call raised on a Half man-day line uses THAT line.
+    if ((int)($call['quote_line_id'] ?? 0)) {
+        $r = ops_one("SELECT ql.rate, ql.line_no, q.quote_no FROM quote_lines ql JOIN quotations q ON q.id = ql.quote_id
+                      WHERE ql.id=? AND UPPER(COALESCE(ql.unit,''))='HALF_MANDAY' AND COALESCE(ql.rate,0) > 0", [(int)$call['quote_line_id']]);
+        if ($r) return ['rate' => round((float)$r['rate'], 2), 'from' => 'quotation ' . $r['quote_no'] . ' (line ' . ((int)$r['line_no'] + 1) . ', the line this call is for)'];
+    }
     //  1. the client's order
     if ((int)($call['po_id'] ?? 0)) {
         $r = ops_one("SELECT li.rate, o.po_number FROM po_line_items li JOIN partner_purchase_orders o ON o.id = li.purchase_order_id

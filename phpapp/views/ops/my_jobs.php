@@ -63,7 +63,8 @@
 </div>
 
 <?php // §WO-5 — week & month calendar of this engineer's scheduled visits
-  if (($sched ?? null) !== null):
+  $hasSched = ($sched ?? null) !== null;
+  if ($hasSched):
     $ym = ($ym ?? '') ?: date('Y-m');
     $ymTs = strtotime($ym . '-01');
     $monthLabel = date('F Y', $ymTs);
@@ -78,33 +79,42 @@
       return '<a class="cal-chip ' . $tone . '" href="/job?id=' . (int)$e['job_id'] . '" title="' . htmlspecialchars($lab, ENT_QUOTES) . ($e['site'] ? ' @ ' . htmlspecialchars($e['site'], ENT_QUOTES) : '') . '">' . htmlspecialchars(mb_strimwidth($lab, 0, 22, '…'), ENT_QUOTES) . '</a>';
     };
 ?>
-<div class="panel" style="margin-top:14px">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-    <h3 class="tab-sub" style="margin:0">My schedule</h3>
-    <div style="display:flex;gap:6px;align-items:center">
-      <a class="btn small secondary" href="/my-jobs?ym=<?= e($prevYm) ?>">←</a>
-      <b><?= e($monthLabel) ?></b>
-      <a class="btn small secondary" href="/my-jobs?ym=<?= e($nextYm) ?>">→</a>
-      <?php if ($ym !== date('Y-m')): ?><a class="btn small" href="/my-jobs">This month</a><?php endif; ?>
-    </div>
-  </div>
+<?php endif; ?>
+<?php //  Owner's phone picture, 2 Dec 2026: three tabs — My Schedule · To Do · Completed — so a
+      //  long calendar no longer pushes the jobs off the screen. The month view is kept, one tap
+      //  away. A filtered list from a home box (?f=…) is shown on its own, as before.
+  $byId = []; foreach ($rows as $r0) $byId[(int)$r0['id']] = $r0;
+  $tabOn = $f ? '' : (in_array($_GET['tab'] ?? '', ['todo', 'done'], true) ? $_GET['tab'] : ($hasSched ? 'sched' : 'todo'));
+?>
+<?php if (!$f && $rows): ?>
+<div class="ih-tabs mj-tabs" role="tablist">
+  <?php if ($hasSched): ?><button type="button" data-mjtab="sched" class="<?= $tabOn === 'sched' ? 'on' : '' ?>">My Schedule</button><?php endif; ?>
+  <button type="button" data-mjtab="todo" class="<?= $tabOn === 'todo' ? 'on' : '' ?>">To Do (<?= count($open) ?>)</button>
+  <button type="button" data-mjtab="done" class="<?= $tabOn === 'done' ? 'on' : '' ?>">Completed (<?= count($closed) ?>)</button>
+</div>
+<?php endif; ?>
 
-  <?php // This week (today → +6 days)
-    $weekStart = strtotime('today'); $weekAny = false; ?>
-  <div style="margin-top:10px">
-    <div class="muted" style="font-size:12px;margin-bottom:4px">This week</div>
-    <div class="cal-week">
-      <?php for ($i = 0; $i < 7; $i++): $d = date('Y-m-d', strtotime("+$i day", $weekStart)); $es = $sched[$d] ?? []; if ($es) $weekAny = true; ?>
-        <div class="cal-wday<?= $d===$todayStr?' is-today':'' ?>">
-          <div class="cal-wd-h"><?= date('D', strtotime($d)) ?> <span class="muted"><?= date('j/n', strtotime($d)) ?></span></div>
-          <?php foreach ($es as $e) echo $chip($e); ?>
-          <?php if (!$es): ?><span class="muted" style="font-size:11px">—</span><?php endif; ?>
-        </div>
-      <?php endfor; ?>
-    </div>
-    <?php if (!$weekAny): ?><p class="muted" style="font-size:12.5px;margin:6px 0 0">Nothing scheduled for you in the next 7 days.</p><?php endif; ?>
+<?php if ($hasSched && !$f && $rows): ?>
+<div class="panel mj-pane" data-mjpane="sched" style="margin-top:12px"<?= $tabOn === 'sched' ? '' : ' hidden' ?>>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <a class="btn small secondary" href="/my-jobs?ym=<?= e($prevYm) ?>" aria-label="Previous month">←</a>
+    <b>📅 <?= e($monthLabel) ?></b>
+    <a class="btn small secondary" href="/my-jobs?ym=<?= e($nextYm) ?>" aria-label="Next month">→</a>
   </div>
-
+  <?php $wk0 = ($ym === date('Y-m')) ? strtotime('today') : strtotime($ym . '-01'); ?>
+  <div class="ih-week">
+    <?php for ($i = 0; $i < 7; $i++): $d = date('Y-m-d', strtotime("+$i day", $wk0)); $n = count($sched[$d] ?? []); ?>
+      <button type="button" class="<?= $i === 0 ? 'on' : '' ?>" data-mjday="<?= $d ?>"><b><?= date('D', strtotime($d)) ?></b><span><?= date('j M', strtotime($d)) ?></span><?php if ($n): ?><i><?= $n ?></i><?php endif; ?></button>
+    <?php endfor; ?>
+  </div>
+  <?php for ($i = 0; $i < 7; $i++): $d = date('Y-m-d', strtotime("+$i day", $wk0)); $es = $sched[$d] ?? []; ?>
+    <div data-mjdaypane="<?= $d ?>"<?= $i ? ' hidden' : '' ?>>
+      <h3 class="tab-sub" style="margin:4px 0 8px">Jobs for <?= e(date('D, d M Y', strtotime($d))) ?> (<?= count($es) ?>)</h3>
+      <?php if ($es): ?><div class="jobcards"><?php $seenJ = []; foreach ($es as $ev) { $jid = (int)$ev['job_id']; if (isset($seenJ[$jid]) || !isset($byId[$jid])) continue; $seenJ[$jid] = 1; echo $jobCard($byId[$jid]); } ?></div>
+      <?php else: ?><p class="muted" style="margin:0">No site visit on this day.</p><?php endif; ?>
+    </div>
+  <?php endfor; ?>
+  <details class="mj-month" style="margin-top:14px"><summary>Month view — <?= e($monthLabel) ?></summary>
   <?php // Month grid ?>
   <div class="cal-grid" style="margin-top:14px">
     <?php foreach (['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] as $dn): ?><div class="cal-head"><?= $dn ?></div><?php endforeach; ?>
@@ -119,6 +129,7 @@
     <?php endfor; ?>
   </div>
   <small class="muted">Green = completed/closed · amber = still to do. Tap a job to open it.</small>
+  </details>
 </div>
 <?php endif; ?>
 
@@ -129,28 +140,44 @@
   </div>
 <?php else: ?>
 
+<div class="mj-pane" data-mjpane="todo"<?= ($f || $tabOn === 'todo') ? '' : ' hidden' ?>>
 <?php if ($open): ?>
   <h3 class="tab-sub" style="margin-top:18px">To do <span class="muted">(<?= count($open) ?>)</span></h3>
   <div class="jobcards">
     <?php foreach ($open as $j) echo $jobCard($j); ?>
   </div>
+<?php elseif (!$f): ?><p class="muted" style="margin-top:14px">Nothing to do — no open jobs.</p>
 <?php endif; ?>
 
 <?php if ($cancelled): ?>
   <h3 class="tab-sub" style="margin-top:22px">Cancelled <span class="muted">(<?= count($cancelled) ?>)</span></h3>
   <div class="jobcards"><?php foreach ($cancelled as $j) echo $jobCard($j); ?></div>
 <?php endif; ?>
+</div>
+<div class="mj-pane" data-mjpane="done"<?= ($f || $tabOn === 'done') ? '' : ' hidden' ?>>
 <?php if ($closed): ?>
   <h3 class="tab-sub" style="margin-top:22px">Completed <span class="muted">(<?= count($closed) > 20 ? 'showing 20 of ' . count($closed) : count($closed) ?>)</span>
     <?php if (count($closed) > 20 && !($f === 'closed')): ?><a href="/my-jobs?f=closed" style="font-size:13px;font-weight:600;margin-left:8px">Show all</a><?php endif; ?></h3>
   <div class="jobcards">
     <?php foreach (($f === 'closed' ? $closed : array_slice($closed,0,20)) as $j) echo $jobCard($j); ?>
   </div>
+<?php elseif (!$f): ?><p class="muted" style="margin-top:14px">No completed jobs yet.</p>
 <?php endif; ?>
+</div>
 
 <?php endif; ?>
+<script>(function(){
+  function wire(attr, paneAttr){ document.querySelectorAll('['+attr+']').forEach(function(b){ b.addEventListener('click',function(){
+    document.querySelectorAll('['+attr+']').forEach(function(x){x.classList.toggle('on',x===b);});
+    document.querySelectorAll('['+paneAttr+']').forEach(function(p){p.hidden=p.getAttribute(paneAttr)!==b.getAttribute(attr);});
+  });}); }
+  wire('data-mjtab','data-mjpane'); wire('data-mjday','data-mjdaypane');
+})();</script>
 
 <style>
+  .mj-pane[hidden],[data-mjdaypane][hidden]{display:none !important}
+  .mj-tabs{margin-top:10px}
+  .mj-month summary{cursor:pointer;font-weight:700;color:var(--brand)}
   .jobcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
   .jobcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--warn);
     border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:10px}
@@ -233,6 +260,10 @@
     b.addEventListener('click',function(){ open(b.getAttribute('data-job'), b.getAttribute('data-code'), b.getAttribute('data-needsreport')==='1'); });
   });
   document.getElementById('jcxCancel').addEventListener('click',close);
+  // From the home page's "Upload & Close" (owner's pictures, 2 Dec 2026): open the same popup.
+  try { var qs=new URLSearchParams(location.search), cj=qs.get('close');
+    if (cj && /^\d+$/.test(cj)) { var cb=document.querySelector('.jobclose-open[data-job="'+cj+'"]');
+      open(cj, cb ? cb.getAttribute('data-code') : '', cb ? cb.getAttribute('data-needsreport')==='1' : qs.get('r')==='1'); } } catch(e){}
   ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
 })();</script>

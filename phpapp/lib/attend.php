@@ -94,6 +94,16 @@ function attend_punch($inspectorId, $date, $kind, $status, $data = []) {
         //  (site_checkin(): "A day has one arrival"). The one exception is the existing
         //  re-mark path: an entry a reviewer sent back (review_status RETURNED) is
         //  re-marked by its owner, which is what attend_review_reset() below expects.
+        //  FD-04 (owner, 2 Dec 2026): "On site" only on a day a site visit is due; and a
+        //  day with a site arrival already recorded cannot then be marked On leave.
+        if ($status === 'SITE' && function_exists('punch_today_jobs') && !punch_today_jobs($inspectorId, $date))
+            return ['ok' => false, 'error' => 'No site visit is scheduled for you today, so "On site" cannot be marked. '
+                . 'Choose In office (or another status); if you have been sent to a site, ask your coordinator to allocate it for today.'];
+        if ($status === 'LEAVE' && function_exists('punch_today_jobs') && function_exists('punch_state')) {
+            foreach (punch_today_jobs($inspectorId, $date) as $pj)
+                if (!empty(punch_state((int) $pj['id'], $inspectorId, $date)['in']))
+                    return ['ok' => false, 'error' => 'A site arrival is already recorded for you today (' . ($pj['job_code'] ?? '') . '), so today cannot be marked On leave.'];
+        }
         $prev = attend_today($inspectorId, $date);
         if ($prev && trim((string) ($prev['check_in_at'] ?? '')) !== ''
             && strtoupper((string) ($prev['review_status'] ?? '')) !== 'RETURNED') {

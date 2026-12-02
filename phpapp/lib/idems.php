@@ -6358,8 +6358,18 @@ function ops_idems_fill($route, $method) {
                 // Per-role sign-off: name / designation / date typed by the author.
                 $posted = $_POST['sb'][$k] ?? [];
                 $out = [];
+                $prevSb = is_array($data[$k] ?? null) ? $data[$k] : [];
                 if (is_array($posted)) foreach ($posted as $role => $vals) {
                     $vals = (array)$vals;
+                    //  RP-03 — a Reviewed / Approved name must be one of the people allowed
+                    //  (or the name already saved); anything else keeps what was there.
+                    if (($sk = idems_signoff_kind($role)) !== '') {
+                        $pn = trim((string)($vals['name'] ?? ''));
+                        $okNames = idems_signoff_people($sk, $doc);
+                        if ($pn !== '' && !isset($okNames[$pn]) && $pn !== trim((string)($prevSb[$role]['name'] ?? ''))) {
+                            $vals = (array)($prevSb[$role] ?? []);
+                        }
+                    }
                     $out[(string)$role] = [
                         'name'  => trim((string)($vals['name']  ?? '')),
                         'desig' => trim((string)($vals['desig'] ?? '')),
@@ -6509,6 +6519,41 @@ function idems_sigblock_roles($f) {
     // strip an "opt=" style prefix if the author reused options syntax; keep plain labels
     $roles = array_values(array_filter(array_map(fn($r) => trim(preg_replace('/^[a-z_]+\s*=\s*/i', '', $r)), $roles)));
     return $roles ?: ['Prepared by', 'Reviewed by', 'Approved by'];
+}
+//  RP-03 (owner, 2 Dec 2026, asked before): "Reviewed by" and "Approved by" on the
+//  sign-off are PICKED from the people allowed to do it — never typed. Which kind of
+//  role a label is (the same reading idems_sigblock_rows() uses):
+function idems_signoff_kind($role) {
+    $lc = strtolower((string) $role);
+    if (strpos($lc, 'approv') !== false || strpos($lc, 'author') !== false || strpos($lc, 'endors') !== false) return 'approve';
+    if (preg_match('/review|vet|checked|scrutin/', $lc)) return 'review';
+    return '';
+}
+//  The people who may sign a role of that kind on this report: everyone who holds the
+//  report review right (idems.finalize — the same right the Technical review step uses),
+//  plus, for approval, the engineer's mapped report approver. [name => designation].
+function idems_signoff_people($kind, $doc = null) {
+    static $cache = [];
+    $key = $kind . '|' . (int) ($doc['inspector_id'] ?? 0);
+    if (isset($cache[$key])) return $cache[$key];
+    $out = []; $ids = [];
+    try {
+        foreach (ops_all("SELECT * FROM users WHERE is_active=1 ORDER BY first_name, last_name") as $u) {
+            $perms = function_exists('user_effective_perms') ? (array) user_effective_perms($u) : [];
+            if (!empty($u['is_superuser']) || in_array('idems.finalize', $perms, true)) $ids[(int) $u['id']] = $u;
+        }
+        if ($kind === 'approve' && !empty($doc['inspector_id']) && ($ap = idems_inspector_approver((int) $doc['inspector_id']))) {
+            $u = ops_one("SELECT * FROM users WHERE id=? AND is_active=1", [(int) $ap]);
+            if ($u) $ids[(int) $u['id']] = $u;
+        }
+    } catch (Throwable $e) {}
+    foreach ($ids as $u) {
+        $nm = trim(function_exists('user_name') ? (string) user_name($u) : trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? '')));
+        if ($nm === '') continue;
+        $out[$nm] = trim((string) ($u['position_title'] ?? '')) ?: (string) (ORG_ROLES[$u['role'] ?? ''] ?? '');
+    }
+    ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
+    return $cache[$key] = $out;
 }
 // Merge the stored per-role values with what the workflow already knows (the
 // inspector for prepared/reviewed-type roles, the approver for approved-type
@@ -8147,6 +8192,9 @@ function report_pdf_build($doc, $sections, $fields, $data, $files, $lh, $sigs, $
     $issueF = trim((string)($doc['issue_date'] ?? '')); if ($issueF!==''){ $tt=strtotime($issueF); if($tt) $issueF=date('d-M-Y',$tt); }
     $p->y=$yr; $p->text($ml, strtoupper($typeName), 11, true, $band, $right, 'R'); $yr+=15;
     $p->y=$yr; $p->text($ml, 'IRN: '.$doc['irn'], 8.5, true, [70,70,70], $right, 'R'); $yr+=12;
+    //  RP-02 (owner, 2 Dec 2026): our file number (the inspection call) and the contract
+    //  number print on every report by themselves — whatever the report's own form holds.
+    foreach (idems_report_refs($doc) as $refLbl => $refVal) { $p->y=$yr; $p->text($ml, $refLbl.': '.$refVal, 8, true, [70,70,70], $right, 'R'); $yr+=11; }
     $ctl = [];
     if ($rev !== '')    $ctl[] = 'Rev. '.$rev;
     if ($issueF !== '') $ctl[] = 'Issue '.$issueF;
@@ -9313,6 +9361,15 @@ function idems_freeze_presentation($docId) {
 }
 // The sections+fields to RENDER a report with: its frozen snapshot once issued,
 // otherwise the live schema (drafts, and reports issued before this existed).
+//  RP-02 — the references every report carries: our file number (the inspection call
+//  number) and the contract number, read from the report's call / deputation.
+function idems_report_refs($doc) {
+    $ctx = function_exists('idems_context_for') ? idems_context_for((int)($doc['call_id'] ?? 0), (int)($doc['job_id'] ?? 0)) : [];
+    $out = [];
+    if (!empty($ctx['call_code']))       $out['Our file No.'] = (string)$ctx['call_code'];
+    if (!empty($ctx['contract_number'])) $out['Contract No.'] = (string)$ctx['contract_number'];
+    return $out;
+}
 function idems_render_schema($doc) {
     if (!empty($doc['finalized']) && !empty($doc['frozen_schema'])) {
         $fs = json_decode($doc['frozen_schema'], true);
@@ -9575,6 +9632,9 @@ function idems_context_for($callId, $jobId = 0) {
         if (!empty($job['reporting_frequency'])) $ctx['reporting_frequency'] = $job['reporting_frequency'];
         if (($job['report_custom_days'] ?? null) !== null) $ctx['report_custom_days'] = $job['report_custom_days'];
     }
+    //  RP-02 (owner, 2 Dec 2026): the contract number is the CALL's own first (a call
+    //  linked to a contract without a quotation on the deputation never showed it).
+    if ($call && trim((string)($call['contract_number'] ?? '')) !== '') $ctx['contract_number'] = trim((string)$call['contract_number']);
     return array_filter($ctx, fn($v) => $v !== null && $v !== '');
 }
 // Aliases: which field keys in a designed form mean which piece of known data.
@@ -9596,7 +9656,7 @@ function idems_field_aliases() {
         'quantity'      => ['quantity','qty','quantity_offered','qty_offered','offered_qty','quantity_inspected'],
         'inspection_date'=>['inspection_date','date_of_inspection','insp_date','date','visit_date','inspected_on'],
         'inspector_name'=> ['inspector','inspector_name','inspected_by','surveyor','engineer'],
-        'call_code'     => ['call_no','call_number','inspection_call','call_ref','call_code','ic_no'],
+        'call_code'     => ['call_no','call_number','inspection_call','call_ref','call_code','ic_no','file_no','our_file_no','our_ref','our_ref_no','file_number'],
         // TPIA Phase 1 — the client's own call number and the lot / stage offered.
         'client_call_ref'=>['client_call_no','client_call_ref','client_call_number','client_ic_no','customer_call_no'],
         'offered_scope' => ['offered_scope','lot','lot_no','lot_stage','lot_offered','stage_offered','lot_stage_qty'],

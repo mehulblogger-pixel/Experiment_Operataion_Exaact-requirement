@@ -87,7 +87,7 @@
         <button type="button" class="s-find-x" id="navFindX" aria-label="Clear" hidden>✕</button>
       </div>
       <p class="s-find-none" id="navFindNone" hidden>Nothing matches that.</p>
-      <a class="s-item<?= $navOn(['']) ?>" href="/"><span class="s-ic">🏠</span><span>Dashboard</span></a>
+      <a class="s-item<?= $navOn(['']) ?>" href="/"><span class="s-ic">🏠</span><span><?= !empty($isInsp) ? 'Home' : 'Dashboard' ?></span></a>
       <?php if (function_exists('superadmin_can') && superadmin_can()): // platform owner only — never inside a company workspace ?>
       <a class="s-item<?= $navOn(['owner']) ?>" href="/owner"><span class="s-ic">🧭</span><span>Owner home</span></a>
       <a class="s-item<?= $navOn(['platform-setup']) ?>" href="/platform-setup"><span class="s-ic">🚦</span><span>Platform setup</span></a>
@@ -115,15 +115,17 @@
               // report register belongs on their menu. They already hold
               // mod.idems.view/edit — this branch simply never offered it, and the
               // person who writes every report had a two-item menu. ?>
-        <?php $grp('My work'); ?>
+        <?php // Owner's pictures, 2 Dec 2026: the engineer's menu is flat — Home, My Jobs,
+              //  My Work, Voucher, Reports — nothing folded away. ?>
         <a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🗂</span><span>My <?= e(Tlp('job')) ?></span></a>
+        <a class="s-item<?= $navOn(['my-work']) ?>" href="/my-work"><span class="s-ic">📝</span><span>My Work</span></a>
         <?php if (can('mod.idems.view')): ?>
           <a class="s-item<?= $navOn(['documents','document','document-edit','document-fill']) ?>" href="/documents"><span class="s-ic">📄</span><span>My <?= e(Tlp('report')) ?></span></a>
           <?php if (can('mod.idems.edit')): ?><a class="s-item<?= $navOn(['document-new']) ?>" href="/document-new"><span class="s-ic">➕</span><span><?= e(ucfirst(T_NEW('report'))) ?></span></a><?php endif; ?>
           <a class="s-item<?= $navOn(['endorsements','endorsement','endorsement-new','endorsement-edit']) ?>" href="/endorsements"><span class="s-ic">✅</span><span><?= e(THP('endorsement')) ?></span></a>
         <?php endif; ?>
-        <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">🧾</span><span>My <?= e(Tlp('voucher')) ?></span></a>
-        <?php $endgrp(); ?>
+        <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">🧾</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
+        <?php if (function_exists('custom_forms_nav')) custom_forms_nav('My work'); ?>
       <?php else: ?>
         <?php // Every area below is a flat link to its Home (a page that lays out
               //  the area's screens as tiles), not a folding accordion. Visibility
@@ -534,6 +536,12 @@
         <a href="/two-factor" title="Two-step sign-in — a code from your phone as well as your password"><?= twofa_on($u) ? '🛡️' : '🛡' ?></a>
         <a class="tb-logout" href="/logout">Logout</a>
       </span>
+      <?php // FD-05 (owner, 2 Dec 2026): on a phone a field engineer has the bottom bar
+            //  instead of ☰, which also hid Signature and Logout. This round button with
+            //  their initials opens the same menu (Signature · Change password · Two-step
+            //  sign-in · Logout). Shown only there, by CSS. ?>
+      <button type="button" class="tb-me" aria-label="My account — Signature, Change password, Logout" title="My account"
+              onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').classList.add('on');var sd=document.getElementById('side');if(sd)sd.scrollTop=0;"><?= e(mb_strtoupper(mb_substr(user_name($u), 0, 2))) ?></button>
     </header>
     <script>(function(){var b=document.getElementById('tbBack');if(!b)return;
       // Show it once we're at least one step into the app (not a fresh tab), and not on home.

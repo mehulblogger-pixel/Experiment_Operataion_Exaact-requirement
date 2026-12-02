@@ -396,7 +396,12 @@
       //  F-OP-01 (owner, 22 Nov 2026): only the engineer assigned to this job records
       //  its check-in — the same rule /site-checkin enforces. Coordinators see the record.
       $canCheckIn = !$job['closed_flag'] && function_exists('site_checkin_is_assigned')
-          && site_checkin_is_assigned((int)$job['id'], (int)(current_user()['inspector_id'] ?? 0)); ?>
+          && site_checkin_is_assigned((int)$job['id'], (int)(current_user()['inspector_id'] ?? 0));
+      //  FD-04 (owner, 2 Dec 2026): only on an inspection day, never on a leave day — the
+      //  reason is shown instead of the "Record this" box.
+      $ciBlock = ($canCheckIn && function_exists('site_checkin_day_block'))
+          ? site_checkin_day_block($job, (int)(current_user()['inspector_id'] ?? 0)) : '';
+      if ($ciBlock !== '') $canCheckIn = false; ?>
 <div class="panel" id="checkin" data-tab="Schedule &amp; site">
   <div class="ctitle" style="margin-top:0"><h3>Site check-in <span class="muted">(<?= count($visits) ?>)</span></h3></div>
   <?php // The timesheet is not typed — it is built from these punches. Say so here,
@@ -477,6 +482,9 @@
         if ($ciMiss): ?>
     <p class="pill p-warn" style="display:inline-block;margin:0 0 8px">Before this
       <?= e(Tl('job')) ?> can be closed it needs <?= e(implode(' and ', $ciMiss)) ?>.</p>
+  <?php endif; ?>
+  <?php if (!empty($ciBlock)): ?>
+    <p class="msg" style="margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px">📅 <?= e($ciBlock) ?></p>
   <?php endif; ?>
   <?php if ($canCheckIn): ?>
   <?php // Module 47 — draft-protect the note on a flaky field connection. offline.js

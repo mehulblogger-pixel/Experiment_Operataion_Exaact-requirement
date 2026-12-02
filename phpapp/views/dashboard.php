@@ -6,13 +6,16 @@
   $office = ($u['home_office_id'] ?? null) ? ops_val("SELECT name FROM offices WHERE id=?", [$u['home_office_id']]) : '';
   $today = date('Y-m-d');
   $scopeAll = scope_offices() === 'ALL';
+  //  Owner's pictures, 2 Dec 2026 — the field engineer's home has its own grid (views/ops/_insp_home.php).
+  $isFieldHome = function_exists('is_field_inspector') ? is_field_inspector() : is_inspector();
 ?>
 <div class="home-hero">
   <div>
     <h1><?= e($greet) ?>, <?= e($first) ?> 👋</h1>
-    <p class="sub" style="margin:0"><?= e(role_label($u)) ?><?= $office ? ' · ' . e($office) : '' ?> · <?= e(date('l, d M Y')) ?></p>
+    <p class="sub" style="margin:0"><?= e(role_label($u)) ?><?= $office ? ' · ' . e($office) : '' ?><?= $isFieldHome ? '' : ' · ' . e(date('l, d M Y')) ?></p>
   </div>
-  <span class="scope-tag"><?= $scopeAll ? 'All offices' : ($office ? e($office) : 'Your scope') ?></span>
+  <?php if ($isFieldHome): ?><span class="ih-date">📅 <?= e(date('l, d M Y')) ?></span>
+  <?php else: ?><span class="scope-tag"><?= $scopeAll ? 'All offices' : ($office ? e($office) : 'Your scope') ?></span><?php endif; ?>
 </div>
 
 <?php
@@ -96,7 +99,7 @@
 <?php // Self-service daily attendance — shows for any user with an inspector
       // record (inspectors + field coordinators). Location is mandatory for
       // In-office / On-site; the mark flows to availability + links to the report.
-      if (function_exists('attend_render_widget')) attend_render_widget($u); ?>
+      if (!$isFieldHome && function_exists('attend_render_widget')) attend_render_widget($u); ?>
 
 <?php // Reports waiting on ME to review / approve — surfaced on EVERY staff dashboard
       // so a reviewer or approver sees their queue the moment they sign in, instead of
@@ -111,41 +114,8 @@
   </div>
 <?php endif; ?>
 
-<?php if (function_exists('is_field_inspector') ? is_field_inspector() : is_inspector()): ?>
-  <?php $myId = $u['inspector_id'] ?? 0;
-    $mc = fn($sql, $extra = []) => $myId ? (int)ops_val("SELECT COUNT(*) FROM jobs WHERE inspector_id=? AND $sql", array_merge([$myId], $extra)) : 0;
-    $myOpen    = $mc("closed_flag=0 AND COALESCE(stage,'')<>'CANCELLED'");
-    // Stage 1 B1 — the one definition (lib/opskpi.php), as on the KPI board above.
-    $myOverdue = function_exists('opk_count_my_jobs') ? opk_count_my_jobs('jobs_overdue', $myId) : $mc("closed_flag=0 AND ((inspection_end_date<>'' AND inspection_end_date<?) OR (inspection_end_date='' AND scheduled_date<>'' AND scheduled_date<?))", [$today, $today]);
-    $myReports = function_exists('opk_count_my_jobs') ? opk_count_my_jobs('to_write', $myId) : $mc("closed_flag=0 AND reporting_frequency<>'NOREPORT' AND (report_upload_date IS NULL OR report_upload_date='')");
-    $myDone    = $mc("closed_flag=1");
-  ?>
-  <?php // My cockpit — the SAME universal KPI board that powers the client and
-        // freelancer dashboards, here at the inspector's own scope (own jobs +
-        // ratings). One engine, one card design, no duplicate metric code. ?>
-  <?php if (function_exists('connect_kpi_render') && function_exists('connect_kpi_board')): ?>
-    <div style="margin-top:18px"><?php connect_kpi_render(connect_kpi_board(['audience' => 'inspector', 'party_id' => (int)$myId])); ?></div>
-  <?php else: ?>
-    <div class="qcards" style="margin-top:18px">
-      <a class="qcard tone-info" href="/my-jobs?f=open"><div class="qic">🗂</div><div class="qn"><?= $myOpen ?></div><div class="ql">Open jobs to do</div></a>
-      <a class="qcard tone-warn" href="/my-jobs?f=reports"><div class="qic">📄</div><div class="qn"><?= $myReports ?></div><div class="ql">Reports to write</div></a>
-      <a class="qcard tone-bad" href="/my-jobs?f=overdue"><div class="qic">⏰</div><div class="qn"><?= $myOverdue ?></div><div class="ql">Jobs overdue</div></a>
-      <a class="qcard tone-ok" href="/vouchers"><div class="qic">🧾</div><div class="qn"><?= e(cur_sym()) ?></div><div class="ql">This month's voucher</div></a>
-    </div>
-  <?php endif; ?>
-  <?php // Quick actions the metric board does not carry — jump to the full job
-        // list, and the monthly voucher (their timesheet + expense claim). ?>
-  <div class="qcards" style="grid-template-columns:repeat(2,1fr)">
-    <a class="qcard" href="/my-jobs"><div class="qic">🗂</div><div class="qn" style="font-size:18px">All my jobs</div><div class="ql"><?= $myOpen ?> open · <?= $myDone ?> completed</div></a>
-    <a class="qcard" href="/vouchers"><div class="qic">🧾</div><div class="qn" style="font-size:18px">My Voucher</div><div class="ql">Enter km &amp; expenses</div></a>
-  </div>
-
-  <?php // B9-2 — the RANKED next actions first, then the unranked counts below.
-        //  Same engine as /my-work (action_centre via dashboard_glance); this
-        //  page does not re-rank anything. ?>
-  <?php $glanceWantMgmt = false; include __DIR__ . '/ops/_glance_strip.php'; ?>
-  <?php // What is waiting on ME right now — shown just below the KPI cards. ?>
-  <?= function_exists('ops_render_pending_tasks') ? ops_render_pending_tasks() : '' ?>
+<?php if ($isFieldHome): ?>
+  <?php include __DIR__ . '/ops/_insp_home.php'; ?>
 
 <?php else: ?>
   <?php // Reusable KPI board — the SAME engine that scopes the client portal, here

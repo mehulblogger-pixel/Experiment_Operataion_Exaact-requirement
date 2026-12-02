@@ -258,16 +258,10 @@ function site_checkin($jobId, $post, $file = null, $actorInspectorId = 0) {
             return 'You already punched out for this ' . Tl('job') . ' today at '
                  . substr((string)$st['out']['at'], 11, 5) . '. The day is closed.';
     }
-    // Field #23 — attendance may only be marked on the job's scheduled date (when the
-    // guard is on). A job with no scheduled date is not date-pinned, so it is allowed.
-    // If the visit really moved, the coordinator reschedules the job to the new day —
-    // keeping attendance honest to the schedule rather than recording the wrong date.
-    if (($kind === 'ENTRY' || $kind === 'EXIT') && function_exists('checkin_date_guard') && checkin_date_guard()) {
-        $sched = trim((string)($job['scheduled_date'] ?? ''));
-        if ($sched !== '' && substr($sched, 0, 10) !== date('Y-m-d'))
-            return 'This ' . Tl('job') . ' is scheduled for ' . (function_exists('fdate') ? fdate($sched) : substr($sched, 0, 10))
-                 . '. Attendance can only be marked on the scheduled date — ask your coordinator to move the visit to today if it has changed.';
-    }
+    // FD-04 (owner, 2 Dec 2026): a site check-in / check-out is recorded only ON an
+    // inspection day of this job, never in advance, and never on a day the engineer
+    // has marked as leave. One rule for the server, the job page and the top bar.
+    if (($why = site_checkin_day_block($job, $actor)) !== '') return $why;
     // A photograph may be required, and when it is, it has to be a real one.
     $bytes = ($file && ($file['tmp_name'] ?? '') !== '' && is_uploaded_file($file['tmp_name']))
         ? (string)file_get_contents($file['tmp_name']) : '';
@@ -319,7 +313,43 @@ function checkin_photo_required() { return setting_get('checkin_photo_required',
 // Field #23 — when on, attendance (Mark IN / Mark OUT) may only be marked on the
 // job's OWN scheduled date: no marking a job on the wrong day. Off by default, so
 // nothing changes for a tenant that has not enabled it.
-function checkin_date_guard() { return setting_get('checkin_date_guard', '0') === '1'; }
+//  Owner, 2 Dec 2026 (FD-04): ON unless a company switches it off (Settings → Evidence &
+//  check-in). A company that saved "off" keeps its choice.
+function checkin_date_guard() { return setting_get('checkin_date_guard', '1') !== '0'; }
+//  The inspection days of a job for this engineer: the job's own dates, plus any day
+//  handed to them through the per-day plan. Empty when the job has no dates at all.
+function site_checkin_days($job, $inspectorId = 0) {
+    $days = function_exists('job_call_required_dates') ? job_call_required_dates($job, []) : [];
+    if ((int) $inspectorId > 0) {
+        try { foreach (ops_all("SELECT visit_date FROM job_visits WHERE job_id=? AND inspector_id=?", [(int) $job['id'], (int) $inspectorId]) as $r)
+                  if (($d = substr((string) $r['visit_date'], 0, 10)) !== '') $days[] = $d; }
+        catch (Throwable $e) {}
+    }
+    $days = array_values(array_unique($days)); sort($days);
+    return $days;
+}
+//  '' when a site check-in may be recorded today, else the reason in words.
+function site_checkin_day_block($job, $inspectorId = 0, $today = null) {
+    $today = $today ?: date('Y-m-d');
+    $fd = fn($d) => function_exists('fdate') ? fdate($d) : $d;
+    if ((int) $inspectorId > 0 && function_exists('attend_today')) {
+        $a = attend_today((int) $inspectorId, $today);
+        if ($a && strtoupper((string) ($a['status'] ?? '')) === 'LEAVE')
+            return 'You have marked yourself On leave today, so a site check-in or check-out cannot be recorded. '
+                 . 'If you are working after all, ask your coordinator to correct today\'s attendance.';
+    }
+    if (checkin_date_guard()) {
+        $days = site_checkin_days($job, $inspectorId);
+        if ($days && !in_array($today, $days, true)) {
+            $next = null; foreach ($days as $d) if ($d > $today) { $next = $d; break; }
+            return $next
+                ? 'Site check-in opens on the inspection day (' . $fd($next) . '). It cannot be recorded in advance.'
+                : 'The inspection day' . (count($days) > 1 ? 's were ' : ' was ') . implode(', ', array_map($fd, $days))
+                  . '. A site check-in is recorded only on the day itself — if the visit moved, ask your coordinator to change the date.';
+        }
+    }
+    return '';
+}
 function checkin_entry_exit_required() { return setting_get('checkin_entry_exit_required', '0') === '1'; }
 
 function site_visit_kinds_done($jobId) {
@@ -484,6 +514,13 @@ function punch_bar() {
     if (!$jobs && !punch_bar_is_home($path)) return '';
 
     ob_start();
+    //  FD-04 (owner, 2 Dec 2026): on a day marked On leave there is no site check-in.
+    $onLeave = function_exists('attend_today') && ($a = attend_today($insp, $today)) && strtoupper((string) ($a['status'] ?? '')) === 'LEAVE';
+    if ($onLeave) {
+        echo '<div class="punchbar pb-none">🌴 <span>You are On leave today — no site check-in or check-out.'
+           . ($jobs ? ' Your coordinator can see the visit' . (count($jobs) > 1 ? 's' : '') . ' due today.' : '') . '</span></div>';
+        return ob_get_clean();
+    }
     if (!$jobs) {
         echo '<div class="punchbar pb-none">🟢 <span>No site visit scheduled for you today.'
            . ' When you are due on site, punch-in appears here.</span></div>';

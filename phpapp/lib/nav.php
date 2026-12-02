@@ -399,6 +399,13 @@ function nav_trail($route, $leaf = null) {
     $route = trim((string)$route, '/');
     $trail = [['label' => 'Home', 'url' => '/']];
     if ($route === '') return $trail;
+    //  Owner's pictures, 2 Dec 2026: a field engineer's own screens sit straight under
+    //  Home (the menu is flat for them) — "← Operations" on My Voucher led nowhere useful.
+    if (in_array($route, ['vouchers', 'documents', 'endorsements'], true)
+        && function_exists('is_field_inspector') && is_field_inspector()) {
+        $trail[] = ['label' => nav_screen_label($route), 'url' => null];
+        return $trail;
+    }
     //  One address, two screens: the report templates are Admin's (Report
     //  configuration), the quote templates Sales'. The trail follows the one shown.
     if ($route === 'templates' && function_exists('templates_kind')) {

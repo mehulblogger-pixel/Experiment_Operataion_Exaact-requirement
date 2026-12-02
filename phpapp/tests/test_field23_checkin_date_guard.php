@@ -23,7 +23,7 @@ $jobNone = (int)$pdo->lastInsertId();
 
 $mark = fn($jid) => site_checkin($jid, ['kind' => 'ENTRY', 'gps' => ''], null, $insId);
 
-// The guard is OFF by default — behaviour unchanged (the wrong-date job is NOT blocked on date;
+// Owner, 2 Dec 2026 (FD-04): the guard is now ON by default; a company that saved OFF keeps it off — (the wrong-date job is NOT blocked on date;
 // it proceeds to the normal GPS check).
 setting_set('checkin_date_guard', '0');
 t_ok(stripos($mark($jobFuture), 'scheduled for') === false, 'with the guard OFF, a wrong-date job is not blocked on date');
@@ -34,7 +34,8 @@ t_ok(checkin_date_guard() === true, 'the date guard turns on via its setting');
 
 // A job scheduled for another day is REFUSED, and the message names the scheduled date.
 $msg = $mark($jobFuture);
-t_ok(stripos($msg, 'scheduled') !== false && stripos($msg, 'only be marked on the scheduled date') !== false,
+//  Owner, 2 Dec 2026 (FD-04): worded as "opens on the inspection day … not in advance".
+t_ok(stripos($msg, 'opens on the inspection day') !== false && stripos($msg, 'cannot be recorded in advance') !== false,
      'Mark IN is refused when today is not the scheduled date');
 
 // A job scheduled for TODAY passes the date guard (it then reaches the normal GPS check, not the date block).
@@ -49,7 +50,7 @@ t_ok(stripos($msgNone, 'scheduled for') === false, 'a job with no scheduled date
 $src = file_get_contents(__DIR__ . '/../lib/trust.php');
 t_ok(strpos($src, "setting_set('checkin_date_guard'") !== false, 'the check-in settings save the date guard');
 $view = file_get_contents(__DIR__ . '/../views/ops/evidence_review.php');
-t_ok(strpos($view, 'name="date_guard"') !== false && stripos($view, 'Only on the scheduled date') !== false,
+t_ok(strpos($view, 'name="date_guard"') !== false && stripos($view, 'Site check-in only on an inspection day') !== false,
      'the settings screen offers the "only on the scheduled date" toggle');
 
 // Restore + clean up (shared DB).

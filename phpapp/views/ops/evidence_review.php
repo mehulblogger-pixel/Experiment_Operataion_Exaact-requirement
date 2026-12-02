@@ -82,7 +82,7 @@
         A photograph with every check-in</label>
       <?php if (function_exists('checkin_date_guard')): ?>
       <label class="chk"><input type="checkbox" name="date_guard" value="1" <?= checkin_date_guard()?'checked':'' ?>>
-        <strong>Only on the scheduled date</strong> — Mark IN / Mark OUT is refused unless today is the <?= e(Tl('job')) ?>’s scheduled date (no marking a <?= e(Tl('job')) ?> on the wrong day)</label>
+        <strong>Site check-in only on an inspection day</strong> — a site check-in / check-out is refused unless today is one of the <?= e(Tl('job')) ?>’s inspection days (never in advance, never afterwards). On by default (owner, 2 Dec 2026). A day marked On leave never allows a site check-in.</label>
       <?php endif; ?>
       <?php if (function_exists('geofence_on')): ?>
       <label class="chk"><input type="checkbox" name="geofence_on" value="1" <?= geofence_on()?'checked':'' ?>>

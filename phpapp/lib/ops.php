@@ -9661,6 +9661,8 @@ function ops_jobs($route, $method) {
             //  at its own price; that price is kept on the deputation. Full man-day can
             //  always be chosen. Without a half price the hours only book the engineer.
             $halfP = null;
+            //  HM-05 (owner, 2 Dec 2026): the call's own quotation line decides full / half.
+            if (function_exists('call_line_day_unit') && ($lineDu = call_line_day_unit($call)[0]) !== '') $b['day_unit'] = $lineDu;
             if (strtoupper(trim((string)($b['day_unit'] ?? ''))) === 'HALF') {
                 $halfP = function_exists('call_half_day_price') ? call_half_day_price($call) : null;
                 if (!$halfP) {
@@ -10525,6 +10527,18 @@ function inspector_date_schedule($insId, $from, $to) {
     return $out;
 }
 
+//  The engineer's own deputations with the tile flags (lib/opskpi.php) — ONE query for
+//  My Jobs and the engineer's home (owner's pictures, 2 Dec 2026), so they always agree.
+function insp_my_jobs_rows($insId) {
+    $opkJ = function_exists('opk_job_pred')
+        ? "(CASE WHEN " . opk_job_pred('jobs_overdue') . " THEN 1 ELSE 0 END) opk_jobs_overdue, (CASE WHEN " . opk_job_pred('to_write') . " THEN 1 ELSE 0 END) opk_to_write, (CASE WHEN " . opk_job_live_sql('j') . " THEN 0 ELSE 1 END) opk_cancelled,"
+        : '';
+    return ops_all("SELECT j.*, $opkJ c.call_code, c.client_call_ref, c.po_id, po.po_number, bp.legal_name client_name, bp.display_name client_disp,
+            v.legal_name vendor_name, v.display_name vendor_disp
+        FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN business_partners bp ON bp.id=c.client_id
+        LEFT JOIN business_partners v ON v.id=c.vendor_id LEFT JOIN partner_purchase_orders po ON po.id=c.po_id
+        WHERE j.inspector_id=? ORDER BY j.closed_flag, j.scheduled_date DESC", [(int)$insId]);
+}
 function ops_my_jobs() {
     $u = current_user();
     $insId = $u['inspector_id'] ?? null;
@@ -10550,9 +10564,7 @@ function ops_my_jobs() {
         ? "(CASE WHEN " . opk_job_pred('jobs_overdue') . " THEN 1 ELSE 0 END) opk_jobs_overdue, (CASE WHEN " . opk_job_pred('to_write') . " THEN 1 ELSE 0 END) opk_to_write, (CASE WHEN " . opk_job_live_sql('j') . " THEN 0 ELSE 1 END) opk_cancelled,"
         : '';
     if ($insId) {
-        $rows = ops_all("SELECT j.*, $opkJ c.call_code, bp.legal_name client_name, bp.display_name client_disp
-            FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN business_partners bp ON bp.id=c.client_id
-            WHERE j.inspector_id=? ORDER BY j.closed_flag, j.scheduled_date DESC", [$insId]);
+        $rows = insp_my_jobs_rows($insId);
     } else {
         $rows = ops_all("SELECT j.*, $opkJ c.call_code, bp.legal_name client_name, bp.display_name client_disp
             FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN business_partners bp ON bp.id=c.client_id

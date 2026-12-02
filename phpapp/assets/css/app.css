@@ -2618,3 +2618,128 @@ details.opt-fold[open] > summary{margin-bottom:10px}
   :is(#backlog,#schedule,#assignments) table.rtable td:first-child::before{display:none}
   :is(#backlog,#schedule,#assignments) table.rtable td[data-label]:empty{display:none}
 }
+
+/* FD-05 (owner, 2 Dec 2026) — the field engineer's account button on a phone. */
+.tb-me{display:none}
+@media (max-width: 760px){
+  body.inspector .topbar-slim .tb-me{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+    width:40px;height:40px;border-radius:50%;border:2px solid var(--brand);background:var(--card);color:var(--brand-ink);
+    font-weight:800;font-size:14px;margin-left:6px;cursor:pointer}
+  body.inspector .side > *{order:2}
+  body.inspector .side > .side-brand{order:0}
+  body.inspector .side-acct{order:1;border-top:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--brand) 5%,var(--card))}
+}
+
+/* ===== Field engineer home — owner's pictures, 2 Dec 2026 ==============================
+   One grid: every box in a row has the same height, and the edges line up down the page.
+   Desktop: main column + a 340 px side column (My Schedule, Quick Links).
+   Phone: one column — attendance, the four boxes 2 × 2, pending tasks, quick links.     */
+.ih-date{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);font-weight:700;font-size:13.5px;white-space:nowrap}
+.ih{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;margin-top:8px}
+.ih-main,.ih-side{display:grid;gap:16px;min-width:0}
+.ih-top{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:stretch}
+.ih-att{grid-column:span 2;min-width:0;display:flex}
+.ih-att > *{flex:1;margin:0 !important}
+.ih-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;
+  padding:16px 10px;border-radius:14px;border:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:150px;
+  transition:transform .1s ease,box-shadow .1s ease}
+.ih-tile:hover{transform:translateY(-1px);box-shadow:0 10px 22px -16px rgba(16,24,40,.45)}
+.ih-ic{font-size:26px;line-height:1}
+.ih-n{font-size:34px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.ih-l{font-weight:700;font-size:13.5px;line-height:1.2}
+.ih-s{font-size:12px;color:var(--muted);line-height:1.25}
+.ih-blue{background:color-mix(in srgb,var(--info,#0369a1) 8%,var(--card));border-color:color-mix(in srgb,var(--info,#0369a1) 22%,var(--line))}
+.ih-amber{background:color-mix(in srgb,var(--warn,#b45309) 9%,var(--card));border-color:color-mix(in srgb,var(--warn,#b45309) 24%,var(--line))}
+.ih-red{background:color-mix(in srgb,var(--bad,#b91c1c) 8%,var(--card));border-color:color-mix(in srgb,var(--bad,#b91c1c) 24%,var(--line))}
+.ih-red .ih-n,.ih-red .ih-l{color:var(--bad,#b91c1c)}
+.ih-green{background:color-mix(in srgb,var(--ok,#15803d) 8%,var(--card));border-color:color-mix(in srgb,var(--ok,#15803d) 22%,var(--line))}
+.ih-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.ih-card h2{font-size:16px;margin:0}
+.ih-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ih-pend > *{margin:0 !important;border:0 !important;padding:0 !important;box-shadow:none !important;background:transparent !important}
+.ih-tabs{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px}
+.ih-tabs button{border:0;background:transparent;padding:7px 16px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer}
+.ih-tabs button.on{background:var(--brand);color:#fff}
+.ih-search{max-width:260px;flex:1 1 200px}
+.ih-tblwrap{overflow-x:auto}
+.ih-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.ih-tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:8px 10px;background:var(--soft);white-space:nowrap}
+.ih-tbl td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
+.ih-tbl tr.is-late td:first-child{box-shadow:inset 3px 0 0 var(--bad,#b91c1c)}
+.ih-tbl tr.is-open td:first-child{box-shadow:inset 3px 0 0 var(--warn,#b45309)}
+.ih-tbl tr.is-closed td:first-child{box-shadow:inset 3px 0 0 var(--ok,#15803d)}
+.ih-code{font-weight:800}
+.ih-acts{white-space:nowrap;display:flex;gap:6px}
+.ih-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.ih-week button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);cursor:pointer;font-size:11px;color:var(--ink)}
+.ih-week button b{font-size:12px}
+.ih-week button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.ih-week button i{position:absolute;top:-5px;right:-3px;font-style:normal;font-size:10px;font-weight:800;background:var(--warn,#b45309);color:#fff;
+  border-radius:999px;min-width:16px;height:16px;line-height:16px;text-align:center}
+.ih-day{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ih-day li{border-left:3px solid var(--brand);padding:4px 0 4px 10px}
+.ih-day li a{display:block;font-size:13.5px;text-decoration:none;color:var(--ink)}
+.ih-day li small{color:var(--muted);font-size:12px}
+.ih-links a{display:flex;align-items:center;gap:10px;padding:11px 4px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+.ih-links a:first-of-type{border-top:0}
+.ih-links a span{width:24px;text-align:center}
+.ih-links a em{font-style:normal;font-weight:500;font-size:12px;margin-left:4px}
+.ih-links a b{margin-left:auto;color:var(--muted)}
+@media (max-width: 1280px){
+  .ih-top{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ih-att{grid-column:1 / -1}
+}
+@media (max-width: 1060px){
+  .ih{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width: 760px){
+  .home-hero .ih-date{font-size:12px;padding:6px 10px}
+  .ih-top{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ih-tile{min-height:128px;padding:12px 8px}
+  .ih-n{font-size:30px}
+  .ih-jobs,.ih-sched{display:none}            /* on a phone these live in the My Jobs tab */
+  .ih{gap:12px}
+  .ih-main{gap:12px}
+}
+/* Field engineer home — fine-tuning after the first look (2 Dec 2026) */
+.ih [hidden]{display:none !important}
+.ih-top{grid-template-columns:minmax(300px,1.7fr) repeat(4,minmax(0,1fr))}
+.ih-att{grid-column:auto}
+.ih-att .attend-card{padding:14px 16px}
+.ih-att .attend-card h2 .muted{display:none}
+.ih-att #attForm > div:first-of-type{display:grid !important;grid-template-columns:1fr 1fr;gap:8px !important}
+.ih-att #attForm > div:first-of-type .btn{font-size:14.5px !important;padding:10px 8px !important;width:100%}
+.ih-att #attForm > div:first-of-type label{grid-column:1 / -1;display:flex;align-items:center;gap:8px}
+.ih-att #attForm > div:first-of-type select{flex:1;min-height:40px}
+.ih-att p.muted{font-size:11.5px !important}
+.ih-tile{min-height:0}
+.ih-tbl td:nth-child(1),.ih-tbl td:nth-child(4){white-space:nowrap}
+.ih-tbl td:nth-child(3){font-size:12px;color:var(--muted);max-width:170px;overflow-wrap:anywhere}
+@media (max-width: 1280px){
+  .ih-top{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ih-att{grid-column:1 / -1}
+}
+@media (max-width: 760px){
+  .ih-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ih-tile{min-height:128px}
+}
+/* Owner, 2 Dec 2026 — "all the screens in line with" the engineer's new home: on every
+   engineer screen the count boxes take the home look (tinted box, label then big number),
+   4 across on a laptop and 2 × 2 on a phone, all the same height. */
+body.inspector .kpi-row{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+body.inspector .kpi-row .kpi{padding:14px 14px 12px;border-radius:14px;
+  background:color-mix(in srgb,var(--kh,var(--brand)) 8%,var(--card));border-color:color-mix(in srgb,var(--kh,var(--brand)) 24%,var(--line))}
+body.inspector .kpi-row .kpi .k,body.inspector .kpi-row .kpi .k-lab,body.inspector .kpi-row .kpi .l{
+  background:transparent;color:var(--ink);padding:0 0 6px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
+body.inspector .kpi-row .kpi .v,body.inspector .kpi-row .kpi .k-val{padding:0;font-size:28px}
+body.inspector .kpi-row .kpi .d,body.inspector .kpi-row .kpi .k-sub,body.inspector .kpi-row .kpi .dd{padding:6px 0 0}
+body.inspector .kpi-row .kpi .kic{color:var(--kh,var(--brand))}
+@media (max-width: 760px){
+  body.inspector .kpi-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body.inspector .kpi-row .kpi .v,body.inspector .kpi-row .kpi .k-val{font-size:24px}
+  .home-hero:has(.ih-date){flex-direction:column;align-items:flex-start;gap:6px}
+}
+.mw-top{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+@media (max-width: 760px){ .mw-top{grid-template-columns:repeat(2,minmax(0,1fr)) !important} }

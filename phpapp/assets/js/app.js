@@ -1244,12 +1244,9 @@
       return n * factor();
     }
     if (dUnit) dUnit.addEventListener('change', function () { unitTouched = true; recalc(); creditRecalc(); });
-    // Up to the half-day hours is suggested as a half man-day — until somebody picks it by hand.
-    if (dHrs && dUnit) dHrs.addEventListener('input', function () {
-      var h = parseFloat(dHrs.value || '0'), half = parseFloat(dHrs.getAttribute('data-half') || '4');
-      if (!unitTouched && halfRate() > 0) dUnit.value = (h > 0 && h <= half) ? 'HALF' : 'FULL';
-      recalc(); creditRecalc();
-    });
+    // Owner, 2 Dec 2026: hours only plan the engineer's day (several calls in one day) —
+    // they never change full / half man-day billing. That is chosen, not worked out.
+    if (dHrs && dUnit) dHrs.addEventListener('input', function () { recalc(); creditRecalc(); });
     function recalc() {
       var d = days();
       if (mdNote) mdNote.textContent = parseFloat(md.value || '0') > 0

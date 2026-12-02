@@ -469,13 +469,23 @@
           // client's order / quotation / contract sells a "Half man-day" at its own
           // price. Full man-day can always be chosen. Otherwise the hours only book
           // the engineer's day. A deputation already saved as half keeps its box. ?>
-    <?php $hp = $halfPrice ?? null; if ($hp || $curDu === 'HALF'): ?>
+    <?php $hp = $halfPrice ?? null;
+          //  HM-05 (owner, 2 Dec 2026): the call was raised on a quotation line sold per man-day
+          //  or per half man-day — that carries to the end; the hours never change it.
+          [$lineDu, $lineRow] = (function_exists('call_line_day_unit') && !empty($call)) ? call_line_day_unit($call) : ['', null]; ?>
+    <?php if ($lineDu !== ''): ?>
+    <div class="ff"><label>Billed as</label>
+      <input type="hidden" id="day_unit" name="day_unit" value="<?= e($lineDu) ?>" data-half-rate="<?= e((string)($lineDu === 'HALF' ? ($hp['rate'] ?? 0) : 0)) ?>">
+      <input class="form-control" type="text" readonly style="background:var(--soft)"
+             value="<?= $lineDu === 'HALF' ? 'Half man-day' . ($hp ? ' — ' . e(fmoney($hp['rate'])) : '') : 'Full man-day' ?>">
+      <small class="muted">From the <?= e(Tl('call')) ?>'s quotation line <?= (int)($lineRow['line_no'] ?? 0) + 1 ?> (<?= $lineDu === 'HALF' ? 'Half man-day' : 'Man-day' ?>). To bill it the other way, change the line on the <?= e(Tl('call')) ?>. The hours only plan the <?= e(Tl('engineer')) ?>'s day.</small></div>
+    <?php elseif ($hp || $curDu === 'HALF'): ?>
     <div class="ff"><label>Billed as</label>
       <select class="form-control" id="day_unit" name="day_unit" data-half-rate="<?= e((string)($hp['rate'] ?? 0)) ?>">
         <option value="FULL" <?= $curDu !== 'HALF' ? 'selected' : '' ?>>Full man-day</option>
         <option value="HALF" <?= $curDu === 'HALF' ? 'selected' : '' ?>>Half man-day<?= $hp ? ' — ' . e(fmoney($hp['rate'])) : '' ?></option>
       </select>
-      <small class="muted" id="day_unit_note"><?php if ($hp): ?>Half man-day price <?= e(fmoney($hp['rate'])) ?> from the <?= e($hp['from']) ?>. Up to <?= e(hrs_txt($halfH)) ?> is suggested as a half man-day; choose Full man-day if the <?= e(Tl('client')) ?> is charged the full day.<?php else: ?>Saved as a half man-day earlier. This <?= e(Tl('call')) ?>'s quotation, contract and <?= e(Tl('client')) ?> order have no half man-day price now — choose Full man-day to save it again.<?php endif; ?></small></div>
+      <small class="muted" id="day_unit_note"><?php if ($hp): ?>Half man-day price <?= e(fmoney($hp['rate'])) ?> from the <?= e($hp['from']) ?>. Choose Full or Half man-day — what you choose is what is billed. The hours only plan the <?= e(Tl('engineer')) ?>'s day.<?php else: ?>Saved as a half man-day earlier. This <?= e(Tl('call')) ?>'s quotation, contract and <?= e(Tl('client')) ?> order have no half man-day price now — choose Full man-day to save it again.<?php endif; ?></small></div>
     <?php else: ?>
     <div class="ff"><label>Billed as</label>
       <input class="form-control" type="text" value="Full man-day" readonly style="background:var(--soft)">

@@ -714,6 +714,10 @@
 <div class="panel" data-tab="Report">
   <div class="kv-grid">
     <div><span class="k">IRN</span><strong><?= e($doc['irn']) ?></strong></div>
+    <?php // RP-02 (owner, 2 Dec 2026) — printed on the report too. ?>
+    <?php foreach ((function_exists('idems_report_refs') ? idems_report_refs($doc) : []) as $__rl => $__rv): ?>
+    <div><span class="k"><?= e($__rl) ?></span><strong><?= e($__rv) ?></strong></div>
+    <?php endforeach; ?>
     <div><span class="k">Report type</span><?= e($doc['type_code']) ?> — <?= e($doc['type_name'] ?: '—') ?></div>
     <?php // Which format is actually in play. The questions on this report come
           // from the report type's designed form; the issued document comes from

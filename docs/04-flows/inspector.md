@@ -79,3 +79,11 @@ coordinator, manager or anyone holding the money permissions still sees the full
 **Click-count — fill & submit a report:** open job (1) → New report → Save (2) →
 Fill report (1) → write body + Save (1) → Submit for review (1) = **~6 clicks** (form
 and body pre-populated from the job).
+
+## Owner, 2 Dec 2026 — field rules and screens
+
+- **Site check-in / check-out only on an inspection day** of the deputation (never in advance, never afterwards); on any other day the job page shows the reason instead of "Record this". Switch: Settings → Evidence & check-in (on by default).
+- **Not on a leave day:** a day marked *On leave* allows no site check-in or check-out; once a site arrival is recorded that day it cannot be marked *On leave*; *On site* can be marked only on a day a visit is due.
+- **Report sign-off:** *Reviewed by* and *Approved by* are picked from the people who may review / approve reports; the designation fills itself.
+- **Screens:** Home (attendance, four boxes, your pending tasks, my jobs, my schedule, quick links), My Jobs (My Schedule · To Do · Completed), My Work and My Voucher on one aligned grid. On a phone the initials button (top right) opens Signature, Change password, Two-step sign-in and Logout.
+

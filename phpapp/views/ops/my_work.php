@@ -21,6 +21,27 @@
   </div>
 </div>
 
+<?php //  Owner's phone picture 1, 2 Dec 2026: the engineer's My Work opens with the same four
+      //  boxes as Home — from the same engine (connect_kpi_board) — plus vouchers still pending. ?>
+<?php if ($isInspector && !$inspectorUnlinked && function_exists('connect_kpi_board')):
+  $mwId = (int)(current_user()['inspector_id'] ?? 0);
+  $mwRaw = connect_kpi_board(['audience' => 'inspector', 'party_id' => $mwId])['raw'] ?? [];
+  $mwVou = 0;
+  try { $mwVou = (int)ops_val("SELECT COUNT(*) FROM vouchers WHERE inspector_id=? AND UPPER(COALESCE(status,'DRAFT')) IN ('DRAFT','RETURNED','SENT_BACK')", [$mwId]); } catch (Throwable $e) {}
+  $mwTiles = [
+    ['🗂', (int)($mwRaw['active'] ?? 0), 'Active Jobs', 'Assigned to you', '/my-jobs?f=open', 'ih-blue'],
+    ['📄', (int)($mwRaw['reports_pending'] ?? 0), 'Reports to Upload', 'To write & submit', '/my-jobs?f=reports', 'ih-amber'],
+    ['🧾', $mwVou, 'Vouchers Pending', 'Draft or sent back', '/vouchers', 'ih-green'],
+    ['⏰', (int)($mwRaw['overdue'] ?? 0), 'Jobs Overdue', 'Past due date', '/my-jobs?f=overdue', 'ih-red'],
+  ]; ?>
+  <div class="ih-top mw-top" style="margin-top:12px">
+    <?php foreach ($mwTiles as [$ic, $n, $lab, $sub, $url, $tn]): ?>
+      <a class="ih-tile <?= $tn ?>" href="<?= e($url) ?>"><span class="ih-ic" aria-hidden="true"><?= $ic ?></span>
+        <span class="ih-n"><?= $n ?></span><span class="ih-l"><?= e($lab) ?></span><span class="ih-s"><?= e($sub) ?></span></a>
+    <?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
 <?php if ($inspectorUnlinked): ?>
   <div class="msg msg-warning" style="margin-top:14px">
     Your login is on an inspector role but is not linked to an inspector record yet, so your
