@@ -52,8 +52,11 @@ try {
     t_eq(array_column($ch, 'state'), ['done', 'now'], 'Q-06 · first signature given → step 1 done, step 2 waiting now');
     t_eq([$ch[0]['name'], $ch[0]['by'], $ch[1]['name']], ['First signature', 'Asha Rao', 'Final approval'], 'Q-06 · each step is named, with who signed');
     $html = contract_sig_chain_html($ch);
-    t_ok(strpos($html, '✓') !== false && strpos($html, '⏳') !== false && strpos($html, 'given by Asha Rao') !== false && strpos($html, 'waiting with') !== false,
-         'Q-06 · drawn as ✓ given by … / ⏳ waiting with …');
+    //  Owner, 2 Dec 2026 (step lists → circles, answer 2): one circle per signature —
+    //  Signed (green ✓) · Waiting; the who / when is in the circle's detail.
+    t_ok(strpos($html, '✓') !== false && strpos($html, '<span class="sbar-st">Signed</span>') !== false && strpos($html, '<span class="sbar-st">Waiting</span>') !== false
+         && strpos($html, 'Given by <b>Asha Rao</b>') !== false && strpos($html, 'Waiting with <b>') !== false,
+         'Q-06 · drawn as circles: ✓ Signed (given by …) / Waiting (with …)');
     $c['bm_approved_at'] = '2026-12-01T11:00:00+05:30'; $c['bm_approved_by'] = 'Vikram Shah';
     t_eq(array_column(contract_sig_chain($c), 'state'), ['done', 'done'], 'Q-06 · both given → both done');
     setting_set('contract_open_signatures', '3');

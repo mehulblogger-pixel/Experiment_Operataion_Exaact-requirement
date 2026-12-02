@@ -109,15 +109,20 @@ $warns = array_values(array_filter($health ?? [], fn($h) => $h['level'] === 'war
   </div>
 
   <div class="ck-sec">Get started</div>
-  <div class="ck-list">
-    <?php foreach ($checklist as $c): ?>
-      <div class="ck-item">
-        <span class="mk"><?= !empty($c['done']) ? '✅' : '⬜' ?></span>
-        <span class="bd" style="<?= !empty($c['done']) ? 'color:#6b7280' : '' ?>"><?= $e($c['label']) ?></span>
-        <?php if (empty($c['done']) && !empty($c['fix'])): ?><a class="btn xs ghost" href="<?= $e($c['fix']) ?>">Do this</a><?php endif; ?>
-      </div>
-    <?php endforeach; ?>
-  </div>
+  <?php
+    //  Owner, 2 Dec 2026: the one step bar instead of a stacked list.
+    $ckShort = ['Tell us what your company does' => 'Profile', 'Invite your team' => 'Team', 'Add your people' => 'People',
+                'Raise your first work order' => 'First call', 'Post your first requirement' => 'Requirement', 'Build your bench' => 'Bench'];
+    $ckBar = []; $nowSet = false;
+    foreach ($checklist as $c) {
+        $isDone = !empty($c['done']); $st = $isDone ? 'done' : ($nowSet ? 'todo' : 'now'); if (!$isDone) $nowSet = true;
+        $ckBar[] = ['short' => $ckShort[$c['label']] ?? $c['label'], 'label' => $c['label'], 'state' => $st,
+            'body' => '<p style="margin:0 0 8px"><b>' . $e($c['label']) . '</b></p>'
+                    . ($isDone ? '<p class="muted" style="margin:0">Done.' . (!empty($c['fix']) ? ' <a href="' . $e($c['fix']) . '">Open it</a> to see or change it.' : '') . '</p>'
+                               : (!empty($c['fix']) ? '<a class="btn" href="' . $e($c['fix']) . '">Do this →</a>' : ''))];
+    }
+    echo stepbar($ckBar, ['id' => 'ckgs', 'aria' => 'Get started']);
+  ?>
 
   <div class="ck-sec">Quick actions</div>
   <div class="ck-qa">

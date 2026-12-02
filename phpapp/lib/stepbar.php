@@ -56,7 +56,9 @@ function stepbar(array $steps, array $opts = []) {
     $hasBody = false; foreach ($steps as $s) if (trim((string)($s['body'] ?? '')) !== '') $hasBody = true;
     $esc = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
 
-    $h  = '<div class="sbar' . (!empty($opts['class']) ? ' ' . $esc($opts['class']) : '') . '" data-sbar id="' . $id . '">';
+    //  More than six circles do not fit a phone side by side: the row then scrolls sideways
+    //  (each circle keeps a readable width) instead of squeezing the names.
+    $h  = '<div class="sbar' . ($n > 6 ? ' sbar-many' : '') . (!empty($opts['class']) ? ' ' . $esc($opts['class']) : '') . '" data-sbar id="' . $id . '">';
     $h .= '<div class="sbar-track" style="--n:' . $n . '"' . ($hasBody ? ' role="tablist"' : ' role="list"')
         . ' aria-label="' . $esc($opts['aria'] ?? 'Steps') . '">';
     foreach ($steps as $i => $s) {
@@ -90,4 +92,28 @@ function stepbar(array $steps, array $opts = []) {
         }
     }
     return $h . '</div>';
+}
+
+//  "Finish setting up" (dashboard) and "Start here — in this order" (Org hierarchy):
+//  their ordered steps ['title','why','state','href','cta','done'] as one step bar.
+//  The first step not done is "Do now"; its detail carries the same sentence, state
+//  and button as the old row. Short names come from 'short', else a known title.
+function ops_setup_bar(array $steps, $id) {
+    static $short = ['Say who you are' => 'Company', 'Set your currency and financial year' => 'Currency & year',
+        'Check the designation list' => 'Titles', 'Check the department list' => 'Departments',
+        'Add the people who sign in' => 'Logins', 'Check who can do what' => 'Access', 'Turn on e-mail' => 'E-mail',
+        'Decide who approves a hire' => 'Hire approval', 'Add your people' => 'People', 'Say who reports to whom' => 'Reporting'];
+    $bar = []; $nowSet = false; $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
+    foreach ($steps as $s) {
+        $t = (string)($s['title'] ?? ''); $done = !empty($s['done']);
+        $st = $done ? 'done' : ($nowSet ? 'todo' : 'now'); if (!$done) $nowSet = true;
+        $sh = $s['short'] ?? ($short[$t] ?? (preg_match('/^Set up your (.+)$/', $t, $m) ? ucfirst($m[1])
+             : (preg_match('/^Give (?:everyone|each person) a home /', $t) ? 'Home office'
+             : (preg_match('/^Check the (.+) list$/', $t, $m) ? ucfirst($m[1]) : $t))));
+        $bar[] = ['short' => $sh, 'label' => $t, 'state' => $st,
+            'body' => '<div class="sb-text"><b>' . $e($t) . '</b><div class="muted" style="font-size:13px;margin-top:2px">' . $e($s['why'] ?? '') . '</div>'
+                    . (trim((string)($s['state'] ?? '')) !== '' ? '<div style="font-size:12.5px;margin-top:4px">Now: <b>' . $e($s['state']) . '</b></div>' : '') . '</div>'
+                    . '<a class="btn small pb-cta' . ($st === 'now' ? '' : ' secondary') . '" href="' . $e($s['href'] ?? '#') . '">' . $e($done ? 'Open' : ($s['cta'] ?? 'Open')) . '</a>'];
+    }
+    return stepbar($bar, ['id' => $id, 'aria' => 'Setup steps']);
 }

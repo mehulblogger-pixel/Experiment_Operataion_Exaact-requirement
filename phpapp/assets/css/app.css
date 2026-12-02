@@ -2499,6 +2499,11 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .sigchain li.sc-done{border-left:3px solid #15803d}.sigchain li.sc-done .sc-i{color:#15803d}
 .sigchain li.sc-now{border-left:3px solid #b45309;background:#fff7ed}.sigchain li.sc-now .sc-i{color:#b45309}
 .sigchain li.sc-later{color:var(--muted,#667085)}
+/* owner, 2 Dec 2026 (step lists → circles, answer 2): the chain is drawn by the step bar;
+   in an Approvals list row it keeps room for the names */
+.sbar.sigchain-bar{margin:0 0 8px}
+.sbar.sigchain-bar.compact{flex:1 1 100%;min-width:min(100%,260px);width:100%}
+.sxap-act:has(.sigchain-bar){flex-wrap:wrap} .sxap-act .sigchain-bar{white-space:normal;text-align:center}
 .sigchain.compact{margin:0 0 6px;text-align:left}.sigchain.compact li{font-size:12px;padding:4px 8px}
 @media (prefers-color-scheme:dark){.sigchain li.sc-now{background:rgba(180,83,9,.15)}}
 
@@ -2813,6 +2818,12 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   .sbar-body>.pb-cta{flex:1 1 100%;margin-left:0;text-align:center;justify-content:center}
 }
 @media (max-width:360px){ .sbar-st{display:none} }
+/* more than six circles (dashboard "Finish setting up" has ten): on a phone the row slides
+   sideways and every name keeps a readable width instead of being squeezed */
+@media (max-width:700px){
+  .sbar-many .sbar-track{grid-template-columns:repeat(var(--n),minmax(74px,1fr));overflow-x:auto;scrollbar-width:thin;padding-bottom:8px;scroll-snap-type:x proximity}
+  .sbar-many .sbar-step{scroll-snap-align:start}
+}
 
 /* — the across-bars that already existed, in the same look — */
 /* form steppers (new inspection call, allocation) and the deputation stage bar */

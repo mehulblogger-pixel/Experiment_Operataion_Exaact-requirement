@@ -145,13 +145,14 @@ const LANDING_MODES = ['cockpit', 'welcome', 'role', 'recruitment', 'dashboard']
 function ops_landing_decide($user, $onboardingSeen = false, $roleLandingUsed = false) {
     if (!$user) return ['route' => '', 'mode' => 'dashboard', 'why' => 'not signed in'];
 
-    // 1. A workspace whose setup is unfinished is oriented first — once.
-    if (!$onboardingSeen && function_exists('onboarding_incomplete') && onboarding_incomplete()) {
-        if (function_exists('cockpit_can') && cockpit_can())
-            return ['route' => '/workspace/setup', 'mode' => 'cockpit',
-                    'why' => 'setup incomplete and this person can complete it'];
-        return ['route' => '/welcome', 'mode' => 'welcome',
-                'why' => 'setup incomplete and this person cannot complete it'];
+    // 1. A workspace whose setup is unfinished is oriented first — once — but only
+    //    the person who can finish it (owner, 2 Dec 2026, answer A: an engineer,
+    //    coordinator or finance person was sent to the admin's "Invite your team ·
+    //    Raise your first work order" list at every sign-in). Everyone else goes
+    //    straight to their own Home. /welcome itself still opens for anyone.
+    if (!$onboardingSeen && function_exists('onboarding_incomplete') && function_exists('cockpit_can') && cockpit_can() && onboarding_incomplete()) {
+        return ['route' => '/workspace/setup', 'mode' => 'cockpit',
+                'why' => 'setup incomplete and this person can complete it'];
     }
 
     // 2. A configured personal or role landing — once per session, and only ever

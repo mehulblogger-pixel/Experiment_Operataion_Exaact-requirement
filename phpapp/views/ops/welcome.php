@@ -27,19 +27,20 @@
     <h3 class="tab-sub" style="margin:0">Getting started</h3>
     <span class="pill <?= $remaining === 0 ? 'p-ok' : 'p-info' ?>" style="font-size:11px"><?= (int)$done ?> / <?= count($steps) ?> done</span>
   </div>
-  <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
-    <?php foreach ($steps as $i => $s): $isDone = !empty($s['done']); ?>
-      <a href="<?= e($s['url']) ?>" class="panel" style="display:flex;align-items:center;gap:14px;text-decoration:none;margin:0;padding:14px 16px;border:1px solid var(--line);<?= $isDone ? 'opacity:.7' : '' ?>">
-        <span style="width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;background:<?= $isDone ? 'var(--good-bg,#e4f0e8)' : 'var(--panel-2,#eef1f3)' ?>">
-          <?= $isDone ? '✓' : e($s['icon']) ?></span>
-        <span style="flex:1">
-          <b style="display:block;font-size:15px;color:var(--ink);<?= $isDone ? 'text-decoration:line-through;color:var(--ink-3,#7c8894)' : '' ?>"><?= e($s['label']) ?></b>
-          <span style="font-size:12.5px;color:var(--ink-2,#4a5560)"><?= e($s['why']) ?></span>
-        </span>
-        <span style="color:var(--ink-3,#7c8894);font-size:18px"><?= $isDone ? '' : '→' ?></span>
-      </a>
-    <?php endforeach; ?>
-  </div>
+  <?php
+    //  Owner, 2 Dec 2026: no tall stacked list of steps — the one step bar (lib/stepbar.php).
+    $short = ['team' => 'Team', 'people' => 'People', 'call' => 'First call', 'req' => 'Requirement', 'bench' => 'Bench'];
+    $bar = []; $nowSet = false;
+    foreach ($steps as $s) {
+        $isDone = !empty($s['done']);
+        $st = $isDone ? 'done' : ($nowSet ? 'todo' : 'now'); if (!$isDone) $nowSet = true;
+        $bar[] = ['short' => $short[$s['key'] ?? ''] ?? $s['label'], 'label' => $s['label'], 'state' => $st,
+            'body' => '<p style="margin:0 0 8px"><b>' . e($s['label']) . '</b> — ' . e($s['why']) . '</p>'
+                    . ($isDone ? '<p class="muted" style="margin:0">Done. <a href="' . e($s['url']) . '">Open it</a> to see or change it.</p>'
+                               : '<a class="btn" href="' . e($s['url']) . '">' . e($s['label']) . ' →</a>')];
+    }
+    echo stepbar($bar, ['id' => 'onb', 'aria' => 'Getting started']);
+  ?>
   <p class="muted" style="font-size:12px;margin:12px 2px 0">Everything else is reachable from the menu at the top — you never need to type a web address.</p>
 </div>
 <?php endif; ?>

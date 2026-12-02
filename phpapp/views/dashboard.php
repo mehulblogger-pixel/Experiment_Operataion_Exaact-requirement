@@ -59,35 +59,13 @@
       <span class="pill p-info"><?= (int)$sjDone ?> of <?= count($sjSteps) ?> done</span></div>
     <p class="muted" style="margin:0 0 10px;font-size:13.5px">The order matters — each one is needed by the next.
       You can stop at any point and come back; this panel remembers where you are.</p>
-    <div style="display:grid;gap:8px">
-      <?php foreach ($sjSteps as $st): $isNext = !$st['done'] && $st['n'] === $sjLeft[0]['n']; ?>
-        <div class="sj-row<?= $isNext ? ' is-next' : '' ?><?= $st['done'] ? ' is-done' : '' ?>">
-          <span class="sj-num"><?= $st['done'] ? '&#10004;' : (int)$st['n'] ?></span>
-          <div class="sj-body">
-            <b><?= e($st['title']) ?></b>
-            <?php if ($isNext): ?><span class="pill p-info" style="margin-left:6px">do this next</span><?php endif; ?>
-            <div class="muted sj-why"><?= e($st['why']) ?></div>
-          </div>
-          <span class="muted sj-state"><?= e($st['state']) ?></span>
-          <a class="btn small sj-cta<?= $isNext ? '' : ' secondary' ?>" href="<?= e($st['href']) ?>"><?= e($st['cta']) ?></a>
-        </div>
-      <?php endforeach; ?>
-    </div>
+    <?= ops_setup_bar($sjSteps, 'sj') ?>
   </div>
   <?php else: ?>
   <details class="panel" style="margin-bottom:14px">
     <summary style="cursor:pointer;color:var(--muted);font-size:13.5px">
       Setup complete &mdash; all <?= count($sjSteps) ?> steps done. Open to review them.</summary>
-    <div style="margin-top:10px;display:grid;gap:6px">
-      <?php foreach ($sjSteps as $st): ?>
-        <div class="sj-row is-done">
-          <span class="sj-num">&#10004;</span>
-          <div class="sj-body"><b><?= e($st['title']) ?></b></div>
-          <span class="muted sj-state"><?= e($st['state']) ?></span>
-          <a class="btn small secondary sj-cta" href="<?= e($st['href']) ?>">Open</a>
-        </div>
-      <?php endforeach; ?>
-    </div>
+    <?= ops_setup_bar($sjSteps, 'sjd') ?>
   </details>
   <?php endif; ?>
 <?php endif; ?>

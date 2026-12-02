@@ -23,7 +23,7 @@
 ## Changed navigation / entry points
 
 - `lib/areas.php` — Admin gains a first card **“Company setup” → `/workspace/setup`** (front door, §37); `workspace/setup` added to the admin area's `routes` so the rail marks it current.
-- `index.php` — first-login redirect: a workspace admin with incomplete setup lands on `/workspace/setup` once per session; everyone else keeps `/welcome`; `/welcome` still works (§36/§37).
+- `index.php` — first-login redirect: a workspace admin with incomplete setup lands on `/workspace/setup` once per session; everyone else keeps `/welcome`; `/welcome` still works (§36/§37). *Changed 2 Dec 2026 (owner, answer A): everyone else now goes straight to their own Home; `/welcome` still opens when visited.*
 
 ## Routes removed
 

@@ -74,3 +74,7 @@ band keeps the old per-person rates. Master Admin only, as before — no new per
 nobody else can, mark Paid and reopen as before — but since V2 they **no longer edit, submit or open
 a claim for someone else**, and they do not reopen a claim locked by a deadline (only the claimant's N+1).
 
+
+## Owner, 2 Dec 2026 — who is sent to setup at sign-in (answer A)
+- While company setup is unfinished, **only the person who can finish it** (Master Admin, or anyone with "Manage settings") is sent to the **Setup** page once per sign-in. Its "Get started" steps are a row of circles.
+- **Everyone else** (engineers, coordinators, managers, finance, sales) goes straight to their own Home — they are no longer shown the admin's "Invite your team · Raise your first work order" list. The Welcome page still opens if someone goes to it.

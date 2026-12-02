@@ -1125,15 +1125,18 @@ function contract_sig_chain(array $c, $am = null) {
 //  The chain drawn as numbered steps: ✓ given (by whom, when) · ⏳ waiting now (with whom) · ○ later.
 function contract_sig_chain_html(array $steps, $compact = false) {
     if (!$steps) return '';
-    $h = '<ol class="sigchain' . ($compact ? ' compact' : '') . '" aria-label="Signatures">';
+    //  Owner, 2 Dec 2026: the one step bar — a circle per signature; tap it for who and when.
+    //  Compact (the Approvals list) shows the row only; the contract page opens the one waiting.
+    $bar = [];
     foreach ($steps as $i => $s) {
-        $ico = $s['state'] === 'done' ? '✓' : ($s['state'] === 'now' ? '⏳' : '○');
         $txt = $s['state'] === 'done'
-            ? 'given by ' . e($s['by'] ?: '—') . ($s['at'] !== '' ? ' · ' . e(fdate(substr($s['at'], 0, 10))) . ' ' . e(substr($s['at'], 11, 5)) : '')
-            : ($s['state'] === 'now' ? 'waiting with ' . e($s['who']) : 'then ' . e($s['who']));
-        $h .= '<li class="sc-' . e($s['state']) . '"><span class="sc-i">' . $ico . '</span><span class="sc-t"><b>' . ($i + 1) . ' · ' . e($s['name']) . '</b> — ' . $txt . '</span></li>';
+            ? 'Given by <b>' . e($s['by'] ?: '—') . '</b>' . ($s['at'] !== '' ? ' · ' . e(fdate(substr($s['at'], 0, 10))) . ' ' . e(substr($s['at'], 11, 5)) : '')
+            : ($s['state'] === 'now' ? 'Waiting with <b>' . e($s['who']) . '</b>' : 'Then ' . e($s['who']) . ', after the signature before');
+        $bar[] = ['short' => $s['name'], 'label' => 'Signature ' . ($i + 1) . ' · ' . $s['name'], 'state' => $s['state'] === 'later' ? 'todo' : $s['state'],
+            'word' => $s['state'] === 'done' ? 'Signed' : ($s['state'] === 'now' ? 'Waiting' : 'Next'),
+            'body' => '<div class="sb-text"><b>' . e($s['name']) . '</b> — ' . $txt . '</div>'];
     }
-    return $h . '</ol>';
+    return stepbar($bar, ['aria' => 'Signatures', 'class' => 'sigchain-bar' . ($compact ? ' compact' : ''), 'select' => $compact ? -1 : stepbar_pick($bar)]);
 }
 
 //  A contract has just been registered as PENDING. A company that asks for no

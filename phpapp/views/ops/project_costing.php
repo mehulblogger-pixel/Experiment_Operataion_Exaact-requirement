@@ -834,26 +834,30 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
   .pc-trail li.back .ic{background:var(--bad-soft,#fdecec);color:var(--bad,#c62828)}
   .pc-trail .t{display:block;font-size:11.5px;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
     </style>
-    <ol class="pc-trail" aria-label="Approval trail">
-      <li class="done"><span class="ic">✎</span><div><b>Prepared</b> by <?= $e($h['created_by'] ?: '—') ?><span class="t"><?= $e($when($h['created_at'] ?? '')) ?></span></div></li>
-      <?php if ($h['status'] !== 'DRAFT' || $pcSteps): ?>
-        <li class="<?= $subRow ? 'done' : '' ?>"><span class="ic">📤</span><div><b>Submitted</b><?= $subRow ? ' by ' . $e($subRow['created_by']) : '' ?><span class="t"><?= $e($subRow ? $when($subRow['occurred_at']) : '') ?></span></div></li>
-      <?php endif; ?>
-      <?php foreach ($pcSteps as $s):
-        $isOpen = $s['status'] === 'PENDING' && in_array((int)$s['level'], $pcOpen, true);
-        $cls = $s['status'] === 'APPROVED' ? 'done' : ($s['status'] === 'REJECTED' ? 'back' : ($isOpen ? 'now' : ''));
-        $ic  = $s['status'] === 'APPROVED' ? '✓' : ($s['status'] === 'REJECTED' ? '↩' : ($isOpen ? '⏳' : '·')); ?>
-        <li class="<?= $cls ?>"><span class="ic"><?= $ic ?></span><div><?= $e(function_exists('pc_level_words') ? pc_level_words($s, $h) : 'Level ' . (int)$s['level']) ?>
-          <?php if ($s['status'] === 'APPROVED'): ?><br><b>Approved</b> by <?= $e($s['acted_by']) ?><?= trim((string)$s['remarks']) !== '' ? ' · ref ' . $e($s['remarks']) : '' ?><span class="t"><?= $e($when($s['acted_at'])) ?></span>
-          <?php elseif ($s['status'] === 'REJECTED'): ?><br><b>Sent back</b> by <?= $e($s['acted_by']) ?><?= trim((string)$s['remarks']) !== '' ? ': ' . $e($s['remarks']) : '' ?><span class="t"><?= $e($when($s['acted_at'])) ?></span>
-          <?php elseif ($isOpen): ?><br><b>Waiting</b> — pending with them now
-          <?php else: ?><br><span class="muted">After the level before</span><?php endif; ?></div></li>
-      <?php endforeach; ?>
-      <?php if ($h['status'] === 'APPROVED'): ?>
-        <li class="done"><span class="ic">✅</span><div><b>Fully approved</b><?= !empty($h['approved_by']) ? ' — last signature ' . $e($h['approved_by']) : '' ?><span class="t"><?= $e($when($h['approved_at'] ?? '')) ?></span></div></li>
-      <?php endif; ?>
-      <li class="<?= $qRow ? 'done' : '' ?>"><span class="ic">📝</span><div><?php if ($qRow): ?><b>Quotation</b> <a href="/quote?id=<?= (int)$qRow['id'] ?>"><?= $e($qRow['quote_no']) ?><?= (int)$qRow['rev'] ? ' r' . (int)$qRow['rev'] : '' ?></a><?= $qMade ? ' made by ' . $e($qMade['created_by']) . '<span class="t">' . $e($when($qMade['occurred_at'])) . '</span>' : '' ?><?php else: ?><span class="muted">Quotation — made once fully approved</span><?php endif; ?></div></li>
-    </ol>
+    <?php
+      //  Owner, 2 Dec 2026: the approval trail as the one step bar — tap a circle for who and when.
+      $tb = []; $tx = fn($t) => '<div class="sb-text">' . $t . '</div>';
+      $tb[] = ['short' => 'Prepared', 'label' => 'Prepared', 'state' => 'done', 'body' => $tx('<b>Prepared</b> by ' . $e($h['created_by'] ?: '—') . ' · ' . $e($when($h['created_at'] ?? '')))];
+      if ($h['status'] !== 'DRAFT' || $pcSteps)
+          $tb[] = ['short' => 'Submitted', 'label' => 'Submitted', 'state' => ($subRow || $h['status'] !== 'DRAFT') ? 'done' : 'now',
+                   'body' => $tx($subRow ? '<b>Submitted</b> by ' . $e($subRow['created_by']) . ' · ' . $e($when($subRow['occurred_at'])) : ($h['status'] !== 'DRAFT' ? '<b>Submitted</b>' : 'Not submitted yet.'))];
+      foreach ($pcSteps as $s) {
+          $isOpen = $s['status'] === 'PENDING' && in_array((int)$s['level'], $pcOpen, true);
+          $words = function_exists('pc_level_words') ? pc_level_words($s, $h) : 'Level ' . (int)$s['level'];
+          $st = $s['status'] === 'APPROVED' ? 'done' : ($s['status'] === 'REJECTED' ? 'blocked' : ($isOpen ? 'now' : 'todo'));
+          $b = $e($words) . '<br>' . ($s['status'] === 'APPROVED' ? '<b>Approved</b> by ' . $e($s['acted_by']) . (trim((string)$s['remarks']) !== '' ? ' · ref ' . $e($s['remarks']) : '') . ' · ' . $e($when($s['acted_at']))
+             : ($s['status'] === 'REJECTED' ? '<b>Sent back</b> by ' . $e($s['acted_by']) . (trim((string)$s['remarks']) !== '' ? ': ' . $e($s['remarks']) : '') . ' · ' . $e($when($s['acted_at']))
+             : ($isOpen ? '<b>Waiting</b> — pending with them now' : '<span class="muted">After the level before</span>')));
+          $tb[] = ['short' => 'Level ' . (int)$s['level'], 'label' => $words, 'state' => $st,
+                   'word' => $st === 'done' ? 'Approved' : ($st === 'blocked' ? 'Sent back' : ($st === 'now' ? 'Waiting' : 'Next')), 'body' => $tx($b)];
+      }
+      if ($h['status'] === 'APPROVED')
+          $tb[] = ['short' => 'Approved', 'label' => 'Fully approved', 'state' => 'done',
+                   'body' => $tx('<b>Fully approved</b>' . (!empty($h['approved_by']) ? ' — last signature ' . $e($h['approved_by']) : '') . ' · ' . $e($when($h['approved_at'] ?? '')))];
+      $tb[] = ['short' => 'Quotation', 'label' => 'Quotation', 'state' => $qRow ? 'done' : 'todo',
+               'body' => $tx($qRow ? '<b>Quotation</b> <a href="/quote?id=' . (int)$qRow['id'] . '">' . $e($qRow['quote_no']) . ((int)$qRow['rev'] ? ' r' . (int)$qRow['rev'] : '') . '</a>' . ($qMade ? ' made by ' . $e($qMade['created_by']) . ' · ' . $e($when($qMade['occurred_at'])) : '') : '<span class="muted">Quotation — made once fully approved</span>')];
+      echo stepbar($tb, ['id' => 'pctrail', 'aria' => 'Approval trail']);
+    ?>
     <p class="sub" style="margin-top:6px">Draft → Submitted → Approved. Submitting sets the approval levels the same way as a quotation of this value and business unit (Set up Sales), and locks the sheet. Levels sign <?= function_exists('crm_approval_mode') && crm_approval_mode() === 'together' ? 'at the same time' : 'in order' ?>, top management last; its author never signs. A quotation is made only from an approved costing, and reopening an approved one withdraws its approval.</p>
   </div>
 </div>

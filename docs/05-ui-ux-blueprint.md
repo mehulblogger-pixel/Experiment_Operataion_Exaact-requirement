@@ -438,7 +438,9 @@ are decided by the module as before.
 - **A finished record** (report issued, deputation closed, quotation won) shows
   every circle green with its green note under it, and nothing open.
 - **Phone:** all circles stay on one row (six fit at 390 px); the button in the
-  detail becomes full width. No sideways scrolling.
+  detail becomes full width. With **more than six** circles (dashboard "Finish
+  setting up" has ten) the row slides sideways inside its box, every name at a
+  readable width; the page itself never scrolls sideways.
 - **Short names (owner's answer 4):** report — Opened · Fill in · Signature ·
   Submit · (Vetting) · Approval · Issue · (Release Note); deputation — Engineer ·
   Commit · Visit date · Confirm client · Readiness · Hand off; quotation — Build &
@@ -451,6 +453,17 @@ are decided by the module as before.
   (new inspection call, allocation), the quotation's top steps, requisition steps,
   the lead / deal / candidate stage strips and the lead "where it goes" path — take
   the same circles and colours.
+- **Added 2 Dec 2026 (owner, answers 1 Ok · 2 Ok · 4 Ok):** Welcome "Getting
+  started" and the admin's Setup page "Get started" (Profile · Team · People · First
+  call · Requirement · Bench); the admin dashboard "Finish setting up" and Org
+  hierarchy "Start here — in this order" (`ops_setup_bar()`); the contract
+  signatures on the contract page and in the Approvals list (one circle per
+  signature: Signed · Waiting · Next; the list shows the row only); the costing
+  approval trail (Prepared · Submitted · one circle per level · Quotation; "Sent
+  back" is red). **Left as lists on purpose:** the platform go-live checklist (14
+  separate checks), "Before this job can be closed" and invoice readiness
+  (conditions, not steps), checklists you tick yourself, and the hiring-request
+  approvals table.
 - Built with `stepbar()` in `lib/stepbar.php` and the "STEP BAR STANDARD" block in
   `assets/css/app.css` (tap handling in `assets/js/app.js`). A new screen with a
   list of steps calls `stepbar()`; it never draws its own.

@@ -171,24 +171,7 @@
     <span class="pill p-info"><?= count($steps) - count($left) ?> of <?= count($steps) ?> done</span></div>
   <p class="muted" style="margin:0 0 10px;font-size:13.5px">The order matters: a person cannot be given an
     <?= e(Tl('office')) ?> or a designation that does not exist yet.</p>
-  <div class="ss-wrap" style="display:grid;gap:8px">
-    <?php foreach ($steps as $i => $s): $isNext = !$s['done'] && $s['n'] === $left[0]['n']; ?>
-      <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:10px;
-                  border:1px solid <?= $isNext ? 'var(--brand)' : 'var(--line)' ?>;
-                  background:<?= $isNext ? 'color-mix(in srgb,var(--brand) 7%,transparent)' : 'var(--card)' ?>;
-                  <?= $s['done'] ? 'opacity:.6' : '' ?>">
-        <span style="font-weight:800;min-width:22px;color:<?= $s['done'] ? 'var(--ok)' : 'var(--brand)' ?>">
-          <?= $s['done'] ? '✔' : (int)$s['n'] ?></span>
-        <div style="flex:1">
-          <b><?= e($s['title']) ?></b>
-          <?php if ($isNext): ?><span class="pill p-info" style="margin-left:6px">do this next</span><?php endif; ?>
-          <div class="muted" style="font-size:13px;margin-top:2px"><?= e($s['why']) ?></div>
-        </div>
-        <span class="muted" style="font-size:12.5px;white-space:nowrap"><?= e($s['state']) ?></span>
-        <a class="btn small <?= $isNext ? '' : 'secondary' ?>" href="<?= e($s['href']) ?>"><?= e($s['cta']) ?></a>
-      </div>
-    <?php endforeach; ?>
-  </div>
+  <?= ops_setup_bar($steps, 'ssh') ?>
 </div>
 <?php endif; ?>
 
