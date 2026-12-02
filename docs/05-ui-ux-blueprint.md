@@ -417,3 +417,40 @@ uses the record-page look without the Sales bar (it serves every module):
   the in-page popup).
 - **Approvals inbox:** figure tiles per queue; quotations decided in the row (Approve / Reject with
   a comment); contract openings signed in the row; deals held at a stage and lead hand-overs as before.
+
+## The step bar — the standard for every list of steps (owner, 2 Dec 2026)
+
+The owner asked for every long, stacked "how to get this done" box to become one
+row of numbered circles ("a circle with number and … a small comment of the stage
+… when clicked it shows what is pending, how to do it"), "across all modules".
+Approved on the Step Bar proposal page with answers 1–5 all "Yes". Look and feel
+only — the steps, their order, their states, texts and buttons, and who may act
+are decided by the module as before.
+
+- **One circle per step** with its number, a **short name** under it and a
+  **one-word state**: Done (green ✓) · Do now (brand colour with a ring) ·
+  Blocked (red !) · Next (grey) · Info (grey, dashed). The line between two
+  circles turns green once the step before it is done.
+- **Tap a circle** to open that step's detail under the row ("Step n of N", what
+  is pending, and the same button as before); tap it again to close. The step to
+  do now opens by itself, so its button needs no tap. Left / Right arrows move
+  along for keyboard users.
+- **A finished record** (report issued, deputation closed, quotation won) shows
+  every circle green with its green note under it, and nothing open.
+- **Phone:** all circles stay on one row (six fit at 390 px); the button in the
+  detail becomes full width. No sideways scrolling.
+- **Short names (owner's answer 4):** report — Opened · Fill in · Signature ·
+  Submit · (Vetting) · Approval · Issue · (Release Note); deputation — Engineer ·
+  Commit · Visit date · Confirm client · Readiness · Hand off; quotation — Build &
+  submit · Approval · Send · Answer · Contract no. · Raise call.
+- **The long explanation** under each title is not deleted: it sits behind
+  "ⓘ How this works".
+- **Where it is used:** the report, deputation and quotation playbooks; the report
+  Approvals tab and the voucher approval chain (one circle per approver / level).
+  The bars that already went across — the deputation stage bar, the form steppers
+  (new inspection call, allocation), the quotation's top steps, requisition steps,
+  the lead / deal / candidate stage strips and the lead "where it goes" path — take
+  the same circles and colours.
+- Built with `stepbar()` in `lib/stepbar.php` and the "STEP BAR STANDARD" block in
+  `assets/css/app.css` (tap handling in `assets/js/app.js`). A new screen with a
+  list of steps calls `stepbar()`; it never draws its own.

@@ -181,18 +181,21 @@
     <p class="vchain-wait">It will go to: <strong><?= e($chainTxt) ?></strong></p>
   <?php endif; ?>
   <?php if ($lv && $v['status'] !== 'DRAFT'): ?>
-    <ol class="vchain" aria-label="Approval chain">
-      <?php foreach ($lv as $i => $l): $d = $l['done'] ?? null; ?>
-        <li class="<?= $d ? 'done' : ($i === $curIdx ? 'now' : '') ?>">
-          <span class="vchain-dot" aria-hidden="true"><?= $d ? '✓' : ($i === $curIdx ? '●' : '○') ?></span>
-          <span><strong><?= e($l['label']) ?></strong>
+    <?php // Owner, 2 Dec 2026 — the approval chain as numbered circles (lib/stepbar.php):
+          // one circle per level; tap one for who signed and when, or who it waits for.
+      $vcBar = [];
+      foreach ($lv as $i => $l): $d = $l['done'] ?? null;
+        $vcSt = $d ? 'done' : ($i === $curIdx ? 'now' : 'todo');
+        ob_start(); ?>
+        <span class="sb-text"><strong><?= e($l['label']) ?></strong>
             <?php if ($d && !empty($l['auto'])): ?> — <?= e($d['user_name']) ?>, <span class="muted">already signed<?= ($d['via'] ?? '') !== '' ? ' at ' . e($d['via']) : ' at an earlier level' ?> — not asked twice</span>
             <?php elseif ($d): ?> — <?= e($d['user_name']) ?><?= ($d['on_behalf_name'] ?? '') !== '' ? ' for ' . e($d['on_behalf_name']) : '' ?>, <?= e(fdate(substr((string)$d['created_at'], 0, 10))) ?>
             <?php elseif ($l['approvers']): ?> — <?= e(implode(', ', array_slice(array_map('vappr_name', $l['approvers']), 0, 4))) ?><?= count($l['approvers']) > 4 ? ' …' : '' ?>
             <?php else: ?> — <span class="muted">an administrator</span><?php endif; ?></span>
-        </li>
-      <?php endforeach; ?>
-    </ol>
+        <?php $vcBar[] = ['short' => (string)$l['label'], 'label' => (string)$l['label'], 'state' => $vcSt,
+                          'word' => $d ? (!empty($l['auto']) ? 'Signed earlier' : 'Approved') : ($vcSt === 'now' ? 'Waiting' : 'Next'), 'body' => ob_get_clean()];
+      endforeach;
+      echo stepbar($vcBar, ['id' => 'vch' . (int)$v['id'], 'aria' => 'Approval chain']); ?>
   <?php endif; ?>
   <div class="row-actions" style="flex-wrap:wrap;gap:8px">
     <?php if (!empty($canSubmit)): ?>
@@ -303,10 +306,6 @@
   .vc-editform{display:grid;gap:6px;margin-top:6px;min-width:220px}
   .vc-dayfoot{margin-top:8px}
   .vc-primary{min-height:48px;font-size:16px;padding-left:22px;padding-right:22px}
-  .vchain{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:6px;font-size:13px}
-  .vchain li{display:flex;gap:8px;align-items:flex-start}
-  .vchain-dot{width:18px;flex:none;text-align:center;color:var(--muted,#6b7280)}
-  .vchain li.done .vchain-dot{color:var(--ok,#15803d)} .vchain li.now{font-weight:600} .vchain li.now .vchain-dot{color:var(--accent,#2b6cff)}
   .vchain-wait{margin:6px 0;font-size:15px}
   .vchain-note{border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.5}
   .vchain-note.bad{background:var(--bad-soft,#fdecec);border-left:3px solid var(--bad,#c62828)}

@@ -64,15 +64,18 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
   .q2-money{text-align:right;flex:0 1 auto;min-width:220px}
   .q2-money .big{font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
   .q2-money .lbl{font-size:12.5px;color:var(--muted);margin-top:2px}
-  .q2-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;counter-reset:q2}
-  .q2-steps li{position:relative;padding:8px 10px 8px 34px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted);min-height:36px;display:flex;align-items:center}
-  .q2-steps li::before{counter-increment:q2;content:counter(q2);position:absolute;left:9px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
-  .q2-steps li.done{color:var(--brand-ink);background:color-mix(in srgb,var(--brand) 7%,var(--card));border-color:color-mix(in srgb,var(--brand) 25%,var(--line))}
-  .q2-steps li.done::before{content:"✓";background:var(--brand);border-color:var(--brand);color:#fff}
-  .q2-steps li.now{color:var(--ink);background:var(--card);border:2px solid var(--brand);box-shadow:0 2px 8px color-mix(in srgb,var(--brand) 18%,transparent)}
-  .q2-steps li.now::before{background:var(--brand);border-color:var(--brand);color:#fff}
-  .q2-steps li.stop{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line));background:color-mix(in srgb,var(--red) 6%,var(--card))}
-  .q2-steps li.stop::before{content:"✕";background:var(--red);border-color:var(--red);color:#fff}
+  /* Step bar standard (owner, 2 Dec 2026): numbered circles, the line green once the step before is done. */
+  .q2-steps{list-style:none;margin:4px 0 0;padding:2px 0 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;counter-reset:q2}
+  .q2-steps li{position:relative;padding:42px 4px 0;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.25;min-width:0;overflow-wrap:anywhere}
+  .q2-steps li::before{counter-increment:q2;content:counter(q2);position:absolute;left:50%;top:0;margin-left:-18px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--muted);z-index:1}
+  .q2-steps li::after{content:"";position:absolute;top:17px;left:calc(-50% + 18px);right:calc(50% + 18px);height:3px;border-radius:2px;background:var(--line)}
+  .q2-steps li:first-child::after{display:none}
+  .q2-steps li.done,.q2-steps li.now{color:var(--ink)}
+  .q2-steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+  .q2-steps li.done::after,.q2-steps li.now::after,.q2-steps li.stop::after{background:var(--ok)}
+  .q2-steps li.now::before{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--brand) 18%,transparent)}
+  .q2-steps li.stop{color:var(--bad)}
+  .q2-steps li.stop::before{content:"✕";background:var(--bad);border-color:var(--bad);color:#fff}
   .q2-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
   .sxqd .sxw-kp.q2-kp{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 12px}
   .q2-chips>.lead{font-size:12px;color:var(--muted)}
@@ -114,9 +117,9 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
     .q2-hd{padding:14px}
     .q2-money{text-align:left;min-width:0;flex-basis:100%}
     .q2-money .big{font-size:24px}
-    .q2-steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-    .q2-steps li{padding:26px 2px 6px;justify-content:center;text-align:center;font-size:10.5px;min-height:0}
-    .q2-steps li::before{left:50%;top:6px;transform:translateX(-50%)}
+    .q2-steps li{padding:38px 1px 0;font-size:11px}
+    .q2-steps li::before{width:32px;height:32px;margin-left:-16px;font-size:14px}
+    .q2-steps li::after{top:15px;left:calc(-50% + 16px);right:calc(50% + 16px)}
     .q2-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
     .sxqd .sxw-kp.q2-kp{grid-template-columns:repeat(2,minmax(0,1fr))}
     .sxqd .sxw-kp.q2-kp>.kpi .v{font-size:20px}

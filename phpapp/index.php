@@ -122,6 +122,7 @@ try {
     require __DIR__ . '/lib/db.php';
     require __DIR__ . '/lib/indexes.php';
     require __DIR__ . '/lib/helpers.php';
+    require __DIR__ . '/lib/stepbar.php';        // the shared step bar (numbered circles; owner 2 Dec 2026)
     require __DIR__ . '/lib/install_mode.php';   // Cloud vs Licence deployment posture (onboarding adapts)
     require __DIR__ . '/lib/onboarding.php';      // Guided getting-started welcome (mode-aware)
     require __DIR__ . '/lib/mkt_plans.php';        // Marketplace subscription plans & limits (Super-Admin owned)

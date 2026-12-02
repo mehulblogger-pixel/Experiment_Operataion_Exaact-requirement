@@ -2814,5 +2814,31 @@
       b.addEventListener('click', function () { var open = nav.classList.toggle('chain-folded') === false; b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
     });
   }
+
+  // ---- The step bar (lib/stepbar.php; owner, 2 Dec 2026) ----------------------
+  // Tap a circle to open that step's detail below the row; tap it again to close
+  // it. Left / Right arrows move between circles. One handler for every bar.
+  function sbarSelect(bar, i) {
+    var steps = bar.querySelectorAll('[data-sbar-i]'), panels = bar.querySelectorAll('.sbar-panel');
+    for (var k = 0; k < steps.length; k++) {
+      var on = k === i;
+      steps[k].classList.toggle('sel', on);
+      steps[k].setAttribute('aria-selected', on ? 'true' : 'false');
+      steps[k].setAttribute('tabindex', (on || (i < 0 && k === 0)) ? '0' : '-1');
+      if (panels[k]) panels[k].hidden = !on;
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-sbar-i]') : null; if (!b) return;
+    var bar = b.closest('[data-sbar]'); if (!bar) return;
+    sbarSelect(bar, b.classList.contains('sel') ? -1 : +b.getAttribute('data-sbar-i'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var b = e.target && e.target.closest ? e.target.closest('button[data-sbar-i]') : null; if (!b) return;
+    var bar = b.closest('[data-sbar]'); var steps = bar ? bar.querySelectorAll('[data-sbar-i]') : []; if (!steps.length) return;
+    var i = +b.getAttribute('data-sbar-i') + (e.key === 'ArrowRight' ? 1 : -1);
+    i = (i + steps.length) % steps.length; e.preventDefault(); sbarSelect(bar, i); steps[i].focus();
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

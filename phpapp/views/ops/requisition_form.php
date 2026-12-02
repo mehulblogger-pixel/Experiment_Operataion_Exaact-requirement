@@ -28,17 +28,25 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
      --------------------------------------------------------------------- */
 
   /* ---- step rail ---- */
-  .rq-steps{display:flex;gap:4px;margin:14px 0 6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .rq-steps::-webkit-scrollbar{display:none}
-  .rq-steps button{flex:1 0 auto;min-width:104px;min-height:56px;border:0;background:transparent;
-    padding:6px 10px;cursor:pointer;text-align:left;border-bottom:3px solid var(--line,#e5e7eb);
-    display:flex;flex-direction:column;gap:2px;color:var(--muted,#656e7a);font:inherit}
-  .rq-steps button .k{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-  .rq-steps button .t{font-size:14.5px;font-weight:600;color:var(--ink,#1f2937);white-space:nowrap}
-  .rq-steps button.on{border-bottom-color:var(--brand,#1e40af);color:var(--brand,#1e40af)}
-  .rq-steps button.on .t{color:var(--brand,#1e40af)}
-  .rq-steps button.done .k::after{content:" ✓";color:var(--green,#16a34a)}
-  .rq-bar{height:4px;border-radius:4px;background:var(--line,#e5e7eb);overflow:hidden;margin:0 0 4px}
+  /* Step bar standard (owner, 2 Dec 2026): numbered circles; tap a circle to go to that step. */
+  .rq-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:14px 0 8px;padding:2px 0 4px}
+  .rq-steps button{position:relative;min-width:0;border:0;background:transparent;padding:0 2px;cursor:pointer;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted,#656e7a);font:inherit}
+  .rq-steps button::before{content:"";position:absolute;top:17px;left:calc(-50% + 18px);right:calc(50% + 18px);height:3px;border-radius:2px;background:var(--line,#e5e7eb)}
+  .rq-steps button:first-child::before{display:none}
+  .rq-steps button.done + button::before{background:var(--ok,#15803d)}
+  .rq-steps button .k{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:0;
+    border:2px solid var(--line,#e5e7eb);background:var(--card,#fff);color:var(--muted,#656e7a)}
+  .rq-steps button .k::before{content:attr(data-n);font-size:15px;font-weight:800}
+  .rq-steps button .t{font-size:12.5px;font-weight:700;color:var(--muted,#656e7a);line-height:1.25;overflow-wrap:anywhere}
+  .rq-steps button.done .k{background:var(--ok,#15803d);border-color:var(--ok,#15803d);color:#fff}
+  .rq-steps button.done .k::before{content:"✓"}
+  .rq-steps button.on .k{background:var(--brand,#0f5f5c);border-color:var(--brand,#0f5f5c);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--brand,#0f5f5c) 18%,transparent)}
+  .rq-steps button.on .t,.rq-steps button.done .t{color:var(--ink,#1f2937)}
+  .rq-steps button:focus-visible{outline:2px solid var(--brand,#0f5f5c);outline-offset:2px;border-radius:8px}
+  @media (max-width:640px){ .rq-steps button .k{width:32px;height:32px} .rq-steps button .k::before{font-size:14px} .rq-steps button::before{top:15px} .rq-steps button .t{font-size:11px} }
+  .rq-bar{display:none}   /* the circles show the progress now (step bar standard) */
+  .rq-bar-was{height:4px;border-radius:4px;background:var(--line,#e5e7eb);overflow:hidden;margin:0 0 4px}
   .rq-bar i{display:block;height:100%;background:var(--brand,#1e40af);transition:width .2s ease;width:20%}
   .rq-count{font-size:13px;color:var(--muted,#656e7a);margin:0 0 12px}
   @media (prefers-reduced-motion: reduce){ .rq-bar i{transition:none} }
@@ -141,11 +149,11 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
         // follow. Steps 3-5 are marked optional on the rail itself so nobody
         // hunts for a field that was never needed. ?>
   <div class="rq-steps" role="tablist" aria-label="Requirement steps">
-    <button type="button" class="on" data-step="1" role="tab" aria-selected="true"><span class="k">Step 1</span><span class="t">Position</span></button>
-    <button type="button" data-step="2" role="tab" aria-selected="false"><span class="k">Step 2</span><span class="t">Where &amp; when</span></button>
-    <button type="button" data-step="3" role="tab" aria-selected="false"><span class="k">Step 3</span><span class="t">Selection</span></button>
-    <button type="button" data-step="4" role="tab" aria-selected="false"><span class="k">Step 4</span><span class="t">Commercial</span></button>
-    <button type="button" data-step="5" role="tab" aria-selected="false"><span class="k">Step 5</span><span class="t">Approval</span></button>
+    <button type="button" class="on" data-step="1" role="tab" aria-selected="true"><span class="k" data-n="1">Step 1</span><span class="t">Position</span></button>
+    <button type="button" data-step="2" role="tab" aria-selected="false"><span class="k" data-n="2">Step 2</span><span class="t">Where &amp; when</span></button>
+    <button type="button" data-step="3" role="tab" aria-selected="false"><span class="k" data-n="3">Step 3</span><span class="t">Selection</span></button>
+    <button type="button" data-step="4" role="tab" aria-selected="false"><span class="k" data-n="4">Step 4</span><span class="t">Commercial</span></button>
+    <button type="button" data-step="5" role="tab" aria-selected="false"><span class="k" data-n="5">Step 5</span><span class="t">Approval</span></button>
   </div>
   <div class="rq-bar" aria-hidden="true"><i id="rq_bar_i"></i></div>
   <p class="rq-count" id="rq_count">Step 1 of 5 — Position. You can save after this step; the rest can follow.</p>

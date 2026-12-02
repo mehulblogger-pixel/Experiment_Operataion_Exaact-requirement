@@ -1018,7 +1018,8 @@ function tosrm_render_playbook($job) {
     echo tosrm_playbook_css(); ?>
     <div class="card tosrm-pb" style="margin-top:16px">
       <h3>Coordinator playbook — this assignment</h3>
-      <p class="pb-sub">Your desk for getting this <?= e(Tl('job')) ?> ready to run. Work down the steps; the field engineer takes over at site check-in, and you close it at the end. Everything else on this page is detail and exceptions.</p>
+      <div class="pb-subrow"><p class="pb-sub">Tap a circle to see what is pending and how to do it.<?= ($pb['all_done'] || $pb['closed']) ? '' : ' The step to do now is open below.' ?></p>
+      <details class="pb-how"><summary>ⓘ How this works</summary><p>Your desk for getting this <?= e(Tl('job')) ?> ready to run. Work down the steps; the field engineer takes over at site check-in, and you close it at the end. Everything else on this page is detail and exceptions.</p></details></div>
       <?php //  Owner, 29 Nov 2026 (bug fix) — "Ready to run" used to stay after the
             //  engineer had been on site or a report was written. Once the field
             //  part has started the banner says so and points at the Next-step card.
@@ -1027,19 +1028,14 @@ function tosrm_render_playbook($job) {
                 if (function_exists('site_visit_window')) { $pbw = site_visit_window((int)$job['id']); $pbStarted = ($pbw['minutes'] ?? null) !== null; }
                 if (!$pbStarted) $pbStarted = (int) ops_val("SELECT COUNT(*) FROM report_docs WHERE job_id=? AND COALESCE(deleted,0)=0", [(int)$job['id']]) > 0;
             } catch (Throwable $e) {} ?>
-      <?php if ($pb['all_done'] && !$pb['closed'] && $pbStarted): ?>
-        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Desk steps done.</b> The field part has started — the next step is shown in the card at the top of this page.</div>
-      <?php elseif ($pb['all_done'] && !$pb['closed']): ?>
-        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Ready to run.</b> The assignment is committed, the date is set and there are no open blockers. Next it moves to the field — the engineer records arrival at <a href="#checkin">Site check-in</a>.</div>
-      <?php elseif ($pb['closed']): ?>
-        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Closed.</b> This <?= e(Tl('job')) ?> is done. The report and photographs can still be uploaded if something was missed.</div>
-      <?php else: ?>
-      <ol class="pb-steps">
-        <?php $n = 0; foreach ($pb['steps'] as $s): $n++; $st = $s['state'];
-          $cls = 'is-' . $st;
-          $num = $st === 'done' ? '✓' : $n; ?>
-          <li class="pb-step <?= $cls ?>">
-            <span class="pb-num"><?= $esc($num) ?></span>
+      <?php // Owner, 2 Dec 2026 — the steps as one row of numbered circles (lib/stepbar.php).
+            // A closed deputation shows every circle green with the Closed note under it.
+        $pbShort = ['assigned' => 'Engineer', 'commit' => 'Commit', 'date' => 'Visit date', 'confirm' => 'Confirm client',
+                    'ready' => 'Readiness', 'handoff' => 'Hand off'];
+        $pbBar = [];
+        foreach ($pb['steps'] as $s) {
+            $st = $pb['closed'] ? 'done' : $s['state'];
+            ob_start(); ?>
             <div class="pb-body">
               <div class="pb-label"><?= $esc($s['label']) ?>
                 <?php if ($st === 'now'): ?><span class="pb-tag t-now">Do this now</span>
@@ -1053,9 +1049,17 @@ function tosrm_render_playbook($job) {
             <?php elseif ($st === 'info' && !empty($s['href']) && !empty($s['cta'])): ?>
               <a class="btn small secondary pb-cta" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
             <?php endif; ?>
-          </li>
-        <?php endforeach; ?>
-      </ol>
+<?php
+            $pbBar[] = ['short' => $pbShort[$s['key'] ?? ''] ?? '', 'label' => $s['label'], 'state' => $st, 'body' => ob_get_clean()];
+        }
+        echo stepbar($pbBar, ['id' => 'jpb' . (int)$job['id'], 'aria' => 'Coordinator playbook', 'select' => ($pb['all_done'] || $pb['closed']) ? -1 : stepbar_pick($pbBar)]);
+      ?>
+      <?php if ($pb['all_done'] && !$pb['closed'] && $pbStarted): ?>
+        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Desk steps done.</b> The field part has started — the next step is shown in the card at the top of this page.</div>
+      <?php elseif ($pb['all_done'] && !$pb['closed']): ?>
+        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Ready to run.</b> The assignment is committed, the date is set and there are no open blockers. Next it moves to the field — the engineer records arrival at <a href="#checkin">Site check-in</a>.</div>
+      <?php elseif ($pb['closed']): ?>
+        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Closed.</b> This <?= e(Tl('job')) ?> is done. The report and photographs can still be uploaded if something was missed.</div>
       <?php endif; ?>
     </div>
     <?php

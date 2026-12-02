@@ -4664,37 +4664,21 @@ function idems_render_report_playbook($doc, $approvals = [], $hasSchema = true) 
     echo function_exists('tosrm_playbook_css') ? tosrm_playbook_css() : ''; ?>
     <div class="card tosrm-pb" style="margin:0 0 16px">
       <h3>How to get this <?= e(Tl('report')) ?> issued</h3>
-      <p class="pb-sub">Work down the steps — one is highlighted as your next move. The inspector’s signature is stamped on the issued PDF automatically once it is on file.</p>
-      <?php if ($pb['issued']): ?>
-        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Issued.</b> This <?= e(Tl('report')) ?> is finalised, signed and locked. Download it below, or reissue a new revision if something must change.</div>
-        <?php // An issued report skips the step list, so surface the Release Note
-              // action (from the same computed steps) right here — the one place
-              // people look after a report is issued. §rn-on-issued
-              foreach ($pb['steps'] as $s): if (($s['key'] ?? '') !== 'release') continue; ?>
-          <div class="pb-release" style="margin-top:12px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:var(--soft,#f8fafc)">
-            <div style="font-weight:600;margin-bottom:3px"><?= $esc($s['label']) ?></div>
-            <div class="muted" style="font-size:12.5px;margin-bottom:9px"><?= $s['line'] /* trusted, escaped above */ ?></div>
-            <?php if (!empty($s['post'])): ?>
-              <form method="post" action="<?= $esc($s['post']['action']) ?>" style="margin:0">
-                <?php if (function_exists('csrf_field')) echo csrf_field(); ?>
-                <?php if (isset($s['post']['id'])): ?><input type="hidden" name="id" value="<?= (int)$s['post']['id'] ?>"><?php endif; ?>
-                <button class="btn small" type="submit"><?= $s['post']['label'] ?></button>
-              </form>
-            <?php elseif (!empty($s['href']) && !empty($s['cta'])): ?>
-              <a class="btn small secondary" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
-            <?php endif; ?>
-            <?php if (!empty($s['links'])): ?>
-              <div class="pb-links" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-                <?php foreach ($s['links'] as $lk): ?><?php if (!empty($lk['post'])): ?><form method="post" action="<?= $esc($lk['post']) ?>" style="margin:0" onsubmit="return confirm('<?= $esc($lk['confirm'] ?? 'Continue?') ?>')"><?php if (function_exists('csrf_field')) echo csrf_field(); ?><input type="hidden" name="id" value="<?= (int)$lk['id'] ?>"><button class="btn small secondary" type="submit"><?= $esc($lk['label']) ?></button></form><?php else: ?><a class="btn small secondary" href="<?= $esc($lk['href']) ?>"><?= $esc($lk['label']) ?> →</a><?php endif; ?><?php endforeach; ?>
-              </div>
-            <?php endif; ?>
-          </div>
-        <?php endforeach; ?>
-      <?php else: ?>
-      <ol class="pb-steps">
-        <?php $n = 0; foreach ($pb['steps'] as $s): $n++; $st = $s['state']; $num = $st === 'done' ? '✓' : $n; ?>
-          <li class="pb-step is-<?= $esc($st) ?>">
-            <span class="pb-num"><?= $esc($num) ?></span>
+      <?php // Owner, 2 Dec 2026 — the steps as one row of numbered circles (lib/stepbar.php);
+            // tap one to see what is pending and how to do it. The same steps, states,
+            // texts and buttons as before — only the layout changed. ?>
+      <div class="pb-subrow"><p class="pb-sub">Tap a circle to see what is pending and how to do it.<?= $pb['issued'] ? '' : ' The step to do now is open below.' ?></p>
+      <details class="pb-how"><summary>ⓘ How this works</summary><p>Work down the steps — one is highlighted as your next move. The inspector’s signature is stamped on the issued PDF automatically once it is on file.</p></details></div>
+      <?php
+        $pbShort = ['open' => 'Opened', 'fill' => 'Fill in', 'sign' => 'Signature', 'submit' => 'Submit', 'vet' => 'Vetting',
+                    'approve' => 'Approval', 'issue' => 'Issue', 'release' => 'Release Note'];
+        $pbBar = [];
+        foreach ($pb['steps'] as $s) {
+            // An issued report shows every step green with the Issued note under it
+            // (owner's answer 5); its Release Note action keeps its own box there.
+            if ($pb['issued'] && ($s['key'] ?? '') === 'release') continue;
+            $st = $s['state'];
+            ob_start(); ?>
             <div class="pb-body">
               <div class="pb-label"><?= $esc($s['label']) ?>
                 <?php if ($st === 'now'): ?><span class="pb-tag t-now">Do this now</span>
@@ -4739,9 +4723,36 @@ function idems_render_report_playbook($doc, $approvals = [], $hasSchema = true) 
             <?php elseif (!empty($s['href']) && !empty($s['cta'])): ?>
               <a class="btn small <?= in_array($st, ['now','blocked'], true) ? '' : 'secondary' ?> pb-cta" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
             <?php endif; ?>
-          </li>
+<?php
+            $pbBar[] = ['short' => $pbShort[$s['key'] ?? ''] ?? '', 'label' => $s['label'], 'state' => $st, 'body' => ob_get_clean()];
+        }
+        echo stepbar($pbBar, ['id' => 'rpb' . (int)$doc['id'], 'aria' => 'How to get this report issued', 'select' => $pb['issued'] ? -1 : stepbar_pick($pbBar)]);
+      ?>
+      <?php if ($pb['issued']): ?>
+        <div class="pb-done-banner"><b style="color:var(--ok)">✓ Issued.</b> This <?= e(Tl('report')) ?> is finalised, signed and locked. Download it below, or reissue a new revision if something must change.</div>
+        <?php // An issued report skips the step list, so surface the Release Note
+              // action (from the same computed steps) right here — the one place
+              // people look after a report is issued. §rn-on-issued
+              foreach ($pb['steps'] as $s): if (($s['key'] ?? '') !== 'release') continue; ?>
+          <div class="pb-release" style="margin-top:12px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:var(--soft,#f8fafc)">
+            <div style="font-weight:600;margin-bottom:3px"><?= $esc($s['label']) ?></div>
+            <div class="muted" style="font-size:12.5px;margin-bottom:9px"><?= $s['line'] /* trusted, escaped above */ ?></div>
+            <?php if (!empty($s['post'])): ?>
+              <form method="post" action="<?= $esc($s['post']['action']) ?>" style="margin:0">
+                <?php if (function_exists('csrf_field')) echo csrf_field(); ?>
+                <?php if (isset($s['post']['id'])): ?><input type="hidden" name="id" value="<?= (int)$s['post']['id'] ?>"><?php endif; ?>
+                <button class="btn small" type="submit"><?= $s['post']['label'] ?></button>
+              </form>
+            <?php elseif (!empty($s['href']) && !empty($s['cta'])): ?>
+              <a class="btn small secondary" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
+            <?php endif; ?>
+            <?php if (!empty($s['links'])): ?>
+              <div class="pb-links" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                <?php foreach ($s['links'] as $lk): ?><?php if (!empty($lk['post'])): ?><form method="post" action="<?= $esc($lk['post']) ?>" style="margin:0" onsubmit="return confirm('<?= $esc($lk['confirm'] ?? 'Continue?') ?>')"><?php if (function_exists('csrf_field')) echo csrf_field(); ?><input type="hidden" name="id" value="<?= (int)$lk['id'] ?>"><button class="btn small secondary" type="submit"><?= $esc($lk['label']) ?></button></form><?php else: ?><a class="btn small secondary" href="<?= $esc($lk['href']) ?>"><?= $esc($lk['label']) ?> →</a><?php endif; ?><?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+          </div>
         <?php endforeach; ?>
-      </ol>
       <?php endif; ?>
     </div>
     <?php

@@ -617,30 +617,36 @@ function crm_render_quote_playbook($q) {
     if (function_exists('tosrm_playbook_css')) echo tosrm_playbook_css(); ?>
     <div class="card tosrm-pb" style="margin-top:16px">
       <h3>Quotation playbook — this <?= $esc(function_exists('Tl') ? Tl('quote') : 'quotation') ?></h3>
-      <p class="pb-sub">From draft to a live order: build &amp; submit, get it approved, send it, capture the <?= $esc($cl) ?>’s answer, register the contract, then raise the order. The panels below carry the specifics.</p>
+      <div class="pb-subrow"><p class="pb-sub">Tap a circle to see what is pending and how to do it.<?= ($pb['all_done'] || $pb['lost']) ? '' : ' The step to do now is open below.' ?></p>
+      <details class="pb-how"><summary>ⓘ How this works</summary><p>From draft to a live order: build &amp; submit, get it approved, send it, capture the <?= $esc($cl) ?>’s answer, register the contract, then raise the order. The panels below carry the specifics.</p></details></div>
+      <?php // Owner, 2 Dec 2026 — the steps as one row of numbered circles (lib/stepbar.php).
+            // A won quotation shows every circle green with the Won note under it.
+        $pbShort = ['draft' => 'Build & submit', 'approve' => 'Approval', 'send' => 'Send', 'answer' => 'Answer',
+                    'contract' => 'Contract no.', 'order' => 'Raise call'];
+        $pbBar = [];
+        foreach ($pb['steps'] as $s) {
+            $st = $s['state'];
+            ob_start(); ?>
+            <div class="pb-body">
+              <div class="pb-label"><?= $esc($s['label']) ?>
+                <?php if ($st === 'now'): ?><span class="pb-tag t-now">Do this now</span>
+                <?php elseif ($st === 'blocked'): ?><span class="pb-tag t-blocked">Needs a fix</span>
+                <?php elseif ($st === 'done'): ?><span class="pb-tag t-done">Done</span><?php endif; ?>
+              </div>
+              <div class="pb-line"><?= $esc($s['line']) ?></div>
+            </div>
+            <?php if (!empty($s['href']) && !empty($s['cta']) && in_array($st, ['now','blocked','todo'], true)): ?>
+              <a class="btn small <?= ($st === 'now' || $st === 'blocked') ? '' : 'secondary' ?> pb-cta" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
+            <?php endif; ?>
+<?php
+            $pbBar[] = ['short' => $pbShort[$s['key'] ?? ''] ?? '', 'label' => $s['label'], 'state' => $st, 'body' => ob_get_clean()];
+        }
+        echo stepbar($pbBar, ['id' => 'qpb' . (int)$q['id'], 'aria' => 'Quotation playbook', 'select' => ($pb['all_done'] || $pb['lost']) ? -1 : stepbar_pick($pbBar)]);
+      ?>
       <?php if ($pb['lost']): ?>
         <div class="pb-done-banner" style="border-color:var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--card))"><b style="color:var(--bad)">Closed — <?= $esc($pb['lost_label']) ?>.</b> Raise a revision to re-issue it if the <?= $esc($cl) ?> comes back.</div>
       <?php elseif ($pb['all_done']): ?>
         <div class="pb-done-banner"><b style="color:var(--ok)">✓ Won and handed over.</b> Accepted, contract registered and the order raised — operations has it now.</div>
-      <?php else: ?>
-      <ol class="pb-steps">
-        <?php $n = 0; foreach ($pb['steps'] as $s): $n++; $stp = $s['state']; $num = $stp === 'done' ? '✓' : $n; ?>
-          <li class="pb-step is-<?= $stp ?>">
-            <span class="pb-num"><?= $esc($num) ?></span>
-            <div class="pb-body">
-              <div class="pb-label"><?= $esc($s['label']) ?>
-                <?php if ($stp === 'now'): ?><span class="pb-tag t-now">Do this now</span>
-                <?php elseif ($stp === 'blocked'): ?><span class="pb-tag t-blocked">Needs a fix</span>
-                <?php elseif ($stp === 'done'): ?><span class="pb-tag t-done">Done</span><?php endif; ?>
-              </div>
-              <div class="pb-line"><?= $esc($s['line']) ?></div>
-            </div>
-            <?php if (!empty($s['href']) && !empty($s['cta']) && in_array($stp, ['now','blocked','todo'], true)): ?>
-              <a class="btn small <?= ($stp === 'now' || $stp === 'blocked') ? '' : 'secondary' ?> pb-cta" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
-            <?php endif; ?>
-          </li>
-        <?php endforeach; ?>
-      </ol>
       <?php endif; ?>
     </div>
     <?php

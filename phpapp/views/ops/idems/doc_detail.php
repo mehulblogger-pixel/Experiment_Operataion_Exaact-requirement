@@ -657,13 +657,24 @@
 <?php if (!empty($approvals)): ?>
 <div class="panel" data-tab="Approvals">
   <div class="ctitle" style="margin-top:0"><h3>Approval chain</h3></div>
-  <div class="appr-steps">
-    <?php foreach ($approvals as $a):
+  <?php // Owner, 2 Dec 2026 — the approval chain as numbered circles (lib/stepbar.php):
+        // one circle per approver; tap one for who, when and the remarks. The rows,
+        // statuses and the action form below are exactly as before.
+    $acBar = []; $acNow = false;
+    foreach ($approvals as $a):
       $nm = trim(($a['first_name']??'').' '.($a['last_name']??'')) ?: ($a['username'] ?? '');
       $target = $nm ?: ($a['approver_role'] ? (ORG_ROLES[$a['approver_role']] ?? $a['approver_role']) : 'Any approver');
-      $sp = ['PENDING'=>'p-warn','APPROVED'=>'p-ok','REJECTED'=>'p-bad','SENTBACK'=>'p-bad','DELEGATED'=>'p-info'][$a['status']] ?? 'p-mut'; ?>
-      <div class="appr-step">
-        <?php if (($a['approver_kind'] ?? '') === 'REOPEN'): ?>
+      $sp = ['PENDING'=>'p-warn','APPROVED'=>'p-ok','REJECTED'=>'p-bad','SENTBACK'=>'p-bad','DELEGATED'=>'p-info'][$a['status']] ?? 'p-mut';
+      $isReopen = ($a['approver_kind'] ?? '') === 'REOPEN';
+      if ($isReopen || in_array($a['status'], ['REJECTED', 'SENTBACK'], true)) { $acSt = 'blocked'; }
+      elseif ($a['status'] === 'APPROVED') { $acSt = 'done'; }
+      elseif ($a['status'] === 'DELEGATED') { $acSt = 'info'; }
+      elseif ($a['status'] === 'PENDING' && !$acNow) { $acSt = 'now'; $acNow = true; }
+      else { $acSt = 'todo'; }
+      $acWord = $isReopen ? 'Sent back' : (['PENDING' => $acSt === 'now' ? 'Waiting' : 'Next'][$a['status']] ?? (IDEMS_APPR_STATUS[$a['status']] ?? $a['status']));
+      ob_start(); ?>
+      <div class="appr-step sb-text">
+        <?php if ($isReopen): ?>
         <span class="pill p-bad">Sent back to the inspector by the executing office</span>
         <?php else: ?>
         <span class="pill <?= $sp ?>">L<?= (int)$a['level'] ?> · <?= e(IDEMS_APPR_STATUS[$a['status']] ?? $a['status']) ?></span>
@@ -672,8 +683,10 @@
         <?php if ($a['acted_by']): ?><span class="muted">— <?= e($a['acted_by']) ?><?= $a['acted_at']?' · '.e(date('d M H:i', strtotime($a['acted_at']))):'' ?></span><?php endif; ?>
         <?php if ($a['remarks']): ?><div class="muted" style="font-size:12px">“<?= e($a['remarks']) ?>”</div><?php endif; ?>
       </div>
-    <?php endforeach; ?>
-  </div>
+      <?php $acBar[] = ['short' => $isReopen ? 'Sent back' : ('L' . (int)$a['level'] . ' · ' . $target), 'label' => ($isReopen ? 'Sent back to the inspector' : 'Level ' . (int)$a['level'] . ' — ' . $target),
+                        'state' => $acSt, 'word' => $acWord, 'body' => ob_get_clean()];
+    endforeach;
+    echo stepbar($acBar, ['id' => 'appr' . (int)$doc['id'], 'aria' => 'Approval chain']); ?>
   <?php if (!empty($canAct) && !empty($curStep)): ?>
     <form method="post" action="/document-approve" class="appr-act" style="margin-top:10px">
       <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
