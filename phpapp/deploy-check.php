@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.20 · 82c0b1c5 · 2026-12-01 17:08 UTC · 762 files';
+$RELEASE = 'v2026.11.21 · 78eac0af · 2026-12-02 05:16 UTC · 762 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -160,7 +160,7 @@ $EXPECT  = [
     'lib/licenceissue.php' => ['s'=>33731,'h'=>'509a3d0e2d93d72f'],
     'lib/licencekey.php' => ['s'=>29869,'h'=>'db9ba00546be996a'],
     'lib/licencesync.php' => ['s'=>10254,'h'=>'c17cfa585e721f62'],
-    'lib/lookups.php' => ['s'=>87968,'h'=>'a039f6750524f085'],
+    'lib/lookups.php' => ['s'=>89169,'h'=>'f690c74be884fa55'],
     'lib/methods.php' => ['s'=>13959,'h'=>'14969626618c15f8'],
     'lib/mghsso.php' => ['s'=>10002,'h'=>'80f043e73ff44d13'],
     'lib/milestones.php' => ['s'=>38543,'h'=>'bcc2c5d86fb22fb5'],
@@ -183,7 +183,7 @@ $EXPECT  = [
     'lib/numbering.php' => ['s'=>15392,'h'=>'363b8911b4ddfef6'],
     'lib/onboarding.php' => ['s'=>4308,'h'=>'1c5b3e553b964601'],
     'lib/opportunities.php' => ['s'=>109434,'h'=>'bfe03c9e57c345fd'],
-    'lib/ops.php' => ['s'=>870204,'h'=>'6551775464adb478'],
+    'lib/ops.php' => ['s'=>871913,'h'=>'f1a1f700587f2bf1'],
     'lib/opskpi.php' => ['s'=>16834,'h'=>'727d5874ac4fd5a8'],
     'lib/orgadmin.php' => ['s'=>80222,'h'=>'2d0099f01ed2b5ea'],
     'lib/organogram.php' => ['s'=>20449,'h'=>'b2f7eb7b0c9d4c4f'],
@@ -197,7 +197,7 @@ $EXPECT  = [
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
     'lib/portal.php' => ['s'=>133047,'h'=>'c20c471acee0cdfd'],
     'lib/position.php' => ['s'=>19441,'h'=>'a0a9d1a9e6a9b10c'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'66631ffadc7b5561'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'820c05fb94624656'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>152535,'h'=>'7bc5ef6b81df76da'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
@@ -567,7 +567,7 @@ $EXPECT  = [
     'views/ops/licence.php' => ['s'=>10341,'h'=>'0d30ee2ac4f1a785'],
     'views/ops/licence_issue.php' => ['s'=>12371,'h'=>'6da20bc55a394a9a'],
     'views/ops/licence_issued.php' => ['s'=>2204,'h'=>'2c7cb641bad57031'],
-    'views/ops/lookup_values.php' => ['s'=>12591,'h'=>'4a0a33b062d85a87'],
+    'views/ops/lookup_values.php' => ['s'=>13025,'h'=>'ebf2d3bfb2400195'],
     'views/ops/lookups.php' => ['s'=>8091,'h'=>'0ef1bdbf91e77b3d'],
     'views/ops/master_form.php' => ['s'=>2467,'h'=>'070f77709f4e7491'],
     'views/ops/master_list.php' => ['s'=>2490,'h'=>'2bfa4aca6e45fa7f'],
