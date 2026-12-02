@@ -207,3 +207,9 @@ itself, or press "Back on the list now".
 - Vendors are listed by their plain name; picking one sets the executing office (e.g. Sahyadri Castings → Mumbai) and the coordinator list then shows only that office's people.
 - On a phone the call page tabs are a grid — all six visible, tap any.
 - Only "Your pending tasks" on your home screens.
+
+## Owner, 2 Dec 2026 — allocation
+- The engineer list shows **field engineers**; office people who can be deputed appear with **Show everyone**; a person marked **Back office — never sent to site** is never offered and is refused.
+- The **scheduled date and hours** are at the top of "Who does it"; each suggested engineer shows **free / busy** for those dates and changes as the date changes.
+- A date **before today** needs **"Why is this entered late?"** — kept in History.
+

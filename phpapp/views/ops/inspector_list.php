@@ -35,7 +35,7 @@
 </form>
 <table class="grid">
   <tr><th>Name</th><th>Emp code</th><th>Team</th><th>Department</th><th>Trade</th><th><?= e(TP('sbu')) ?></th><th>Skills</th><th>Status</th><th>Actions</th></tr>
-  <?php $teamLabels = ['FIELD'=>'Field', 'COORD'=>'Coordinator', 'OFFICE'=>'Back office'];
+  <?php $teamLabels = ['FIELD'=>'Field', 'COORD'=>'Coordinator', 'OFFICE'=>'Back office', 'NOSITE'=>'Back office (never on site)'];
         foreach ($rows as $r): ?>
   <tr>
     <td><a href="/m/inspectors/edit?id=<?= (int)$r['id'] ?>"><strong><?= e($r['name'] ?: '—') ?></strong></a></td>

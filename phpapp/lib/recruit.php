@@ -1977,6 +1977,7 @@ const WF_TEAM_ROLES = [
     'FIELD'  => 'Field — goes to site',
     'COORD'  => 'Coordinator / office-based',
     'OFFICE' => 'Back office',
+    'NOSITE' => 'Back office — never sent to site',   // owner, 2 Dec 2026 (AL-10 b)
 ];
 
 /** One of the three, or '' when the value is absent or not a real role. */

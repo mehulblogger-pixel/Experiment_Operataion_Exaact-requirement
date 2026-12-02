@@ -967,7 +967,21 @@ function ops_sched_preview() {
         }
     }
     $clashes = count(array_filter($days, function ($d) { return $d['working'] && !$d['free']; }));
+    //  AL-10 (a), owner 2 Dec 2026: engineer and dates on one screen — free / busy for every
+    //  suggested engineer on THESE dates, by the same rule the save uses (inspector_day_fits),
+    //  so the chips change the moment a date or the hours change.
+    $who = [];
+    $cands = array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($b['cands'] ?? []))))), 0, 40);
+    if ($cands && $r['dates'] && function_exists('inspector_day_fits')) {
+        $myHrs = $hrs > 0 ? $hrs : day_book_hours_max();
+        foreach ($cands as $cid) {
+            $busy = []; $why = [];
+            foreach ($r['dates'] as $d) { $w = inspector_day_fits($cid, $d, $myHrs, $exceptJob); if ($w !== '') { $busy[] = fdate($d); $why[] = fdate($d) . ': ' . $w; } }
+            $who[$cid] = ['free' => !$busy, 'busy' => $busy, 'why' => implode('; ', $why)];
+        }
+    }
     echo json_encode([
+        'who' => (object) $who,
         'type' => $r['type'], 'label' => $r['label'], 'count' => $r['count'],
         'start' => $r['start'], 'end' => $r['end'], 'note' => $r['note'],
         'startPretty' => $r['start'] ? fdate($r['start']) : '',

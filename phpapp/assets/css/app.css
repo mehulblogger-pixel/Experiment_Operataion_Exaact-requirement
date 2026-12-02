@@ -2743,3 +2743,18 @@ body.inspector .kpi-row .kpi .kic{color:var(--kh,var(--brand))}
 }
 .mw-top{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 @media (max-width: 760px){ .mw-top{grid-template-columns:repeat(2,minmax(0,1fr)) !important} }
+/* Owner, 2 Dec 2026 (answer 5): the deputation and report pages in the engineer's new look. */
+body.inspector .chain-fold-btn{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;margin:0 0 10px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;color:var(--ink);cursor:pointer}
+body.inspector nav.chain.chain-folded{display:none}
+.jb-top{grid-template-columns:repeat(4,minmax(0,1fr)) !important;margin:10px 0 14px}
+.jb-tile{min-height:0 !important;padding:14px 10px}
+.jb-n{font-size:20px !important;line-height:1.2}
+@media (max-width: 760px){
+  .jb-top{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .jb-n{font-size:17px !important}
+  .master-head h1,.home-hero h1{overflow-wrap:anywhere}
+  .kv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+  .kv-grid>div{min-width:0;overflow-wrap:anywhere}
+}
+.kv-grid>div{min-width:0;overflow-wrap:anywhere}   /* a long report / call number never runs into the next column */

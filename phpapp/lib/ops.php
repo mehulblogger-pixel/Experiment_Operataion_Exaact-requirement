@@ -1837,6 +1837,18 @@ function link_inspector_users() {
     }
     return $done;
 }
+//  Owner, 2 Dec 2026 (AL-10 b, answer "A"): what kind of team member a person is decides
+//  whether they can be sent to site. Four kinds — the first three can be deputed; the last
+//  never appears on an allocation and is refused if picked. One list, read everywhere.
+const TEAM_ROLES = [
+    'FIELD'  => 'Field — goes to site',
+    'COORD'  => 'Coordinator / office-based — can be deputed',
+    'OFFICE' => 'Back office — can be deputed',
+    'NOSITE' => 'Back office — never sent to site',
+];
+function team_role_valid($v) { $v = strtoupper(trim((string)$v)); return isset(TEAM_ROLES[$v]) ? $v : ''; }
+function team_role_deputable($v) { return strtoupper(trim((string)$v)) !== 'NOSITE'; }
+function team_role_short($v) { return ['FIELD' => 'Field', 'COORD' => 'Coordinator', 'OFFICE' => 'Back office', 'NOSITE' => 'Back office (never on site)'][strtoupper((string)$v)] ?? 'Field'; }
 function inspectors_list($activeOnly = true) {
     // Field inspectors first (they go to site), then coordinators, then office
     // staff — everyone is deputable, but the person most likely to be sent sits
@@ -1871,7 +1883,7 @@ function inspectors_list($activeOnly = true) {
     // Field-finding #26 — a blank status counts as ACTIVE (a person with no explicit status is
     // deputable, not hidden). This surfaces a contractor created before the insert fix; deactivation
     // sets a real non-empty status, so the genuinely-inactive are still excluded.
-    $rank = ['FIELD' => 0, 'COORD' => 1, 'OFFICE' => 2];
+    $rank = ['FIELD' => 0, 'COORD' => 1, 'OFFICE' => 2, 'NOSITE' => 3];
     usort($rows, fn($a, $b) => ($rank[$a['team_role']] ?? 0) <=> ($rank[$b['team_role']] ?? 0)
         ?: strcasecmp((string)$a['name'], (string)$b['name']));
     return $rows;
@@ -1913,7 +1925,7 @@ function team_member_create($name, $teamRole = 'FIELD', $officeId = null, $email
         }
     }
     if (function_exists('ensure_column')) ensure_column('inspectors', 'team_role', "VARCHAR(10) DEFAULT 'FIELD'");
-    $tr = in_array($teamRole, ['FIELD', 'COORD', 'OFFICE'], true) ? $teamRole : 'FIELD';
+    $tr = team_role_valid($teamRole) ?: 'FIELD';
     //  An acknowledged second engagement is MARKED as one, so the e-mail key
     //  lets it through and an operator can see that somebody decided this.
     $data = ['name' => $name, 'staff_kind' => 'ASSET', 'status' => 'ACTIVE',
@@ -1989,7 +2001,7 @@ function inspector_suggestions($call, array $dates = [], $exceptJobId = 0, $reqT
     $clientId = (int)($call['client_id'] ?? 0);
     $vendorId = (int)($call['vendor_id'] ?? 0);
     $contract = trim((string)($call['contract_number'] ?? ''));
-    $names = []; foreach (inspectors_list(true) as $i) $names[(int)$i['id']] = $i;
+    $names = []; foreach (inspectors_list(true) as $i) if (team_role_deputable($i['team_role'] ?? 'FIELD')) $names[(int)$i['id']] = $i;
 
     $score = []; $reason = [];
     $bump = function ($id, $s, $why) use (&$score, &$reason, $names) {
@@ -2034,7 +2046,7 @@ function inspector_suggestions($call, array $dates = [], $exceptJobId = 0, $reqT
     // that is the whole point of asking. Then the existing ladder: history
     // score, who is free, a FIELD inspector over a coordinator / office person
     // (they go to site), then name.
-    $trRank = ['FIELD' => 0, 'COORD' => 1, 'OFFICE' => 2];
+    $trRank = ['FIELD' => 0, 'COORD' => 1, 'OFFICE' => 2, 'NOSITE' => 3];
     usort($out, fn($a, $b) => (($b['trade_match'] ? 1 : 0) <=> ($a['trade_match'] ? 1 : 0))
         ?: ($b['score'] <=> $a['score'])
         ?: (($b['available'] ? 1 : 0) <=> ($a['available'] ? 1 : 0))
@@ -5707,7 +5719,7 @@ function ops_inspectors($action, $method) {
             $reportTo = ($b['reports_to_id'] ?? '') !== '' ? (int)$b['reports_to_id'] : null;
             // Which team they are in for deputation: FIELD (goes to site, top of
             // the allocate list), COORD, or OFFICE. All three are deputable.
-            $teamRole = in_array($b['team_role'] ?? '', ['FIELD','COORD','OFFICE'], true) ? $b['team_role'] : 'FIELD';
+            $teamRole = team_role_valid($b['team_role'] ?? '') ?: 'FIELD';
             if ($ins) {
                 $sql = "UPDATE inspectors SET first_name=?,middle_name=?,last_name=?,name=?,emp_code=?,designation=?,staff_kind=?,trade_id=?,sbus=?,sbu=?,skill_ids=?,email=?,mobile=?,agency_id=?,agency_name=?,home_office_id=?,weekly_working_days=?,reports_to_id=?,team_role=?,status=?";
                 $args = [$b['first_name'] ?? '', $b['middle_name'] ?? '', $b['last_name'] ?? '', $full, $empCode, $desig, $kind, $trade, $sbus, explode(',', $sbus)[0] ?? '', $skills, $b['email'] ?? '', $b['mobile'] ?? '', $agencyId, $agencyName, $homeOff, $wwd, $reportTo, $teamRole, $b['status'] ?? 'ACTIVE'];
@@ -9789,6 +9801,28 @@ function ops_jobs($route, $method) {
                     . hrs_txt(day_book_hours_max()) . ' — or leave the box empty for the whole day.', 'errorFields' => ['day_hours']]));
                 return;
             }
+            //  AL-10 (b), owner answer "A" (2 Dec 2026): a person marked "Back office — never sent
+            //  to site" cannot be put on a deputation (the one already on it may stay).
+            if (!empty($b['inspector_id']) && (int)$b['inspector_id'] !== (int)($job['inspector_id'] ?? 0)
+                && !team_role_deputable((string)ops_val("SELECT COALESCE(team_role,'FIELD') FROM inspectors WHERE id=?", [(int)$b['inspector_id']]))) {
+                $who = (string)ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$b['inspector_id']]);
+                view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => ($who ?: 'This person') . ' is marked "Back office — never sent to site" on their team record, so they cannot be allocated. '
+                    . 'Pick ' . Tla('engineer') . ' who goes to site — or change their type on the team record if that is wrong.', 'errorFields' => ['inspector_id']]));
+                return;
+            }
+            //  Owner, 2 Dec 2026 (answer "B"): a deputation dated BEFORE today is allowed — the visit
+            //  may really have happened on a phone instruction — but only with the reason it is
+            //  entered late, and that reason goes into History with who entered it and when.
+            $lateReason = trim((string)($b['late_reason'] ?? ''));
+            $lateDates = array_values(array_filter($jdates, fn($d) => $d < date('Y-m-d')));
+            $datesChanged = !$job || implode(',', $jdates) !== (string)($job['inspection_dates'] ?? '');
+            if ($lateDates && $datesChanged && $lateReason === '') {
+                view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => 'The date ' . implode(', ', array_map('fdate', $lateDates))
+                    . (count($lateDates) > 1 ? ' are' : ' is') . ' before today. Say why this is entered late (for example: visit done on 30 Nov on the client\'s phone instruction) in the box "Why is this entered late?".',
+                    'errorFields' => ['late_reason'], 'lateDates' => $lateDates]));
+                return;
+            }
+            if (!$lateDates || !$datesChanged) $lateReason = '';
             $b['dblbook_override_note'] = trim((string)($b['dblbook_override_note'] ?? ''));
             if (!empty($b['inspector_id']) && !empty($jdates)) {
                 //  Owner, 29 Nov 2026 — one, two or three calls a day, the hours of all of
@@ -9872,6 +9906,10 @@ function ops_jobs($route, $method) {
                 if ($gate && !empty($gate['override'])) override_consume($gate['override']);
                 flash("$code allocated."
                     . ($gate && !empty($gate['override']) ? ' One granted contract exception was used.' : ''));
+            }
+            if ($lateReason !== '') {
+                try { act_log('JOB', (int)$jobId, 'SYSTEM', 'Entered late — dated ' . implode(', ', array_map('fdate', $lateDates)) . ', entered ' . fdate(date('Y-m-d')) . ' by ' . user_name(current_user()),
+                              ['auto' => 1, 'body' => 'Why entered late: ' . $lateReason]); } catch (Throwable $e) {}
             }
             custom_save('job', $jobId, $b);
             // One row per visit, so a multi-date deputation can carry a different
@@ -10385,6 +10423,10 @@ function call_job_form_vars($job, $call) {
         }
     }
     $inspectors = inspectors_list();
+    //  AL-10 (b): a person marked "never sent to site" is not offered (the one already on
+    //  this deputation stays visible, so the form never hides who it is).
+    $curIns = (int)($job['inspector_id'] ?? 0);
+    $inspectors = array_values(array_filter($inspectors, fn($i) => team_role_deputable($i['team_role'] ?? 'FIELD') || (int)$i['id'] === $curIns));
     if ($reqTrade) {
         // Stable matches-first sort for the full <select>, keeping the existing
         // field-first order within each group.
@@ -11996,8 +12038,7 @@ function ops_users($route, $method) {
                 if ($insRaw === '__new__' || ($requireTeam && !$insId)) {
                     $pname = trim(($b['first_name'] ?? '') . ' ' . ($b['last_name'] ?? ''));
                     if ($pname === '') $pname = trim((string)($b['username'] ?? ''));
-                    $teamRole = in_array($b['team_member_role'] ?? '', ['FIELD', 'COORD', 'OFFICE'], true)
-                              ? $b['team_member_role'] : 'FIELD';
+                    $teamRole = team_role_valid($b['team_member_role'] ?? '') ?: 'FIELD';
                     if ($pname !== '') $insId = team_member_create($pname, $teamRole, $homeOffice ?: null, $b['email'] ?? '') ?: null;
                 }
             }

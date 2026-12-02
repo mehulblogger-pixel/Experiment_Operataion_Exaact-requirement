@@ -176,6 +176,35 @@
       // screen, so "Who does it" comes first on step 1 and "Assignment" follows. ?>
   <h3 class="tab-sub" style="margin-top:0">Who does it</h3>
   <div class="form-grid">
+    <div class="ff"><label>Actual scheduled date <span class="muted">— when we are going</span></label>
+      <input class="form-control" type="date" id="req_date" name="scheduled_date"
+             value="<?= e($_POST['scheduled_date'] ?? (($job['scheduled_date'] ?? '') ?: ($call['inspection_required_date'] ?? ''))) ?>">
+      <small class="muted">Move this and the end date moves with it.</small></div>
+    <?php // Owner, 29 Nov 2026 — one, two or three inspection calls a day for one engineer,
+          // each with its hours; all of them together never above the day's limit. Blank
+          // hours = the whole day, exactly as before. ?>
+    <?php $dayMax = function_exists('day_book_hours_max') ? day_book_hours_max() : 8;
+          $halfH = function_exists('company_half_day_hours') ? company_half_day_hours() : 4;
+          $curDh = $_POST['day_hours'] ?? ((float)($job['day_hours'] ?? 0) > 0 ? rtrim(rtrim((string)$job['day_hours'], '0'), '.') : '');
+          $curDu = strtoupper((string)($_POST['day_unit'] ?? ($job['day_unit'] ?? ''))); ?>
+    <div class="ff"><label>Hours on site each day <span class="muted">— blank = the whole day (<?= e(hrs_txt($dayMax)) ?>)</span></label>
+      <input class="form-control" type="number" step="0.5" min="0.5" max="<?= e((string)$dayMax) ?>" id="day_hours" name="day_hours"
+             value="<?= e((string)$curDh) ?>" placeholder="e.g. 3" data-half="<?= e((string)$halfH) ?>" data-max="<?= e((string)$dayMax) ?>">
+      <small class="muted">Up to <?= (int)(function_exists('day_book_calls_max') ? day_book_calls_max() : 3) ?> <?= e(Tlp('call')) ?> a day for one <?= e(Tl('engineer')) ?>, together at most <?= e(hrs_txt($dayMax)) ?>.</small></div>
+    <?php // Owner, 2 Dec 2026 (answer "B"): a date before today is allowed with the reason it is
+          // entered late; the reason goes into History. Shown the moment such a date is typed. ?>
+    <?php $lateVal = (string)($_POST['late_reason'] ?? ''); $lateShow = !empty($lateDates) || $lateVal !== ''; ?>
+    <div class="ff ff-wide" id="late_ff"<?= $lateShow ? '' : ' hidden' ?>>
+      <p class="msg" style="margin:0 0 6px;background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:10px;padding:8px 10px" id="late_note">
+        ⚠ This date is before today. It can be saved — say why it is entered late; the reason is kept in History with your name.</p>
+      <label>Why is this entered late? <span class="req" aria-hidden="true">*</span></label>
+      <input class="form-control" name="late_reason" id="late_reason" value="<?= e($lateVal) ?>" placeholder="e.g. visit done on 30 Nov on the client's phone instruction; entered on return">
+    </div>
+    <script>(function(){ var d=document.getElementById('req_date'), ff=document.getElementById('late_ff'), r=document.getElementById('late_reason'), today=<?= json_encode(date('Y-m-d')) ?>;
+      if(!d||!ff||!r) return; var saved=<?= json_encode((string)($job['scheduled_date'] ?? '')) ?>;
+      function chk(){ var past = d.value && d.value < today && d.value !== saved; ff.hidden = !past && !r.value; r.required = past; }
+      d.addEventListener('change', chk); d.addEventListener('input', chk); chk(); })();</script>
+
     <?php // Discipline this deputation needs. Optional — when set, the engineers
           //   who hold that trade are listed first and marked ✓, and you can
           //   type the discipline into the picker's search box to filter to
@@ -240,17 +269,17 @@
         <?php foreach ($topSugg as $s):
               $cls = $s['score'] >= 4 ? 'p-ok' : ($s['score'] >= 2 ? 'p-info' : '');
               $lapsedS = competence_lapsed((int)$s['id'], $certDate); ?>
-          <button type="button" class="sugg-chip" data-insp="<?= (int)$s['id'] ?>" data-trade="<?= (int)($s['trade_id'] ?? 0) ?>"
+          <button type="button" class="sugg-chip" data-insp="<?= (int)$s['id'] ?>" data-trade="<?= (int)($s['trade_id'] ?? 0) ?>" data-team="<?= e($s['team_role'] ?? 'FIELD') ?>"
                   title="<?= e($s['reason']) ?><?= $s['available'] ? '' : ' — busy on ' . e(implode(', ', $s['clash'])) ?>"
                   style="text-align:left;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);cursor:pointer;<?= $s['available'] ? '' : 'opacity:.7;' ?>">
             <span style="font-weight:700;"><?= e($s['name']) ?></span>
             <?php if ($s['emp_code']): ?><span class="muted"> (<?= e($s['emp_code']) ?>)</span><?php endif; ?>
             <?php if (!empty($s['trade_match'])): ?><span class="pill p-ok trade-mark" style="margin-left:6px;">✓ discipline</span><?php endif; ?>
             <?php if ($s['score'] >= 2): ?><span class="pill <?= $cls ?>" style="margin-left:6px;"><?= $s['score'] >= 4 ? '★ last on this client & vendor' : 'worked for client' ?></span><?php endif; ?>
-            <?php if (!$s['available']): ?><span class="pill p-warn" style="margin-left:6px;">busy <?= e(implode(', ', $s['clash'])) ?></span>
+            <?php if (!$s['available']): ?><span class="pill p-warn avail-pill" style="margin-left:6px;">busy <?= e(implode(', ', $s['clash'])) ?></span>
             <?php elseif (!empty($s['part'])): // owner, 29 Nov 2026 — part-booked: say how much is left ?>
-              <?php foreach ($s['part'] as $pd => $ph): ?><span class="pill p-info" style="margin-left:6px;" title="Already <?= e(hrs_txt($ph)) ?> booked on <?= e($pd) ?>"><?= e(hrs_txt(max(0, day_book_hours_max() - $ph))) ?> free on <?= e($pd) ?></span><?php endforeach; ?>
-            <?php else: ?><span class="pill p-ok" style="margin-left:6px;">free</span><?php endif; ?>
+              <?php foreach ($s['part'] as $pd => $ph): ?><span class="pill p-info avail-pill" style="margin-left:6px;" title="Already <?= e(hrs_txt($ph)) ?> booked on <?= e($pd) ?>"><?= e(hrs_txt(max(0, day_book_hours_max() - $ph))) ?> free on <?= e($pd) ?></span><?php endforeach; ?>
+            <?php else: ?><span class="pill p-ok avail-pill" style="margin-left:6px;">free</span><?php endif; ?>
             <?php if ($lapsedS): ?><span class="pill p-warn" style="margin-left:6px;">cert lapsed</span><?php endif; ?>
             <?php // Module 24 — the headline eligibility verdict, mirroring the save-time gate.
               if (function_exists('inspector_eligibility')): $elig = inspector_eligibility((int)$s['id'], $eligCtx);
@@ -294,13 +323,15 @@
                 //   soft-block (double-booking / cert), so the reason box can be
                 //   filled without re-choosing everybody. ?>
           <?php $selInsp = isset($_POST['inspector_id']) ? ($_POST['inspector_id']==$i['id']) : ($job && $job['inspector_id']==$i['id']); ?>
-          <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
+          <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" data-team="<?= e($i['team_role'] ?? 'FIELD') ?>" <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
         <?php endforeach; ?>
       </select>
       <small class="muted" id="insp_hint"></small>
       <?php // OA-01.4 (owner, 29 Nov 2026 — release 3): with a discipline set, only the
             //  engineers who hold it are listed; "Show everyone" brings back the rest. ?>
-      <?php if ($tradeOpts): ?><label class="chk" id="insp_all_wrap" style="margin-top:6px;display:none"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show everyone</span></label><?php endif; ?></div>
+      <?php // AL-10 (b), owner answer "A": field engineers are listed; coordinators and back-office
+            //  people who can be deputed come with "Show everyone"; "never sent to site" never. ?>
+      <label class="chk" id="insp_all_wrap" style="margin-top:6px"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show everyone</span></label></div>
     <div class="ff" id="subcon_ff" style="<?= $curKind==='SUBCON'?'':'display:none' ?>"><label>Sub-contracting agency</label>
       <select class="form-control searchable" name="subcon_id"><option value="">—</option>
         <?php foreach ($subcons as $s): ?><option value="<?= (int)$s['id'] ?>" <?= ($job && $job['subcon_id']==$s['id'])?'selected':'' ?>><?= e($s['agency']) ?><?= $s['inspector_name']?' — '.e($s['inspector_name']):'' ?></option><?php endforeach; ?>
@@ -449,22 +480,9 @@
       <input class="form-control" type="date" value="<?= e($call['call_received_date'] ?? '') ?>" readonly style="background:var(--soft)"></div>
     <div class="ff"><label><?= e(TH('client')) ?>'s required date <span class="muted">— from the <?= e(Tl('call')) ?></span></label>
       <input class="form-control" type="date" value="<?= e($call['inspection_required_date'] ?? '') ?>" readonly style="background:var(--soft)"></div>
-    <div class="ff"><label>Actual scheduled date <span class="muted">— when we are going</span></label>
-      <input class="form-control" type="date" id="req_date" name="scheduled_date"
-             value="<?= e($_POST['scheduled_date'] ?? (($job['scheduled_date'] ?? '') ?: ($call['inspection_required_date'] ?? ''))) ?>">
-      <small class="muted">Move this and the end date moves with it.</small></div>
+    <?php // AL-10 (a), owner 2 Dec 2026: the scheduled date and the hours now sit at the top of
+          // "Who does it", beside the engineers, so who is free is seen while choosing. ?>
 
-    <?php // Owner, 29 Nov 2026 — one, two or three inspection calls a day for one engineer,
-          // each with its hours; all of them together never above the day's limit. Blank
-          // hours = the whole day, exactly as before. ?>
-    <?php $dayMax = function_exists('day_book_hours_max') ? day_book_hours_max() : 8;
-          $halfH = function_exists('company_half_day_hours') ? company_half_day_hours() : 4;
-          $curDh = $_POST['day_hours'] ?? ((float)($job['day_hours'] ?? 0) > 0 ? rtrim(rtrim((string)$job['day_hours'], '0'), '.') : '');
-          $curDu = strtoupper((string)($_POST['day_unit'] ?? ($job['day_unit'] ?? ''))); ?>
-    <div class="ff"><label>Hours on site each day <span class="muted">— blank = the whole day (<?= e(hrs_txt($dayMax)) ?>)</span></label>
-      <input class="form-control" type="number" step="0.5" min="0.5" max="<?= e((string)$dayMax) ?>" id="day_hours" name="day_hours"
-             value="<?= e((string)$curDh) ?>" placeholder="e.g. 3" data-half="<?= e((string)$halfH) ?>" data-max="<?= e((string)$dayMax) ?>">
-      <small class="muted">Up to <?= (int)(function_exists('day_book_calls_max') ? day_book_calls_max() : 3) ?> <?= e(Tlp('call')) ?> a day for one <?= e(Tl('engineer')) ?>, together at most <?= e(hrs_txt($dayMax)) ?>.</small></div>
     <?php // Owner, 29 Nov 2026 (third message): half man-day billing only when the
           // client's order / quotation / contract sells a "Half man-day" at its own
           // price. Full man-day can always be chosen. Otherwise the hours only book
@@ -850,9 +868,10 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
   // OA-01.4 — the picker lists only the engineers holding the required discipline,
   // until "Show everyone" is ticked. The person already picked is always kept.
   (function(){
-    var sel = document.getElementById('req_trade_sel'), pick = document.getElementById('insp_pick'),
+    var sel = document.getElementById('req_trade_sel') || { value: '', addEventListener: function(){}, options: [], selectedIndex: -1 },
+        pick = document.getElementById('insp_pick'),
         box = document.getElementById('insp_show_all'), wrap = document.getElementById('insp_all_wrap'), txt = document.getElementById('insp_all_txt');
-    if (!sel || !pick || !box || !wrap) return;
+    if (!pick || !box || !wrap) return;
     var ALL = Array.prototype.map.call(pick.options, function(o){ return o.cloneNode(true); });
     // Owner, 29 Nov 2026: when NOBODY has the discipline on their record yet, the filter
     // must not hide everyone — the whole list shows, and the note says where it is set.
@@ -866,20 +885,37 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       if (!noneNote.hidden) noneNote.innerHTML = 'Nobody has <b>' + (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : 'this discipline')
         + '</b> on their record yet, so everyone is listed. Set each person\'s discipline on Admin → Masters → Inspectors → Edit → "Trade / discipline".';
       pick.innerHTML = '';
+      //  AL-10 (b): only field engineers until "Show everyone" (office people who can be deputed).
+      var isField = function(o){ return (o.getAttribute('data-team') || 'FIELD') === 'FIELD'; };
       ALL.forEach(function(o){
-        var keep = !o.value || !want || showAll || o.getAttribute('data-trade') === want || o.value === cur;
+        var keep = !o.value || o.value === cur || ((box.checked || isField(o)) && (!want || showAll || o.getAttribute('data-trade') === want));
         if (!keep) { hidden++; return; }
         var c = o.cloneNode(true); c.selected = (c.value === cur); pick.appendChild(c);
       });
-      var others = ALL.filter(function(o){ return o.value && want && o.getAttribute('data-trade') !== want; }).length;
-      wrap.style.display = (want && holders > 0) ? '' : 'none';
-      if (txt) txt.textContent = 'Show everyone (' + others + ' more with other disciplines)';
+      var others = ALL.filter(function(o){ return o.value && o.value !== cur && !((isField(o)) && (!want || o.getAttribute('data-trade') === want || (want && holders === 0))); }).length;
+      wrap.style.display = others > 0 || box.checked ? '' : 'none';
+      if (txt) txt.textContent = 'Show everyone (' + others + ' more — office-based people who can be deputed' + (want && holders > 0 ? ', other disciplines' : '') + ')';
       var w = pick.closest('.ss-wrap'); if (w) { var inp = w.querySelector('input'); if (inp) inp.value = pick.options[pick.selectedIndex] ? pick.options[pick.selectedIndex].textContent.trim() : ''; }
       Array.prototype.forEach.call(document.querySelectorAll('#best_insp_panel .sugg-chip'), function(c){
-        c.style.display = (!want || showAll || c.getAttribute('data-trade') === want) ? '' : 'none'; });
+        c.style.display = (!want || showAll || c.getAttribute('data-trade') === want) && (box.checked || (c.getAttribute('data-team') || 'FIELD') === 'FIELD' || c.dataset.insp === cur) ? '' : 'none'; });
     }
     sel.addEventListener('change', apply); box.addEventListener('change', apply); apply();
   })();
+  // AL-10 (a), owner 2 Dec 2026: the chips say who is free on the dates typed ABOVE them —
+  // redrawn every time the date or the hours change (same rule as the save).
+  document.addEventListener('sched:preview', function(ev){
+    var d = ev.detail || {}, who = d.who || {};
+    var note = document.querySelector('#best_insp_panel > small.muted');
+    if (note && d.days && d.days.length) note.textContent = 'Checked against these dates: ' + d.days.map(function(x){ return x.pretty; }).join(', ') + '.';
+    Array.prototype.forEach.call(document.querySelectorAll('.sugg-chip[data-insp]'), function(c){
+      var w = who[c.getAttribute('data-insp')]; if (!w) return;
+      Array.prototype.forEach.call(c.querySelectorAll('.avail-pill'), function(p){ p.remove(); });
+      var p = document.createElement('span'); p.className = 'pill avail-pill ' + (w.free ? 'p-ok' : 'p-warn'); p.style.marginLeft = '6px';
+      p.textContent = w.free ? 'free' : 'busy ' + w.busy.join(', '); if (!w.free) p.title = w.why;
+      var name = c.querySelector('span'); c.insertBefore(p, name && name.nextSibling ? name.nextSibling.nextSibling : null);
+      c.style.opacity = w.free ? '' : '.7';
+    });
+  });
 
   // §iv — change the executing office and the credit direction follows it. A
   // cross-office job means the contracting office gives; a same-office job has

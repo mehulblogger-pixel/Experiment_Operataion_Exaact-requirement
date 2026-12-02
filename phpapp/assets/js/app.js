@@ -1040,6 +1040,8 @@
       // Owner, 29 Nov 2026 — the hours a day this deputation takes (blank = the whole day).
       var dh = document.getElementById('day_hours');
       if (dh && dh.value) body.set('day_hours', dh.value);
+      // AL-10 (a): free / busy for every suggested engineer on these dates.
+      Array.prototype.forEach.call(document.querySelectorAll('.sugg-chip[data-insp]'), function (c) { body.append('cands[]', c.getAttribute('data-insp')); });
       // Every POST carries the one-per-session ticket; without it the request is
       // turned away as a forgery and the panel simply never appears.
       var tok = document.querySelector('input[name=_csrf]');
@@ -1047,7 +1049,7 @@
 
       fetch('/sched-preview', { method: 'POST', body: body })
         .then(function (r) { return r.json(); })
-        .then(function (d) { render(d); })
+        .then(function (d) { render(d); try { document.dispatchEvent(new CustomEvent('sched:preview', { detail: d })); } catch (e) {} })
         .catch(function () {});
     }
     function render(d) {
@@ -2791,9 +2793,17 @@
         own title is on the first screen. Tap it to see all of them. Laptop unchanged. ---- */
 (function () {
   function init() {
-    if (!window.matchMedia || !window.matchMedia('(max-width:700px)').matches) return;
+    var isPhone = window.matchMedia && window.matchMedia('(max-width:700px)').matches;
+    //  Owner, 2 Dec 2026: for a field engineer the sales links (Lead · Deal · Enquiry · Invoice …)
+    //  fold on a laptop too — one tap away, nothing removed.
+    var fieldEng = document.body && document.body.classList.contains('inspector');
+    if (!isPhone && !fieldEng) return;
+    if (!isPhone) { foldChains(); return; }
     //  Any <details class="ph-fold" open> is open on a laptop and folded on a phone.
     document.querySelectorAll('details.ph-fold[open]').forEach(function (d) { d.removeAttribute('open'); });
+    foldChains();
+  }
+  function foldChains() {
     document.querySelectorAll('nav.chain').forEach(function (nav) {
       if (nav.dataset.folded) return; nav.dataset.folded = '1';
       var n = nav.querySelectorAll('.chain-step:not(.chain-none)').length;

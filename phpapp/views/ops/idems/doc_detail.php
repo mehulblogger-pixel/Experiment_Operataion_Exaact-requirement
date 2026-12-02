@@ -92,6 +92,25 @@
   </div>
 </div>
 
+<?php // Owner, 2 Dec 2026 (answer 5): the report page in the new look — four aligned boxes
+      //  (status, completeness, references, result), the same style as the engineer's Home. ?>
+<?php
+  $rpStatus = lk_options_or('report_status', IDEMS_STATUS)[$doc['status']] ?? ucfirst(strtolower((string)$doc['status']));
+  $rpRefs = function_exists('idems_report_refs') ? idems_report_refs($doc) : [];
+  $rpTiles = [
+    ['📄', 'Status', (string)$rpStatus, $doc['finalized'] ? 'issued — locked' : 'not issued yet', $doc['finalized'] ? 'ih-green' : 'ih-blue'],
+    ['✅', 'Completeness', $comp !== null ? ((int)$comp['passed'] . '/' . (int)$comp['applicable']) : '—', $comp === null ? 'checked at submit' : ($comp['ok'] ? 'ready to submit' : 'see what is missing'), $comp === null ? 'ih-blue' : ($comp['ok'] ? 'ih-green' : 'ih-amber')],
+    ['🗂', 'Our file No.', (string)($rpRefs['Our file No.'] ?? '—'), 'Contract ' . ($rpRefs['Contract No.'] ?? '—'), 'ih-blue'],
+    ['🔎', 'Result', (string)(lk_options_or('inspection_result', IDEMS_RESULTS)[$doc['result']] ?? '—'), (string)($doc['inspection_date'] ? fdate($doc['inspection_date']) : ''), 'ih-green'],
+  ];
+?>
+<div class="ih-top jb-top">
+  <?php foreach ($rpTiles as [$ic, $lab, $val, $sub, $tn]): ?>
+    <div class="ih-tile jb-tile <?= $tn ?>"><span class="ih-ic" aria-hidden="true"><?= $ic ?></span><span class="ih-l"><?= e($lab) ?></span>
+      <span class="ih-n jb-n" style="overflow-wrap:anywhere"><?= e($val) ?></span><span class="ih-s"><?= e($sub) ?></span></div>
+  <?php endforeach; ?>
+</div>
+
 <?php // Guided path from a blank report to an issued, signed PDF — one clear
       // "do this now" step, with the automatic signature made a visible step. ?>
 <?php if (function_exists('idems_render_report_playbook')) idems_render_report_playbook($doc, $approvals ?? [], $hasSchema ?? false); ?>

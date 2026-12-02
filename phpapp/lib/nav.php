@@ -406,6 +406,13 @@ function nav_trail($route, $leaf = null) {
         $trail[] = ['label' => nav_screen_label($route), 'url' => null];
         return $trail;
     }
+    //  … and a deputation / a report opened by the engineer sits under My Jobs / My reports.
+    if (in_array($route, ['job', 'document', 'document-fill'], true)
+        && function_exists('is_field_inspector') && is_field_inspector()) {
+        $trail[] = $route === 'job' ? ['label' => 'My ' . Tlp('job'), 'url' => '/my-jobs'] : ['label' => nav_screen_label('documents'), 'url' => '/documents'];
+        $trail[] = ['label' => ($leaf !== null && trim((string) $leaf) !== '') ? (string) $leaf : nav_screen_label($route), 'url' => null];
+        return $trail;
+    }
     //  One address, two screens: the report templates are Admin's (Report
     //  configuration), the quote templates Sales'. The trail follows the one shown.
     if ($route === 'templates' && function_exists('templates_kind')) {

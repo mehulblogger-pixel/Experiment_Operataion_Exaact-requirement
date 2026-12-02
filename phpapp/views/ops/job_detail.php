@@ -33,6 +33,31 @@
   </div>
 </div>
 
+<?php // Owner, 2 Dec 2026 (answer 5 "Yes"): the deputation page in the new look — four aligned
+      //  boxes at the top, the same style as the engineer's Home. Read-only facts from the
+      //  existing engines (dates, site check-in, reports, the close-by lock). ?>
+<?php
+  $jbDays  = function_exists('site_checkin_days') ? site_checkin_days($job, (int)($job['inspector_id'] ?? 0)) : [];
+  $jbWin   = function_exists('site_visit_window') ? site_visit_window((int)$job['id']) : ['in' => null, 'out' => null];
+  $jbRep   = (int)ops_val("SELECT COUNT(*) FROM report_docs WHERE job_id=? AND COALESCE(deleted,0)=0", [(int)$job['id']]);
+  $jbIss   = (int)ops_val("SELECT COUNT(*) FROM report_docs WHERE job_id=? AND COALESCE(deleted,0)=0 AND COALESCE(finalized,0)=1", [(int)$job['id']]);
+  $jbFirst = $jbDays ? fdate($jbDays[0]) . (count($jbDays) > 1 ? ' + ' . (count($jbDays) - 1) . ' more' : '') : '—';
+  $jbIn    = !empty($jbWin['in']['at']) ? 'In ' . substr((string)$jbWin['in']['at'], 11, 5) . (!empty($jbWin['out']['at']) ? ' · Out ' . substr((string)$jbWin['out']['at'], 11, 5) : '') : 'Not yet';
+  $jbClose = $job['closed_flag'] ? 'Closed' : ($lock['locked'] ? 'Locked' : (($lock['due'] ?? '') !== '' ? fdate($lock['due']) : '—'));
+  $jbTiles = [
+    ['📅', 'Inspection', $jbFirst, ($job['day_hours'] ?? 0) > 0 ? hrs_txt($job['day_hours']) . ' a day' : 'Full day', 'ih-blue'],
+    ['📍', 'Site check-in', $jbIn, $jbWin['in'] ? 'recorded' : 'on the inspection day', $jbWin['in'] ? 'ih-green' : 'ih-amber'],
+    ['📄', 'Reports', (string)$jbRep, $jbIss . ' issued', $jbRep ? ($jbIss ? 'ih-green' : 'ih-amber') : 'ih-amber'],
+    ['⏳', 'Close by', $jbClose, $job['closed_flag'] ? 'done' : ($lock['locked'] ? 'ask to reopen' : (($lock['left'] ?? null) !== null ? (int)$lock['left'] . ' day(s) left' : '')), $lock['locked'] ? 'ih-red' : 'ih-blue'],
+  ];
+?>
+<div class="ih-top jb-top">
+  <?php foreach ($jbTiles as [$ic, $lab, $val, $sub, $tn]): ?>
+    <div class="ih-tile jb-tile <?= $tn ?>"><span class="ih-ic" aria-hidden="true"><?= $ic ?></span><span class="ih-l"><?= e($lab) ?></span>
+      <span class="ih-n jb-n"><?= e($val) ?></span><span class="ih-s"><?= e($sub) ?></span></div>
+  <?php endforeach; ?>
+</div>
+
 <?php // ---- Owner, 29 Nov 2026 — ONE "Next step" card ---------------------------
       //  The stage bar, where it stands / who has it / blockers, the next step and
       //  what closing will need, in one place. Every message that used to sit in

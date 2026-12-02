@@ -85,7 +85,7 @@
           // office person can still be deputed but sits below the field inspectors. ?>
     <div class="ff"><label>Team <span class="muted">— where they sit for site work</span></label>
       <select class="form-control" name="team_role">
-        <?php foreach (['FIELD'=>'Field '.Tl('engineer').' — goes to site (top of the allocate list)','COORD'=>'Coordinator / office-based — deputable, listed below field '.Tlp('engineer'),'OFFICE'=>'Back office — deputable, listed last'] as $k=>$v): ?>
+        <?php foreach (['FIELD'=>'Field '.Tl('engineer').' — goes to site (top of the allocate list)','COORD'=>'Coordinator / office-based — deputable, listed below field '.Tlp('engineer'),'OFFICE'=>'Back office — deputable, listed last','NOSITE'=>'Back office — never sent to site (not on the allocate list)'] as $k=>$v): ?>
           <option value="<?= $k ?>" <?= ((string)($ins['team_role'] ?? 'FIELD')===$k)?'selected':'' ?>><?= e($v) ?></option>
         <?php endforeach; ?>
       </select>

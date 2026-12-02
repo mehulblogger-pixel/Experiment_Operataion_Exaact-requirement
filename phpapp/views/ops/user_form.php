@@ -161,7 +161,7 @@
       <select class="form-control searchable" name="inspector_id" id="u_team">
         <option value="__new__" <?= $curLink ? '' : 'selected' ?>>➕ Add this person to the team (use the name above)</option>
         <?php foreach ($inspectors as $i): ?>
-          <option value="<?= (int)$i['id'] ?>" <?= $curLink === (int)$i['id'] ? 'selected' : '' ?>><?= e($i['name']) ?><?= !empty($i['team_role']) && $i['team_role'] !== 'FIELD' ? ' (' . e($i['team_role'] === 'COORD' ? 'coordinator' : 'office') . ')' : '' ?></option>
+          <option value="<?= (int)$i['id'] ?>" <?= $curLink === (int)$i['id'] ? 'selected' : '' ?>><?= e($i['name']) ?><?= !empty($i['team_role']) && $i['team_role'] !== 'FIELD' ? ' (' . e(strtolower(team_role_short($i['team_role']))) . ')' : '' ?></option>
         <?php endforeach; ?>
       </select>
       <small class="muted">Choose the person from the team, or leave “Add this person…” to create their team record from the name above.</small></div>
@@ -174,6 +174,7 @@
         <option value="FIELD">Field <?= e(Tl('engineer')) ?> — goes to site (top of the allocate list)</option>
         <option value="COORD">Coordinator / office-based — can still be deputed, listed below field <?= e(Tlp('engineer')) ?></option>
         <option value="OFFICE">Back office — can still be deputed, listed last</option>
+        <option value="NOSITE">Back office — never sent to site (not on the allocate list)</option>
       </select></div>
     <?php else: ?>
       <input type="hidden" name="team_member_role" value="OFFICE">
