@@ -43,7 +43,7 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
   .rq-steps button.done .k::before{content:"✓"}
   .rq-steps button.on .k{background:var(--brand,#0f5f5c);border-color:var(--brand,#0f5f5c);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--brand,#0f5f5c) 18%,transparent)}
   .rq-steps button.on .t,.rq-steps button.done .t{color:var(--ink,#1f2937)}
-  .rq-steps button:focus-visible{outline:2px solid var(--brand,#0f5f5c);outline-offset:2px;border-radius:8px}
+  .rq-steps button:focus-visible{outline:2px solid var(--focus,#0f5f5c);outline-offset:2px;border-radius:8px}
   @media (max-width:640px){ .rq-steps button .k{width:32px;height:32px} .rq-steps button .k::before{font-size:14px} .rq-steps button::before{top:15px} .rq-steps button .t{font-size:11px} }
   .rq-bar{display:none}   /* the circles show the progress now (step bar standard) */
   .rq-bar-was{height:4px;border-radius:4px;background:var(--line,#e5e7eb);overflow:hidden;margin:0 0 4px}

@@ -2789,7 +2789,7 @@ button.sbar-step{cursor:pointer}
 .sbar-step.sel .sbar-dot{transform:scale(1.1)}
 .sbar-step.sel::after{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom-color:var(--line)}
 button.sbar-step:hover .sbar-cap{text-decoration:underline}
-button.sbar-step:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:8px}
+button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:8px}
 .sbar-panel{margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--soft)}
 .sbar-panel.st-now{border-color:var(--brand)} .sbar-panel.st-blocked{border-color:var(--bad)}
 .sbar-of{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
