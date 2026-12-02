@@ -149,6 +149,12 @@
     </tbody></table></div>
   <div style="margin-top:10px"><button class="btn" type="submit">Save usual disciplines</button></div>
 </form>
+<?php elseif (($t['type_key'] ?? '') === 'product'): // owner, 2 Dec 2026 — never a silent gap ?>
+<div class="panel" id="ptm" style="margin-top:14px">
+  <b>Usual discipline(s) for each product category</b>
+  <p class="muted" style="margin:4px 0 0">This box appears once your <a href="/lookup?key=trade">Trade / discipline</a> list has at least one value
+    (for example Mechanical). Add them there, then come back here.</p>
+</div>
 <?php endif; ?>
 
 <script>

@@ -372,6 +372,25 @@ const DOCUMENT_STATUSES = [
     'ISSUED'          => 'Issued',
     'SUPERSEDED'      => 'Superseded',
 ];
+//  The two lists Operations AND Sales share (Business Unit, Product category) are
+//  kept outside lk_module_lists() because either module brings them. They used to
+//  be created only when boot() ran — and a company workspace that is merely
+//  UPDATED never runs boot() unless lk_lists_pending() says a list is missing,
+//  which looked at lk_module_lists() alone. So an updated workspace never got the
+//  Product category list (owner, 2 Dec 2026, S-04 "not found" after the update).
+//  One answer now, read by both: what is due here, and when.
+function lk_ops_sales_lists() {
+    $tenant = function_exists('current_tenant') && current_tenant() !== '';
+    $opsOn  = !function_exists('licence_enabled') || licence_enabled('operations');
+    $salesOn = function_exists('licence_enabled') && licence_enabled('sales');
+    if ($tenant && !$opsOn && !$salesOn) return [];
+    return [
+        ['sbu', 'Business Unit', OPS_SBUS, $opsOn ? 'Operations' : 'Sales'],
+        //  Tagged with the module that brought it, so a Sales-only company's list is
+        //  not pruned as "Operations off" and then found missing on every request.
+        ['product', 'Product category', defined('PRODUCT_CATS') ? PRODUCT_CATS : [], $opsOn ? 'Operations' : 'Sales'],
+    ];
+}
 function lk_register_module_lists() {
     // On a hosted workspace, do not even materialise the dropdown lists for a
     // module the plan does not include — so a recruitment copy never carries the
@@ -392,15 +411,12 @@ function lk_register_module_lists() {
     // while every form quietly fell back to the built-in values. Sales uses it
     // too (approval levels per business unit), so either module brings it.
     $opsOn = !function_exists('licence_enabled') || licence_enabled('operations');
-    if (!$tenant || $opsOn || (function_exists('licence_enabled') && licence_enabled('sales')))
-        lk_ensure_type_map('sbu', 'Business Unit', OPS_SBUS, $opsOn ? 'Operations' : 'Sales');
+    foreach (lk_ops_sales_lists() as [$k, $lbl, $map, $mod]) lk_ensure_type_map($k, $lbl, $map, $mod);
     // PRODUCT CATEGORY. The same gap: a company workspace had no "Product category" list
     // in Masters, so the call form used the built-in values and the "Usual discipline(s)
     // for each product category" box (on that list's page) never appeared — owner,
     // 1 Dec 2026, S-04 "Nothing found". Same codes as the built-in values, so every call
     // and quotation already saved keeps its category.
-    if (!$tenant || $opsOn || (function_exists('licence_enabled') && licence_enabled('sales')))
-        lk_ensure_type_map('product', 'Product category', PRODUCT_CATS, 'Operations');
     // Lists that already existed get their module tag too, so nothing is unfiled.
     foreach ([
         'sbu'=>($opsOn ? 'Operations' : 'Sales'), 'region'=>'Operations', 'product'=>'Operations', 'product_category'=>'Operations',
@@ -780,6 +796,8 @@ function lk_lists_pending() {
                 && !lk_group_enabled($module)) continue;
             return true;
         }
+        //  Business Unit and Product category: due wherever lk_ops_sales_lists() says.
+        foreach (lk_ops_sales_lists() as [$key, , $map]) if (!isset($have[$key]) && is_array($map) && $map) return true;
     } catch (Throwable $e) { return false; }   // no lookup engine yet — not our call
     return false;
 }

@@ -27,7 +27,7 @@ try {
 t_ok(strpos($src('views/ops/hierarchy.php'), 'Short code <span class="muted">— starts every number') !== false, 'CP-01 · the office form says what the short code is for');
 
 // ---- S-04 -------------------------------------------------------------------------
-t_ok(strpos($src('lib/lookups.php'), "lk_ensure_type_map('product', 'Product category', PRODUCT_CATS, 'Operations');") !== false,
+t_ok(strpos($src('lib/lookups.php'), "['product', 'Product category', defined('PRODUCT_CATS') ? PRODUCT_CATS : []") !== false,
      'S-04 · every company with Operations (or Sales) gets the Product category list in Masters, with the built-in codes');
 t_ok((bool) lk_type('product'), 'S-04 · the list exists here');
 

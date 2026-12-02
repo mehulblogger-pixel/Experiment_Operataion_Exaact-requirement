@@ -3154,7 +3154,27 @@ function ops_mail($to, $subject, $body, $cc = '', $kind = '', $attachments = [])
         ? '[not kept — this e-mail carried sign-in details]' : $body;
     db()->prepare("INSERT INTO email_log (to_addr,cc_addr,subject,body,kind,sent_ok,error,created_at) VALUES (?,?,?,?,?,?,?,?)")
         ->execute([$to, $cc, $subject, $logBody, $kind, $ok, $err, date('c')]);
+    //  Read by screens that report the outcome in words (mail_outcome_text()).
+    $GLOBALS['APP_MAIL_LAST'] = ['ok' => $ok, 'error' => $err, 'to' => $to];
     return $ok;
+}
+//  Owner, 2 Dec 2026 (AL-07 "e-mail not received"): the allocation said "Assignment
+//  email sent" before anything was sent, and whatever happened after. A screen now
+//  says what really happened, in words, and where to look.
+function mail_outcome_text($what, $meantFor) {
+    $m = $GLOBALS['APP_MAIL_LAST'] ?? null;
+    if (trim((string) $meantFor) === '') return $what . ' not sent — this person has no e-mail address on their record.';
+    if (!$m) return '';
+    if (!empty($m['ok'])) return $what . ' sent to ' . (function_exists('app_test_mail_lands') ? app_test_mail_lands($meantFor) : $meantFor) . '.';
+    $err = (string) ($m['error'] ?? '');
+    if (strpos($err, 'test copy') !== false)
+        $why = 'this is the test copy and no test inbox is set (main site → Platform setup → "Send every e-mail from this test copy to")';
+    elseif (strpos($err, 'mail disabled') === 0)
+        $why = 'no mail server is set up yet (Office 365 mail settings)';
+    elseif (strpos($err, 'SMTP: ') === 0)
+        $why = 'the mail server refused it: ' . substr($err, 6);
+    else $why = $err !== '' ? $err : 'unknown reason';
+    return $what . ' NOT sent — ' . $why . '. Admin → Settings → Notification log lists every e-mail.';
 }
 function coordinator_emails() {
     $rows = ops_all("SELECT email FROM users WHERE role IN ('COORDINATOR','ADMIN') AND email <> '' AND is_active=1");
@@ -3233,7 +3253,10 @@ function send_assignment_email($jobId) {
     if ($product) $b .= "\nProduct: {$product}\n";
     if ($notes) $b .= "\nNotes: {$notes}\n";
     $b .= "\nReport folder: {$j['folder_link']}\n\nRegards,\n" . app_name() . " Coordination";
-    ops_mail($j['inspector_email'] ?? '', "Job Assignment: {$j['job_code']} — {$client}", $b, coordinator_emails(), 'assignment');
+    unset($GLOBALS['APP_MAIL_LAST']);
+    if (trim((string) ($j['inspector_email'] ?? '')) !== '')
+        ops_mail($j['inspector_email'], "Job Assignment: {$j['job_code']} — {$client}", $b, coordinator_emails(), 'assignment');
+    return mail_outcome_text('Assignment e-mail', (string) ($j['inspector_email'] ?? ''));
 }
 // §WO-4 — when several engineers cover different days of one job, e-mail each of
 // them only THEIR dates, so nobody is told to travel on a day that is not theirs.
@@ -9845,7 +9868,7 @@ function ops_jobs($route, $method) {
                 // not when it is granted — that is what makes "allowed for 2
                 // allocations" mean anything.
                 if ($gate && !empty($gate['override'])) override_consume($gate['override']);
-                flash("$code allocated. Assignment email sent to the " . Tl('engineer') . "."
+                flash("$code allocated."
                     . ($gate && !empty($gate['override']) ? ' One granted contract exception was used.' : ''));
             }
             custom_save('job', $jobId, $b);
@@ -9867,7 +9890,10 @@ function ops_jobs($route, $method) {
             ops_check_compoff($jobId);
             // assignment email when an inspector + schedule exist
             $jj = ops_one("SELECT * FROM jobs WHERE id=?", [$jobId]);
-            if ($jj['inspector_id'] && $jj['scheduled_date']) send_assignment_email($jobId);
+            if ($jj['inspector_id'] && $jj['scheduled_date']) {
+                $mailSays = (string) send_assignment_email($jobId);
+                if ($mailSays !== '') flash($mailSays, stripos($mailSays, 'NOT sent') !== false ? 'warning' : 'success');
+            }
             // §WO-4 — days split across engineers: e-mail each the dates that are
             // theirs (the main inspector already got the full assignment above).
             if (!empty($perDate) && function_exists('send_per_date_assignment_emails')) {
