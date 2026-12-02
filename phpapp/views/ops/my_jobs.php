@@ -116,19 +116,32 @@
   <?php endfor; ?>
   <details class="mj-month" style="margin-top:14px"><summary>Month view — <?= e($monthLabel) ?></summary>
   <?php // Month grid ?>
+  <?php //  Owner, 2 Dec 2026: "Monthly scheduling calendar … squeezing, vertically elongated".
+        //  Seven equal columns at every width. On a laptop each day shows its jobs (one
+        //  line each); on a phone a day shows its number and a count, and a tap lists that
+        //  day's jobs under the calendar — the same job cards as everywhere else. ?>
   <div class="cal-grid" style="margin-top:14px">
     <?php foreach (['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] as $dn): ?><div class="cal-head"><?= $dn ?></div><?php endforeach; ?>
     <?php for ($b = 0; $b < $lead; $b++): ?><div class="cal-cell is-blank"></div><?php endfor; ?>
-    <?php for ($day = 1; $day <= $daysIn; $day++):
-      $d = sprintf('%s-%02d', $ym, $day); $es = $sched[$d] ?? []; ?>
-      <div class="cal-cell<?= $d===$todayStr?' is-today':'' ?>">
+    <?php $mSel = ($ym === date('Y-m') && !empty($sched[$todayStr])) ? $todayStr : ''; for ($day = 1; $day <= $daysIn; $day++):
+      $d = sprintf('%s-%02d', $ym, $day); $es = $sched[$d] ?? []; $nOpen = count(array_filter($es, fn($e) => !$e['closed'] && !$e['done'])); ?>
+      <div class="cal-cell<?= $d===$todayStr?' is-today':'' ?><?= $es ? ' has-jobs' : '' ?><?= $d === $mSel ? ' on' : '' ?>" data-mcal="<?= $d ?>" role="button" tabindex="0"
+           aria-label="<?= e(date('D j M', strtotime($d))) ?>: <?= count($es) ?> job<?= count($es) === 1 ? '' : 's' ?>">
         <div class="cal-daynum"><?= $day ?></div>
-        <?php foreach (array_slice($es, 0, 4) as $e) echo $chip($e); ?>
-        <?php if (count($es) > 4): ?><span class="muted" style="font-size:11px">+<?= count($es)-4 ?> more</span><?php endif; ?>
+        <?php if ($es): ?><span class="cal-count<?= $nOpen ? '' : ' is-done' ?>"><?= count($es) ?></span><?php endif; ?>
+        <div class="cal-chips"><?php foreach (array_slice($es, 0, 3) as $e) echo $chip($e); ?>
+        <?php if (count($es) > 3): ?><span class="muted" style="font-size:11px">+<?= count($es)-3 ?> more</span><?php endif; ?></div>
       </div>
     <?php endfor; ?>
   </div>
-  <small class="muted">Green = completed/closed · amber = still to do. Tap a job to open it.</small>
+  <?php for ($day = 1; $day <= $daysIn; $day++): $d = sprintf('%s-%02d', $ym, $day); $es = $sched[$d] ?? []; ?>
+    <div class="cal-daylist" data-mcalpane="<?= $d ?>"<?= $d === $mSel ? '' : ' hidden' ?>>
+      <h3 class="tab-sub" style="margin:12px 0 8px">Jobs for <?= e(date('D, d M Y', strtotime($d))) ?> (<?= count($es) ?>)</h3>
+      <?php if ($es): ?><div class="jobcards"><?php $seenJ = []; foreach ($es as $ev) { $jid = (int)$ev['job_id']; if (isset($seenJ[$jid]) || !isset($byId[$jid])) continue; $seenJ[$jid] = 1; echo $jobCard($byId[$jid]); } ?></div>
+      <?php else: ?><p class="muted" style="margin:0">No site visit on this day.</p><?php endif; ?>
+    </div>
+  <?php endfor; ?>
+  <small class="muted">Green = completed/closed · amber = still to do. Tap a day to list its jobs.</small>
   </details>
 </div>
 <?php endif; ?>
@@ -171,11 +184,12 @@
     document.querySelectorAll('['+attr+']').forEach(function(x){x.classList.toggle('on',x===b);});
     document.querySelectorAll('['+paneAttr+']').forEach(function(p){p.hidden=p.getAttribute(paneAttr)!==b.getAttribute(attr);});
   });}); }
-  wire('data-mjtab','data-mjpane'); wire('data-mjday','data-mjdaypane');
+  wire('data-mjtab','data-mjpane'); wire('data-mjday','data-mjdaypane'); wire('data-mcal','data-mcalpane');
+  document.querySelectorAll('[data-mcal]').forEach(function(c){ c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); c.click(); } }); });
 })();</script>
 
 <style>
-  .mj-pane[hidden],[data-mjdaypane][hidden]{display:none !important}
+  .mj-pane[hidden],[data-mjdaypane][hidden],[data-mcalpane][hidden]{display:none !important}
   .mj-tabs{margin-top:10px}
   .mj-month summary{cursor:pointer;font-weight:700;color:var(--brand)}
   .jobcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
@@ -195,16 +209,30 @@
   .cal-wday{border:1px solid var(--line);border-radius:8px;padding:6px;min-height:64px;background:var(--card);display:flex;flex-direction:column;gap:4px}
   .cal-wday.is-today{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
   .cal-wd-h{font-size:12px;font-weight:700}
-  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  /* Month view (owner, 2 Dec 2026): seven equal columns at every width — a long name never widens a column. */
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
   .cal-head{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:center;padding:2px 0}
-  .cal-cell{border:1px solid var(--line);border-radius:8px;padding:5px;min-height:78px;background:var(--card);display:flex;flex-direction:column;gap:3px}
-  .cal-cell.is-blank{border:0;background:transparent}
+  .cal-cell{position:relative;border:1px solid var(--line);border-radius:10px;padding:6px;min-height:84px;min-width:0;background:var(--card);display:flex;flex-direction:column;gap:3px;cursor:pointer}
+  .cal-cell.is-blank{border:0;background:transparent;cursor:default}
   .cal-cell.is-today{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+  .cal-cell.on{background:color-mix(in srgb,var(--brand) 8%,var(--card));border-color:var(--brand)}
+  .cal-cell:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .cal-daynum{font-size:12px;font-weight:700;color:var(--muted)}
-  .cal-chip{display:block;font-size:11px;padding:2px 6px;border-radius:6px;text-decoration:none;line-height:1.35;
+  .cal-cell.is-today .cal-daynum{color:var(--brand-ink)}
+  .cal-chips{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .cal-count{display:none}
+  .cal-chip{display:block;font-size:11px;padding:2px 6px;border-radius:6px;text-decoration:none;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
     background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
   .cal-chip.p-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
-  @media(max-width:820px){.cal-week{grid-template-columns:repeat(7,1fr)}.cal-chip{font-size:10px}.cal-cell{min-height:60px}}
+  @media(max-width:820px){
+    .cal-grid{gap:4px}
+    .cal-head{font-size:10.5px;letter-spacing:0}
+    .cal-cell{min-height:0;aspect-ratio:1/1;padding:4px;align-items:center;justify-content:flex-start;gap:2px;border-radius:9px}
+    .cal-daynum{font-size:13px;color:var(--ink)}
+    .cal-chips{display:none}
+    .cal-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:var(--warn)}
+    .cal-count.is-done{background:var(--ok)}
+  }
   /* Close-with-expenses popup */
   .jcx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:1000;padding:24px;overflow:auto}
   .jcx-overlay.open{display:flex}

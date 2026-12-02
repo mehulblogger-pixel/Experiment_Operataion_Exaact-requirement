@@ -13,16 +13,19 @@
         //  starting from Home · My Jobs · Voucher · My Work. Punch in / out is added for
         //  anyone who may punch today (existing rules, lib/trust.php — answer 3).
         $bnItems = function_exists('area_bn_field_items') ? area_bn_field_items()
-                 : [['/', '🏠', 'Home'], ['/my-jobs', '🗂', 'My Jobs'], ['/vouchers', '🧾', 'Voucher']];
+                 : [['/', 'home', 'Home'], ['/my-jobs', 'brief', 'My Jobs'], ['/vouchers', 'rupee', 'Voucher']];
         $bnPunch = function_exists('area_bn_punch') ? area_bn_punch() : null;
         $bnMatch = ['/' => [''], '/my-jobs' => ['my-jobs'], '/vouchers' => ['vouchers', 'voucher'], '/my-work' => ['my-work'],
                     '/documents' => ['documents', 'document'], '/endorsements' => ['endorsements', 'endorsement']]; ?>
-  <nav class="botnav">
-    <?php foreach ($bnItems as [$bnR, $bnI, $bnL]): ?>
-    <a class="bn<?= $bon($bnMatch[$bnR] ?? [ltrim($bnR, '/')]) ?>" href="<?= e($bnR) ?>"><span><?= $bnI ?></span><em><?= e($bnL) ?></em></a>
+  <?php //  Owner, 2 Dec 2026: the field engineer's bar in the same look as the Sales bar —
+        //  one line-icon set (views/ops/_rec_ui.php), the same sizes and the same highlight. ?>
+  <?php require_once __DIR__ . '/ops/_rec_ui.php'; ?>
+  <nav class="botnav" aria-label="Quick switch" style="--n:<?= count($bnItems) + ($bnPunch ? 1 : 0) ?>">
+    <?php foreach ($bnItems as [$bnR, $bnI, $bnL]): $bnOn = $bon($bnMatch[$bnR] ?? [ltrim($bnR, '/')]); ?>
+    <a class="bn<?= $bnOn ?>" href="<?= e($bnR) ?>"<?= $bnOn ? ' aria-current="page"' : '' ?>><?= rec_icon($bnI) ?><em><?= e($bnL) ?></em></a>
     <?php endforeach; ?>
     <?php if ($bnPunch): ?>
-    <a class="bn" href="<?= e($bnPunch['href']) ?>" data-punch="<?= e($bnPunch['next']) ?>"><span>📍</span><em><?= e($bnPunch['label']) ?></em></a>
+    <a class="bn" href="<?= e($bnPunch['href']) ?>" data-punch="<?= e($bnPunch['next']) ?>"><?= rec_icon('pin') ?><em><?= e($bnPunch['label']) ?></em></a>
     <?php endif; ?>
   </nav>
 <?php endif; ?>

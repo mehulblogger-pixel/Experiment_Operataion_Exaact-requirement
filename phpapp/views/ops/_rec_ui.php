@@ -61,6 +61,9 @@ function rec_icon_paths() {
         'dl' => '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
         'hour' => '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
         'bolt' => '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+        'key' => '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
+        'shield' => '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+        'logout' => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
     ];
     return $p;
 }

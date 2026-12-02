@@ -759,9 +759,10 @@ function area_bn_items($area, $set = 'office') {
     return $out;
 }
 
-// The field engineer's bar: [route, emoji, label] — only what they may open.
+// The field engineer's bar: [route, icon, label] — only what they may open. The icons
+// are the same line-icon set as the Sales / Operations bar (owner, 2 Dec 2026).
 function area_bn_field_items() {
-    $emoji = ['/' => '🏠', '/my-jobs' => '🗂', '/vouchers' => '🧾', '/my-work' => '📌', '/documents' => '📑', '/endorsements' => '✅'];
+    $emoji = ['/' => 'home', '/my-jobs' => 'brief', '/vouchers' => 'rupee', '/my-work' => 'task', '/documents' => 'file', '/endorsements' => 'checkc'];
     //  The words the bar has always used for its first three items are kept.
     $words = ['/' => 'Home', '/my-jobs' => 'My Jobs', '/vouchers' => 'Voucher', '/my-work' => 'My Work'];
     $names = area_bn_candidates('operations', 'field');
@@ -769,7 +770,7 @@ function area_bn_field_items() {
     foreach (area_bn_routes('operations', 'field') as $r) {
         if (!isset($names[$r])) continue;
         if (in_array($r, ['/documents', '/endorsements'], true) && !(function_exists('can') && can('mod.idems.view'))) continue;
-        $out[] = [$r, $emoji[$r] ?? '•', $words[$r] ?? $names[$r]];
+        $out[] = [$r, $emoji[$r] ?? 'file', $words[$r] ?? $names[$r]];
     }
     return $out;
 }

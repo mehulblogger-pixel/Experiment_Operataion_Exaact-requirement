@@ -63,7 +63,7 @@
   // Plan 42 step A — screens switched off for this company: app.js hides the links to them.
   if ($u && function_exists('feat_client_rules') && ($__fr = feat_client_rules())) echo ' data-feat-off="' . htmlspecialchars(json_encode($__fr), ENT_QUOTES) . '"'; ?>>
 <?php if (function_exists('app_is_test_copy') && app_is_test_copy()): ?>
-<div role="status" style="background:#7c2d12;color:#fff;text-align:center;padding:6px 12px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:1000">TEST COPY — not the live system. <?= e(app_test_mail_banner()) ?> Payments: Razorpay test keys only.</div>
+<div role="status" style="background:#7c2d12;color:#fff;text-align:center;padding:6px 12px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:89">TEST COPY — not the live system. <?= e(app_test_mail_banner()) ?> Payments: Razorpay test keys only.</div>
 <?php endif; ?>
 <?php if ($u): ?>
 <div class="shell">
@@ -199,12 +199,15 @@
       <?php endif; ?>
     </nav>
     <?php // Owner, 1 Dec 2026 (phone screens OK, question 1): on a phone the account links
-          // live here, in the ☰ menu, so the top bar is one row. On a laptop they stay in the bar. ?>
-    <div class="side-acct">
-      <a class="s-item" href="/my-signature"><span class="s-ic">✍️</span><span>Signature</span></a>
-      <a class="s-item" href="/change-password"><span class="s-ic">🔑</span><span>Change password</span></a>
-      <a class="s-item" href="/two-factor"><span class="s-ic"><?= twofa_on($u) ? '🛡️' : '🛡' ?></span><span>Two-step sign-in</span></a>
-      <a class="s-item" href="/logout"><span class="s-ic">⎋</span><span>Logout</span></a>
+          // live here, in the ☰ menu, so the top bar is one row. On a laptop they stay in the bar.
+          // Owner, 2 Dec 2026: the same place for every role — the bottom of the menu — and as a
+          // row of symbols (with a one-word caption) so they take one line and are easy to reach.
+          require_once __DIR__ . '/ops/_rec_ui.php'; ?>
+    <div class="side-acct" aria-label="My account">
+      <a class="sa-ic" href="/my-signature" title="Signature"><?= rec_icon('pen') ?><span>Signature</span></a>
+      <a class="sa-ic" href="/change-password" title="Change password"><?= rec_icon('key') ?><span>Password</span></a>
+      <a class="sa-ic<?= twofa_on($u) ? ' is-on' : '' ?>" href="/two-factor" title="Two-step sign-in<?= twofa_on($u) ? ' — on' : '' ?>"><?= rec_icon('shield') ?><span>Two-step</span></a>
+      <a class="sa-ic sa-out" href="/logout" title="Logout"><?= rec_icon('logout') ?><span>Logout</span></a>
     </div>
     <div class="side-foot">
       <span class="sf-av"><?= e(mb_strtoupper(mb_substr(user_name($u),0,2))) ?></span>
@@ -536,12 +539,12 @@
         <a href="/two-factor" title="Two-step sign-in — a code from your phone as well as your password"><?= twofa_on($u) ? '🛡️' : '🛡' ?></a>
         <a class="tb-logout" href="/logout">Logout</a>
       </span>
-      <?php // FD-05 (owner, 2 Dec 2026): on a phone a field engineer has the bottom bar
-            //  instead of ☰, which also hid Signature and Logout. This round button with
-            //  their initials opens the same menu (Signature · Change password · Two-step
-            //  sign-in · Logout). Shown only there, by CSS. ?>
+      <?php // FD-05 (owner, 2 Dec 2026): on a phone this round button with the person's
+            //  initials opens the menu with Signature · Change password · Two-step sign-in ·
+            //  Logout. Owner, 2 Dec 2026 (later): the same for everyone — the account links
+            //  sit at the bottom of the menu for every role. Shown only on a phone, by CSS. ?>
       <button type="button" class="tb-me" aria-label="My account — Signature, Change password, Logout" title="My account"
-              onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').classList.add('on');var sd=document.getElementById('side');if(sd)sd.scrollTop=0;"><?= e(mb_strtoupper(mb_substr(user_name($u), 0, 2))) ?></button>
+              onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').classList.add('on');var sa=document.querySelector('#side .side-acct');if(sa&&sa.scrollIntoView)sa.scrollIntoView({block:'nearest'});"><?= e(mb_strtoupper(mb_substr(user_name($u), 0, 2))) ?></button>
     </header>
     <script>(function(){var b=document.getElementById('tbBack');if(!b)return;
       // Show it once we're at least one step into the app (not a fresh tab), and not on home.

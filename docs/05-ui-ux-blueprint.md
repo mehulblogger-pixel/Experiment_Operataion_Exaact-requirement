@@ -454,3 +454,28 @@ are decided by the module as before.
 - Built with `stepbar()` in `lib/stepbar.php` and the "STEP BAR STANDARD" block in
   `assets/css/app.css` (tap handling in `assets/js/app.js`). A new screen with a
   list of steps calls `stepbar()`; it never draws its own.
+
+## Phone rules — one menu, menus that never leave the screen (owner, 2 Dec 2026)
+
+From the owner's phone pictures of the test copy (answers 1 Yes — as symbols at the
+bottom · 2–6 OK). Look and feel only.
+
+- **One side menu for every role.** The ☰ menu lists the screens (it scrolls); at its
+  bottom, always in view, is one row of symbols with a one-word caption —
+  ✎ Signature · 🔑 Password · 🛡 Two-step · ⎋ Logout — and under it the person's
+  name. The round initials button (top right) is shown for every role on a phone
+  and opens this menu. The open menu covers the TEST COPY strip.
+- **Nothing may make a phone page wider than the screen.** A "More ▾" list (and the
+  register's "Columns" chooser) opens on a phone as a card from the bottom of the
+  screen, full width with a margin; tapping the dimmed part closes it. A page
+  wider than the phone makes the browser shrink everything — the cause of the
+  "cut" menu and bottom bar in the owner's pictures.
+- **Step circles sit on one line** even when a name takes two lines.
+- **A page with a bottom bar keeps room for it** (the last line is never under it).
+- **One bottom-bar look** for every role: the line-icon set of `views/ops/_rec_ui.php`,
+  the same sizes and the same highlight (Sales, Operations and the field engineer).
+- **Calendars:** seven equal columns at every width. On a phone a day is a square
+  with its date and a count (amber = to do, green = all done); tapping a day lists
+  its jobs under the calendar. On a laptop each day shows its jobs, one line each.
+- Built in the "PHONE FIXES" block of `assets/css/app.css`, `views/layout_top.php`,
+  `views/layout_bottom.php` and `views/ops/my_jobs.php`.

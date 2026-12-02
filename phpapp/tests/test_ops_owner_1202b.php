@@ -89,7 +89,8 @@ t_ok(strpos($src('lib/trust.php'), "if ((\$why = site_checkin_day_block(\$job, \
 t_ok(strpos($src('views/ops/job_detail.php'), 'site_checkin_day_block($job') !== false, 'FD-04 · the job page shows the reason instead of "Record this"');
 
 // ---- FD-05 --------------------------------------------------------------------------
-t_ok(strpos($src('views/layout_top.php'), 'class="tb-me"') !== false && strpos($src('assets/css/app.css'), 'body.inspector .topbar-slim .tb-me{display:inline-flex') !== false,
+// Owner, 2 Dec 2026 (later): the account button is now there for every role on a phone (one menu for everyone).
+t_ok(strpos($src('views/layout_top.php'), 'class="tb-me"') !== false && strpos($src('assets/css/app.css'), '.topbar-slim .tb-me{display:inline-flex') !== false,
      'FD-05 · on a phone the engineer has an account button (Signature · Change password · Two-step · Logout)');
 
 // ---- The engineer's screens ---------------------------------------------------------
