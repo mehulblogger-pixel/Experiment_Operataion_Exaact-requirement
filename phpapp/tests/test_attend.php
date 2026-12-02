@@ -55,6 +55,8 @@ ok(ops_one("SELECT status FROM inspector_day_status WHERE inspector_id=? AND day
 // so the On-site mapping is checked on its own first arrival.
 db()->prepare("INSERT INTO inspectors (name, status) VALUES ('Sita Site','ACTIVE')")->execute();
 $insp4 = (int)db()->lastInsertId();
+//  Owner, 2 Dec 2026 (FD-04): "On site" is marked only on a day a site visit is due.
+db()->prepare("INSERT INTO jobs (job_code, inspector_id, scheduled_date, created_at) VALUES (?,?,?,?)")->execute(['JOB-ATT-SITE', $insp4, $today, date('c')]);
 attend_punch($insp4, $today, 'IN', 'SITE', ['lat'=>'19.1','lon'=>'72.9']);
 ok(ops_one("SELECT status FROM inspector_day_status WHERE inspector_id=? AND day=?", [$insp4, $today])['status'] === 'ON_JOB', 'On-site maps to ON_JOB on the board');
 ok((int)ops_val("SELECT COUNT(*) FROM inspector_day_status WHERE inspector_id=? AND day=?", [$insp4, $today]) === 1, 'one day-status per inspector per day (no duplicates)');

@@ -94,6 +94,13 @@ function attend_punch($inspectorId, $date, $kind, $status, $data = []) {
         //  (site_checkin(): "A day has one arrival"). The one exception is the existing
         //  re-mark path: an entry a reviewer sent back (review_status RETURNED) is
         //  re-marked by its owner, which is what attend_review_reset() below expects.
+        $prev = attend_today($inspectorId, $date);
+        if ($prev && trim((string) ($prev['check_in_at'] ?? '')) !== ''
+            && strtoupper((string) ($prev['review_status'] ?? '')) !== 'RETURNED') {
+            $t = substr((string) $prev['check_in_at'], 11, 5);
+            return ['ok' => false, 'error' => 'You already marked IN today' . ($t !== '' ? ' at ' . $t : '')
+                . '. A day has one arrival — the first time is kept. Mark OUT when you leave.'];
+        }
         //  FD-04 (owner, 2 Dec 2026): "On site" only on a day a site visit is due; and a
         //  day with a site arrival already recorded cannot then be marked On leave.
         if ($status === 'SITE' && function_exists('punch_today_jobs') && !punch_today_jobs($inspectorId, $date))
@@ -103,13 +110,6 @@ function attend_punch($inspectorId, $date, $kind, $status, $data = []) {
             foreach (punch_today_jobs($inspectorId, $date) as $pj)
                 if (!empty(punch_state((int) $pj['id'], $inspectorId, $date)['in']))
                     return ['ok' => false, 'error' => 'A site arrival is already recorded for you today (' . ($pj['job_code'] ?? '') . '), so today cannot be marked On leave.'];
-        }
-        $prev = attend_today($inspectorId, $date);
-        if ($prev && trim((string) ($prev['check_in_at'] ?? '')) !== ''
-            && strtoupper((string) ($prev['review_status'] ?? '')) !== 'RETURNED') {
-            $t = substr((string) $prev['check_in_at'], 11, 5);
-            return ['ok' => false, 'error' => 'You already marked IN today' . ($t !== '' ? ' at ' . $t : '')
-                . '. A day has one arrival — the first time is kept. Mark OUT when you leave.'];
         }
         $id = attend_row($inspectorId, $date);
         db()->prepare("UPDATE attendance SET status=?, check_in_at=?, in_lat=?, in_lon=?, in_acc=?, marked_at=?, marked_by=? WHERE id=?")
