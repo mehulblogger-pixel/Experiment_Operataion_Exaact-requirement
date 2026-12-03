@@ -57,6 +57,15 @@
       $ik = ops_val("SELECT staff_kind FROM inspectors WHERE id=?", [(int)$job['inspector_id']]);
       $curKind = ($ik === 'FREELANCER') ? 'FREELANCER' : (($ik === 'SUBCON') ? 'SUBCON' : 'ASSET');
   }
+  //  Owner, 3 Dec 2026 (answer 6): "Allocate" on a person's availability card opens this
+  //  screen as /job-new?call=…&inspector=… — that person comes already chosen, only on a
+  //  NEW allocation, only before anything was posted, and only if this call's picker
+  //  offers them at all (the office and "never sent to site" rules above still decide).
+  //  It fills the box and nothing else: saving runs every check exactly as before.
+  $preInsp = (!$job && !isset($_POST['inspector_id'])) ? (int)($_GET['inspector'] ?? 0) : 0;
+  $preRow = null;
+  if ($preInsp) foreach (($inspectors ?? []) as $pi) if ((int)$pi['id'] === $preInsp) { $preRow = $pi; break; }
+  if ($preRow) { $pk = strtoupper((string)($preRow['staff_kind'] ?? '')); $curKind = in_array($pk, ['FREELANCER', 'SUBCON'], true) ? $pk : 'ASSET'; }
   function contact_block($info, $role) {
     if (!$info) { echo '<div class="muted">No ' . e($role) . ' selected on the call.</div>'; return; }
     $p = $info['p'];
@@ -329,11 +338,13 @@
           <?php // Keep the picked person selected when the form comes back from a
                 //   soft-block (double-booking / cert), so the reason box can be
                 //   filled without re-choosing everybody. ?>
-          <?php $selInsp = isset($_POST['inspector_id']) ? ($_POST['inspector_id']==$i['id']) : ($job && $job['inspector_id']==$i['id']); ?>
+          <?php $selInsp = isset($_POST['inspector_id']) ? ($_POST['inspector_id']==$i['id']) : (($job && $job['inspector_id']==$i['id']) || ($preRow && (int)$i['id'] === $preInsp)); ?>
           <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" data-team="<?= e($i['team_role'] ?? 'FIELD') ?>"<?= !empty($i['other_office']) ? ' data-xoff="1"' : '' ?> <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= !empty($i['other_office']) ? ' — ' . e($i['other_office']) . ' office' : '' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
         <?php endforeach; ?>
       </select>
       <small class="muted" id="insp_hint"></small>
+      <?php if ($preRow): ?><small class="muted" id="insp_pre" style="display:block">Chosen from the availability board — <?= e($preRow['name']) ?>. You can still pick someone else.</small>
+      <?php elseif ($preInsp): ?><small class="muted" id="insp_pre" style="display:block">The <?= e(Tl('engineer')) ?> picked on the availability board is not offered for this <?= e(Tl('call')) ?> (another <?= e(Tl('office')) ?>, or not sent to site) — pick someone here.</small><?php endif; ?>
       <?php // OA-01.4 (owner, 29 Nov 2026 — release 3): with a discipline set, only the
             //  engineers who hold it are listed; "Show everyone" brings back the rest. ?>
       <?php // AL-10 (b), owner answer "A": field engineers are listed; coordinators and back-office

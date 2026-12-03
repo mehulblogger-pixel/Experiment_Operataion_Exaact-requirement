@@ -103,6 +103,9 @@ function ops_nav_index($fresh = false) {
         if ($fx('sched_board_can') && sched_board_can()) $add('Scheduling board', '/schedule', $A, '🗓️', 'Assign inspectors to dates — board, capacity and availability tabs.');
         if ($fx('tosrm_ops_desk_can') && tosrm_ops_desk_can()) {
             $add('Capacity outlook', '/capacity-outlook', $A, '📈', 'Who is free, who is stretched — a tab of the scheduling board.');
+            //  Owner, 3 Dec 2026 (answer 8): the Register — the Capacity outlook's own gate.
+            if ($fx('rc_capacity_can') && rc_capacity_can())
+                $add('Schedule register', '/schedule-register', $A, '📒', 'Deputations booked week by week — by client and by engineer — a tab of the scheduling board.');
         }
         if ($can('mod.calls.view')) {
             $add('Recurring services', '/recurring', $A, '🔁', 'Contracts that raise work on a schedule.');

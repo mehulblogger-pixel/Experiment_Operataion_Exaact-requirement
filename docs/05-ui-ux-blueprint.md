@@ -492,3 +492,7 @@ bottom · 2–6 OK). Look and feel only.
   its jobs under the calendar. On a laptop each day shows its jobs, one line each.
 - Built in the "PHONE FIXES" block of `assets/css/app.css`, `views/layout_top.php`,
   `views/layout_bottom.php` and `views/ops/my_jobs.php`.
+
+## Resource screens follow the Operations-home look (owner, 3 Dec 2026)
+
+- The resource screens — Availability, Capacity, Register — follow the Operations-home look: the area bar, one tab strip (Availability · Capacity · Register · Board, `rc_tabs()` in `lib/rescap.php`), the one KPI card (`sxw_kpi()`), cards and folds, named colours only ("RESOURCE SCREENS" block in `assets/css/app.css`), and the phone bottom bar.
