@@ -492,3 +492,63 @@ bottom · 2–6 OK). Look and feel only.
   its jobs under the calendar. On a laptop each day shows its jobs, one line each.
 - Built in the "PHONE FIXES" block of `assets/css/app.css`, `views/layout_top.php`,
   `views/layout_bottom.php` and `views/ops/my_jobs.php`.
+
+## One design for the whole app (owner, 3 Dec 2026)
+
+The owner asked for one universal design — "colour theme, steps bar and so on" — and
+approved the plan in stages: **U1** (colours, buttons, status labels, KPI cards), then
+**U2** (tabs, page titles, step bars and progress bars), then module by module (finish
+the look → owner tests → the module is locked). The client, vendor and professional
+portals and the public pages keep their own look for now (owner, answer 3 B). Printed
+documents (invoice, voucher, credit note, costing print) keep their paper look.
+
+**Mobile first.** Every screen is designed for the phone first, then laid out for the
+tablet and the laptop; the layout must be the best one for each, never an average.
+
+### One KPI card (owner, 3 Dec 2026)
+
+- A colour **strip on top** holds the name (up to 2 lines) and the icon; the **white
+  area below** holds the number (one line) and a short note (up to 2 lines), both
+  **centred and large**. Longer text ends in "…".
+- **Every card is the same height** (`--kpi-h`). Rows of cards: **2 a row on a phone,
+  4 equal cards filling the row on a tablet or laptop** (owner's answer B).
+- **Full text:** on a laptop, resting the mouse on a cut card shows its full text
+  (`assets/js/app.js`); on a phone the tap opens the card's list, whose title is the
+  full name.
+- **Card colours are fixed** (`--kpi-*`): green / amber / red / blue for meaning and
+  five set colours for plain counts. They do **not** follow the company theme; every
+  other colour does.
+- One rule in `assets/css/app.css` ("ONE KPI CARD") and one helper
+  (`sxw_kpi()` / `sxw_kpi_html()` in `views/ops/_sxw_ui.php`) draw every card. The
+  coordinator Home, engineer Home, My Work, job and report pages, Reports, Recruitment,
+  GST invoices, Analytics, MIS, Connect, Super-admin, the Recruitment command centre
+  and the queue cards (`.qcard`) all use it. The record pages' fact strip
+  (`rec_kpis()`) is not a KPI card and stays as it is.
+
+### One colour set (owner, 3 Dec 2026 — "no hardcoding of any colour")
+
+Every colour on a company screen is one of the named colours in `assets/css/app.css`
+("ONE COLOUR SET"). The theme (Settings → Branding & theme) sets brand, background,
+surface, text, lines and muted text; the meaning colours (green, amber, red, blue,
+purple, gold, each with a light background, a line and an ink shade) and ten chart
+colours (`--chart-1…10`) are defined once. Older private names (`--teal`, `--good`,
+`--warn-soft` …) point at the one set. A new screen never types a colour.
+Deliberately left as typed colours: e-mails (an e-mail program cannot read the
+theme), printed documents, the colour pickers and live preview in Settings, the theme
+presets themselves, colours saved as data, and the portals / public pages.
+
+### Buttons and status labels (owner, 3 Dec 2026)
+
+- **Three kinds of button**, each normal or small: **main** (`.btn`, filled),
+  **second** (`.btn.secondary`, outline — older screens also write `ghost`, `sec`,
+  `btn-ghost`), **danger** (`.btn.danger` / `btn-danger`). Small = `.btn.small`
+  (also `sm`, `xs`, `btn-sm`). **The content of every button is centred.**
+- **One status label**: the rounded `.pill` in five colours (ok, warn, bad, info,
+  muted). The older `.badge RED / AMBER / GREEN` and the screens' own label styles
+  take the same size and colours.
+
+### Coming in U2 (approved, not yet built)
+
+Tabs: **underline tabs with a count** (as on Sales Today, `.sxw-tabs`) — owner's
+answer 2 A. Page titles: the Operations-home title. Step bars: the circles step bar
+everywhere, plus one progress bar.
