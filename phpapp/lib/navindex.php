@@ -107,6 +107,9 @@ function ops_nav_index($fresh = false) {
             if ($fx('rc_capacity_can') && rc_capacity_can())
                 $add('Schedule register', '/schedule-register', $A, '📒', 'Deputations booked week by week — by client and by engineer — a tab of the scheduling board.');
         }
+        //  CR-03 (owner, 3 Dec 2026): what this office will receive and must give — its own gate.
+        if ($fx('credit_page_can') && credit_page_can())
+            $add('Inter-office credit', '/inter-office-credit', $A, '⇄', 'Credit to receive from and give to other offices — tap an amount for its calls; agree or counter the credit waiting for you.');
         if ($can('mod.calls.view')) {
             $add('Recurring services', '/recurring', $A, '🔁', 'Contracts that raise work on a schedule.');
             $add('Contract exceptions', '/contract-overrides', $A, '🛑', 'Exhausted or expired contract overrides.');

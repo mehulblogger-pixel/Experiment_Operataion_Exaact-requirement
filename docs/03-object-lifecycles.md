@@ -70,6 +70,27 @@ CLOSED is still set by a person. No status is added.
 
 ---
 
+## Inter-office credit agreement (`calls.credit_status`) — owner, 3 Dec 2026 (CR-03)
+
+Only on a call whose contracting office and executing office differ. Code: `lib/settlement.php`.
+
+| From | To | Who | How |
+|---|---|---|---|
+| — / '' | **PROPOSED** | contracting office | saves the call with a credit (per man-day / per man-month rate, or a lump-sum total); waits for the executing office |
+| PROPOSED / COUNTERED | **COUNTERED** | the office whose turn it is | "Counter" with another figure; the turn passes to the other office |
+| PROPOSED / COUNTERED | **AGREED** | the office whose turn it is | "Agree to ₹X" — the figure on the table becomes the credit |
+| AGREED | **PROPOSED** | Master Admin only | "Reopen" with a written reason (owner); the executing office answers first |
+| AGREED | PROPOSED | (automatic) | the work moves to another executing office — the agreement was between other offices |
+
+- **AGREED is locked:** the basis and the rate cannot be changed on the call, on any deputation of
+  the call, or in the credit box; the **total follows the real days** (rate × days, owner answer 1 A).
+- The office whose turn it is sees it in "Your pending tasks" / "Today's priorities" (owner: Yes).
+- Every step (proposed, countered, agreed, reopened) is written to History (`idems_audit`,
+  `CREDIT_PROPOSED / CREDIT_COUNTERED / CREDIT_AGREED / CREDIT_REOPENED`) and listed on the call page.
+- An older call with a credit and an empty status reads as PROPOSED, waiting for the executing office.
+- "Credit received" stays Finance's tick on the deputation (owner answer 2 A); the credit table counts
+  **Running** (deputation not closed) apart from **Completed** = Received + Pending.
+
 ## Job
 
 The real job lifecycle is driven by **`closed_flag`** (`ops.php:163`) +

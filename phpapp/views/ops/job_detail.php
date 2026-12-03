@@ -1357,6 +1357,17 @@ if (function_exists('hwp_for_job')):
 
 <div class="panel" id="invoice" data-tab="Money">
   <h3 class="tab-sub">Invoice &amp; payment / credit</h3>
+  <?php //  CR-03 (owner, 3 Dec 2026): at invoicing, the invoice value, the credit to the executing office and
+        //  the revenue left — the revenue only for someone who already sees revenue. ?>
+  <?php if (!empty($jMoney['cross']) && (float)($jMoney['credit'] ?? 0) > 0 && (can('data.credit') || (function_exists('can_see_revenue') && can_see_revenue()) || is_master())): ?>
+    <div class="kv-grid" style="margin:0 0 12px">
+      <div><span class="k">Invoice value (ex-GST)</span><strong><?= fmoney($jMoney['invoice']) ?></strong></div>
+      <div><span class="k">Credit to the executing <?= e(Tl('office')) ?></span><strong>− <?= fmoney($jMoney['credit']) ?></strong></div>
+      <?php if (function_exists('can_see_revenue') && can_see_revenue()): ?>
+      <div><span class="k">Revenue to this <?= e(Tl('office')) ?></span><strong><?= fmoney($jMoney['rev_holder']) ?></strong></div>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
   <?php // One click raises a real GST invoice in the Money module from this closed
         // job, with the amount already filled from the quote/call — no re-keying,
         // no separate screen to start it (#4 / #5). Shown once the job is closed

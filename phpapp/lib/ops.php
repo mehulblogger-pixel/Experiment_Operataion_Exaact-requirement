@@ -891,9 +891,8 @@ function call_raising_office($call) {
 //  every office and keeps it; the contracting office alone does not. Grants nothing new:
 //  narrows call-credit within the rights it already had.
 function call_credit_counter_allows($call) {
-    if (!$call) return false;
-    $exe = (int)($call['executing_office_id'] ?? 0);
-    return $exe > 0 && scope_allows($exe, $call['sbu'] ?? null);
+    //  CR-03: whoever's turn it is answers (lib/settlement.php credit_can_act()).
+    return $call && function_exists('credit_can_act') && credit_can_act($call);
 }
 function call_edit_scope_allows($call) {
     if (!$call) return false;
@@ -2527,6 +2526,7 @@ function ops_invoicing() {
     $rows = ops_all(
         "SELECT j.id, j.job_code, j.invoice_raised, j.invoice_number, j.invoice_amount, j.invoice_date, j.invoice_due_date,
                 j.payment_received, j.payment_amount, j.invoice_value, j.expected_credit, j.credit_direction, j.credit_received,
+                j.call_id, j.executing_office_id, j.contracting_office_id,
                 bp.display_name, bp.legal_name, bn.boss_number, o.name office_name
          FROM jobs j
          LEFT JOIN calls c ON c.id = j.call_id
@@ -4303,6 +4303,9 @@ function ops_dispatch($route, $method) {
     switch (true) {
         case $route === 'raise-call':
             ops_raise_call(); return true;
+        //  CR-03 (owner, 3 Dec 2026): the inter-office credit table — its own gate (credit_page_can()).
+        case $route === 'inter-office-credit':
+            return ops_inter_office_credit($method);
         case $route === 'calls' || $route === 'call-new' || $route === 'call-edit' || $route === 'call' || $route === 'call-delete' || $route === 'call-credit':
             ops_calls($route, $method); return true;
         case $route === 'jobs' || $route === 'job-new' || $route === 'job-edit' || $route === 'job' || $route === 'job-close' || $route === 'job-invoice' || $route === 'job-bill' || $route === 'job-advance' || $route === 'job-reassign' || $route === 'job-visit-close' || $route === 'job-visit-no-inspection' || $route === 'expense-delete':
@@ -6488,6 +6491,15 @@ function ops_calls($route, $method) {
             //  the man-days, per man-month × the man-months (the same quantity as the client's
             //  when both are in the same unit). Answer 1 B: the worked-out total may be typed
             //  over, with the reason why, kept on the call and in History.
+            //  CR-03 (owner, 3 Dec 2026): an AGREED credit is locked — its basis and rate stay as
+            //  agreed, no typing over; the total still follows the real days (answer 1 A). If the
+            //  work moves to another executing office the agreement no longer applies.
+            if ($call && function_exists('credit_is_agreed') && credit_is_agreed($call)
+                && (int)($b['executing_office_id'] ?? 0) === (int)$call['executing_office_id']) {
+                $b['credit_type'] = (string)$call['credit_type']; $b['credit_rate'] = (string)$call['credit_rate'];
+                $b['expected_credit_auto'] = '1'; $b['credit_override_reason'] = '';
+                if (!credit_per_unit($call)) $b['expected_credit'] = (string)$call['expected_credit'];
+            }
             $crErr = credit_work_out($b, credit_units($b['credit_type'] ?? '', (string)($b['billable_basis'] ?? ''), $sr, $qty, $b, $clientIdQ));
             if ($crErr !== '') {
                 view('ops/call_form', array_merge(call_form_vars($call, $b), ['error' => $crErr, 'errorFields' => ['credit_override_reason']]));
@@ -6602,6 +6614,7 @@ function ops_calls($route, $method) {
                 if ($forwardNow) $pdo->prepare("UPDATE calls SET forwarded_at=?, status='FORWARDED' WHERE id=?")->execute([date('c'), $call['id']]);
                 custom_save('call', $call['id'], $b);
                 credit_override_log('call', (int)$call['id'], $b, $call);   // CR-02 — a typed-over credit, with its reason, in History
+                if (function_exists('credit_after_call_save')) credit_after_call_save((int)$call['id'], $call);   // CR-03 — a new / changed credit is a proposal
                 if ($dupAck !== '') call_client_ref_dup_log((int)$call['id'], $b['client_call_ref'], $dupAck);
                 // Order chain — other POs (owner, 25 Nov 2026). Saving the call replaces its lines.
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$call['id'], pochain_from_post($b));
@@ -6636,6 +6649,7 @@ function ops_calls($route, $method) {
                 touch_row_version('calls', (int)$id);   // F-OP-04 — protected from its first edit
                 custom_save('call', $id, $b);
                 credit_override_log('call', (int)$id, $b);   // CR-02
+                if (function_exists('credit_after_call_save')) credit_after_call_save((int)$id);   // CR-03 — waiting for the executing office
                 if ($dupAck !== '') call_client_ref_dup_log((int)$id, $b['client_call_ref'], $dupAck);
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$id, pochain_from_post($b));
                 //  Where it is billed (owner, 29 Nov 2026) — chosen once here; the invoice reads it.
@@ -6664,14 +6678,21 @@ function ops_calls($route, $method) {
         if (!$call) { http_response_code(404); view('notfound'); return; }
         ops_require(can('mod.calls.edit') || is_coordinator_level(), 'You cannot set the required credit.');
         ops_require(call_view_scope_allows($call), 'This ' . Tl('call') . ' is outside your office / branch scope.');   // B2 — before saving
-        //  Owner, 3 Dec 2026: "credit you require" is the EXECUTING office's answer — the
-        //  contracting office proposes the credit on the call itself and only reads the reply.
-        ops_require(call_credit_counter_allows($call), 'Only the executing ' . Tl('office') . ' says what credit it requires — your ' . Tl('office') . ' proposed the credit on the ' . Tl('call') . '.');
+        //  CR-03 (owner, 3 Dec 2026): the two offices agree the credit in turn — the office whose
+        //  turn it is agrees the figure on the table or counters it; once agreed it is locked
+        //  (rate locked, total follows the real days). A Master Admin may reopen it with a reason.
         if ($method === 'POST') {
-            $req = ($_POST['credit_required'] ?? '') === '' ? 0 : (float)$_POST['credit_required'];
-            $st  = $_POST['credit_status'] ?? 'COUNTERED';
-            $pdo->prepare("UPDATE calls SET credit_required=?, credit_status=? WHERE id=?")->execute([$req, $st, $call['id']]);
-            flash($st === 'AGREED' ? 'Credit agreed.' : 'Required credit sent back to the contracting office.');
+            $act = strtoupper((string)($_POST['credit_action'] ?? ''));
+            if ($act === 'REOPEN') $err = credit_reopen((int)$call['id'], (string)($_POST['reopen_reason'] ?? ''));
+            elseif (in_array($act, ['AGREE', 'COUNTER'], true)) $err = credit_act((int)$call['id'], $act, (float)($_POST['credit_counter'] ?? 0));
+            else $err = 'Choose Agree or Counter.';
+            if ($err !== '') flash($err, 'error');
+            else {
+                $now = ops_one("SELECT * FROM calls WHERE id=?", [(int)$call['id']]);
+                flash($act === 'AGREE' ? 'Credit agreed: ' . fmoney(credit_offer_amount($now)) . ' ' . credit_unit_word($now) . ' — locked.'
+                    : ($act === 'REOPEN' ? 'The agreed credit is reopened — waiting for ' . credit_office_name((int)$now['executing_office_id']) . '.'
+                    : 'Your counter of ' . fmoney(credit_offer_amount($now)) . ' ' . credit_unit_word($now) . ' has been sent to ' . credit_office_name(credit_turn_office($now)) . '.'));
+            }
         }
         redirect('/call?id=' . $call['id']);
     }
@@ -9782,6 +9803,12 @@ function ops_jobs($route, $method) {
             if (($b['credit_rate'] ?? '') === '') $b['credit_rate'] = (float)($call['credit_rate'] ?? 0);
             //  CR-02 — per man-day × the man-days, per man-month × the man-months; a typed-over
             //  total stands only with the reason why (answer 1 B), kept on the deputation and in History.
+            //  CR-03 — once the two offices have agreed the credit on the call, every deputation takes
+            //  the agreed basis and rate; its total is the rate × its own real days, never typed over.
+            if ($jCross && function_exists('credit_is_agreed') && credit_is_agreed($call) && credit_per_unit($call)) {
+                $b['credit_type'] = (string)$call['credit_type']; $b['credit_rate'] = (string)$call['credit_rate'];
+                $b['expected_credit_auto'] = '1'; $b['credit_override_reason'] = '';
+            }
             if ($jCross) {
                 $jCt = strtoupper(trim((string)($b['credit_type'] ?? '')));
                 $jCrUnits = $jCt === 'MANMONTH' ? ($jBasis === 'MANMONTH' ? $jUnits : $jMmUnits()) : $mdQty;
@@ -11329,6 +11356,13 @@ function ops_pending_tasks() {
         $add($cnt("SELECT COUNT(*) $base AND COALESCE(d.finalized,0)=1 AND COALESCE(d.rn_to_issue,0)=1 AND d.type_code NOT IN ('RN','IRN')
                    AND NOT EXISTS (SELECT 1 FROM report_docs r WHERE r.type_code='RN' AND r.deleted=0 AND r.release_of_id=d.id)", $scopeArgs),
             '📋', 'to release', 'issued reports needing a Release Note', '/documents', 'info');
+
+    // ---- CR-03 (owner, 3 Dec 2026): inter-office credit waiting for MY office's answer ----
+    if (function_exists('credit_waiting_for_me')) {
+        $crW = 0; try { $crW = count(credit_waiting_for_me()); } catch (Throwable $e) {}
+        $add($crW, '⇄', $crW === 1 ? 'credit to agree or counter' : 'credits to agree or counter',
+            'another office is waiting for your answer on the inter-office credit', '/inter-office-credit#waiting', 'warn', 'money');
+    }
 
     // ---- Nonconformity / customer work assigned to ME ----------------------
     // CAPA and complaints record the owner as a FREE-TEXT name, so we match on it.

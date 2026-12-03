@@ -137,9 +137,13 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   any office that is neither its executing nor its contracting office. **Since
 >   29 Nov 2026 (19ab5) `call-edit` is narrower still: only the raising
 >   (contracting) office edits (`call_edit_scope_allows()`).** **Since 3 Dec 2026
->   (owner, CR-02) `call-credit` ("credit you require") is narrower too: only the
->   executing office answers (`call_credit_counter_allows()`); the contracting office
->   proposes the credit on the call and reads the reply.**
+>   (owner, CR-02/CR-03) `call-credit` is answered **in turn**: the office whose turn it is
+>   (its branch scope, plus the credit right `data.credit` or coordinator level) agrees or
+>   counters (`credit_can_act()`, `lib/settlement.php`); once agreed it is locked; only a
+>   **Master Admin** reopens it, with a reason. `/inter-office-credit` (the credit table and
+>   the calls behind each amount) opens for `data.credit`, `finance.reconcile` or Master
+>   Admin (`credit_page_can()`), each office seeing its own offices' rows; the invoicing
+>   screen's **Revenue** column shows only to `can_see_revenue()`. No new permission.**
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

@@ -1309,6 +1309,8 @@
     function cPerUnit() { var k = cKind(); return k === 'MANDAY' || k === 'MANMONTH'; }
     function cUnits() { return cKind() === 'MANMONTH' ? months() : days(); }
     var cLast = cKind();
+    //  CR-03 — a credit agreed on the call is locked: always the agreed rate × the days.
+    if (cTot && cTot.dataset.locked === '1') { cTouched = false; if (cAuto) cAuto.value = '1'; }
     if (cType) cType.addEventListener('change', function () {
       if (cKind() !== cLast) { if (cRate) cRate.value = ''; cTouched = false; if (cAuto) cAuto.value = '1'; if (cTot) cTot.value = ''; if (cWhy) cWhy.value = ''; }
       cLast = cKind(); creditRecalc();

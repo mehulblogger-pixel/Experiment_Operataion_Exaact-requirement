@@ -56,26 +56,282 @@ function settlement_outstanding_total() {
     $t = 0.0; foreach (settlement_matrix() as $p) $t += (float)$p['outstanding']; return round($t, 2);
 }
 
-// A read-only settlement panel for the invoicing / finance screen.
+// The credit table on the invoicing / finance screen and on /inter-office-credit — CR-03
+// (owner, 3 Dec 2026): Running apart from Completed (Received / Pending), every amount opens
+// the calls behind it. Someone whose scope is the whole company sees each office pair; an
+// office-scoped person sees "Credit you will receive" and "Credit you must give".
 function settlement_render($title = 'Inter-office settlement') {
-    if (!function_exists('settlement_matrix')) return;
-    $m = settlement_matrix();
-    if (!$m) return;
+    if (!function_exists('settlement_ledger')) return;
+    $pairs = settlement_ledger();
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-    $money = fn($n) => function_exists('fmoney') ? fmoney($n) : nf((float)$n, 2);
-    $out = array_sum(array_map(fn($p) => $p['outstanding'], $m));
-    echo '<div class="panel"><h3 class="tab-sub" style="margin-top:0">' . $e($title)
-       . ' <span class="muted" style="font-weight:400;font-size:12px">(' . count($m) . ' office pair' . (count($m) === 1 ? '' : 's') . ')</span></h3>'
-       . '<p class="muted" style="margin:0 0 8px;font-size:12px">On a cross-office job the branch that did the work is owed a credit by the branch that holds the contract. This rolls up that credit and what is still unsettled — from the same figures the job P&amp;L uses.</p>'
-       . '<div class="dt-scroll"><table class="dt"><thead><tr>'
-       . '<th>Owing office</th><th>Owed to</th><th class="num">Credit</th><th class="num">Settled</th><th class="num">Outstanding</th><th class="num">Open jobs</th></tr></thead><tbody>';
-    foreach ($m as $p) {
-        echo '<tr><td>' . $e($p['from_office']) . '</td><td>' . $e($p['to_office']) . '</td>'
-           . '<td class="num">' . $e($money($p['owed'])) . '</td>'
-           . '<td class="num">' . $e($money($p['settled'])) . '</td>'
-           . '<td class="num">' . ($p['outstanding'] > 0 ? '<strong>' . $e($money($p['outstanding'])) . '</strong>' : $e($money(0))) . '</td>'
-           . '<td class="num">' . (int)$p['jobs_open'] . ' / ' . (int)$p['jobs'] . '</td></tr>';
+    echo '<div class="panel" id="iocredit"><h3 class="tab-sub" style="margin-top:0">' . $e($title) . '</h3>'
+       . '<p class="muted" style="margin:0 0 8px;font-size:12.5px">The office that holds the contract gives the credit to the office that does the work. '
+       . '<b>Running</b> = deputations still in progress · <b>Completed</b> = finished ones, split into <b>Received</b> (Finance ticked "Credit received") and <b>Pending</b>. Tap an amount for its ' . $e(Tlp('call')) . '.</p>';
+    if (!$pairs) { echo '<p class="muted" style="margin:0">No inter-office credit yet.</p></div>'; return; }
+    $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($offs === 'ALL') { echo settlement_ledger_table($pairs, 'all'); echo '</div>'; return; }
+    $mine = array_map('intval', (array)$offs);
+    $rec = array_values(array_filter($pairs, fn($p) => in_array((int)$p['to'], $mine, true)));
+    $giv = array_values(array_filter($pairs, fn($p) => in_array((int)$p['from'], $mine, true)));
+    echo '<h4 style="margin:10px 0 6px">Credit you will receive</h4>' . ($rec ? settlement_ledger_table($rec, 'receive') : '<p class="muted">Nothing to receive.</p>');
+    echo '<h4 style="margin:14px 0 6px">Credit you must give</h4>' . ($giv ? settlement_ledger_table($giv, 'give') : '<p class="muted">Nothing to give.</p>');
+    echo '</div>';
+}
+
+// ============================================================================
+//  CR-03 (owner, 3 Dec 2026) — inter-office credit: agreed between the two
+//  offices, then locked; and one table of what each office will receive and
+//  must give. Owner's answers: 1 A — the agreed RATE is locked, the total
+//  follows the real days; reopen = Master Admin only, with a reason; Finance
+//  keeps ticking "Credit received" on the deputation; Running is counted apart
+//  from Completed (Received / Pending); the office whose turn it is sees the
+//  call in "Your pending tasks". No new permission: acting needs the credit
+//  right a coordinator already has (data.credit) or coordinator level, and the
+//  branch scope of the office whose turn it is.
+//
+//  Status (calls.credit_status): PROPOSED → (COUNTERED ⇄ COUNTERED)* → AGREED,
+//  and AGREED → PROPOSED only by a Master Admin reopen. '' on an older call
+//  reads as PROPOSED. calls.credit_offer is the figure on the table — per
+//  man-day / per man-month for those bases, the total for a lump sum.
+// ============================================================================
+function credit_agree_migrate() {
+    static $done = false; if ($done || !function_exists('ensure_column')) return; $done = true;
+    ensure_column('calls', 'credit_offer', 'DECIMAL(14,2) DEFAULT 0');           // the figure now on the table
+    ensure_column('calls', 'credit_turn_office_id', 'INT NULL');                  // whose answer is awaited
+    ensure_column('calls', 'credit_agreed_at', "VARCHAR(30) DEFAULT ''");
+    ensure_column('calls', 'credit_agreed_by', "VARCHAR(150) DEFAULT ''");
+}
+function credit_hold_office($row) { return (int)(($row['contracting_office_id'] ?? 0) ?: ($row['ibo_office_id'] ?? 0)); }
+function credit_is_cross($call) { $e = (int)($call['executing_office_id'] ?? 0); $h = credit_hold_office($call); return $e > 0 && $h > 0 && $e !== $h; }
+function credit_is_agreed($call) { return credit_is_cross($call) && strtoupper((string)($call['credit_status'] ?? '')) === 'AGREED'; }
+function credit_per_unit($call) { $t = strtoupper(trim((string)($call['credit_type'] ?? ''))); return $t === '' || $t === 'MANDAY' || $t === 'MANMONTH'; }
+function credit_unit_word($call) { $t = strtoupper(trim((string)($call['credit_type'] ?? ''))); return $t === 'MANMONTH' ? 'per man-month' : ($t === '' || $t === 'MANDAY' ? 'per man-day' : 'in total'); }
+//  The figure on the table: the last offer, else the call's own proposal.
+function credit_offer_amount($call) {
+    if ((float)($call['credit_offer'] ?? 0) > 0) return (float)$call['credit_offer'];
+    return credit_per_unit($call) && (float)($call['credit_rate'] ?? 0) > 0 ? (float)$call['credit_rate'] : (float)($call['expected_credit'] ?? 0);
+}
+//  Whose answer is awaited (0 when agreed / not cross / nothing proposed yet).
+function credit_turn_office($call) {
+    if (!credit_is_cross($call) || credit_is_agreed($call) || credit_offer_amount($call) <= 0) return 0;
+    return (int)(($call['credit_turn_office_id'] ?? 0) ?: $call['executing_office_id']);
+}
+function credit_office_name($id) { return $id ? (string)(ops_val("SELECT name FROM offices WHERE id=?", [(int)$id]) ?: 'Office #' . (int)$id) : ''; }
+//  May the signed-in person answer now? The credit right (or coordinator level) AND the
+//  branch scope of the office whose turn it is.
+function credit_can_act($call) {
+    $turn = credit_turn_office($call);
+    if (!$turn) return false;
+    if (!(can('data.credit') || is_coordinator_level() || is_master())) return false;
+    return scope_allows($turn, $call['sbu'] ?? null);
+}
+//  The units the credit rate is multiplied by — the same rule as the call save (CR-02).
+function credit_call_units($call) {
+    if (!function_exists('sched_resolve')) return 1.0;
+    $sr = sched_resolve($call, ($call['executing_office_id'] ?? null) ?: null, null, (int)($call['client_id'] ?? 0) ?: null);
+    $qty = (float)($call['billable_qty'] ?? 0);
+    return credit_units($call['credit_type'] ?? '', (string)($call['billable_basis'] ?? ''), $sr, $qty, $call, (int)($call['client_id'] ?? 0) ?: null);
+}
+//  A deputation's units for the credit: per man-day → its man-days; per man-month → its man-months.
+function credit_job_units($job, $call) {
+    $row = $job + ['client_id' => $call['client_id'] ?? null];
+    $sr = function_exists('sched_resolve') ? sched_resolve($row, ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null), null, (int)($call['client_id'] ?? 0) ?: null) : ['dates' => []];
+    $md = (float)($job['mandays'] ?? 0);
+    $days = $md > 0 ? $md : max(1, count($sr['dates'] ?? [])) * (function_exists('job_day_factor') ? job_day_factor($job) : 1);
+    if (strtoupper((string)($call['credit_type'] ?? '')) === 'MANMONTH')
+        return $md > 0 ? round($md / max(1, (int)manmonth_rule($row, (int)($call['client_id'] ?? 0) ?: null)['min_days']), 4) : sched_manmonth_units($sr, $row, (int)($call['client_id'] ?? 0) ?: null);
+    return $days;
+}
+function credit_log($callId, $action, $old, $new, $reason = '') {
+    if (!function_exists('idems_log')) return;
+    try { idems_log('call', (int)$callId, $action, ['field' => 'credit', 'old' => $old, 'new' => $new, 'reason' => $reason]); } catch (Throwable $e) {}
+}
+//  Apply the agreed credit: the rate is locked on the call and on every deputation not
+//  yet settled; each total = the rate × its own real days (owner, answer 1 A).
+function credit_apply_agreed($callId) {
+    $pdo = db();
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]); if (!$call) return;
+    if (credit_per_unit($call)) {
+        $rate = (float)$call['credit_rate'];
+        $pdo->prepare("UPDATE calls SET expected_credit=?, credit_override_reason='' WHERE id=?")->execute([round($rate * credit_call_units($call), 2), $call['id']]);
+        foreach (ops_all("SELECT * FROM jobs WHERE call_id=? AND COALESCE(credit_received,0)=0", [$call['id']]) as $j) {
+            $exe = (int)($j['executing_office_id'] ?: $call['executing_office_id']);
+            $jh = (int)(($j['contracting_office_id'] ?? 0) ?: credit_hold_office($call));
+            if (!$exe || $exe === $jh) continue;                               // a same-office deputation has no credit
+            $pdo->prepare("UPDATE jobs SET credit_rate=?, credit_type=?, expected_credit=?, credit_override_reason='' WHERE id=?")
+                ->execute([$rate, (string)$call['credit_type'], round($rate * credit_job_units($j, $call), 2), $j['id']]);
+        }
     }
-    echo '</tbody><tfoot><tr><th colspan="4" class="num">Total outstanding</th><th class="num">' . $e($money($out)) . '</th><th></th></tr></tfoot>';
-    echo '</table></div></div>';
+}
+//  One answer: AGREE the figure on the table, or COUNTER with another. Returns '' or why not.
+function credit_act($callId, $action, $amount = 0.0) {
+    credit_agree_migrate();
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]);
+    if (!$call || !credit_is_cross($call)) return 'This ' . Tl('call') . ' has no inter-office credit.';
+    if (credit_is_agreed($call)) return 'The credit is already agreed and locked.';
+    if (!credit_can_act($call)) return 'It is ' . credit_office_name(credit_turn_office($call)) . '\'s turn to answer.';
+    $turn = credit_turn_office($call); $exe = (int)$call['executing_office_id']; $hold = credit_hold_office($call);
+    $other = $turn === $exe ? $hold : $exe;
+    $offer = credit_offer_amount($call); $who = user_name(current_user());
+    $pdo = db();
+    if ($action === 'AGREE') {
+        $set = credit_per_unit($call) ? ['credit_rate' => $offer] : ['expected_credit' => $offer];
+        $pdo->prepare("UPDATE calls SET " . key($set) . "=?, credit_offer=?, credit_status='AGREED', credit_turn_office_id=NULL, credit_agreed_at=?, credit_agreed_by=? WHERE id=?")
+            ->execute([current($set), $offer, date('c'), $who . ' (' . credit_office_name($turn) . ')', $call['id']]);
+        credit_apply_agreed($call['id']);
+        credit_log($call['id'], 'CREDIT_AGREED', '', nf($offer, 2) . ' ' . credit_unit_word($call), 'Agreed by ' . credit_office_name($turn));
+        return '';
+    }
+    $amount = round((float)$amount, 2);
+    if ($amount <= 0) return 'Type the credit you propose instead (more than 0).';
+    if (abs($amount - $offer) < 0.005) return 'That is the same figure — press "Agree" instead.';
+    $pdo->prepare("UPDATE calls SET credit_offer=?, credit_status='COUNTERED', credit_turn_office_id=?" . ($turn === $exe ? ", credit_required=?" : '') . " WHERE id=?")
+        ->execute(array_merge([$amount, $other], $turn === $exe ? [$amount] : [], [$call['id']]));
+    credit_log($call['id'], 'CREDIT_COUNTERED', nf($offer, 2), nf($amount, 2) . ' ' . credit_unit_word($call), credit_office_name($turn) . ' countered; waiting for ' . credit_office_name($other));
+    return '';
+}
+//  Master Admin only, with a reason (owner): back to Proposed, the executing office answers first.
+function credit_reopen($callId, $reason) {
+    credit_agree_migrate();
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]);
+    if (!$call || !credit_is_agreed($call)) return 'Only an agreed credit can be reopened.';
+    if (!is_master()) return 'Only a Master Admin can reopen an agreed credit.';
+    $reason = trim((string)$reason); if ($reason === '') return 'Say why the agreed credit is reopened.';
+    db()->prepare("UPDATE calls SET credit_status='PROPOSED', credit_turn_office_id=?, credit_agreed_at='', credit_agreed_by='' WHERE id=?")
+        ->execute([(int)$call['executing_office_id'], $call['id']]);
+    credit_log($call['id'], 'CREDIT_REOPENED', nf(credit_offer_amount($call), 2), 'PROPOSED', mb_substr($reason, 0, 400));
+    return '';
+}
+//  After a call is saved by the contracting office: a new or changed credit is a (new)
+//  proposal, waiting for the executing office. An agreed credit is never touched here.
+function credit_after_call_save($callId, $old = null) {
+    credit_agree_migrate();
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]); if (!$call) return;
+    if (!credit_is_cross($call)) {
+        if (($call['credit_status'] ?? '') !== '') db()->prepare("UPDATE calls SET credit_status='', credit_offer=0, credit_turn_office_id=NULL WHERE id=?")->execute([$call['id']]);
+        return;
+    }
+    if (credit_is_agreed($call)) {
+        //  The work moved to another executing office: the agreement was between other offices.
+        if ($old && (int)($old['executing_office_id'] ?? 0) !== (int)$call['executing_office_id'])
+            db()->prepare("UPDATE calls SET credit_status='PROPOSED', credit_agreed_at='', credit_agreed_by='' WHERE id=?")->execute([$call['id']]);
+        else { credit_apply_agreed($call['id']); return; }               // total follows the real days
+        $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]);
+        $old = null;
+    }
+    $prop = credit_per_unit($call) && (float)$call['credit_rate'] > 0 ? (float)$call['credit_rate'] : (float)$call['expected_credit'];
+    $was = $old ? (credit_per_unit($old) && (float)($old['credit_rate'] ?? 0) > 0 ? (float)$old['credit_rate'] : (float)($old['expected_credit'] ?? 0)) : null;
+    $changed = $old === null || abs($prop - (float)$was) >= 0.005 || (string)($old['credit_type'] ?? '') !== (string)$call['credit_type']
+            || (int)($old['executing_office_id'] ?? 0) !== (int)$call['executing_office_id'];
+    if (!$changed && ($call['credit_status'] ?? '') !== '') return;
+    if ($prop <= 0) return;
+    db()->prepare("UPDATE calls SET credit_status='PROPOSED', credit_offer=?, credit_turn_office_id=? WHERE id=?")->execute([$prop, (int)$call['executing_office_id'], $call['id']]);
+    credit_log($call['id'], 'CREDIT_PROPOSED', $was === null ? '' : nf((float)$was, 2), nf($prop, 2) . ' ' . credit_unit_word($call), credit_office_name(credit_hold_office($call)) . ' proposed; waiting for ' . credit_office_name((int)$call['executing_office_id']));
+}
+//  The offers so far, oldest first, for the call page.
+function credit_history($callId) {
+    try { return ops_all("SELECT action, old_value, new_value, reason, username, created_at FROM idems_audit WHERE entity='call' AND entity_id=? AND action IN ('CREDIT_PROPOSED','CREDIT_COUNTERED','CREDIT_AGREED','CREDIT_REOPENED') ORDER BY id", [(int)$callId]) ?: []; }
+    catch (Throwable $e) { return []; }
+}
+//  Calls waiting for MY office's answer (pending tasks, and the top of the credit page).
+function credit_waiting_for_me() {
+    credit_agree_migrate();
+    if (!(can('data.credit') || is_coordinator_level() || is_master())) return [];
+    $rows = ops_all("SELECT c.*, bp.display_name, bp.legal_name FROM calls c LEFT JOIN business_partners bp ON bp.id=c.client_id
+                      WHERE c.executing_office_id IS NOT NULL AND COALESCE(c.credit_status,'') IN ('PROPOSED','COUNTERED')
+                        AND COALESCE(c.status,'') NOT IN ('CANCELLED','CLOSED','DELETED') ORDER BY c.id DESC");
+    return array_values(array_filter($rows, 'credit_can_act'));
+}
+
+// ---- The credit table: what each office will receive and must give ---------------------------
+//  Per deputation (any shape) across two offices with a credit: Running = not yet closed;
+//  Completed = closed, split into Received (Finance ticked "Credit received") and Pending.
+//  A deputation is in exactly one of Running / Completed (owner: "different calculation").
+function settlement_ledger_jobs($from = 0, $to = 0) {
+    $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    $rows = ops_all("SELECT j.id, j.job_code, j.call_id, j.executing_office_id, j.closed_flag, j.credit_received, j.expected_credit, j.credit_rate, j.credit_type,
+                            j.inspection_dates, j.inspection_start_date, j.inspection_end_date, j.scheduled_date, j.mandays, j.engagement_type,
+                            COALESCE(j.contracting_office_id, c.contracting_office_id, c.ibo_office_id) hold_office_id,
+                            c.call_code, c.credit_status, bp.display_name client_disp, bp.legal_name client_name, v.legal_name vendor_name
+                       FROM jobs j JOIN calls c ON c.id=j.call_id
+                       LEFT JOIN business_partners bp ON bp.id=c.client_id LEFT JOIN business_partners v ON v.id=c.vendor_id
+                      WHERE COALESCE(j.expected_credit,0) > 0 AND COALESCE(j.stage,'') <> 'CANCELLED'");
+    $out = [];
+    foreach ($rows as $r) {
+        $e = (int)$r['executing_office_id']; $h = (int)$r['hold_office_id'];
+        if (!$e || !$h || $e === $h) continue;
+        if ($offs !== 'ALL' && !in_array($e, (array)$offs, true) && !in_array($h, (array)$offs, true)) continue;
+        if ($from && $h !== (int)$from) continue;
+        if ($to && $e !== (int)$to) continue;
+        $r['bucket'] = empty($r['closed_flag']) ? 'running' : (!empty($r['credit_received']) ? 'received' : 'pending');
+        $out[] = $r;
+    }
+    return $out;
+}
+//  Pairs (giving office → receiving office) with Running / Completed / Received / Pending.
+function settlement_ledger() {
+    $names = []; foreach (ops_all("SELECT id, name FROM offices") as $o) $names[(int)$o['id']] = (string)$o['name'];
+    $p = [];
+    foreach (settlement_ledger_jobs() as $r) {
+        $h = (int)$r['hold_office_id']; $e = (int)$r['executing_office_id']; $k = "$h>$e";
+        $p[$k] = $p[$k] ?? ['from' => $h, 'to' => $e, 'from_name' => $names[$h] ?? "Office #$h", 'to_name' => $names[$e] ?? "Office #$e",
+                            'running' => 0.0, 'completed' => 0.0, 'received' => 0.0, 'pending' => 0.0, 'n' => 0];
+        $amt = (float)$r['expected_credit'];
+        if ($r['bucket'] === 'running') $p[$k]['running'] += $amt;
+        else { $p[$k]['completed'] += $amt; $p[$k][$r['bucket']] += $amt; }
+        $p[$k]['n']++;
+    }
+    foreach ($p as &$x) foreach (['running', 'completed', 'received', 'pending'] as $c) $x[$c] = round($x[$c], 2);
+    unset($x);
+    usort($p, fn($a, $b) => [$b['pending'], $b['running']] <=> [$a['pending'], $a['running']]);
+    return array_values($p);
+}
+function settlement_ledger_table($pairs, $mode) {
+    //  $mode: 'receive' (rows = the office that gives to me), 'give' (rows = the office I give to), 'all' (pairs).
+    $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
+    $cell = function ($amt, $from, $to, $k) use ($e) {
+        if ($amt <= 0) return '<td class="num muted">—</td>';
+        return '<td class="num"><a href="/inter-office-credit?from=' . (int)$from . '&amp;to=' . (int)$to . '&amp;k=' . $k . '">' . $e(fmoney($amt)) . '</a></td>';
+    };
+    $h = '<div class="dt-scroll"><table class="dt"><thead><tr>'
+       . ($mode === 'all' ? '<th>Gives (holds the contract)</th><th>Receives (does the work)</th>' : '<th>' . ($mode === 'receive' ? 'From office' : 'To office') . '</th>')
+       . '<th class="num">Running</th><th class="num">Completed</th><th class="num">Received</th><th class="num">Pending</th></tr></thead><tbody>';
+    $t = ['running' => 0, 'completed' => 0, 'received' => 0, 'pending' => 0];
+    foreach ($pairs as $x) {
+        $h .= '<tr>' . ($mode === 'all' ? '<td>' . $e($x['from_name']) . '</td><td>' . $e($x['to_name']) . '</td>' : '<td><strong>' . $e($mode === 'receive' ? $x['from_name'] : $x['to_name']) . '</strong></td>');
+        foreach (['running', 'completed', 'received', 'pending'] as $k) { $h .= $k === 'pending' && $x[$k] > 0 ? str_replace('<td class="num">', '<td class="num" style="font-weight:700">', $cell($x[$k], $x['from'], $x['to'], $k)) : $cell($x[$k], $x['from'], $x['to'], $k); $t[$k] += $x[$k]; }
+        $h .= '</tr>';
+    }
+    $h .= '</tbody><tfoot><tr><th' . ($mode === 'all' ? ' colspan="2"' : '') . '>Total</th>';
+    foreach ($t as $v) $h .= '<th class="num">' . $e(fmoney($v)) . '</th>';
+    return $h . '</tr></tfoot></table></div>';
+}
+
+// ---- /inter-office-credit — the table, the calls behind an amount, and the calls waiting for
+//      this office's answer. Opened by anyone who already sees the credit (data.credit), Finance
+//      (finance.reconcile) and the Master Admin — no new right.
+function credit_page_can() {
+    //  Part of Operations: a plan without Operations has no inter-office credit (licence first).
+    if (function_exists('licence_owner') && function_exists('licence_enabled') && ($ow = licence_owner('calls')) && !licence_enabled($ow)) return false;
+    return can('data.credit') || can('finance.reconcile') || is_master();
+}
+function ops_inter_office_credit($method) {
+    ops_require(credit_page_can(), 'You cannot see the inter-office credit.');
+    credit_agree_migrate();
+    $from = (int)($_GET['from'] ?? 0); $to = (int)($_GET['to'] ?? 0);
+    $k = (string)($_GET['k'] ?? '');
+    $list = null;
+    if ($from && $to && in_array($k, ['running', 'completed', 'received', 'pending'], true)) {
+        $list = array_values(array_filter(settlement_ledger_jobs($from, $to), fn($r) => $k === 'completed' ? $r['bucket'] !== 'running' : $r['bucket'] === $k));
+        foreach ($list as &$r) {
+            $d = array_values(array_filter(explode(',', (string)$r['inspection_dates'])));
+            $r['_days'] = (float)$r['mandays'] > 0 ? (float)$r['mandays'] : max(1, count($d));
+            $r['_from'] = $d ? $d[0] : ((string)$r['inspection_start_date'] ?: (string)$r['scheduled_date']);
+            $r['_to'] = $d ? end($d) : ((string)$r['inspection_end_date'] ?: $r['_from']);
+        }
+        unset($r);
+    }
+    view('ops/inter_office_credit', ['pairs' => settlement_ledger(), 'waiting' => credit_waiting_for_me(), 'list' => $list,
+        'from' => $from, 'to' => $to, 'k' => $k, 'fromName' => credit_office_name($from), 'toName' => credit_office_name($to)]);
+    return true;   // handled — the dispatcher shows "Not found" for a falsy answer
 }

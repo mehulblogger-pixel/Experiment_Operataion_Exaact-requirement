@@ -549,7 +549,12 @@ document.addEventListener('DOMContentLoaded', function () {
       <?php // CR-02 (owner, 3 Dec 2026): the rate is per man-day OR per man-month, as the credit
             // basis says, and the total is worked out from it in the same unit. Answer 1 B: the
             // total may be typed over, with the reason why (kept on the call and in History). ?>
-      <?php $crReason = (string)($call['credit_override_reason'] ?? ''); ?>
+      <?php $crReason = (string)($call['credit_override_reason'] ?? '');
+            //  CR-03 (owner, 3 Dec 2026): an agreed credit is locked — the rate stays, the total follows the dates.
+            $crLocked = !empty($call['id']) && function_exists('credit_is_agreed') && credit_is_agreed($call); ?>
+      <?php if ($crLocked): ?>
+      <div class="ff ff-wide"><div class="msg msg-success" style="margin:0">🔒 Credit agreed between the two <?= e(Tlp('office')) ?>: <strong><?= e(fmoney(credit_offer_amount($call))) ?> <?= e(credit_unit_word($call)) ?></strong><?= trim((string)($call['credit_agreed_by'] ?? '')) !== '' ? ' — by ' . e($call['credit_agreed_by']) : '' ?>. It cannot be changed here; the total follows the dates.</div></div>
+      <?php endif; ?>
       <div class="ff" id="credit_rate_ff"><label id="credit_rate_lab">Credit per man-day to the executing <?= e(T('office')) ?> (<?= e(cur_sym()) ?>)</label>
         <input class="form-control" type="number" step="0.01" min="0" id="credit_rate" name="credit_rate" value="<?= e(($call['credit_rate'] ?? '') ?: '') ?>">
         <small class="muted" id="credit_rate_help">What the executing branch is paid for each day.</small></div>
@@ -906,6 +911,13 @@ document.addEventListener('DOMContentLoaded', function () {
     showRevenue();
   }
   creditMode();
+  //  CR-03 — an agreed credit is locked on the screen too (the save keeps it whatever is posted).
+  if (<?= !empty($crLocked) ? 'true' : 'false' ?>) {
+    if (creditRate) creditRate.readOnly = true;
+    if (creditTotal) creditTotal.readOnly = true;
+    if (creditTypeSel) creditTypeSel.disabled = true;
+    [creditRate, creditTotal].forEach(function (b) { if (b) b.style.background = 'var(--soft)'; });
+  }
   //  Invoice − credit. On a same-office call there is no credit, so the revenue
   //  is the whole invoice; the box only exists when it crosses offices.
   function showRevenue() {

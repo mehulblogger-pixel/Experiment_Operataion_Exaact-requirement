@@ -39,6 +39,9 @@ $actions = [
     ['msg',   'Client / vendor clarifications open', $k['clar'] ?? 0, 'info', '/calls?f=clarification'],
     ['users', 'Client confirmation pending', $k['confirm'] ?? 0, 'warn', '/jobs'],
 ];
+//  CR-03 (owner, 3 Dec 2026): inter-office credit waiting for this office's answer.
+if (function_exists('credit_waiting_for_me')) { $crWait = 0; try { $crWait = count(credit_waiting_for_me()); } catch (Throwable $e) {}
+    $actions[] = ['rupee', 'Inter-office credit to agree or counter', $crWait, 'warn', '/inter-office-credit#waiting']; }
 $actionList = function ($max = 99) use ($actions) {
     $rows = array_filter($actions, fn($a) => $a[2] > 0); $tot = count($rows);
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';

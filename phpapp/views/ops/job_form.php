@@ -683,10 +683,15 @@
           // the other end was short without anybody seeing why. ?>
     <?php // CR-02 (owner, 3 Dec 2026): per man-day or per man-month, as the credit type says;
           // the total is worked out in the same unit and may be typed over with the reason why. ?>
-    <?php $jCrReason = (string)($job['credit_override_reason'] ?? ''); ?>
+    <?php $jCrReason = (string)($job['credit_override_reason'] ?? '');
+          //  CR-03: once the two offices agreed the credit on the call, the deputation takes it — locked.
+          $jCrLocked = $cross && function_exists('credit_is_agreed') && credit_is_agreed($call) && credit_per_unit($call); ?>
+    <?php if ($jCrLocked): ?>
+    <div class="ff ff-wide eng-cross"><div class="msg msg-success" style="margin:0">🔒 Credit agreed on the <?= e(Tl('call')) ?>: <strong><?= e(fmoney($call['credit_rate'])) ?> <?= e(credit_unit_word($call)) ?></strong> — this <?= e(Tl('job')) ?>'s credit is that rate × its own days.</div></div>
+    <?php endif; ?>
     <div class="ff eng-cross"><label id="j_credit_rate_lab">Credit per man-day to the executing <?= e(Tl('office')) ?> (<?= e(cur_sym()) ?>)</label>
       <input class="form-control" type="number" step="0.01" id="j_credit_rate" name="credit_rate"
-             value="<?= e($cross ? ((($job['credit_rate'] ?? 0) ?: ($call['credit_rate'] ?? 0)) ?: '') : '') ?>"
+             value="<?= e($cross ? (!empty($jCrLocked) ? $call['credit_rate'] : ((($job['credit_rate'] ?? 0) ?: ($call['credit_rate'] ?? 0)) ?: '')) : '') ?>"<?= !empty($jCrLocked) ? ' readonly data-locked="1" style="background:var(--soft)"' : '' ?>
              <?= $cross ? '' : 'readonly placeholder="— not applicable —" style="background:var(--soft)"' ?>>
       <small class="muted"><?= $cross
         ? 'What the executing ' . e(Tl('office')) . ' is paid for each day.'
@@ -694,7 +699,7 @@
     <div class="ff eng-cross"><label>Total credit (<?= e(cur_sym()) ?>)<?= $cross ? ' *' : '' ?> <span class="muted">— worked out; type over it if agreed differently</span></label>
       <input class="form-control" type="number" step="0.01" id="j_credit" name="expected_credit"
              value="<?= e($cross ? ($job['expected_credit'] ?? $call['expected_credit'] ?? '') : '') ?>"
-             <?= $cross ? 'required' : 'readonly placeholder="— not applicable —" style="background:var(--soft)"' ?>>
+             <?= $cross ? ('required' . (!empty($jCrLocked) ? ' readonly data-locked="1" style="background:var(--soft)"' : '')) : 'readonly placeholder="— not applicable —" style="background:var(--soft)"' ?>>
       <input type="hidden" id="j_credit_auto" name="expected_credit_auto"
              value="<?= (($job && (float)($job['expected_credit'] ?? 0) > 0 && (float)($job['credit_rate'] ?? 0) <= 0) || $jCrReason !== '') ? '0' : '1' ?>">
       <small class="muted" id="j_credit_note"><?= $cross
@@ -704,7 +709,7 @@
       <input class="form-control" id="j_credit_reason" name="credit_override_reason" maxlength="500" value="<?= e($jCrReason) ?>">
       <small class="muted"><a href="#" id="j_credit_reset">Use the worked-out figure</a> · the reason is kept on the <?= e(Tl('job')) ?> and in History.</small></div>
     <div class="ff"><label>Credit type</label>
-      <select class="form-control searchable" id="j_credit_type" name="credit_type"><?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['credit_type'] ?? $call['credit_type'] ?? '')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
+      <select class="form-control searchable" id="j_credit_type" name="credit_type"<?= !empty($jCrLocked) ? ' disabled' : '' ?>><?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['credit_type'] ?? $call['credit_type'] ?? '')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
     <?php // §iv — when the contracting office and the executing office are not the
           // same, the contracting office GIVES the credit. That is not a choice
           // to be made afresh on every allocation, so it is selected already and
@@ -986,6 +991,7 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       //  was changed here, while Save then demanded the total credit.
       ['j_credit_rate', 'j_credit'].forEach(function (id) {
         var bx = document.getElementById(id); if (!bx) return;
+        if (crossNow && bx.dataset.locked === '1') return;   // CR-03 — an agreed credit stays locked
         if (crossNow) { bx.readOnly = false; bx.placeholder = ''; bx.style.background = ''; if (id === 'j_credit') bx.required = true; }
         else { bx.readOnly = true; bx.value = ''; bx.placeholder = '— not applicable —'; bx.style.background = 'var(--soft)'; bx.required = false; }
       });

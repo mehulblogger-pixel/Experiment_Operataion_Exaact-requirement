@@ -60,8 +60,18 @@ and may counter it.
   entered again. The worked-out total **may be typed over with a reason** ("Why is the credit
   different?") — kept on the call / deputation and in History (`CREDIT_TYPED_OVER`). Same rules on the
   deputation screen and in both saves (`sched_billing_units()`, `credit_work_out()`).
-- **"Credit you require" (the counter) is the executing office's answer only**
-  (`call_credit_counter_allows()`); the contracting office reads it on the call page.
+- **Agreeing the credit (owner, 3 Dec 2026, CR-03):** the contracting office proposes the credit
+  on the call; the executing office **agrees or counters**; then the contracting office agrees or
+  counters back, and so on — only the office whose turn it is sees the buttons (call page →
+  Money). Once **agreed** it is locked on the call and on every deputation: the rate stays, the
+  total follows the real days. Only a Master Admin can reopen it, with a reason. The office whose
+  turn it is sees it in "Today's priorities" / "Your pending tasks".
+- **Inter-office credit page** (`/inter-office-credit`, Operations menu): "Credit you will
+  receive" and "Credit you must give" per office — Running · Completed · Received · Pending; tap
+  an amount for its calls (call, deputation, client, vendor / site, dates, days, agreed credit,
+  received). Finance ticks "Credit received" on the deputation, as before.
+- **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
+  credit to the executing office and (for people who see revenue) the revenue left.
 
 **Several calls in one day (owner, 29 Nov 2026):** on allocation, "Hours on site each day" and
 "Counted as" (full / half man-day). One engineer may take up to 3 calls a day whose hours add up

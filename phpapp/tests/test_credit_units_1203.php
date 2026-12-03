@@ -75,13 +75,15 @@ try {
     $AHM = $mk('CA'); $MUM = $mk('CM');
     $mkU = function ($name, $off) use ($pdo, &$ids) { $pdo->prepare("INSERT INTO users (username, first_name, role, is_active, home_office_id) VALUES (?,?,?,1,?)")->execute([$name, $name, 'COORDINATOR', $off]); return $ids['usr'][] = (int) $pdo->lastInsertId(); };
     $uA = $mkU("cuA_$tag", $AHM); $uM = $mkU("cuM_$tag", $MUM);
-    $call = ['id' => 0, 'ibo_office_id' => $AHM, 'contracting_office_id' => $AHM, 'executing_office_id' => $MUM, 'sbu' => ''];
+    //  CR-03 (3 Dec 2026): a proposed credit waits for the executing office's answer first.
+    $call = ['id' => 0, 'ibo_office_id' => $AHM, 'contracting_office_id' => $AHM, 'executing_office_id' => $MUM, 'sbu' => '',
+             'credit_type' => 'MANDAY', 'credit_rate' => 6000, 'expected_credit' => 6000, 'credit_status' => 'PROPOSED'];
     $as = function ($uid) { $_SESSION['uid'] = $uid; current_user(true); ua(true); if (function_exists('scope_offices')) { try { scope_offices(true); } catch (Throwable $e) {} } };
     $as($uA); $a = call_credit_counter_allows($call);
     $as($uM); $m = call_credit_counter_allows($call);
     t_eq([$a, $m], [false, true], 'the contracting office (Ahmedabad) does not get "credit you require"; the executing office (Mumbai) does');
-    t_ok(strpos($ops, "ops_require(call_credit_counter_allows(\$call), 'Only the executing '") !== false
-      && strpos($src('views/ops/call_detail.php'), "call_credit_counter_allows(\$call)): ?>") !== false, 'refused on save as well as hidden on the page');
+    t_ok(strpos($ops, "credit_act((int)\$call['id'], \$act") !== false
+      && strpos($src('views/ops/call_detail.php'), "credit_can_act(\$call)): ?>") !== false, 'refused on save as well as hidden on the page');
 } finally {
     $_SESSION = $prevSess; if (function_exists('current_user')) current_user(true); if (function_exists('ua')) ua(true);
     foreach ($ids['usr'] as $i) $pdo->prepare("DELETE FROM users WHERE id=?")->execute([$i]);

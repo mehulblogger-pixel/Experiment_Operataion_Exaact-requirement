@@ -38,7 +38,10 @@
     <p class="muted" style="padding:18px">Nothing here — all clear. 🎉</p>
   <?php else: ?>
   <table class="dt" style="margin-top:8px">
-    <thead><tr><th>Job / <?= e(T("boss")) ?></th><th>Client</th><th class="num">Amount</th><th>Invoice</th><th>Payment</th><th>Credit</th><th></th></tr></thead>
+    <?php //  CR-03 (owner, 3 Dec 2026): at invoicing, the invoice value, the credit given to the executing
+          //  office and the revenue that leaves — revenue only for someone who already sees revenue. ?>
+    <?php $seeRevInv = function_exists('can_see_revenue') && can_see_revenue(); ?>
+    <thead><tr><th>Job / <?= e(T("boss")) ?></th><th>Client</th><th class="num">Invoice value</th><th class="num">Credit to executing</th><?php if ($seeRevInv): ?><th class="num">Revenue</th><?php endif; ?><th>Invoice</th><th>Payment</th><th>Credit</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r):
       $amount = (float)($r['invoice_amount'] ?: (($r['invoice_value'] ?? 0) ?: $r['expected_credit']));
@@ -51,7 +54,10 @@
       <tr>
         <td><b><?= e($r['job_code']) ?></b><?php if ($r['boss_number']): ?><br><span class="muted"><?= e(T('boss')) ?> <?= e($r['boss_number']) ?></span><?php endif; ?></td>
         <td><?= e($r['display_name'] ?: $r['legal_name'] ?: '—') ?><?php if ($r['office_name']): ?><br><span class="muted" style="font-size:12px"><?= e($r['office_name']) ?></span><?php endif; ?></td>
-        <td class="num"><?= $amount ? fmoney($amount) : '—' ?></td>
+        <?php $jm = function_exists('job_money') ? job_money($r) : null; ?>
+        <td class="num"><?= $jm && $jm['invoice'] > 0 ? fmoney($jm['invoice']) : ($amount ? fmoney($amount) : '—') ?></td>
+        <td class="num"><?= $jm && $jm['cross'] && $jm['credit'] > 0 ? '− ' . fmoney($jm['credit']) : '<span class="muted">—</span>' ?></td>
+        <?php if ($seeRevInv): ?><td class="num"><strong><?= $jm ? fmoney($jm['rev_holder']) : '—' ?></strong></td><?php endif; ?>
         <td><?php if ($raised): ?><span class="pill p-ok"><?= e($r['invoice_number'] ?: 'Raised') ?></span><?php else: ?><span class="pill p-warn">Not raised</span><?php endif; ?></td>
         <td><?php
           if (!$raised) echo '<span class="pill p-mut">—</span>';

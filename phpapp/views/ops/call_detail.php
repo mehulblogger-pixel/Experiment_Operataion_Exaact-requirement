@@ -338,21 +338,48 @@
   <?php if (!empty($sameOffice)): ?>
     <?php if ($seeRev): ?><p class="sub" style="margin-top:10px"><span class="pill p-mut">Same office</span> No inter-office credit — the client-billable value (ex-GST) is <strong><?= fmoney($call['billable_value']) ?></strong><?= ($call['billable_basis']??'') ? ' ('.e(CREDIT_TYPES[$call['billable_basis']] ?? '').')' : '' ?>.</p><?php endif; ?>
   <?php elseif ($seeCredit): ?>
+    <?php //  CR-03 (owner, 3 Dec 2026): the credit is agreed between the two offices in turn —
+          //  the office whose turn it is agrees the figure on the table or counters it. Once
+          //  agreed it is locked: the rate stays, the total follows the real days. Only a
+          //  Master Admin may reopen it, with a reason. Every step is listed below and in History.
+          if (function_exists('credit_agree_migrate')) credit_agree_migrate();
+          $crAgreed = function_exists('credit_is_agreed') && credit_is_agreed($call);
+          $crTurn = function_exists('credit_turn_office') ? credit_turn_office($call) : 0;
+          $crOffer = function_exists('credit_offer_amount') ? credit_offer_amount($call) : (float)$call['expected_credit'];
+          $crUnit = function_exists('credit_unit_word') ? credit_unit_word($call) : '';
+          $crHist = function_exists('credit_history') ? credit_history((int)$call['id']) : []; ?>
     <div class="kv-grid" style="margin-top:10px">
-      <div><span class="k">Credit proposed (to executing)</span><strong><?= fmoney($call['expected_credit']) ?></strong><?= $call['credit_type'] ? ' <small class="muted">('.e(CREDIT_TYPES[$call['credit_type']] ?? '').')</small>' : '' ?><?php if (trim((string)($call['credit_override_reason'] ?? '')) !== ''): ?><br><small class="muted">Typed over: <?= e($call['credit_override_reason']) ?></small><?php endif; ?></div>
-      <div><span class="k">Credit required by executing</span><?= ($call['credit_required']??0)>0 ? '<strong>'.fmoney($call['credit_required']).'</strong>' : '<span class="muted">not set</span>' ?><?= ($call['credit_status']??'') ? ' <span class="pill '.(($call['credit_status']==='AGREED')?'p-ok':'p-warn').'">'.e(ucfirst(strtolower($call['credit_status']))).'</span>' : '' ?></div>
+      <div><span class="k">Credit status</span><?php if ($crAgreed): ?><span class="pill p-ok">Agreed — locked</span>
+        <?php elseif ($crTurn): ?><span class="pill p-warn"><?= e(ucfirst(strtolower((string)($call['credit_status'] ?: 'PROPOSED')))) ?></span> <small class="muted">waiting for <?= e(credit_office_name($crTurn)) ?></small>
+        <?php else: ?><span class="muted">not proposed yet</span><?php endif; ?></div>
+      <div><span class="k"><?= $crAgreed ? 'Agreed credit' : 'On the table' ?></span><strong><?= fmoney($crOffer) ?></strong> <small class="muted"><?= e($crUnit) ?></small>
+        <?php if ($crAgreed && trim((string)($call['credit_agreed_by'] ?? '')) !== ''): ?><br><small class="muted">by <?= e($call['credit_agreed_by']) ?>, <?= e(fdate(substr((string)$call['credit_agreed_at'], 0, 10))) ?></small><?php endif; ?></div>
+      <div><span class="k">Total credit (to executing)</span><strong><?= fmoney($call['expected_credit']) ?></strong><?= $call['credit_type'] ? ' <small class="muted">('.e(CREDIT_TYPES[$call['credit_type']] ?? '').')</small>' : '' ?><?php if (!$crAgreed && trim((string)($call['credit_override_reason'] ?? '')) !== ''): ?><br><small class="muted">Typed over: <?= e($call['credit_override_reason']) ?></small><?php endif; ?>
+        <?php if ($crAgreed && function_exists('credit_per_unit') && credit_per_unit($call)): ?><br><small class="muted">the agreed rate × the real days — follows the dates</small><?php endif; ?></div>
     </div>
-    <?php //  Owner, 3 Dec 2026: only the executing office answers with the credit it requires; the
-          //  contracting office reads the reply above ("Credit required by executing"). ?>
-    <?php if ((can('mod.calls.edit') || is_coordinator_level()) && function_exists('call_credit_counter_allows') && call_credit_counter_allows($call)): ?>
-    <form method="post" action="/call-credit?id=<?= (int)$call['id'] ?>" class="inline-add" style="align-items:flex-end;margin-top:10px">
-      <div class="ff"><label>Executing office — credit you require (<?= e(cur_sym()) ?>)</label><input class="form-control" type="number" step="0.01" name="credit_required" value="<?= e($call['credit_required'] ?: '') ?>"></div>
-      <div class="ff"><label>Status</label><select class="form-control" name="credit_status">
-        <option value="COUNTERED" <?= ($call['credit_status']??'')==='COUNTERED'?'selected':'' ?>>Counter — revert to contracting</option>
-        <option value="AGREED" <?= ($call['credit_status']??'')==='AGREED'?'selected':'' ?>>Agreed</option>
-      </select></div>
-      <button class="btn small" type="submit">Save required credit</button>
+    <?php if (function_exists('credit_can_act') && credit_can_act($call)): ?>
+    <form method="post" action="/call-credit?id=<?= (int)$call['id'] ?>" class="inline-add" style="align-items:flex-end;margin-top:10px;flex-wrap:wrap;gap:10px">
+      <button class="btn" type="submit" name="credit_action" value="AGREE">Agree to <?= e(fmoney($crOffer)) ?> <?= e($crUnit) ?></button>
+      <span class="muted">or</span>
+      <div class="ff"><label for="cr_counter">Counter — the credit you propose (<?= e(cur_sym()) ?> <?= e($crUnit) ?>)</label>
+        <input class="form-control" id="cr_counter" type="number" step="0.01" min="0.01" name="credit_counter" style="max-width:180px"></div>
+      <button class="btn secondary" type="submit" name="credit_action" value="COUNTER">Send counter</button>
     </form>
+    <?php elseif ($crAgreed && is_master()): ?>
+    <details style="margin-top:10px"><summary class="muted">Reopen the agreed credit (Master Admin)</summary>
+      <form method="post" action="/call-credit?id=<?= (int)$call['id'] ?>" class="inline-add" style="align-items:flex-end;margin-top:8px">
+        <div class="ff"><label for="cr_reopen">Why is it reopened?</label><input class="form-control" id="cr_reopen" name="reopen_reason" required maxlength="400"></div>
+        <button class="btn danger small" type="submit" name="credit_action" value="REOPEN">Reopen</button>
+      </form></details>
+    <?php endif; ?>
+    <?php if ($crHist): ?>
+    <div class="dt-scroll" style="margin-top:10px"><table class="dt"><thead><tr><th>When</th><th>Step</th><th class="num">Figure</th><th>Who</th><th>Note</th></tr></thead><tbody>
+      <?php foreach ($crHist as $h): ?>
+        <tr><td><?= e(fdate(substr((string)$h['created_at'], 0, 10))) ?></td>
+          <td><?= e(['CREDIT_PROPOSED' => 'Proposed', 'CREDIT_COUNTERED' => 'Countered', 'CREDIT_AGREED' => 'Agreed', 'CREDIT_REOPENED' => 'Reopened'][$h['action']] ?? $h['action']) ?></td>
+          <td class="num"><?= e($h['new_value']) ?></td><td><?= e($h['username']) ?></td><td class="muted"><?= e($h['reason']) ?></td></tr>
+      <?php endforeach; ?>
+    </tbody></table></div>
     <?php endif; ?>
   <?php endif; ?>
   </div>
