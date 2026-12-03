@@ -49,13 +49,6 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
 ?>
 <style>
   .rc-quick{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
-  .rc-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:14px 0 4px}
-  .rc-kpi{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-left:4px solid var(--brand,#1e40af);
-    border-radius:12px;padding:11px 13px;text-decoration:none;color:inherit;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06))}
-  .rc-kpi .v{font-size:24px;font-weight:700;line-height:1.1}
-  .rc-kpi .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted,#656e7a);margin-top:3px}
-  .rc-kpi.warn{border-left-color:var(--amber,#d97706)} .rc-kpi.warn .v{color:var(--amber,#d97706)}
-  .rc-kpi.good{border-left-color:var(--green,#16a34a)} .rc-kpi.good .v{color:var(--green,#16a34a)}
   .rc-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px;align-items:start}
   .rc-col{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:6px 6px 10px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06))}
   .rc-col.today{border-top:3px solid var(--brand,#1e40af)} .rc-col.risk{border-top:3px solid var(--red,#dc2626)} .rc-col.opp{border-top:3px solid var(--green,#16a34a)}
@@ -71,8 +64,7 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
   .rc-go{color:#c7ccd4;font-size:16px} .rc-row .pill{flex:0 0 auto}
   .rc-empty{padding:8px 12px 12px;color:var(--muted,#656e7a);font-size:12.5px}
   .rc-note{background:#fffdf5;border:1px solid #f0e6c8;border-radius:12px;padding:11px 15px;font-size:12.5px;color:#6b5d2f;margin-top:18px}
-  @media (max-width:980px){ .rc-kpis{grid-template-columns:repeat(3,1fr)} .rc-cols{grid-template-columns:1fr} }
-  @media (max-width:560px){ .rc-kpis{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:980px){ .rc-cols{grid-template-columns:1fr} }
 </style>
 
 <div class="rc-cols">

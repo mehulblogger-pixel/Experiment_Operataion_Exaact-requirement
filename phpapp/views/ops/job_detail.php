@@ -1,4 +1,4 @@
-<?php $lock = job_lock_state($job); ?>
+<?php require_once __DIR__ . '/_rec_ui.php'; require_once __DIR__ . '/_sxw_ui.php'; $lock = job_lock_state($job); ?>
 <?= function_exists('chain_strip') ? chain_strip('JOB', (int)$job['id'], 'JOB', (int)$job['id']) : '' ?>
 <?php //  B10-CL-5 — the same .crumbs component the recruitment records use.
       //  Hierarchy is the application's own: the rail groups these under
@@ -45,17 +45,15 @@
   $jbIn    = !empty($jbWin['in']['at']) ? 'In ' . substr((string)$jbWin['in']['at'], 11, 5) . (!empty($jbWin['out']['at']) ? ' · Out ' . substr((string)$jbWin['out']['at'], 11, 5) : '') : 'Not yet';
   $jbClose = $job['closed_flag'] ? 'Closed' : ($lock['locked'] ? 'Locked' : (($lock['due'] ?? '') !== '' ? fdate($lock['due']) : '—'));
   $jbTiles = [
-    ['📅', 'Inspection', $jbFirst, ($job['day_hours'] ?? 0) > 0 ? hrs_txt($job['day_hours']) . ' a day' : 'Full day', 'ih-blue'],
-    ['📍', 'Site check-in', $jbIn, $jbWin['in'] ? 'recorded' : 'on the inspection day', $jbWin['in'] ? 'ih-green' : 'ih-amber'],
-    ['📄', 'Reports', (string)$jbRep, $jbIss . ' issued', $jbRep ? ($jbIss ? 'ih-green' : 'ih-amber') : 'ih-amber'],
-    ['⏳', 'Close by', $jbClose, $job['closed_flag'] ? 'done' : ($lock['locked'] ? 'ask to reopen' : (($lock['left'] ?? null) !== null ? (int)$lock['left'] . ' day(s) left' : '')), $lock['locked'] ? 'ih-red' : 'ih-blue'],
+    ['cal', 'Inspection', $jbFirst, ($job['day_hours'] ?? 0) > 0 ? hrs_txt($job['day_hours']) . ' a day' : 'Full day', 'info'],
+    ['pin', 'Site check-in', $jbIn, $jbWin['in'] ? 'recorded' : 'on the inspection day', $jbWin['in'] ? 'ok' : 'warn'],
+    ['file', 'Reports', (string)$jbRep, $jbIss . ' issued', $jbRep ? ($jbIss ? 'ok' : 'warn') : 'warn'],
+    ['hour', 'Close by', $jbClose, $job['closed_flag'] ? 'done' : ($lock['locked'] ? 'ask to reopen' : (($lock['left'] ?? null) !== null ? (int)$lock['left'] . ' day(s) left' : '')), $lock['locked'] ? 'bad' : 'info'],
   ];
 ?>
 <div class="ih-top jb-top">
-  <?php foreach ($jbTiles as [$ic, $lab, $val, $sub, $tn]): ?>
-    <div class="ih-tile jb-tile <?= $tn ?>"><span class="ih-ic" aria-hidden="true"><?= $ic ?></span><span class="ih-l"><?= e($lab) ?></span>
-      <span class="ih-n jb-n"><?= e($val) ?></span><span class="ih-s"><?= e($sub) ?></span></div>
-  <?php endforeach; ?>
+  <?php //  Owner, 3 Dec 2026: the app's one KPI card (strip on top, white below).
+        foreach ($jbTiles as [$ic, $lab, $val, $sub, $tn]) echo sxw_kpi_html($tn, $ic, 'jb-' . $ic, $lab, (string)$val, (string)$sub); ?>
 </div>
 
 <?php // ---- Owner, 29 Nov 2026 — ONE "Next step" card ---------------------------

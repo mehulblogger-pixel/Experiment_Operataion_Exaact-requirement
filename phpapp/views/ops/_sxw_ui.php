@@ -115,10 +115,13 @@ function sxw_person($route, $whoKey, $people, $seeAll, $extra = '') {
 //  and icon, the big number, the note), the card the Dashboard and Money use. The tone
 //  colours the band (and the number) exactly as .kpi.tone-* does elsewhere; "teal" and
 //  "grey" are the plain brand band. Same arguments, same data-k / data-v hooks.
-function sxw_kpi($tone, $icon, $key, $label, $value, $hint = '', $href = '') {
+function sxw_kpi($tone, $icon, $key, $label, $value, $hint = '', $href = '') { echo sxw_kpi_html($tone, $icon, $key, $label, $value, $hint, $href); }
+//  Owner, 3 Dec 2026: the one KPI card for the whole app — colour strip on top with the
+//  name and icon, white below with the number and a short note. Every home uses this.
+function sxw_kpi_html($tone, $icon, $key, $label, $value, $hint = '', $href = '') {
     $tag = $href !== '' ? 'a' : 'div';
     $cls = ['bad' => 'tone-bad', 'warn' => 'tone-warn', 'info' => 'tone-info', 'ok' => 'tone-ok'][$tone] ?? '';
-    echo '<' . $tag . ' class="kpi sxw-kpi' . ($cls !== '' ? ' ' . $cls : '') . '" data-k="' . e($key) . '"' . ($href !== '' ? ' href="' . e($href) . '"' : '') . '>'
+    return '<' . $tag . ' class="kpi sxw-kpi' . ($cls !== '' ? ' ' . $cls : '') . '" data-k="' . e($key) . '"' . ($href !== '' ? ' href="' . e($href) . '"' : '') . '>'
        . '<span class="k">' . e($label) . '</span><span class="kic" aria-hidden="true">' . rec_icon($icon, 's') . '</span><span class="v" data-v>' . e($value) . '</span>'
        . ($hint !== '' ? '<span class="d">' . e($hint) . '</span>' : '') . '</' . $tag . '>';
 }

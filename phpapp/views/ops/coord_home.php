@@ -14,10 +14,9 @@ $canNew = can('ops.call.create') || is_master();
 $prio = ['CRITICAL' => ['Critical', 'bad'], 'HIGH' => ['High', 'warn'], 'NORMAL' => ['Normal', 'info'], 'LOW' => ['Low', 'mut']];
 
 // ---- pieces ---------------------------------------------------------------------------
+//  Owner, 3 Dec 2026: the app's one KPI card (strip on top, white below), not a filled tile.
 $tile = function ($n, $label, $icon, $tone, $href, $sub = '') {
-    return '<a class="cd-tile t-' . $tone . '" href="' . e($href) . '"><span class="cd-ti">' . rec_icon($icon) . '</span>'
-         . '<span class="cd-tn">' . (int)$n . '</span><span class="cd-tl">' . e($label) . '</span>'
-         . ($sub !== '' ? '<span class="cd-ts">' . e($sub) . '</span>' : '') . '</a>';
+    return sxw_kpi_html($tone, $icon, 'cd-' . $icon, $label, (string)(int)$n, $sub, $href);
 };
 $tiles8 = [
     [$k['open'] ?? 0, 'Open ' . Tlp('call'), 'file', 'info', '/calls'],
@@ -153,17 +152,7 @@ $quick = function () use ($canNew) {
 .cd-hd a{font-size:13px;font-weight:700;color:var(--brand-ink);text-decoration:none}
 .cd-hd .muted{font-size:12.5px}
 .cd-badge{background:var(--bad);color:#fff;border-radius:999px;font-size:11.5px;font-weight:800;padding:2px 9px}
-.cd-tiles{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:12px;margin:0 0 14px}
-.cd-tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:var(--card);min-width:0}
-.cd-ti{grid-row:1/3;display:grid;place-items:center} .cd-ti svg.rec-i{width:28px;height:28px}
-.cd-tn{font-size:30px;font-weight:800;line-height:1.1} .cd-tl{font-size:13.5px;font-weight:600;line-height:1.25;grid-column:1/3;margin-top:4px}
-.cd-ts{grid-column:1/3;font-size:11.5px;color:var(--muted)}
-.t-info{background:var(--info-bg);border-color:color-mix(in srgb,var(--info) 25%,transparent)} .t-info .cd-ti,.t-info b{color:var(--info)}
-.t-warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 25%,transparent)} .t-warn .cd-ti,.t-warn b{color:var(--warn)}
-.t-ok{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 25%,transparent)} .t-ok .cd-ti,.t-ok b{color:var(--ok)}
-.t-bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 25%,transparent)} .t-bad .cd-ti,.t-bad b{color:var(--bad)}
-.t-purple{background:var(--purple-bg);border-color:color-mix(in srgb,var(--purple) 22%,transparent)} .t-purple .cd-ti,.t-purple b{color:var(--purple)}
-.cd-tile .cd-tn{color:inherit} .t-info .cd-tn{color:var(--info)} .t-warn .cd-tn{color:var(--warn)} .t-ok .cd-tn{color:var(--ok)} .t-bad .cd-tn{color:var(--bad)} .t-purple .cd-tn{color:var(--purple)}
+/* .cd-tiles: the app's one KPI card grid (app.css) — 2 a row on a phone, 4 on a laptop */
 .cd-act{list-style:none;margin:0;padding:0}
 .cd-act li a{display:grid;grid-template-columns:22px 1fr auto 16px;gap:10px;align-items:center;padding:11px 2px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13.5px}
 .cd-act li:first-child a{border-top:0} .cd-act li.zero{opacity:.55}
@@ -221,14 +210,13 @@ $quick = function () use ($canNew) {
 .cd-col>.cd-card:last-child>.cd-dn{flex:1;flex-direction:column;justify-content:center;align-items:stretch} .cd-col>.cd-card:last-child>.cd-dn .cd-ring{align-self:center;width:180px;height:180px} .cd-col>.cd-card:last-child>.cd-dn .cd-ring>div{width:116px;height:116px}
 .cd-split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
 .cd-phone{display:none}
-@media (max-width:1180px){ .cd-tiles{--n:4!important} .cd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)} .cd-grid>.cd-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr} }
+@media (max-width:1180px){ .cd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)} .cd-grid>.cd-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr} }
 @media (max-width:760px){
   .cd-desk{display:none} .cd-phone{display:grid;gap:12px}
   .cd-top h1{font-size:21px}
   .cd-glance{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .cd-glance h3{background:var(--brand);color:#fff;padding:10px 14px;font-size:15px}
-  .cd-glance .cd-tiles{--n:3!important;padding:10px;margin:0;gap:8px}
-  .cd-glance .cd-tile{padding:9px 9px;grid-template-columns:auto 1fr} .cd-glance .cd-tn{font-size:21px} .cd-glance .cd-ti .rec-i{width:20px;height:20px}
+  .cd-glance .cd-tiles{padding:10px;margin:0}
   .cd-glance .cd-ts{display:none}
   .cd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .cd-mini{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:var(--ink)}
@@ -250,7 +238,7 @@ $quick = function () use ($canNew) {
 
   <!-- ===== laptop ===== -->
   <div class="cd-desk">
-    <div class="cd-tiles" style="--n:<?= count($tiles8) ?>"><?php foreach ($tiles8 as $t) echo $tile(...$t); ?></div>
+    <div class="cd-tiles"><?php foreach ($tiles8 as $t) echo $tile(...$t); ?></div>
     <div class="cd-grid">
       <div class="cd-col"><?= $actionList() ?><?= $alertsCard() ?><?= $moneyCard() ?></div>
       <div class="cd-col"><?= $pipeline() ?><?= $pendingTbl(5) ?><?= $trendCard() ?></div>
@@ -260,7 +248,7 @@ $quick = function () use ($canNew) {
 
   <!-- ===== phone ===== -->
   <div class="cd-phone">
-    <div class="cd-glance"><h3>Today at a glance</h3><div class="cd-tiles" style="--n:3"><?php foreach ($tiles6 as $t) echo $tile(...$t); ?></div></div>
+    <div class="cd-glance"><h3>Today at a glance</h3><div class="cd-tiles"><?php foreach ($tiles6 as $t) echo $tile(...$t); ?></div></div>
     <?= $actionList(4) ?>
     <div class="cd-two">
       <a class="cd-mini" href="/schedule"><h4><?= rec_icon('cal') ?>Today's schedule</h4><b><?= count($d['sched']) ?></b><p><?= e(Tlp('job')) ?> today</p></a>

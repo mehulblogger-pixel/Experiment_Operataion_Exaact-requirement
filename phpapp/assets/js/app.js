@@ -2842,3 +2842,10 @@
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Owner, 3 Dec 2026: a KPI card whose name, number or note is cut short ("…")
+   shows its full text when the mouse rests on it. */
+(function(){function fill(){document.querySelectorAll('.kpi').forEach(function(c){if(c.hasAttribute('title'))return;
+  var cut=false,parts=[];c.querySelectorAll('.k,.k-lab,.l,.v,.k-val,.d,.k-sub,.dd').forEach(function(e){var t=(e.textContent||'').trim();if(t)parts.push(t);
+  if(e.scrollHeight-e.clientHeight>3||e.scrollWidth-e.clientWidth>1)cut=true;});if(cut)c.setAttribute('title',parts.join(' — '));});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fill);else fill();window.addEventListener('resize',function(){clearTimeout(fill.t);fill.t=setTimeout(fill,300);});})();

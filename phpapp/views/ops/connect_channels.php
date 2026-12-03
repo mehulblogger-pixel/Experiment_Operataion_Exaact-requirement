@@ -7,7 +7,7 @@
   $modeBlurb = ['off' => 'Recording only — nothing is sent until a channel is connected.',
                 'log' => 'Simulated delivery — messages are marked “logged” for testing, not actually sent.',
                 'live' => 'Live — approved templates are handed to the connected provider.'];
-  $stColor = ['SENT' => '#0b7a4a', 'LOGGED' => '#0f7d7d', 'QUEUED' => '#8a6d12', 'FAILED' => '#b91c1c', 'SKIPPED' => '#777'];
+  $stTone = ['SENT' => 'ok', 'LOGGED' => 'info', 'QUEUED' => 'warn', 'FAILED' => 'bad', 'SKIPPED' => 'mut'];   // one colour set (owner, 3 Dec 2026)
   $when = fn($iso) => $iso ? e(date('d M, H:i', strtotime((string)$iso))) : '';
 ?>
 <div class="master-head">
@@ -19,10 +19,6 @@
 </div>
 
 <style>
-  .ch-kpi{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-  .ch-kpi .k{flex:1 1 120px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:var(--card,#fff)}
-  .ch-kpi .lab{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#777)}
-  .ch-kpi .v{font-size:22px;font-weight:700}
   .ch-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff);padding:16px;margin-top:14px}
   .ch-mode-btn{display:inline-block;padding:9px 15px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);font-weight:700;cursor:pointer;margin-right:6px}
   .ch-mode-btn.on{background:#0f7d7d;border-color:#0f7d7d;color:#fff}
@@ -65,9 +61,9 @@
 </div>
 
 <!-- Outbound counts -->
-<div class="ch-kpi">
+<div class="kpi-row">
   <?php foreach (['QUEUED', 'LOGGED', 'SENT', 'FAILED', 'SKIPPED'] as $s): ?>
-    <div class="k"><div class="lab"><?= e(ucfirst(strtolower($s))) ?></div><div class="v" style="color:<?= e($stColor[$s] ?? '#333') ?>"><?= (int)($counts[$s] ?? 0) ?></div></div>
+    <div class="kpi<?= ($stTone[$s] ?? 'mut') !== 'mut' ? ' tone-' . $stTone[$s] : '' ?>"><span class="k"><?= e(ucfirst(strtolower($s))) ?></span><span class="v"><?= (int)($counts[$s] ?? 0) ?></span></div>
   <?php endforeach; ?>
 </div>
 
@@ -124,7 +120,7 @@
             <td><?= e((string)($m['pro_name'] ?? '')) ?> <span class="cx-detail" style="font-size:11px"><?= e((string)$m['to_masked']) ?></span></td>
             <td><?= e(ucfirst((string)$m['channel'])) ?></td>
             <td><?= e((string)$m['tkey']) ?></td>
-            <td><span class="ch-st" style="color:<?= e($stColor[strtoupper((string)$m['status'])] ?? '#333') ?>"><?= e(ucfirst(strtolower((string)$m['status']))) ?></span>
+            <td><span class="pill p-<?= e($stTone[strtoupper((string)$m['status'])] ?? 'mut') ?>"><?= e(ucfirst(strtolower((string)$m['status']))) ?></span>
               <?php if (!empty($m['error'])): ?><div class="cx-detail" style="font-size:11px"><?= e((string)$m['error']) ?></div><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>

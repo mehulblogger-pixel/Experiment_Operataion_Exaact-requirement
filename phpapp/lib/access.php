@@ -2488,7 +2488,7 @@ function theme_style_tag() {
     $shadow   = $isDark ? '0 1px 2px rgba(0,0,0,.4), 0 12px 34px rgba(0,0,0,.5)' : '0 1px 2px rgba(18,32,60,.05), 0 10px 30px rgba(18,32,60,.08)';
     $shadowSm = $isDark ? '0 1px 2px rgba(0,0,0,.45)' : '0 1px 2px rgba(18,32,60,.06)';
     return "<style>:root{--brand:$primary;--brand-ink:$brandInk;--btn-bg:$btnBg;--on-brand:$onBrand;--accent:$accent;--bg:$bg;--card:$surface;--panel:$soft;--ink:$ink;--soft:$soft;--line:$line;--muted:$muted;--field:$field;--field-line:$fieldLine;--focus:$focus;--shadow:$shadow;--shadow-sm:$shadowSm;--fs:{$fs}px}"
-        . "body{font-size:var(--fs)}.stat-card,.master-card{background:var(--soft)}"
+        . "body{font-size:var(--fs)}.master-card{background:var(--soft)}"
         . ".topbar .brand,.topbar .user{color:$navtext}.topbar nav a{color:$navlink}.topbar nav a:hover{color:$navtext}"
         . "</style>";
 }

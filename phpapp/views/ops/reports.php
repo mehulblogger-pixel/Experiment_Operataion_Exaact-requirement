@@ -45,14 +45,14 @@
 
 <?php if ($canOps): ?>
 <h3 class="tab-sub fam">🛠️ Operations</h3>
-<div class="stat-row">
-  <div class="stat-card"><div class="sc-num"><?= (int)$op['calls'] ?></div><div class="sc-lbl">Calls</div></div>
-  <div class="stat-card"><div class="sc-num" style="color:<?= $op['pending']?'var(--warn)':'var(--ok)' ?>"><?= (int)$op['pending'] ?></div><div class="sc-lbl">No engineer yet</div></div>
-  <div class="stat-card"><div class="sc-num"><?= (int)$op['open'] ?></div><div class="sc-lbl">Open jobs</div></div>
-  <div class="stat-card"><div class="sc-num"><?= (int)$op['closed'] ?></div><div class="sc-lbl">Closed jobs</div></div>
-  <div class="stat-card"><div class="sc-num" style="color:<?= $op['overdue']?'var(--bad)':'var(--ok)' ?>"><?= (int)$op['overdue'] ?></div><div class="sc-lbl">Jobs overdue</div></div>
-  <div class="stat-card"><div class="sc-num"><?= $op['tatTotal']?round($op['tatOn']/$op['tatTotal']*100):0 ?>%</div><div class="sc-lbl">TAT on-time (≤<?= (int)$tatThresh ?>d)</div></div>
-  <div class="stat-card"><div class="sc-num"><?= $op['tatTotal']?round($op['tatSum']/$op['tatTotal'],1):0 ?></div><div class="sc-lbl">Avg TAT (days)</div></div>
+<div class="kpi-row">
+  <div class="kpi"><span class="k">Calls</span><span class="v"><?= (int)$op['calls'] ?></span></div>
+  <div class="kpi <?= $op['pending']?'tone-warn':'tone-ok' ?>"><span class="k">No engineer yet</span><span class="v"><?= (int)$op['pending'] ?></span></div>
+  <div class="kpi"><span class="k">Open jobs</span><span class="v"><?= (int)$op['open'] ?></span></div>
+  <div class="kpi"><span class="k">Closed jobs</span><span class="v"><?= (int)$op['closed'] ?></span></div>
+  <div class="kpi <?= $op['overdue']?'tone-bad':'tone-ok' ?>"><span class="k">Jobs overdue</span><span class="v"><?= (int)$op['overdue'] ?></span></div>
+  <div class="kpi"><span class="k">TAT on-time (≤<?= (int)$tatThresh ?>d)</span><span class="v"><?= $op['tatTotal']?round($op['tatOn']/$op['tatTotal']*100):0 ?>%</span></div>
+  <div class="kpi"><span class="k">Avg TAT (days)</span><span class="v"><?= $op['tatTotal']?round($op['tatSum']/$op['tatTotal'],1):0 ?></span></div>
 </div>
 <div class="panel-split">
   <div class="panel"><h4 class="tab-sub" style="margin-top:0">Job status</h4>
@@ -64,15 +64,15 @@
 
 <?php if ($seeFin): ?>
 <h3 class="tab-sub fam">💰 Financial</h3>
-<div class="stat-row">
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['credit']) ?></div><div class="sc-lbl">Total credit</div></div>
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['recv']) ?></div><div class="sc-lbl">Received (from another office)</div></div>
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['given']) ?></div><div class="sc-lbl">Given (to another office)</div></div>
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['exp']) ?></div><div class="sc-lbl">Expenses</div></div>
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['subcon']) ?></div><div class="sc-lbl">Sub-con cost</div></div>
+<div class="kpi-row">
+  <div class="kpi"><span class="k">Total credit</span><span class="v"><?= fmoney($fin['credit']) ?></span></div>
+  <div class="kpi"><span class="k">Received (from another office)</span><span class="v"><?= fmoney($fin['recv']) ?></span></div>
+  <div class="kpi"><span class="k">Given (to another office)</span><span class="v"><?= fmoney($fin['given']) ?></span></div>
+  <div class="kpi"><span class="k">Expenses</span><span class="v"><?= fmoney($fin['exp']) ?></span></div>
+  <div class="kpi"><span class="k">Sub-con cost</span><span class="v"><?= fmoney($fin['subcon']) ?></span></div>
   <?php if ($seeSalary): ?>
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['labour']) ?></div><div class="sc-lbl">Loaded labour</div></div>
-  <div class="stat-card"><div class="sc-num" style="color:<?= $fin['profit']>=0?'var(--ok)':'var(--bad)' ?>"><?= fmoney($fin['profit']) ?></div><div class="sc-lbl">Net profit</div></div>
+  <div class="kpi"><span class="k">Loaded labour</span><span class="v"><?= fmoney($fin['labour']) ?></span></div>
+  <div class="kpi <?= $fin['profit']>=0?'tone-ok':'tone-bad' ?>"><span class="k">Net profit</span><span class="v"><?= fmoney($fin['profit']) ?></span></div>
   <?php endif; ?>
 </div>
 <?php
@@ -108,12 +108,12 @@
     <?php $extraLbls = expense_extra_headings(); foreach ($fin['expHeadExtra'] as $code=>$amt): ?><tr><td><?= e($extraLbls[$code] ?? $code) ?></td><td><?= fmoney($amt) ?></td></tr><?php endforeach; ?></table>
     <p class="muted" style="margin-top:6px;">Add or rename headings under <a href="/lookup?key=expense_heading">Expense headings</a> — new ones flow to the close form and this report automatically.</p></div>
 </div>
-<div class="stat-row">
-  <div class="stat-card"><div class="sc-num"><?= fmoney($fin['invoiced']) ?></div><div class="sc-lbl">Invoiced</div></div>
-  <div class="stat-card"><div class="sc-num" style="color:var(--ok)"><?= fmoney($fin['paid']) ?></div><div class="sc-lbl">Payment received</div></div>
-  <div class="stat-card"><div class="sc-num" style="color:<?= ($fin['invoiced']-$fin['paid'])>0?'var(--warn)':'var(--ok)' ?>"><?= fmoney($fin['invoiced']-$fin['paid']) ?></div><div class="sc-lbl">Outstanding</div></div>
-  <div class="stat-card"><div class="sc-num" style="color:<?= $fin['overdue']?'var(--bad)':'var(--ok)' ?>"><?= (int)$fin['overdue'] ?></div><div class="sc-lbl">Invoices overdue</div></div>
-  <div class="stat-card"><div class="sc-num"><?= (int)$fin['creditRecvCnt'] ?>/<?= (int)($fin['creditRecvCnt']+$fin['creditPendCnt']) ?></div><div class="sc-lbl">Inter-office credit received</div></div>
+<div class="kpi-row">
+  <div class="kpi"><span class="k">Invoiced</span><span class="v"><?= fmoney($fin['invoiced']) ?></span></div>
+  <div class="kpi tone-ok"><span class="k">Payment received</span><span class="v"><?= fmoney($fin['paid']) ?></span></div>
+  <div class="kpi <?= ($fin['invoiced']-$fin['paid'])>0?'tone-warn':'tone-ok' ?>"><span class="k">Outstanding</span><span class="v"><?= fmoney($fin['invoiced']-$fin['paid']) ?></span></div>
+  <div class="kpi <?= $fin['overdue']?'tone-bad':'tone-ok' ?>"><span class="k">Invoices overdue</span><span class="v"><?= (int)$fin['overdue'] ?></span></div>
+  <div class="kpi"><span class="k">Inter-office credit received</span><span class="v"><?= (int)$fin['creditRecvCnt'] ?>/<?= (int)($fin['creditRecvCnt']+$fin['creditPendCnt']) ?></span></div>
 </div>
 <div class="panel"><h3 class="tab-sub">Credit received vs actual (reconciliation)</h3>
   <table class="grid"><tr><th>Direction</th><th>Expected</th><th>Actual</th><th>Difference</th></tr>

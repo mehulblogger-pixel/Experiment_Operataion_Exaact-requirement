@@ -12,9 +12,6 @@ $mLabel = fn($m) => date('F Y', strtotime($m . '-01'));
 ?>
 <style>
   .gi-wrap{max-width:1040px}
-  .gi-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-  .gi-kpi{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px 14px}
-  .gi-kpi b{display:block;font-size:20px}.gi-kpi span{font-size:12px;color:var(--muted,#656e7a)}
   table.gi{width:100%;border-collapse:collapse;min-width:820px}
   table.gi th,table.gi td{padding:8px 10px;border-bottom:1px solid var(--line,#eef1f5);font-size:13px;text-align:left;vertical-align:top}
   table.gi th{font-size:11px;text-transform:uppercase;color:var(--muted,#656e7a)}
@@ -35,12 +32,12 @@ $mLabel = fn($m) => date('F Y', strtotime($m . '-01'));
   <a class="btn ghost" href="/gst-invoices?m=<?= $e($month) ?>&amp;csv=1">Download for the accountant (CSV)</a>
 </form>
 
-<div class="gi-kpis">
-  <div class="gi-kpi"><b><?= count($rows) - $cnCount ?></b><span>invoices · <?= $b2b ?> to GST-registered buyers<?= $cnCount ? ' · ' . $cnCount . ' credit note' . ($cnCount === 1 ? '' : 's') : '' ?></span></div>
-  <div class="gi-kpi"><b><?= $money($sum('net')) ?></b><span>taxable value</span></div>
-  <div class="gi-kpi"><b><?= $money($sum('igst')) ?></b><span>IGST</span></div>
-  <div class="gi-kpi"><b><?= $money($sum('cgst') + $sum('sgst')) ?></b><span>CGST + SGST</span></div>
-  <div class="gi-kpi"><b><?= $money($sum('total')) ?></b><span>invoiced in total<?= $cnCount ? ', less credit notes' : '' ?></span></div>
+<div class="kpi-row">
+  <div class="kpi"><span class="k">Invoices</span><span class="v"><?= count($rows) - $cnCount ?></span><span class="d"><?= $b2b ?> to GST-registered buyers<?= $cnCount ? ' · ' . $cnCount . ' credit note' . ($cnCount === 1 ? '' : 's') : '' ?></span></div>
+  <div class="kpi"><span class="k">Taxable value</span><span class="v"><?= $money($sum('net')) ?></span></div>
+  <div class="kpi"><span class="k">IGST</span><span class="v"><?= $money($sum('igst')) ?></span></div>
+  <div class="kpi"><span class="k">CGST + SGST</span><span class="v"><?= $money($sum('cgst') + $sum('sgst')) ?></span></div>
+  <div class="kpi"><span class="k">Invoiced in total</span><span class="v"><?= $money($sum('total')) ?></span><?= $cnCount ? '<span class="d">less credit notes</span>' : '' ?></div>
 </div>
 
 <div class="panel" style="padding:0;overflow-x:auto">

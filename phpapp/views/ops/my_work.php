@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/_rec_ui.php'; require_once __DIR__ . '/_sxw_ui.php';
   // My Work — everything waiting on the signed-in person, grouped into lanes.
   // Read-only launcher; every card links to the screen that already handles the item.
   $tone = ['info'=>'#2563eb', 'warn'=>'#b45309', 'bad'=>'var(--bad,#c0392b)', 'ok'=>'#15803d'];
@@ -29,16 +29,14 @@
   $mwVou = 0;
   try { $mwVou = (int)ops_val("SELECT COUNT(*) FROM vouchers WHERE inspector_id=? AND UPPER(COALESCE(status,'DRAFT')) IN ('DRAFT','RETURNED','SENT_BACK')", [$mwId]); } catch (Throwable $e) {}
   $mwTiles = [
-    ['🗂', (int)($mwRaw['active'] ?? 0), 'Active Jobs', 'Assigned to you', '/my-jobs?f=open', 'ih-blue'],
-    ['📄', (int)($mwRaw['reports_pending'] ?? 0), 'Reports to Upload', 'To write & submit', '/my-jobs?f=reports', 'ih-amber'],
-    ['🧾', $mwVou, 'Vouchers Pending', 'Draft or sent back', '/vouchers', 'ih-green'],
-    ['⏰', (int)($mwRaw['overdue'] ?? 0), 'Jobs Overdue', 'Past due date', '/my-jobs?f=overdue', 'ih-red'],
+    ['brief', (int)($mwRaw['active'] ?? 0), 'Active Jobs', 'Assigned to you', '/my-jobs?f=open', 'info'],
+    ['file', (int)($mwRaw['reports_pending'] ?? 0), 'Reports to Upload', 'To write & submit', '/my-jobs?f=reports', 'warn'],
+    ['note', $mwVou, 'Vouchers Pending', 'Draft or sent back', '/vouchers', 'ok'],
+    ['clock', (int)($mwRaw['overdue'] ?? 0), 'Jobs Overdue', 'Past due date', '/my-jobs?f=overdue', 'bad'],
   ]; ?>
   <div class="ih-top mw-top" style="margin-top:12px">
-    <?php foreach ($mwTiles as [$ic, $n, $lab, $sub, $url, $tn]): ?>
-      <a class="ih-tile <?= $tn ?>" href="<?= e($url) ?>"><span class="ih-ic" aria-hidden="true"><?= $ic ?></span>
-        <span class="ih-n"><?= $n ?></span><span class="ih-l"><?= e($lab) ?></span><span class="ih-s"><?= e($sub) ?></span></a>
-    <?php endforeach; ?>
+    <?php //  Owner, 3 Dec 2026: the app's one KPI card (strip on top, white below).
+          foreach ($mwTiles as [$ic, $n, $lab, $sub, $url, $tn]) echo sxw_kpi_html($tn, $ic, 'mw-' . $ic, $lab, (string)$n, $sub, $url); ?>
   </div>
 <?php endif; ?>
 

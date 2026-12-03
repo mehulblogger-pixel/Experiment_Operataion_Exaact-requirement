@@ -82,7 +82,8 @@ try {
     t_ok(substr_count($h, 'class="kpi sxw-kpi') >= 5 && strpos($h, 'class="sxw-k ') === false, 'D8 · Sales home figures are the product\'s .kpi cards (no tinted cards)');
     t_ok((bool) preg_match('#class="kpi sxw-kpi[^"]*"[^>]*><span class="k">[^<]+</span><span class="kic"#', $h), 'D8 · label in the header band, icon beside it, then the number');
     $css = (string) file_get_contents(dirname(__DIR__) . '/assets/css/app.css');
-    t_ok(strpos($css, '.sxw-k{') === false && strpos($css, '.sxw-kp>.kpi') !== false, 'D8 · the old tinted card style is gone; only grid sizing is Sales\' own');
+    //  Owner, 3 Dec 2026: Sales' figure row now uses the app's one card grid as well.
+    t_ok(strpos($css, '.sxw-k{') === false && strpos($css, '.kpi-row,.sxw-kp,.cd-tiles,.jb-top,.mw-top,.ih-top{display:grid') !== false, 'D8 · the old tinted card style is gone; Sales\' figure row uses the one card grid');
 } finally {
     bbv_as($f['master']);
     $del = function ($t, $ids) use ($pdo) { $ids = array_filter(array_map('intval', $ids)); if ($ids) $pdo->exec("DELETE FROM $t WHERE id IN (" . implode(',', $ids) . ")"); };

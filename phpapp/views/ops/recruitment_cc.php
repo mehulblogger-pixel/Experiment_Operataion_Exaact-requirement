@@ -37,24 +37,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
   .rcc .band h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
   .rcc .band .bd{font-size:12px;color:var(--muted)}
   .rcc .add{font-size:9.5px;font-weight:800;letter-spacing:.4px;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);border-radius:20px;padding:1px 8px;text-transform:uppercase}
-  .rcc .kpis{display:grid;gap:12px}.rcc .k4{grid-template-columns:repeat(4,1fr)}.rcc .k3{grid-template-columns:repeat(3,1fr)}
-  /* KPI cards — bold, colour-headed, big-number (wall-display friendly). */
-  .rcc .kpi{position:relative;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:0;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 22px -18px rgba(16,24,40,.28);transition:transform .1s ease,box-shadow .1s ease}
-  .rcc a.kpi:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(16,24,40,.08),0 12px 26px -16px rgba(16,24,40,.36)}
-  .rcc .kpi .l{display:block;background:var(--kh,var(--brand));color:#fff;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:800;padding:8px 13px;line-height:1.3}
-  .rcc .kpi .v{font-size:32px;font-weight:800;line-height:1;padding:15px 14px 0;letter-spacing:-.5px}
-  .rcc .kpi .dd{font-size:11.5px;color:var(--muted);padding:6px 14px 14px;margin-top:auto}
-  /* A gentle multi-colour header cycle across a row, echoing a live wall board. */
-  /* Same five hues, contrast-corrected so white band text clears 4.5:1 —
-     teal was 2.92, green 3.35, orange 2.67. Matches the global palette. */
-  .rcc .kpis .kpi:nth-child(5n+1){--kh:#3b6fb0}
-  .rcc .kpis .kpi:nth-child(5n+2){--kh:#2d8181}
-  .rcc .kpis .kpi:nth-child(5n+3){--kh:#3e844c}
-  .rcc .kpis .kpi:nth-child(5n+4){--kh:#7d5ba6}
-  .rcc .kpis .kpi:nth-child(5n+5){--kh:#a6662c}
-  /* Semantic state always wins over the decorative cycle. */
-  .rcc .kpi.good{--kh:var(--ok)}.rcc .kpi.good .v{color:var(--ok)}
-  .rcc .kpi.bad{--kh:var(--bad)}.rcc .kpi.bad .v{color:var(--bad)}
+  /* KPI cards: the app's one KPI card (app.css) — owner, 3 Dec 2026 */
   .rcc .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
   .rcc .g2.wide{grid-template-columns:1.35fr 1fr}
   .rcc .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -284,11 +267,11 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
 
   <?php if ((int)($A['pending'] ?? 0) > 0): ?>
   <div class="band" style="margin-top:12px"><h2>Approvals</h2><span class="bd">— who is waiting, and how late it is</span></div>
-  <div class="kpis k4">
+  <div class="kpi-row">
     <a class="kpi" href="/my-approvals"><div class="l">Awaiting approval</div><div class="v tnum"><?= (int)($A['pending'] ?? 0) ?></div><div class="dd">steps with an approver now ›</div></a>
     <a class="kpi" href="/my-approvals"><div class="l">Due today</div><div class="v tnum"><?= (int)($A['due_today'] ?? 0) ?></div><div class="dd">last day to act ›</div></a>
-    <a class="kpi bad" href="/my-approvals"><div class="l">Overdue</div><div class="v tnum"><?= (int)($A['overdue'] ?? 0) ?></div><div class="dd">past the agreed SLA ›</div></a>
-    <a class="kpi bad" href="/my-approvals"><div class="l">Escalated</div><div class="v tnum"><?= (int)($A['escalated'] ?? 0) ?></div><div class="dd">chased to the escalation contact ›</div></a>
+    <a class="kpi tone-bad" href="/my-approvals"><div class="l">Overdue</div><div class="v tnum"><?= (int)($A['overdue'] ?? 0) ?></div><div class="dd">past the agreed SLA ›</div></a>
+    <a class="kpi tone-bad" href="/my-approvals"><div class="l">Escalated</div><div class="v tnum"><?= (int)($A['escalated'] ?? 0) ?></div><div class="dd">chased to the escalation contact ›</div></a>
   </div>
   <?php endif; ?>
 
@@ -323,7 +306,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
   </div>
   <!-- 1. HIRING DEMAND & PIPELINE VOLUME -->
   <div class="band"><h2>Hiring demand &amp; pipeline volume</h2><span class="bd">— where the workload sits right now</span></div>
-  <div class="kpis k4">
+  <div class="kpi-row">
     <a class="kpi" href="/requisitions"><div class="l">Open positions</div><div class="v tnum"><?= (int)($K['open_positions'] ?? 0) ?></div><div class="dd">vacancies still to fill ›</div></a>
     <a class="kpi" href="/candidates"><div class="l">Candidates in pipeline</div><div class="v tnum"><?= (int)($K['pipeline'] ?? 0) ?></div><div class="dd">total on record ›</div></a>
     <a class="kpi" href="/candidates"><div class="l">Active now</div><div class="v tnum"><?= (int)($K['active_now'] ?? 0) ?></div><div class="dd">still live in the process ›</div></a>
@@ -335,7 +318,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
        coordinator already uses. "Open positions" above answers how many people
        are still to be found; these answer how many of them somebody has already
        been asked to find. -->
-  <div class="kpis k3" style="margin-top:10px">
+  <div class="kpi-row" style="margin-top:10px">
     <a class="kpi" href="/requisitions"><div class="l">Approved headcount</div><div class="v tnum"><?= (int)($K['ordered'] ?? 0) ?></div><div class="dd">people signed off to hire ›</div></a>
     <a class="kpi" href="/requisitions"><div class="l">Promised to a source</div><div class="v tnum"><?= (int)($K['allocated'] ?? 0) ?></div><div class="dd">agencies, transfers, own payroll ›</div></a>
     <a class="kpi<?= (int)($K['unallocated'] ?? 0) > 0 ? ' bad' : '' ?>" href="/requisitions"><div class="l">Nobody looking yet</div><div class="v tnum"><?= (int)($K['unallocated'] ?? 0) ?></div><div class="dd">approved, but not given to anyone ›</div></a>
@@ -356,9 +339,9 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
   <?php endif; ?>
   <!-- Manpower P&L (added) -->
   <div class="band" style="margin-top:12px"><h2>Manpower P&amp;L</h2><span class="bd">— money made when seats are filled, and lost while they stay open</span><span class="add">added</span></div>
-  <div class="kpis k3">
-    <a class="kpi good" href="/requisitions"><div class="l">Profit earned · deployed</div><div class="v tnum"><?= $m($PL['earned'] ?? 0) ?></div><div class="dd"><?= (int)($K['filled'] ?? 0) ?> of <?= (int)($K['ordered'] ?? 0) ?> seats filled ›</div></a>
-    <a class="kpi bad" href="/requisitions"><div class="l">Profit lost · vacant</div><div class="v tnum"><?= $m($PL['lost'] ?? 0) ?></div><div class="dd"><?= (int)($K['open_positions'] ?? 0) ?> seats unfilled ›</div></a>
+  <div class="kpi-row">
+    <a class="kpi tone-ok" href="/requisitions"><div class="l">Profit earned · deployed</div><div class="v tnum"><?= $m($PL['earned'] ?? 0) ?></div><div class="dd"><?= (int)($K['filled'] ?? 0) ?> of <?= (int)($K['ordered'] ?? 0) ?> seats filled ›</div></a>
+    <a class="kpi tone-bad" href="/requisitions"><div class="l">Profit lost · vacant</div><div class="v tnum"><?= $m($PL['lost'] ?? 0) ?></div><div class="dd"><?= (int)($K['open_positions'] ?? 0) ?> seats unfilled ›</div></a>
     <a class="kpi" href="/availability"><div class="l">Working on site now</div><div class="v tnum"><?= (int)($PL['working'] ?? 0) ?></div><div class="dd">deployed across live projects ›</div></a>
   </div>
 
@@ -372,7 +355,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
 
   <!-- 2. CONVERSION, SPEED & COST -->
   <div class="band"><h2>Conversion, speed &amp; cost</h2><span class="bd">— how well and how fast the funnel works</span></div>
-  <div class="kpis k4">
+  <div class="kpi-row">
     <div class="kpi"><div class="l">Shortlist rate</div><div class="v tnum"><?= $pct($C['shortlist'] ?? 0) ?></div><div class="dd">CVs that got shortlisted</div></div>
     <div class="kpi"><div class="l">Interview → offer</div><div class="v tnum"><?= $pct($C['int_offer'] ?? 0) ?></div><div class="dd">interviewed → offered</div></div>
     <div class="kpi"><div class="l">Offer acceptance</div><div class="v tnum"><?= $pct($C['accept'] ?? 0) ?></div><div class="dd">offers accepted vs issued</div></div>

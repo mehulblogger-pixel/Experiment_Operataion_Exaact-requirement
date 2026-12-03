@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/_rec_ui.php';
+require_once __DIR__ . '/_sxw_ui.php';
 //  The field engineer's home — owner's pictures, 2 Dec 2026 (desktop + phone, OK'd:
 //  "Your pending tasks" title, Ratings in Quick links, hours not clock times, Home =
 //  attendance first). Every figure and list comes from the engines that already exist:
@@ -13,10 +15,10 @@ $myId  = (int)($u['inspector_id'] ?? 0);
 $board = function_exists('connect_kpi_board') ? connect_kpi_board(['audience' => 'inspector', 'party_id' => $myId]) : ['raw' => []];
 $raw   = $board['raw'] ?? [];
 $tiles = [
-    ['🗂', (int)($raw['active'] ?? 0),          'Active Jobs',       'Assigned to you',  '/my-jobs?f=open',    'ih-blue'],
-    ['📄', (int)($raw['reports_pending'] ?? 0), 'Reports to Upload', ((int)($raw['reports_pending'] ?? 0)) ? 'To write & submit' : 'Up to date', '/my-jobs?f=reports', 'ih-amber'],
-    ['⏰', (int)($raw['overdue'] ?? 0),         'Jobs Overdue',      ((int)($raw['overdue'] ?? 0)) ? 'Past due date' : 'On track', '/my-jobs?f=overdue', 'ih-red'],
-    ['✅', (int)($raw['completed'] ?? 0),       'Completed',         'Jobs closed',      '/my-jobs?f=closed',  'ih-green'],
+    ['brief', (int)($raw['active'] ?? 0),          'Active Jobs',       'Assigned to you',  '/my-jobs?f=open',    'info'],
+    ['file', (int)($raw['reports_pending'] ?? 0), 'Reports to Upload', ((int)($raw['reports_pending'] ?? 0)) ? 'To write & submit' : 'Up to date', '/my-jobs?f=reports', 'warn'],
+    ['clock', (int)($raw['overdue'] ?? 0),         'Jobs Overdue',      ((int)($raw['overdue'] ?? 0)) ? 'Past due date' : 'On track', '/my-jobs?f=overdue', 'bad'],
+    ['checkc', (int)($raw['completed'] ?? 0),       'Completed',         'Jobs closed',      '/my-jobs?f=closed',  'ok'],
 ];
 $rows   = $myId && function_exists('insp_my_jobs_rows') ? insp_my_jobs_rows($myId) : [];
 $isCanc = fn($j) => strtoupper((string)($j['stage'] ?? '')) === 'CANCELLED';
@@ -51,14 +53,8 @@ $jobRow = function ($j) use ($today) {
   <div class="ih-main">
     <div class="ih-top">
       <div class="ih-att"><?php if (function_exists('attend_render_widget')) attend_render_widget($u); ?></div>
-      <?php foreach ($tiles as [$ic, $n, $lab, $sub, $url, $tone]): ?>
-        <a class="ih-tile <?= $tone ?>" href="<?= e($url) ?>">
-          <span class="ih-ic" aria-hidden="true"><?= $ic ?></span>
-          <span class="ih-n"><?= $n ?></span>
-          <span class="ih-l"><?= e($lab) ?></span>
-          <span class="ih-s"><?= e($sub) ?></span>
-        </a>
-      <?php endforeach; ?>
+      <?php //  Owner, 3 Dec 2026: the app's one KPI card (strip on top, white below).
+            foreach ($tiles as [$ic, $n, $lab, $sub, $url, $tone]) echo sxw_kpi_html($tone, $ic, 'ih-' . $ic, $lab, (string)$n, $sub, $url); ?>
     </div>
 
     <section class="ih-card ih-pend"><?= function_exists('ops_render_pending_tasks') ? ops_render_pending_tasks() : '' ?></section>

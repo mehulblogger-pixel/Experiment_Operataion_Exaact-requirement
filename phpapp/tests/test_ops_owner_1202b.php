@@ -103,5 +103,8 @@ t_ok(strpos($ih, 'attend_render_widget($u)') !== false && strpos($ih, 'ops_rende
 t_ok(strpos($src('views/ops/my_jobs.php'), 'data-mjtab="sched"') !== false && strpos($src('views/ops/my_jobs.php'), 'Month view') !== false,
      'Pictures · My Jobs: My Schedule / To Do / Completed, month view kept');
 t_ok(strpos($src('views/ops/my_work.php'), "'Vouchers Pending'") !== false, 'Pictures · My Work opens with the four boxes');
-t_ok(strpos($src('assets/css/app.css'), 'body.inspector .kpi-row{grid-template-columns:repeat(4,minmax(0,1fr))') !== false, 'Pictures · count boxes line up the same way on every engineer screen');
+//  Owner, 3 Dec 2026: one KPI card and one card grid for the whole app (2 a row on a phone,
+//  4 equal cards on a laptop) — the engineer screens follow it like every other screen.
+t_ok(strpos($src('assets/css/app.css'), '@media (min-width:700px){.kpi-row,.sxw-kp,.cd-tiles,.jb-top,.mw-top,.ih-top{grid-template-columns:repeat(4,minmax(0,1fr)) !important}}') !== false
+  && strpos($src('assets/css/app.css'), 'body.inspector .kpi-row') === false, 'Pictures · count boxes line up the same way on every engineer screen (the one card grid)');
 if (function_exists('t_as_nobody')) t_as_nobody();

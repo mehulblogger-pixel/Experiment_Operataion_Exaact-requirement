@@ -19,14 +19,6 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
   .sa .band{background:var(--band);border:1px solid var(--line);border-radius:9px;padding:7px 13px;margin:20px 0 12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
   .sa .band h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
   .sa .band .bd{font-size:12px;color:var(--muted)}
-  .sa .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
-  .sa .kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:12px 13px}
-  .sa .kpi .l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
-  .sa .kpi .v{font-size:23px;font-weight:800;line-height:1.05;margin-top:5px}
-  .sa .kpi .dd{font-size:11px;color:var(--muted);margin-top:3px}
-  .sa .kpi.ok{border-left-color:var(--ok)} .sa .kpi.ok .v{color:var(--ok)}
-  .sa .kpi.bad{border-left-color:var(--bad)} .sa .kpi.bad .v{color:var(--bad)}
-  .sa .kpi.warn{border-left-color:var(--warn)} .sa .kpi.warn .v{color:var(--warn)}
   .sa .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
   .sa .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
   .sa .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -52,7 +44,7 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
   .sa th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
   .sa td{padding:8px 10px;border-bottom:1px solid var(--line)} .sa tr:last-child td{border-bottom:none}
   .sa .muted{color:var(--muted)} .sa .warnbox{background:var(--warn-soft,#fdf1e3);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:8px}
-  @media (max-width:1000px){.sa .kpis{grid-template-columns:repeat(2,1fr)}.sa .g2,.sa .g3{grid-template-columns:1fr}}
+  @media (max-width:1000px){.sa .g2,.sa .g3{grid-template-columns:1fr}}
 </style>
 
 <div class="sa">
@@ -60,14 +52,14 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
   <p class="sub">Licence, seats, modules, subscription, tenant workspaces and system tools — one place. Every action opens the underlying screen.</p>
 
   <!-- OVERVIEW -->
-  <div class="kpis">
-    <div class="kpi <?= ($lic['state'] ?? 'OPEN')==='VALID' ? 'ok' : (in_array($lic['state'] ?? '', ['READONLY','INVALID'],true)?'bad':'') ?>">
+  <div class="kpi-row">
+    <div class="kpi <?= ($lic['state'] ?? 'OPEN')==='VALID' ? 'tone-ok' : (in_array($lic['state'] ?? '', ['READONLY','INVALID'],true)?'tone-bad':'') ?>">
       <div class="l">Licence</div><div class="v" style="font-size:18px"><?= $e($lic['label'] ?? 'Open (unlicensed)') ?></div>
       <div class="dd"><?= isset($lic['days_left']) && $lic['days_left']!==null ? (int)$lic['days_left'].' days left' : 'no expiry set' ?></div></div>
-    <div class="kpi <?= $seats>0 && $seatPct>=90 ? 'warn' : '' ?>"><div class="l">Seats used</div><div class="v tnum"><?= $used ?><?= $seats>0 ? '<span style="font-size:14px;color:var(--muted)">/'.$seats.'</span>' : '' ?></div><div class="dd"><?= $seats>0 ? $seatPct.'% of licensed' : (int)$d['active_users'].' active users' ?></div></div>
-    <div class="kpi <?= !empty($bill['enabled']) ? 'ok' : 'warn' ?>"><div class="l">Subscription</div><div class="v" style="font-size:18px"><?= !empty($bill['enabled']) ? 'Configured' : 'Not set up' ?></div><div class="dd"><?= !empty($bill['price_month']) ? $sym.nf((float)$bill['price_month']).'/seat·mo' : 'set price + gateway' ?></div></div>
+    <div class="kpi <?= $seats>0 && $seatPct>=90 ? 'tone-warn' : '' ?>"><div class="l">Seats used</div><div class="v tnum"><?= $used ?><?= $seats>0 ? '<span style="font-size:14px;color:var(--muted)">/'.$seats.'</span>' : '' ?></div><div class="dd"><?= $seats>0 ? $seatPct.'% of licensed' : (int)$d['active_users'].' active users' ?></div></div>
+    <div class="kpi <?= !empty($bill['enabled']) ? 'tone-ok' : 'tone-warn' ?>"><div class="l">Subscription</div><div class="v" style="font-size:18px"><?= !empty($bill['enabled']) ? 'Configured' : 'Not set up' ?></div><div class="dd"><?= !empty($bill['price_month']) ? $sym.nf((float)$bill['price_month']).'/seat·mo' : 'set price + gateway' ?></div></div>
     <div class="kpi"><div class="l">Delivery</div><div class="v" style="font-size:18px"><?= !empty($d['saas']) ? 'Cloud (SaaS)' : (!empty($d['self']) ? 'Self-hosted' : 'Dev') ?></div><div class="dd"><?= count($d['tenants']) ?> tenant<?= count($d['tenants'])===1?'':'s' ?> · <?= $e(strtoupper($d['db_driver'])) ?></div></div>
-    <div class="kpi <?= !empty($d['books']['connected']) ? 'ok' : '' ?>"><div class="l">Books link</div><div class="v" style="font-size:18px"><?= !empty($d['books']['connected']) ? 'Connected' : (!empty($d['books']['licensed']) ? 'Licensed' : 'Off') ?></div><div class="dd">accounting sync</div></div>
+    <div class="kpi <?= !empty($d['books']['connected']) ? 'tone-ok' : '' ?>"><div class="l">Books link</div><div class="v" style="font-size:18px"><?= !empty($d['books']['connected']) ? 'Connected' : (!empty($d['books']['licensed']) ? 'Licensed' : 'Off') ?></div><div class="dd">accounting sync</div></div>
   </div>
 
   <!-- LICENCE & MODULES -->

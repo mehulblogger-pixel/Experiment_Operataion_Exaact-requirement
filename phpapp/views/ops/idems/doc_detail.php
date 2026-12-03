@@ -1,4 +1,4 @@
-<?php // Report instance detail — Phase 1 (header, references, lifecycle actions, audit) ?>
+<?php require_once __DIR__ . '/../_rec_ui.php'; require_once __DIR__ . '/../_sxw_ui.php'; // Report instance detail — Phase 1 (header, references, lifecycle actions, audit) ?>
 <div class="master-head">
   <div><h1><?= e(T_DETAIL('report', $doc['irn'])) ?> <?= $doc['finalized'] ? '🔒' : '' ?></h1>
     <p class="sub" style="margin:2px 0 0"><span class="pill p-info"><?= e($doc['type_code']) ?></span> <?= e($doc['type_name'] ?: $doc['title']) ?> · <span class="pill <?= idems_status_pill($doc['status']) ?>"><?= e(lk_options_or('report_status', IDEMS_STATUS)[$doc['status']] ?? $doc['status']) ?></span></p></div>
@@ -98,17 +98,15 @@
   $rpStatus = lk_options_or('report_status', IDEMS_STATUS)[$doc['status']] ?? ucfirst(strtolower((string)$doc['status']));
   $rpRefs = function_exists('idems_report_refs') ? idems_report_refs($doc) : [];
   $rpTiles = [
-    ['📄', 'Status', (string)$rpStatus, $doc['finalized'] ? 'issued — locked' : 'not issued yet', $doc['finalized'] ? 'ih-green' : 'ih-blue'],
-    ['✅', 'Completeness', $comp !== null ? ((int)$comp['passed'] . '/' . (int)$comp['applicable']) : '—', $comp === null ? 'checked at submit' : ($comp['ok'] ? 'ready to submit' : 'see what is missing'), $comp === null ? 'ih-blue' : ($comp['ok'] ? 'ih-green' : 'ih-amber')],
-    ['🗂', 'Our file No.', (string)($rpRefs['Our file No.'] ?? '—'), 'Contract ' . ($rpRefs['Contract No.'] ?? '—'), 'ih-blue'],
-    ['🔎', 'Result', (string)(lk_options_or('inspection_result', IDEMS_RESULTS)[$doc['result']] ?? '—'), (string)($doc['inspection_date'] ? fdate($doc['inspection_date']) : ''), 'ih-green'],
+    ['file', 'Status', (string)$rpStatus, $doc['finalized'] ? 'issued — locked' : 'not issued yet', $doc['finalized'] ? 'ok' : 'info'],
+    ['checkc', 'Completeness', $comp !== null ? ((int)$comp['passed'] . '/' . (int)$comp['applicable']) : '—', $comp === null ? 'checked at submit' : ($comp['ok'] ? 'ready to submit' : 'see what is missing'), $comp === null ? 'info' : ($comp['ok'] ? 'ok' : 'warn')],
+    ['brief', 'Our file No.', (string)($rpRefs['Our file No.'] ?? '—'), 'Contract ' . ($rpRefs['Contract No.'] ?? '—'), 'info'],
+    ['eye', 'Result', (string)(lk_options_or('inspection_result', IDEMS_RESULTS)[$doc['result']] ?? '—'), (string)($doc['inspection_date'] ? fdate($doc['inspection_date']) : ''), 'ok'],
   ];
 ?>
 <div class="ih-top jb-top">
-  <?php foreach ($rpTiles as [$ic, $lab, $val, $sub, $tn]): ?>
-    <div class="ih-tile jb-tile <?= $tn ?>"><span class="ih-ic" aria-hidden="true"><?= $ic ?></span><span class="ih-l"><?= e($lab) ?></span>
-      <span class="ih-n jb-n" style="overflow-wrap:anywhere"><?= e($val) ?></span><span class="ih-s"><?= e($sub) ?></span></div>
-  <?php endforeach; ?>
+  <?php //  Owner, 3 Dec 2026: the app's one KPI card (strip on top, white below).
+        foreach ($rpTiles as [$ic, $lab, $val, $sub, $tn]) echo sxw_kpi_html($tn, $ic, 'rp-' . $ic, $lab, (string)$val, (string)$sub); ?>
 </div>
 
 <?php // Guided path from a blank report to an issued, signed PDF — one clear

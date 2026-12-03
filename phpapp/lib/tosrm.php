@@ -2322,20 +2322,14 @@ function tosrm_disruptions_html($d, $rangeLabel = '', $withCards = true) {
     if (!$d) return '';
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $any = ((int)$d['client_cancel'] + (int)$d['office_cancel'] + (int)$d['engineer_change'] + (int)$d['noshow']) > 0 || !empty($d['recent']);
-    static $css = false; $h = '';
-    if (!$css) { $css = true; $h .= '<style>'
-        . '.dz-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 12px}'
-        . '.dz{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-left:4px solid var(--muted,#94a3b8);border-radius:12px;padding:12px 14px}'
-        . '.dz .v{font-size:24px;font-weight:700;line-height:1.1}.dz .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted,#656e7a);margin-top:2px}.dz .h{font-size:11px;color:#9aa3af;margin-top:3px}'
-        . '.dz.bad{border-left-color:var(--bad,#dc2626)}.dz.bad .v{color:var(--bad,#dc2626)}'
-        . '.dz.warn{border-left-color:var(--warn,#d97706)}.dz.warn .v{color:var(--warn,#d97706)}'
-        . '@media(max-width:820px){.dz-row{grid-template-columns:repeat(2,1fr)}}'
-        . '</style>'; }
-    if ($withCards) $h .= '<div class="dz-row">'
-        . '<div class="dz bad"><div class="v">'  . (int)$d['client_cancel']   . '</div><div class="l">Client cancelled</div><div class="h">the call was called off</div></div>'
-        . '<div class="dz warn"><div class="v">' . (int)$d['engineer_change'] . '</div><div class="l">Engineer changes</div><div class="h">reassigned to another</div></div>'
-        . '<div class="dz bad"><div class="v">'  . (int)$d['office_cancel']   . '</div><div class="l">Office cancelled</div><div class="h">executing branch pulled it</div></div>'
-        . '<div class="dz warn"><div class="v">' . (int)$d['noshow']          . '</div><div class="l">No-shows</div><div class="h">client / vendor no-show</div></div>'
+    $h = '';
+    //  Owner, 3 Dec 2026: the app's one KPI card (strip on top, white below).
+    $card = fn($tone, $n, $lab, $note) => '<div class="kpi tone-' . $tone . '"><span class="k">' . $lab . '</span><span class="v">' . (int)$n . '</span><span class="d">' . $note . '</span></div>';
+    if ($withCards) $h .= '<div class="kpi-row">'
+        . $card('bad',  $d['client_cancel'],   'Client cancelled', 'the call was called off')
+        . $card('warn', $d['engineer_change'], 'Engineer changes', 'reassigned to another')
+        . $card('bad',  $d['office_cancel'],   'Office cancelled', 'executing branch pulled it')
+        . $card('warn', $d['noshow'],          'No-shows',         'client / vendor no-show')
         . '</div>';
     if (!empty($d['recent'])) {
         $jobHdr = function_exists('TH') ? TH('job') : 'Job';

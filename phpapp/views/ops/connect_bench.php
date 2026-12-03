@@ -23,10 +23,6 @@
 <style>
   .bn-pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
   .bn-pick select{padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font-size:15px;min-width:260px}
-  .bn-kpi{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
-  .bn-kpi .k{flex:1 1 120px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:var(--card,#fff)}
-  .bn-kpi .lab{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#777)}
-  .bn-kpi .v{font-size:24px;font-weight:700}
   .bn-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff);padding:16px;margin-top:14px}
   .bn-tbl{width:100%;border-collapse:collapse;font-size:14px}
   .bn-tbl th,.bn-tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line,#eee);vertical-align:top}
@@ -60,11 +56,11 @@
 <?php elseif ($orgId): ?>
 
   <!-- Utilisation -->
-  <div class="bn-kpi">
-    <div class="k"><div class="lab">On the bench</div><div class="v"><?= (int)($summary['total'] ?? 0) ?></div></div>
-    <div class="k"><div class="lab">Available</div><div class="v" style="color:#0b7a4a"><?= (int)($summary['available'] ?? 0) ?></div></div>
-    <div class="k"><div class="lab">Allocated</div><div class="v" style="color:#8a6d12"><?= (int)($summary['allocated'] ?? 0) ?></div></div>
-    <div class="k"><div class="lab">Off</div><div class="v" style="color:#777"><?= (int)($summary['off'] ?? 0) ?></div></div>
+  <div class="kpi-row">
+    <div class="kpi"><span class="k">On the bench</span><span class="v"><?= (int)($summary['total'] ?? 0) ?></span></div>
+    <div class="kpi tone-ok"><span class="k">Available</span><span class="v"><?= (int)($summary['available'] ?? 0) ?></span></div>
+    <div class="kpi tone-warn"><span class="k">Allocated</span><span class="v"><?= (int)($summary['allocated'] ?? 0) ?></span></div>
+    <div class="kpi"><span class="k">Off</span><span class="v"><?= (int)($summary['off'] ?? 0) ?></span></div>
   </div>
 
   <!-- Add to bench -->

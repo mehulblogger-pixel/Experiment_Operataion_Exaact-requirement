@@ -108,24 +108,19 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
 
 <div class="kpi-row">
   <div class="kpi"><span class="k-lab">Inspections</span><span class="k-val"><?= (int)$tot['jobs'] ?></span>
-    <span class="k-sub"><?= (int)$tot['closed'] ?> closed · <?= (int)$tot['open'] ?> still open</span>
-    <span class="k-sub"><?= $vs($tot['jobs'], $LY['jobs']) ?></span></div>
+    <span class="k-sub"><?= (int)$tot['closed'] ?> closed · <?= (int)$tot['open'] ?> still open · <?= $vs($tot['jobs'], $LY['jobs']) ?></span></div>
   <div class="kpi"><span class="k-lab">Man-days</span><span class="k-val"><?= round($tot['mandays'], 1) ?></span>
-    <span class="k-sub"><?= $tot['jobs'] ? round($tot['mandays'] / $tot['jobs'], 1) : 0 ?> per inspection</span>
-    <span class="k-sub"><?= $vs(round($tot['mandays'], 1), round($LY['mandays'], 1)) ?></span></div>
-  <div class="kpi"><span class="k-lab">Utilisation</span>
+    <span class="k-sub"><?= $tot['jobs'] ? round($tot['mandays'] / $tot['jobs'], 1) : 0 ?> per inspection · <?= $vs(round($tot['mandays'], 1), round($LY['mandays'], 1)) ?></span></div>
+  <div class="kpi"<?= $S['available'] ? ' title="Utilisation: man-days worked out of the working days less holidays, across every engineer in the filter"' : '' ?>><span class="k-lab">Utilisation</span>
     <span class="k-val"><?= $S['utilisation'] === null ? '—' : $S['utilisation'] . '%' ?></span>
-    <span class="k-sub"><?= $S['available'] ? round($tot['mandays'], 1) . ' worked of ' . (int)$S['available'] . ' available' : 'no engineers in this filter' ?></span>
-    <span class="k-sub"><?= e($S['available'] ? 'working days less holidays, across every engineer in the filter' : '') ?></span></div>
+    <span class="k-sub"><?= $S['available'] ? round($tot['mandays'], 1) . ' worked of ' . (int)$S['available'] . ' available' : 'no engineers in this filter' ?></span></div>
   <div class="kpi"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
-    <span class="k-sub"><?= $money($tot['invoiced']) ?> invoiced · <?= $money($tot['paid']) ?> received</span>
-    <span class="k-sub"><?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></div>
+    <span class="k-sub"><?= $money($tot['invoiced']) ?> invoiced · <?= $money($tot['paid']) ?> received · <?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></div>
   <?php if ($sal): ?>
   <div class="kpi"><span class="k-lab">Direct cost</span><span class="k-val"><?= $money($tot['cost']) ?></span>
     <span class="k-sub"><?= $money($tot['labour']) ?> time · <?= $money($tot['expenses']) ?> expenses · <?= $money($tot['subcon']) ?> sub-con</span></div>
   <div class="kpi"><span class="k-lab">Profit before branch costs</span><span class="k-val"><?= $money($tot['profit']) ?></span>
-    <span class="k-sub"><?= ($mp = mis_margin_pct($tot['revenue'], $tot['profit'])) !== null ? $mp . '% margin' : 'no revenue' ?></span>
-    <span class="k-sub"><?= $vs($tot['profit'], $LY['profit'], true) ?></span></div>
+    <span class="k-sub"><?= ($mp = mis_margin_pct($tot['revenue'], $tot['profit'])) !== null ? $mp . '% margin' : 'no revenue' ?> · <?= $vs($tot['profit'], $LY['profit'], true) ?></span></div>
   <div class="kpi"><span class="k-lab">Branch costs allocated</span><span class="k-val"><?= $money($S['sharedTotal']) ?></span>
     <span class="k-sub"><?= $S['sharedTotal'] > 0 ? 'from the month-end run' : 'month-end run not stored yet' ?></span></div>
   <div class="kpi"><span class="k-lab">Profit after branch costs</span>

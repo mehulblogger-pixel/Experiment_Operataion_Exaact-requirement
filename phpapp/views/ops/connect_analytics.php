@@ -20,11 +20,6 @@
 
 <style>
   .an-num{font-variant-numeric:tabular-nums}
-  .an-kpi{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-  .an-kpi .k{flex:1 1 130px;padding:13px 15px;border:1px solid var(--line,#e5e7eb);border-radius:13px;background:var(--card,#fff)}
-  .an-kpi .lab{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#777)}
-  .an-kpi .v{font-size:26px;font-weight:700;margin-top:2px}
-  .an-kpi .d{font-size:12px;color:var(--muted,#888)}
   .an-insight{margin:4px 0 14px;padding:13px 16px;border:1px solid rgba(15,125,125,.3);border-left:4px solid #0f7d7d;border-radius:10px;background:rgba(15,125,125,.05);font-weight:600}
   .an-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff);padding:16px;margin-top:14px}
   .an-card h2{margin:0 0 10px;font-size:17px}
@@ -57,11 +52,11 @@
 
 <?php if ($insight): ?><div class="an-insight">💡 <?= e($insight) ?></div><?php endif; ?>
 
-<div class="an-kpi">
-  <div class="k"><div class="lab">Fill rate</div><div class="v an-num"><?= (int)($head['fill_rate'] ?? 0) ?>%</div><div class="d"><?= (int)($head['awarded'] ?? 0) ?> of <?= (int)($head['posted'] ?? 0) ?> posted</div></div>
-  <div class="k"><div class="lab">Open now</div><div class="v an-num"><?= (int)($head['open'] ?? 0) ?></div><div class="d"><?= (int)($head['applications'] ?? 0) ?> applications</div></div>
-  <div class="k"><div class="lab">Avg days to award</div><div class="v an-num"><?= (float)($head['avg_days_to_award'] ?? 0) ?></div></div>
-  <div class="k"><div class="lab">Talent supply</div><div class="v an-num"><?= (int)($head['supply'] ?? 0) ?></div><div class="d"><?= (int)($head['pool'] ?? 0) ?> pool · <?= (int)($head['bench'] ?? 0) ?> bench</div></div>
+<div class="kpi-row">
+  <div class="kpi"><span class="k">Fill rate</span><span class="v an-num"><?= (int)($head['fill_rate'] ?? 0) ?>%</span><span class="d"><?= (int)($head['awarded'] ?? 0) ?> of <?= (int)($head['posted'] ?? 0) ?> posted</span></div>
+  <div class="kpi"><span class="k">Open now</span><span class="v an-num"><?= (int)($head['open'] ?? 0) ?></span><span class="d"><?= (int)($head['applications'] ?? 0) ?> applications</span></div>
+  <div class="kpi"><span class="k">Avg days to award</span><span class="v an-num"><?= (float)($head['avg_days_to_award'] ?? 0) ?></span></div>
+  <div class="kpi"><span class="k">Talent supply</span><span class="v an-num"><?= (int)($head['supply'] ?? 0) ?></span><span class="d"><?= (int)($head['pool'] ?? 0) ?> pool · <?= (int)($head['bench'] ?? 0) ?> bench</span></div>
 </div>
 
 <!-- Supply vs demand -->

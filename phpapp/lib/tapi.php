@@ -585,20 +585,24 @@ function kpi_card($card, $cmp = null, $opts = []) {
         $goodUp = strtoupper((string)($card['direction'] ?? '')) === 'HIGHER';
         $isGood = ($cmp['trend'] === 'up' && $goodUp) || ($cmp['trend'] === 'down' && !$goodUp);
         $cls = $cmp['trend'] === 'flat' ? '' : ($isGood ? 'up' : 'down');
-        $delta = '<div class="d ' . $cls . '">' . $arrow . ' ' . $esc(abs((float)$cmp['variance_pct'])) . '% ' . $esc($cmp['label'] ?? 'vs prev') . '</div>';
+        $delta = '<span class="' . $cls . '">' . $arrow . ' ' . $esc(abs((float)$cmp['variance_pct'])) . '% ' . $esc($cmp['label'] ?? 'vs prev') . '</span>';
     }
     $tgt = '';
     if (($card['target'] ?? null) !== null && $card['target'] !== '') {
-        $tgt = '<div class="kt">Target ' . $esc(tapi_fmt_value($card['target'], $card['unit'] ?? 'count')) . '</div>';
+        $tgt = 'Target ' . $esc(tapi_fmt_value($card['target'], $card['unit'] ?? 'count'));
     }
     $lin = '';
     if (!empty($card['lineage'])) {
         $src = implode(', ', array_unique(array_map(fn($l) => (string)$l['source'], $card['lineage'])));
-        $lin = '<div class="klin" title="Data source">' . $esc($src) . '</div>';
+        $lin = 'Data source: ' . $src;
     }
+    //  Owner, 3 Dec 2026 — the one KPI card: one note (change · target); the data
+    //  source is the card's hover text, so the number is still traceable.
+    $note = implode(' · ', array_filter([$delta, $tgt]));
     $inner = '<div class="k">' . $esc($card['name'] ?? '') . '</div>'
-           . '<div class="v">' . $esc($val) . '</div>' . $delta . $tgt . $lin;
-    $open = $href !== '' ? '<a class="kpi tapi-kpi tone-' . $tone . '" href="' . $esc($href) . '">' : '<div class="kpi tapi-kpi tone-' . $tone . '">';
+           . '<div class="v">' . $esc($val) . '</div>' . ($note !== '' ? '<div class="d">' . $note . '</div>' : '');
+    $ttl = $lin !== '' ? ' title="' . $esc(($card['name'] ?? '') . ' — ' . $lin) . '"' : '';
+    $open = $href !== '' ? '<a class="kpi tapi-kpi tone-' . $tone . '" href="' . $esc($href) . '"' . $ttl . '>' : '<div class="kpi tapi-kpi tone-' . $tone . '"' . $ttl . '>';
     $close = $href !== '' ? '</a>' : '</div>';
     return $open . $inner . $close;
 }
@@ -619,13 +623,7 @@ function kpi_card_row($defs, $ctx = [], $cmpMode = '') {
 function tapi_style() {
     static $done = false; if ($done) return ''; $done = true;
     return '<style>
-    .tapi-kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-left-width:4px;text-decoration:none;color:inherit;display:block}
-    .tapi-kpi.tone-ok{border-left-color:var(--ok)} .tapi-kpi.tone-warn{border-left-color:var(--warn)}
-    .tapi-kpi.tone-bad{border-left-color:var(--bad)} .tapi-kpi.tone-mut{border-left-color:var(--line)} .tapi-kpi.tone-info{border-left-color:var(--info,#0ea5e9)}
-    .tapi-kpi .k{font-size:12.5px;color:var(--muted);letter-spacing:.02em} .tapi-kpi .v{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
-    .tapi-kpi .d{font-size:12px;margin-top:3px} .tapi-kpi .d.up{color:var(--ok)} .tapi-kpi .d.down{color:var(--bad)}
-    .tapi-kpi .kt,.tapi-kpi .klin{font-size:11.5px;color:var(--muted);margin-top:3px}
-    .tapi-kpi-row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:0 0 20px}
+    .tapi-kpi .d .up{color:var(--ok)} .tapi-kpi .d .down{color:var(--bad)}   /* the card itself is the one KPI card (app.css) */
     .tapi-filter{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px 0;margin:0 0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
     .tapi-filter label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
     .tapi-fresh{font-size:12px;color:var(--muted);margin:0 0 14px}

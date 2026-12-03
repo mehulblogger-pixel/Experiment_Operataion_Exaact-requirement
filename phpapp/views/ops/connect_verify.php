@@ -20,11 +20,6 @@
 </div>
 
 <style>
-  .vk-row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-  .vk{flex:1 1 150px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:var(--card,#fff)}
-  .vk .k{font-size:12px;color:var(--muted,#777);text-transform:uppercase;letter-spacing:.03em}
-  .vk .v{font-size:24px;font-weight:700;margin-top:2px}
-  .vk .b{font-size:12px;color:var(--muted,#888)}
   .vp{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
   .vp-p{background:rgba(201,162,39,.14);color:#8a6d12}
   .vp-v{background:rgba(16,122,74,.14);color:#0b7a4a}
@@ -45,13 +40,9 @@
 </style>
 
 <!-- Where the whole pool sits on the ladder -->
-<div class="vk-row">
+<div class="kpi-row">
   <?php foreach ($ladder as $t): $c = (int)($tierCounts[$t['key']] ?? 0); ?>
-    <div class="vk">
-      <div class="k"><?= e($t['label']) ?></div>
-      <div class="v"><?= $c ?></div>
-      <div class="b"><?= e($t['blurb']) ?></div>
-    </div>
+    <div class="kpi"><span class="k"><?= e($t['label']) ?></span><span class="v"><?= $c ?></span><span class="d"><?= e($t['blurb']) ?></span></div>
   <?php endforeach; ?>
 </div>
 
