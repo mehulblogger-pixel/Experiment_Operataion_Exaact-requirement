@@ -13,10 +13,10 @@ $pill = function ($s) {
 ?>
 <style>
   .cxpill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-  .cxpill.ok{background:#e7f5ef;color:#0f7d5a}.cxpill.info{background:#e6f0fb;color:#1858a8}
-  .cxpill.warn{background:#fbf3d8;color:#8a6d0b}.cxpill.bad{background:#f6e6e6;color:#9a2a2a}.cxpill.muted{background:#eceff1;color:#5b6b6a}
+  .cxpill.ok{background:var(--ok-bg);color:var(--ok-ink)}.cxpill.info{background:var(--info-bg);color:var(--info)}
+  .cxpill.warn{background:var(--gold-bg);color:var(--gold)}.cxpill.bad{background:var(--bad-bg);color:var(--bad-ink)}.cxpill.muted{background:var(--brand-bg);color:var(--muted)}
   .cxform label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
-  .cxform input,.cxform select,.cxform textarea{width:100%;padding:11px;border:1px solid var(--line,#dde3e2);border-radius:10px;font-size:15px;background:var(--card,#fff);color:inherit}
+  .cxform input,.cxform select,.cxform textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--card);color:inherit}
   .cxgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:560px){.cxgrid{grid-template-columns:1fr}}
 </style>
@@ -52,18 +52,18 @@ $pill = function ($s) {
 <div class="panel" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center;justify-content:space-between">
   <div style="display:flex;flex-wrap:wrap;gap:18px 26px;align-items:baseline">
     <div><div class="sub" style="font-size:12px">Commission rate</div><div style="font-size:22px;font-weight:800"><?= e($crate) ?>%</div><?php $cshare = function_exists('connect_commission_client_share') ? connect_commission_client_share() : 50; $nf = fn($n) => rtrim(rtrim(nf((float)$n, 2), '0'), '.'); ?><div class="sub" style="font-size:11px">on the fee · client <?= e($nf($cshare)) ?>% / professional <?= e($nf(100 - $cshare)) ?>%</div></div>
-    <div><div class="sub" style="font-size:12px">Earned (accepted)</div><div style="font-size:22px;font-weight:800;color:#0f7d5a"><?= e($cinr($commission['earned'] ?? 0)) ?></div></div>
+    <div><div class="sub" style="font-size:12px">Earned (accepted)</div><div style="font-size:22px;font-weight:800;color:var(--ok-ink)"><?= e($cinr($commission['earned'] ?? 0)) ?></div></div>
     <div><div class="sub" style="font-size:12px">Settled</div><div style="font-size:22px;font-weight:800"><?= e($cinr($commission['settled'] ?? 0)) ?></div></div>
-    <div><div class="sub" style="font-size:12px">In review</div><div style="font-size:22px;font-weight:800;color:#8a6d0b"><?= e($cinr($commission['pipeline'] ?? 0)) ?></div></div>
+    <div><div class="sub" style="font-size:12px">In review</div><div style="font-size:22px;font-weight:800;color:var(--gold)"><?= e($cinr($commission['pipeline'] ?? 0)) ?></div></div>
   </div>
   <?php if ($is_master): ?>
   <form method="post" action="/connect-requirements" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0">
     <input type="hidden" name="action" value="set_commission">
-    <label style="font-size:13px;color:var(--muted,#5b6b6a)">Set rate
-      <input type="number" name="commission_pct" value="<?= e($crate) ?>" min="0" max="100" step="0.25" style="width:80px;padding:8px;border:1px solid var(--line,#dde3e2);border-radius:8px;margin-left:6px">%
+    <label style="font-size:13px;color:var(--muted)">Set rate
+      <input type="number" name="commission_pct" value="<?= e($crate) ?>" min="0" max="100" step="0.25" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-left:6px">%
     </label>
-    <label style="font-size:13px;color:var(--muted,#5b6b6a)" title="The rest is taken from the professional's fee">Client pays
-      <input type="number" name="client_share" value="<?= e($nf($cshare)) ?>" min="0" max="100" step="5" style="width:70px;padding:8px;border:1px solid var(--line,#dde3e2);border-radius:8px;margin-left:6px">% of it
+    <label style="font-size:13px;color:var(--muted)" title="The rest is taken from the professional's fee">Client pays
+      <input type="number" name="client_share" value="<?= e($nf($cshare)) ?>" min="0" max="100" step="5" style="width:70px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-left:6px">% of it
     </label>
     <button class="btn secondary" type="submit">Save</button>
   </form>

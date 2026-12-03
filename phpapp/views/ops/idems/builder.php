@@ -48,7 +48,7 @@ $fc = $formCheck ?? null; if ($fc && $fc['level'] !== 'PASS' && !empty($fc['issu
   <div class="ctitle" style="margin-top:0"><h3>Live preview <span class="muted" style="font-weight:400">— the finished report with sample data, refreshed as you arrange fields</span></h3>
     <span><button type="button" class="btn small secondary" id="bld-preview-reload">↻ Refresh</button>
       <button type="button" class="btn small secondary" id="bld-preview-close">Hide</button></span></div>
-  <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f5f5f5">
+  <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)">
     <iframe id="bld-preview-frame" title="Report preview" style="width:100%;height:660px;border:0;display:block"></iframe>
   </div>
 </div>
@@ -252,14 +252,14 @@ $fc = $formCheck ?? null; if ($fc && $fc['level'] !== 'PASS' && !empty($fc['issu
   .bld-fmain{flex:1;min-width:0}
   .bld-act{white-space:nowrap;display:flex;gap:3px;align-items:center}
   .bld-act form{margin:0}
-  .bld-grip{cursor:grab;color:var(--muted,#999);font-size:15px;user-select:none;padding:0 2px}
+  .bld-grip{cursor:grab;color:var(--muted);font-size:15px;user-select:none;padding:0 2px}
   .bld-field.dragging{opacity:.45}
   .bld-drop{min-height:14px;border-radius:8px;transition:background .12s,box-shadow .12s}
-  .bld-drop.drop-hot{background:color-mix(in srgb,var(--accent,#2b6cff) 10%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent,#2b6cff) 45%,transparent)}
+  .bld-drop.drop-hot{background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
   .bld-section.sec-dragging{opacity:.5}
   .bld-shead h3{display:flex;align-items:center;gap:6px}
   .bld-sec-card{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card,var(--panel2));cursor:pointer;transition:border-color .12s,background .12s}
-  .bld-sec-card:hover{border-color:var(--accent,#2b6cff);background:color-mix(in srgb,var(--accent,#2b6cff) 7%,transparent)}
+  .bld-sec-card:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
   .bld-sec-card .t{font-weight:700;font-size:13.5px;color:var(--ink)}
   .bld-sec-card .d{font-size:11.5px;color:var(--muted);line-height:1.35}
   .ctrow{display:flex;gap:6px;margin:0 0 5px;align-items:center}

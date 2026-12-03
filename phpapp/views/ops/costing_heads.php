@@ -19,7 +19,7 @@ $labels = []; foreach ($lib as $c => $r) $labels[$c] = $r['label'];
 $todayStr = date('Y-m-d');
 $ed = ($editCode !== '' && isset($today[$editCode])) ? $today[$editCode] : (($editCode !== '' && isset($lib[$editCode])) ? $lib[$editCode] : null);
 $ev = fn($k, $d = '') => $e($ed[$k] ?? $d);
-$tone = ['PAY' => '#0f5f5c', 'STAT' => '#92400e', 'COST' => '#374151'];
+$tone = ['PAY' => 'var(--brand)', 'STAT' => 'var(--warn-ink)', 'COST' => 'var(--ink)'];
 ?>
 <style>
   .chl .tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -27,7 +27,7 @@ $tone = ['PAY' => '#0f5f5c', 'STAT' => '#92400e', 'COST' => '#374151'];
   .chl .tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
   .chl .tbl tr.off td{opacity:.55}
   .chl .code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted)}
-  .chl .tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:#fffbeb;color:#92400e;border:1px solid #fcd34d;margin-left:4px}
+  .chl .tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);margin-left:4px}
   .chl .grp{font-size:12px;font-weight:700;margin:14px 0 6px}
   .chl .acts{display:flex;gap:6px;flex-wrap:wrap}
   .chl .ofbox{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px}
@@ -75,7 +75,7 @@ $tone = ['PAY' => '#0f5f5c', 'STAT' => '#92400e', 'COST' => '#374151'];
           <td><?= $e(ch_item_summary($shown, $labels)) ?>
             <?php if (!empty($shown['note'])): ?><div class="muted" style="font-size:12px;margin-top:3px">💬 <?= $e($shown['note']) ?></div><?php endif; ?>
             <?php foreach ($future as $fv): $fs = json_decode((string)$fv['spec'], true) ?: []; ?>
-              <div style="font-size:12px;margin-top:4px;color:#92400e">From <?= $e(fdate($fv['effective_from'])) ?>: <?= $e(ch_item_summary($fs + ['type' => 'AMOUNT'], $labels)) ?></div>
+              <div style="font-size:12px;margin-top:4px;color:var(--warn-ink)">From <?= $e(fdate($fv['effective_from'])) ?>: <?= $e(ch_item_summary($fs + ['type' => 'AMOUNT'], $labels)) ?></div>
             <?php endforeach; ?></td>
           <td><?= $now ? ((string)$now['effective_from'] <= '2000-01-01' ? '<span class="muted">from the start</span>' : $e(fdate($now['effective_from']))) : '<span class="muted">not yet</span>' ?>
             <?php if (count($vers) > 1): ?><details style="font-size:12px;margin-top:4px"><summary class="muted" style="cursor:pointer"><?= count($vers) ?> values</summary>

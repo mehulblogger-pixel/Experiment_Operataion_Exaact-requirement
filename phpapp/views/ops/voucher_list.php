@@ -46,7 +46,7 @@
 </div>
 
 <?php if ($waitIds): ?>
-  <div class="panel" style="border-left:3px solid var(--accent,#2b6cff);padding:10px 14px">
+  <div class="panel" style="border-left:3px solid var(--accent);padding:10px 14px">
     <strong><?= count($waitIds) ?> <?= e(count($waitIds) == 1 ? Tl('voucher') : Tlp('voucher')) ?> waiting for your approval</strong>
     <span class="muted"> — marked "Your turn" below. Open one to approve it or send it back with a reason.</span>
   </div>

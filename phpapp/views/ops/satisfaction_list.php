@@ -15,7 +15,7 @@ $scoreBadge = function ($score) use ($scale) {
 
 <div class="kpi-row">
   <div class="kpi"><span class="kic">⭐</span><div class="k">Average score</div>
-    <div class="v"><?= $sum['avg'] === null ? '—' : e($sum['avg']) . '<span style="font-size:14px;color:#889">/' . (int)$sum['scale'] . '</span>' ?></div>
+    <div class="v"><?= $sum['avg'] === null ? '—' : e($sum['avg']) . '<span style="font-size:14px;color:var(--field-line)">/' . (int)$sum['scale'] . '</span>' ?></div>
     <div class="d"><?= (int)$sum['received'] ?> response<?= (int)$sum['received'] === 1 ? '' : 's' ?></div></div>
   <div class="kpi"><span class="kic">📨</span><div class="k">Response rate</div>
     <div class="v"><?= $sum['response_rate'] === null ? '—' : (int)$sum['response_rate'] . '%' ?></div>

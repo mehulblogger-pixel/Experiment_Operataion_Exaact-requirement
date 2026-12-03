@@ -22,13 +22,13 @@
       <tr><td style="padding:4px 0"><?= e($ln['label']) ?></td><td style="text-align:right"><?= (int) $ln['amount'] < 0 ? '− ' : '' ?><?= e($sym . nf(abs((int) $ln['amount']))) ?> / <?= e($rv['period']) ?></td></tr>
     <?php endforeach; ?>
     <?php if (!empty($rv['rows'])): $first = true; foreach ($rv['rows'] as [$lbl, $amt, $last]): if ($last) continue; ?>
-      <tr<?= $first ? ' style="border-top:1px solid var(--line,#e5e7eb)"' : '' ?>><td style="padding:4px 0"><?= e($lbl) ?></td><td style="text-align:right"><?= $amt < 0 ? '− ' : '' ?><?= e($sym . nf(abs((int) $amt))) ?></td></tr>
+      <tr<?= $first ? ' style="border-top:1px solid var(--line)"' : '' ?>><td style="padding:4px 0"><?= e($lbl) ?></td><td style="text-align:right"><?= $amt < 0 ? '− ' : '' ?><?= e($sym . nf(abs((int) $amt))) ?></td></tr>
     <?php $first = false; endforeach; else: ?>
-    <tr style="border-top:1px solid var(--line,#e5e7eb)"><td style="padding:6px 0">Full price of this plan</td><td style="text-align:right"><?= e($sym . nf($rv['list'])) ?></td></tr>
+    <tr style="border-top:1px solid var(--line)"><td style="padding:6px 0">Full price of this plan</td><td style="text-align:right"><?= e($sym . nf($rv['list'])) ?></td></tr>
     <?php if ($rv['credit'] > 0): ?>
       <tr><td style="padding:4px 0">Less: unused part of your current plan</td><td style="text-align:right">− <?= e($sym . nf($rv['credit'])) ?></td></tr>
     <?php endif; endif; ?>
-    <tr style="font-weight:700;border-top:1px solid var(--line,#e5e7eb)"><td style="padding:6px 0">To pay now<?= !empty($rv['rows']) ? ' — ' . e(end($rv['rows'])[0]) : '' ?><?= (is_array($amt['tax'] ?? null) && !empty($amt['tax']['on'])) ? ' (before GST)' : '' ?></td><td style="text-align:right"><?= e($sym . nf($rv['price'])) ?></td></tr>
+    <tr style="font-weight:700;border-top:1px solid var(--line)"><td style="padding:6px 0">To pay now<?= !empty($rv['rows']) ? ' — ' . e(end($rv['rows'])[0]) : '' ?><?= (is_array($amt['tax'] ?? null) && !empty($amt['tax']['on'])) ? ' (before GST)' : '' ?></td><td style="text-align:right"><?= e($sym . nf($rv['price'])) ?></td></tr>
   </table>
 </div>
 <?php endif; ?>
@@ -40,7 +40,7 @@
     <?php else: $half = rtrim(rtrim(nf((float) $tx['rate'] / 2, 2), '0'), '.'); ?>
       <tr><td style="padding:4px 0">CGST <?= e($half) ?>%</td><td style="text-align:right"><?= e($sym . nf((int) $tx['cgst'])) ?></td></tr>
       <tr><td style="padding:4px 0">SGST <?= e($half) ?>%</td><td style="text-align:right"><?= e($sym . nf((int) $tx['sgst'])) ?></td></tr><?php endif; ?>
-    <tr style="font-weight:700;border-top:1px solid var(--line,#e5e7eb)"><td style="padding:6px 0">Total to pay</td><td style="text-align:right"><?= e($sym . nf((int) $tx['gross'])) ?></td></tr>
+    <tr style="font-weight:700;border-top:1px solid var(--line)"><td style="padding:6px 0">Total to pay</td><td style="text-align:right"><?= e($sym . nf((int) $tx['gross'])) ?></td></tr>
   </table>
   <?php $bt = (array) ($amt['buyer'] ?? []); ?>
   <p style="font-size:13px;margin:10px 0 0">Invoice to <b><?= e($bt['name'] ?? '') ?></b> · <?= $tx['buyer_gstin'] !== '' ? 'GSTIN <b>' . e($tx['buyer_gstin']) . '</b>' : 'not GST-registered' ?>

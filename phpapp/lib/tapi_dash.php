@@ -91,7 +91,7 @@ function tapi_render_dashboard($role, $filters) {
         elseif (function_exists('tosrm_office_scope')) $dOff = tosrm_office_scope();
         $dd = tosrm_disruptions($dOff, (string)($ctx['from'] ?? ''), (string)($ctx['to'] ?? ''));
         $h .= '<h3 style="margin:22px 0 10px;font-size:15px">Disruptions &amp; changes '
-            . '<span style="font-size:12px;font-weight:400;color:#9aa3af">— client &amp; office cancellations, engineer changes, no-shows for the selected period</span></h3>'
+            . '<span style="font-size:12px;font-weight:400;color:var(--field-line)">— client &amp; office cancellations, engineer changes, no-shows for the selected period</span></h3>'
             . tosrm_disruptions_html($dd);
     }
     return $h;

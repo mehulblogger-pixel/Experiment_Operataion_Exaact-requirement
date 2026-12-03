@@ -18,11 +18,11 @@ foreach ($positions as $p) $posName[(int)$p['id']] = $p['name'];
 <div style="display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start">
   <!-- List -->
   <div class="panel" style="padding:0">
-    <div style="padding:12px 15px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:14px">All positions (<?= count($positions) ?>)</div>
+    <div style="padding:12px 15px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px">All positions (<?= count($positions) ?>)</div>
     <div>
       <?php if (!$positions): ?><div class="muted" style="padding:14px 15px">None yet — add one.</div><?php endif; ?>
       <?php foreach ($positions as $p): $on = $sel && (int)$p['id'] === (int)$sel['id']; ?>
-        <a href="/positions?id=<?= (int)$p['id'] ?>" style="display:block;padding:11px 15px;border-bottom:1px solid var(--line,#eef1f5);color:inherit;text-decoration:none;<?= $on ? 'background:var(--brand,#1e40af);color:#fff' : '' ?>">
+        <a href="/positions?id=<?= (int)$p['id'] ?>" style="display:block;padding:11px 15px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;<?= $on ? 'background:var(--brand);color:var(--on-brand)' : '' ?>">
           <div style="font-weight:600;font-size:13.5px"><?= $e($p['name']) ?><?= (int)$p['active'] === 0 ? ' <span class="pill p-mut" style="font-size:10px">off</span>' : '' ?></div>
           <div style="font-size:11.5px;opacity:.8"><?= $e($p['department'] ?: '—') ?><?= $p['grade'] ? ' · ' . $e($p['grade']) : '' ?> · vac <?= max(0, (int)$p['sanctioned_headcount'] - (int)$p['occupied_headcount']) ?>/<?= (int)$p['sanctioned_headcount'] ?></div>
         </a>
@@ -81,5 +81,5 @@ foreach ($positions as $p) $posName[(int)$p['id']] = $p['name'];
     </form>
   </div>
 </div>
-<style>.ff label{display:block;font-size:12px;font-weight:600;color:var(--ink,#28313f);margin-bottom:4px}
+<style>.ff label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
 @media(max-width:820px){.ff-grid{grid-template-columns:1fr !important}}</style>

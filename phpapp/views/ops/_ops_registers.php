@@ -68,7 +68,7 @@ $regTable = function (array $rows, $headHtml, $emptyHtml) use ($regCap) {
   <?php
   $rows = [];
   foreach (($backlog ?? []) as $b) {
-      $rows[] = '<tr' . (!empty($b['overdue']) ? ' style="background:rgba(180,35,43,.06)"' : '') . '>'
+      $rows[] = '<tr' . (!empty($b['overdue']) ? ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' : '') . '>'
           . '<td><a href="/call?id=' . (int)$b['id'] . '#ops">' . e($b['call_code'] ?: ('#' . $b['id'])) . '</a></td>'
           . '<td>' . e($b['client_name'] ?: '—') . '</td>'
           . '<td>' . e(INSPECTION_TYPES[$b['inspection_type']] ?? $b['inspection_type']) . '</td>'

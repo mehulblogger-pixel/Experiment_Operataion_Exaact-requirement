@@ -78,7 +78,7 @@
       <?php if ($pending): ?><span class="pill p-warn"><?= count($pending) ?> new</span><?php else: ?><span class="muted">(<?= count($requests) ?>)</span><?php endif; ?></h3>
   </div>
   <?php $mode = function_exists('workspace_entry_mode') ? workspace_entry_mode() : ($signupOn ? 'apply' : 'closed'); ?>
-  <form method="post" action="/workspace-signup-toggle" style="margin:0 0 12px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:var(--soft,#f8fafc)">
+  <form method="post" action="/workspace-signup-toggle" style="margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft)">
     <div style="font-weight:600;margin-bottom:6px">How does a new company get a workspace?</div>
     <?php foreach ((defined('WORKSPACE_ENTRY_MODES') ? WORKSPACE_ENTRY_MODES : []) as $k => $lab): ?>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13.5px"><input type="radio" name="mode" value="<?= e($k) ?>" <?= $mode === $k ? 'checked' : '' ?> style="margin-top:3px"> <span><?= e($lab) ?></span></label>
@@ -111,7 +111,7 @@
                   onsubmit="return confirm('Approve “<?= e($r['company'] ?? '') ?>” and create this workspace?')">
               <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
               <input name="sub" value="<?= e($reqSub) ?>" pattern="[a-z0-9-]+" title="lowercase letters, digits, hyphens"
-                     style="width:110px;font-size:13px;padding:6px 8px;border:1px solid var(--line, #ccc);border-radius:8px"
+                     style="width:110px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"
                      aria-label="Workspace name">
               <button class="btn small" type="submit">Approve</button></form>
             <form method="post" action="/tenant-request-reject" style="display:inline"
@@ -148,17 +148,17 @@
     one client ever seeing another's data. The only question is who creates it: this app, or you by hand in your hosting panel.</p>
 
   <?php if ($selfOn): ?>
-    <div style="padding:12px 14px;border:1px solid #a7f3d0;background:#ecfdf5;border-radius:10px;font-size:13.5px;color:#065f46">
+    <div style="padding:12px 14px;border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:10px;font-size:13.5px;color:var(--ok-ink)">
       <b>&#128737;&#65039; On &mdash; this server lets the app create databases itself.</b>
       Every new company gets its own MySQL database automatically. Nothing to do per client.
     </div>
   <?php else: ?>
-    <div style="padding:12px 14px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;font-size:13.5px;color:#1e3a8a">
+    <div style="padding:12px 14px;border:1px solid var(--info-line);background:var(--info-bg);border-radius:10px;font-size:13.5px;color:var(--info-ink)">
       <b>Try this first &mdash; it takes ten seconds.</b><br>
       Some hosting lets an application create its own databases and some does not, and the only way to find out is to ask.
       This test creates one empty database with a random name and deletes it again immediately. Nothing you already have is
       read, changed or removed.
-      <?php if ($selfRun && !$selfOn): ?><br><span style="color:#7f1d1d"><b>Last answer: no.</b> This is set by the privileges on the database login, not by the kind of hosting &mdash; a managed panel restricts it whether the server is shared or a VPS. Use one of the options below.</span><?php endif; ?>
+      <?php if ($selfRun && !$selfOn): ?><br><span style="color:var(--bad-ink)"><b>Last answer: no.</b> This is set by the privileges on the database login, not by the kind of hosting &mdash; a managed panel restricts it whether the server is shared or a VPS. Use one of the options below.</span><?php endif; ?>
     </div>
     <form method="post" action="/db-selfcreate-test" style="margin-top:10px">
       <button class="btn" type="submit">Test whether this server can create databases</button>
@@ -233,14 +233,14 @@
     subdomain) for you. In cPanel → <strong>Manage API Tokens</strong>, create a token; paste it below. It has the
     same power as your cPanel login, so it is kept on this control site only and shown masked.</p>
   <?php if (!$cpOn): ?>
-  <div style="margin:10px 0 14px;padding:12px 14px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;font-size:13.5px;color:#78350f">
+  <div style="margin:10px 0 14px;padding:12px 14px;border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:10px;font-size:13.5px;color:var(--warn-ink)">
     <b>&#9888;&#65039; This also decides how safe each client's data is.</b><br>
     Without it, a new workspace's data is kept in a <b>file</b> on the server. With it, every new workspace gets its
     <b>own real MySQL database</b> &mdash; which no file upload, however careless, can delete. If you can connect
     cPanel, do it before adding your next client.
   </div>
   <?php else: ?>
-  <div style="margin:10px 0 14px;padding:12px 14px;border:1px solid #a7f3d0;background:#ecfdf5;border-radius:10px;font-size:13.5px;color:#065f46">
+  <div style="margin:10px 0 14px;padding:12px 14px;border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:10px;font-size:13.5px;color:var(--ok-ink)">
     <b>&#128737;&#65039; Connected &mdash; new workspaces get their own MySQL database automatically.</b>
     Their data is stored in the database, not as a file in this folder, so an upload can never delete it.
   </div>

@@ -17,8 +17,8 @@
 </div>
 
 <?php if ($poolBlock !== ''): ?>
-<div class="panel" role="status" style="border-left:4px solid var(--amber,#d97706);background:#fffdf5;padding:12px 15px">
-  <b style="color:#92400e"><?= $poolLocked ? 'You can view this ' . e(Tl('candidate')) . ', not work on them.' : (!empty($poolEnded) ? 'Back in the pool.' : 'Open to every office — no interview yet.') ?></b>
+<div class="panel" role="status" style="border-left:4px solid var(--amber);background:var(--panel);padding:12px 15px">
+  <b style="color:var(--warn-ink)"><?= $poolLocked ? 'You can view this ' . e(Tl('candidate')) . ', not work on them.' : (!empty($poolEnded) ? 'Back in the pool.' : 'Open to every office — no interview yet.') ?></b>
   <span><?= e($poolBlock) ?></span>
 </div>
 <?php if ($poolLocked): ?>
@@ -54,8 +54,8 @@ if (function_exists('recruitpipe_candidate_panel')) recruitpipe_candidate_panel(
 <?php // §11 — heads-up when other records look like the same person.
 $dupes = $dupes ?? []; $subDupes = $subDupes ?? [];
 if ($dupes): ?>
-<div class="panel" style="border-left:4px solid var(--amber,#d97706);background:#fffdf5;padding:12px 15px">
-  <b style="color:#92400e">⚠ Possible duplicate<?= count($dupes) > 1 ? 's' : '' ?>:</b>
+<div class="panel" style="border-left:4px solid var(--amber);background:var(--panel);padding:12px 15px">
+  <b style="color:var(--warn-ink)">⚠ Possible duplicate<?= count($dupes) > 1 ? 's' : '' ?>:</b>
   <?php foreach ($dupes as $i => $dp): ?><?= $i ? ' · ' : ' ' ?><a href="/candidate?id=<?= (int)$dp['id'] ?>"><?= e(trim(($dp['first_name'] ?? '') . ' ' . ($dp['last_name'] ?? ''))) ?> (<?= e($dp['cand_code']) ?>)</a> <span class="pill <?= $dp['confidence'] >= 90 ? 'p-bad' : 'p-warn' ?>" style="font-size:10.5px"><?= (int)$dp['confidence'] ?>% · <?= e($dp['reasons']) ?></span><?php endforeach; ?>
   <span class="muted"> — same person? Open the other record instead of keeping two.</span>
 </div>
@@ -195,7 +195,7 @@ if ($proMatches || $proLink):
   $person = $person ?? null;
   if ($person && !empty($person['linked'])):
     $pl = []; if (($person['pools']['professional'] ?? 0) > 0) $pl[] = 'marketplace'; if (($person['pools']['inspector'] ?? 0) > 0) $pl[] = 'operations inspector'; if (($person['pools']['candidate'] ?? 0) > 0) $pl[] = 'recruitment'; ?>
-  <p class="msg" style="margin:0 0 8px;font-size:12.5px;background:var(--panel-2,#eef1f3);border-radius:6px;padding:8px 12px">
+  <p class="msg" style="margin:0 0 8px;font-size:12.5px;background:var(--panel-2);border-radius:6px;padding:8px 12px">
     <strong>🔗 One person across the platform.</strong>
     <?= e($person['name'] ?: 'This person') ?> is present in <?= e(implode(' + ', $pl)) ?>.
     <strong><?= (int)$person['credentials'] ?></strong> credential<?= (int)$person['credentials'] === 1 ? '' : 's' ?> across all pools<?= (int)$person['verified'] > 0 ? ' · <strong>' . (int)$person['verified'] . '</strong> verified' : '' ?>,
@@ -255,7 +255,7 @@ if (!empty($fit) && !empty($linkReq)): [$fl, $ftone] = recruit_fit_band($fit['sc
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Workforce fit <span class="muted">— against <a href="/requisition?id=<?= (int)$linkReq['id'] ?>"><?= e($linkReq['req_code']) ?></a> · <?= e(DESIGNATIONS[$linkReq['designation']] ?? ($linkReq['designation'] ?? '')) ?></span></h3>
   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-    <div style="text-align:center;min-width:82px"><div style="font-size:30px;font-weight:800;line-height:1;color:var(--<?= $fit['score']>=80?'ok':($fit['score']>=55?'warn':'bad') ?>,#333)"><?= (int)$fit['score'] ?>%</div><div class="pill <?= e($ftone) ?>" style="margin-top:4px"><?= e($fl) ?></div></div>
+    <div style="text-align:center;min-width:82px"><div style="font-size:30px;font-weight:800;line-height:1;color:var(--<?= $fit['score']>=80?'ok':($fit['score']>=55?'warn':'bad') ?>,var(--ink))"><?= (int)$fit['score'] ?>%</div><div class="pill <?= e($ftone) ?>" style="margin-top:4px"><?= e($fl) ?></div></div>
     <div style="flex:1;min-width:240px;display:flex;flex-wrap:wrap;gap:6px">
       <?php foreach ($fit['factors'] as $f): $ic = $f['state'] === 'ok' ? '✓' : ($f['state'] === 'part' ? '~' : '✕'); $tone = $f['state'] === 'ok' ? 'p-ok' : ($f['state'] === 'part' ? 'p-mut' : 'p-bad'); ?>
         <span class="pill <?= $tone ?>" style="font-size:11px"><?= $ic ?> <?= e($f['label']) ?><?= $f['note'] ? ' · ' . e($f['note']) : '' ?></span>
@@ -271,7 +271,7 @@ if (!empty($readiness) && in_array($cand['stage'], ['INTERVIEW','OFFERED','ACCEP
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Deployment readiness</h3>
   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-    <div style="text-align:center;min-width:82px"><div style="font-size:30px;font-weight:800;line-height:1;color:var(--<?= !empty($readiness['ready'])?'ok':'warn' ?>,#333)"><?= (int)$readiness['pct'] ?>%</div><div class="muted" style="font-size:11px;margin-top:4px"><?= (int)$readiness['done'] ?>/<?= (int)$readiness['total'] ?> ready</div></div>
+    <div style="text-align:center;min-width:82px"><div style="font-size:30px;font-weight:800;line-height:1;color:var(--<?= !empty($readiness['ready'])?'ok':'warn' ?>,var(--ink))"><?= (int)$readiness['pct'] ?>%</div><div class="muted" style="font-size:11px;margin-top:4px"><?= (int)$readiness['done'] ?>/<?= (int)$readiness['total'] ?> ready</div></div>
     <div style="flex:1;min-width:240px;display:flex;flex-wrap:wrap;gap:6px">
       <?php foreach ($readiness['items'] as $it): if (empty($it['req']) && !empty($it['ok'])) continue; ?>
         <span class="pill <?= !empty($it['ok']) ? 'p-ok' : 'p-warn' ?>" style="font-size:11px"><?= !empty($it['ok']) ? '✓' : '○' ?> <?= e($it['label']) ?><?= !empty($it['note']) ? ' · ' . e($it['note']) : '' ?></span>
@@ -419,8 +419,8 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
   <h3 class="tab-sub" style="margin-top:0">Client submission &amp; interview</h3>
   <?php // §12 — this same person already submitted to this client?
   if ($subDupes): ?>
-  <div style="border-left:4px solid var(--bad,#b91c1c);background:#fef2f2;border-radius:8px;padding:10px 13px;margin-bottom:12px">
-    <b style="color:#991b1b">⚠ Already submitted to this client.</b>
+  <div style="border-left:4px solid var(--bad);background:var(--bad-bg);border-radius:8px;padding:10px 13px;margin-bottom:12px">
+    <b style="color:var(--bad-ink)">⚠ Already submitted to this client.</b>
     <?php foreach ($subDupes as $sd): ?>
       <div style="font-size:13px;margin-top:3px"><a href="/candidate?id=<?= (int)$sd['id'] ?>"><?= e(trim(($sd['first_name'] ?? '') . ' ' . ($sd['last_name'] ?? ''))) ?> (<?= e($sd['cand_code']) ?>)</a> — submitted <?= e($sd['submitted_client_date'] ?: '—') ?><?= $sd['client_feedback'] ? ' · ' . e($sd['client_feedback']) : '' ?></div>
     <?php endforeach; ?>
@@ -539,8 +539,8 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
     $wfStrong = $wfStrong ?? []; $wfMatches = $wfMatches ?? []; $wfAckTok = $wfAckTok ?? '';
     $wfWeak = array_values(array_filter($wfMatches, fn($m) => ($m['class'] ?? '') !== 'STRONG'));
     if ($wfStrong): ?>
-    <div style="border-left:4px solid #b45309;background:#fffbeb;border-radius:8px;padding:11px 14px;margin:10px 0">
-      <b style="color:#92400e">⚠ Possible existing team member</b>
+    <div style="border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:8px;padding:11px 14px;margin:10px 0">
+      <b style="color:var(--warn-ink)">⚠ Possible existing team member</b>
       <p class="muted" style="font-size:12.5px;margin:4px 0 8px">Somebody already on the team shares this person's contact details. That is normal for a re-hire — please check it is not the same person being added twice.</p>
       <?php foreach ($wfStrong as $m): ?>
         <div style="font-size:13px;margin-top:4px">
@@ -563,7 +563,7 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
       <?php endif; ?>
     </div>
     <?php elseif ($wfWeak): ?>
-    <div style="border-left:4px solid var(--line,#cbd5e1);background:var(--soft,#f8fafc);border-radius:8px;padding:9px 13px;margin:10px 0">
+    <div style="border-left:4px solid var(--line);background:var(--soft);border-radius:8px;padding:9px 13px;margin:10px 0">
       <span class="muted" style="font-size:12.5px">For information: <?= count($wfWeak) ?> team member<?= count($wfWeak) === 1 ? '' : 's' ?> share this person's name. A name on its own is not a duplicate, so this does not stop anything.</span>
     </div>
     <?php endif; ?>
@@ -687,13 +687,13 @@ usort($tl, fn($a, $b) => strcmp(substr($b['at'], 0, 10) . $b['at'], substr($a['a
 ?>
 <style>
   .ctl{position:relative;margin:6px 0 0;padding-left:26px}
-  .ctl::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line,#e5e7eb)}
+  .ctl::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
   .ctl .ev{position:relative;padding:0 0 15px}
-  .ctl .ev .dot{position:absolute;left:-24px;top:1px;width:18px;height:18px;border-radius:50%;background:var(--card,#fff);border:2px solid var(--brand,#1e40af);display:grid;place-items:center;font-size:9px}
-  .ctl .ev.mut .dot{border-color:var(--muted,#94a3b8)}
+  .ctl .ev .dot{position:absolute;left:-24px;top:1px;width:18px;height:18px;border-radius:50%;background:var(--card);border:2px solid var(--brand);display:grid;place-items:center;font-size:9px}
+  .ctl .ev.mut .dot{border-color:var(--muted)}
   .ctl .ev .t{font-weight:600;font-size:14px}
-  .ctl .ev .d{font-size:12px;color:var(--muted,#656e7a)}
-  .ctl .ev .m{font-size:13px;color:var(--ink,#374151);margin-top:1px}
+  .ctl .ev .d{font-size:12px;color:var(--muted)}
+  .ctl .ev .m{font-size:13px;color:var(--ink);margin-top:1px}
 </style>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Timeline</h3>

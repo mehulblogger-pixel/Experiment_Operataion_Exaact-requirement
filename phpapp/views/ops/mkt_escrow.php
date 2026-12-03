@@ -7,8 +7,8 @@
   $money = fn($n) => e($cur) . nf((float)$n, 2);
   $badge = function ($s) {
       $s = strtoupper((string)$s);
-      $c = ['HELD' => '#0a5c5c', 'DISPUTED' => '#8a5a00', 'RELEASED' => '#2f7a34', 'REFUNDED' => '#9a2a2a'][$s] ?? '#667';
-      return '<span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:#fff;background:' . $c . ';border-radius:999px;padding:2px 9px">' . e($s) . '</span>';
+      $c = ['HELD' => 'var(--brand)', 'DISPUTED' => 'var(--warn-ink)', 'RELEASED' => 'var(--ok)', 'REFUNDED' => 'var(--bad-ink)'][$s] ?? 'var(--muted)';
+      return '<span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--on-brand);background:' . $c . ';border-radius:999px;padding:2px 9px">' . e($s) . '</span>';
   };
 ?>
 <div class="master-head">
@@ -18,7 +18,7 @@
 </div>
 
 <?php if (!$enabled): ?>
-  <div class="panel" style="border-left:4px solid var(--teal,#0a5c5c);max-width:900px">
+  <div class="panel" style="border-left:4px solid var(--teal);max-width:900px">
     <p style="margin:0"><b>Escrow is currently OFF.</b> Nothing changes for anyone — no holds are created and the marketplace behaves exactly as today. Turn it on only when your payment aggregator (e.g. Razorpay Route) is approved and your CA has confirmed the tax position. <b>No real money moves in this build yet</b> — this desk models the hold → release/refund lifecycle so the flow is ready.</p>
   </div>
 <?php endif; ?>
@@ -29,7 +29,7 @@
   <form method="post" action="/marketplace-escrow" class="form-grid" style="align-items:end">
     <input type="hidden" name="action" value="toggle">
     <div class="ff" style="grid-column:1/-1">
-      <label style="display:flex;gap:10px;align-items:center;background:var(--soft,#f6faf9);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+      <label style="display:flex;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
         <input type="checkbox" name="escrow_enabled" value="1" <?= $enabled ? 'checked' : '' ?>>
         <span><b>Turn escrow on</b> — hold client funds and release on report approval.
           <span class="muted" style="display:block;font-size:12px"><?= $enabled ? 'ON — new bookings can be funded into escrow and released when the work is proven done.' : 'OFF — the marketplace is unchanged. This is the safe default.' ?></span></span>
@@ -65,7 +65,7 @@
       <tr>
         <td class="muted" style="font-size:12px">E-<?= (int)$r['id'] ?><br><span style="font-size:11px">eng <?= (int)$r['engagement_id'] ?></span></td>
         <td style="font-size:13px"><b><?= e($r['client_name'] ?: ('Party ' . (int)$r['client_party_id'])) ?></b><br><span class="muted">→ <?= e($r['pro_name'] ?: ('Pro ' . (int)$r['pro_id'])) ?></span>
-          <?php if (!empty($r['dispute_reason']) && $st === 'DISPUTED'): ?><br><span style="color:#8a5a00;font-size:12px">⚠ <?= e($r['dispute_reason']) ?></span><?php endif; ?></td>
+          <?php if (!empty($r['dispute_reason']) && $st === 'DISPUTED'): ?><br><span style="color:var(--warn-ink);font-size:12px">⚠ <?= e($r['dispute_reason']) ?></span><?php endif; ?></td>
         <td><?= $money($r['amount']) ?></td>
         <td class="muted"><?= $money($r['commission']) ?></td>
         <td><?= $money($r['net_to_pro']) ?></td>
@@ -80,7 +80,7 @@
               <button class="btn small secondary" type="submit">Refund</button></form>
             <form method="post" action="/marketplace-escrow" style="display:inline" onsubmit="return this.reason.value=prompt('Reason for the dispute?')||false">
               <input type="hidden" name="action" value="dispute"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="reason" value="">
-              <button class="btn small" style="background:#8a5a00" type="submit">Dispute</button></form>
+              <button class="btn small" style="background:var(--warn-ink)" type="submit">Dispute</button></form>
           <?php elseif ($st === 'DISPUTED'): ?>
             <form method="post" action="/marketplace-escrow" style="display:inline" onsubmit="return confirm('Resolve in favour of the professional and release?')">
               <input type="hidden" name="action" value="resolve"><input type="hidden" name="outcome" value="RELEASE"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">

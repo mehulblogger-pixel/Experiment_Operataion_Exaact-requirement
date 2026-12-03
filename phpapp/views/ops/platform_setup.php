@@ -10,26 +10,26 @@ $adm = (array) ($adm ?? []); $ah = (string) ($adm['host'] ?? '');
 ?>
 <style>
   .ps-wrap{max-width:980px}
-  .ps-card{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;margin-bottom:16px;overflow:hidden}
-  .ps-card h2{margin:0;padding:13px 16px;font-size:15px;border-bottom:1px solid var(--line,#e5e7eb);background:var(--soft,#f6f8fb)}
+  .ps-card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
+  .ps-card h2{margin:0;padding:13px 16px;font-size:15px;border-bottom:1px solid var(--line);background:var(--soft)}
   .ps-body{padding:16px}
   .ps-list{list-style:none;margin:0;padding:0}
-  .ps-list li{display:flex;gap:12px;align-items:flex-start;padding:11px 16px;border-bottom:1px solid var(--line,#eef1f5)}
+  .ps-list li{display:flex;gap:12px;align-items:flex-start;padding:11px 16px;border-bottom:1px solid var(--line)}
   .ps-list li:last-child{border-bottom:0}
   .ps-mk{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
-  .ps-mk.ok{background:#dcfce7;color:#166534}.ps-mk.no{background:#fef3c7;color:#92400e}
-  .ps-l{font-weight:600;font-size:14px}.ps-h{color:var(--muted,#656e7a);font-size:13px;margin-top:2px}
+  .ps-mk.ok{background:var(--ok-bg);color:var(--ok-ink)}.ps-mk.no{background:var(--gold-bg);color:var(--warn-ink)}
+  .ps-l{font-weight:600;font-size:14px}.ps-h{color:var(--muted);font-size:13px;margin-top:2px}
   .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
   .ps-grid label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
-  .ps-grid input{width:100%;padding:9px 10px;border:1px solid var(--line,#d7dde5);border-radius:8px;font:inherit}
+  .ps-grid input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
   .ps-sub{font-size:13px;font-weight:700;margin:16px 0 8px}
-  .ps-note{color:var(--muted,#656e7a);font-size:12.5px;margin:8px 0 0}
+  .ps-note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
   .ps-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-  .ps-row input{padding:9px 10px;border:1px solid var(--line,#d7dde5);border-radius:8px;font:inherit;min-width:240px}
+  .ps-row input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:240px}
   table.ps-log{width:100%;border-collapse:collapse;min-width:640px}
-  table.ps-log td,table.ps-log th{padding:7px 10px;border-bottom:1px solid var(--line,#eef1f5);font-size:12.5px;text-align:left;vertical-align:top}
-  table.ps-log th{font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a)}
-  .ps-ok{color:#166534;font-weight:700}.ps-bad{color:#b91c1c;font-weight:700}
+  table.ps-log td,table.ps-log th{padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px;text-align:left;vertical-align:top}
+  table.ps-log th{font-size:10.5px;text-transform:uppercase;color:var(--muted)}
+  .ps-ok{color:var(--ok-ink);font-weight:700}.ps-bad{color:var(--bad);font-weight:700}
 </style>
 <div class="ps-wrap">
 <div class="master-head"><div><h1>Platform setup</h1>
@@ -182,7 +182,7 @@ $adm = (array) ($adm ?? []); $ah = (string) ($adm['host'] ?? '');
 <?php endif; ?>
 
 <details class="ps-card">
-  <summary style="cursor:pointer;padding:13px 16px;font-size:15px;font-weight:700;background:var(--soft,#f6f8fb)">Recent e-mails from the main site (last <?= count($log) ?>) — <?= count(array_filter($log, fn($l) => (int) $l['sent_ok'])) ?> sent, <?= count(array_filter($log, fn($l) => !(int) $l['sent_ok'])) ?> not sent</summary>
+  <summary style="cursor:pointer;padding:13px 16px;font-size:15px;font-weight:700;background:var(--soft)">Recent e-mails from the main site (last <?= count($log) ?>) — <?= count(array_filter($log, fn($l) => (int) $l['sent_ok'])) ?> sent, <?= count(array_filter($log, fn($l) => !(int) $l['sent_ok'])) ?> not sent</summary>
   <div style="overflow-x:auto">
     <table class="ps-log">
       <tr><th>When</th><th>To</th><th>Subject</th><th>Result</th></tr>

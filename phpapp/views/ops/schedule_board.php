@@ -6,10 +6,10 @@
   $fmtD = fn($s) => date('d M Y', strtotime($s));
   $isWeekend = fn($d) => (int)date('N', strtotime($d)) >= 6;
   $cell = function($st) {
-      if ($st === 'ON_JOB')    return ['bg'=>'var(--accent,#2563eb)','fg'=>'#fff','lbl'=>''];
-      if ($st === 'AVAILABLE') return ['bg'=>'rgba(22,163,74,.14)','fg'=>'inherit','lbl'=>'free'];
-      if ($st === 'LEAVE')     return ['bg'=>'rgba(217,119,6,.18)','fg'=>'inherit','lbl'=>'leave'];
-      return ['bg'=>'rgba(120,120,120,.15)','fg'=>'inherit','lbl'=>strtolower((string)$st)];
+      if ($st === 'ON_JOB')    return ['bg'=>'var(--accent)','fg'=>'var(--on-brand)','lbl'=>''];
+      if ($st === 'AVAILABLE') return ['bg'=>'color-mix(in srgb,var(--ok) 14%,transparent)','fg'=>'inherit','lbl'=>'free'];
+      if ($st === 'LEAVE')     return ['bg'=>'color-mix(in srgb,var(--warn) 18%,transparent)','fg'=>'inherit','lbl'=>'leave'];
+      return ['bg'=>'color-mix(in srgb,var(--muted) 15%,transparent)','fg'=>'inherit','lbl'=>strtolower((string)$st)];
   };
   // Shift the visible window by a fortnight.
   $shift = fn($n) => '/schedule?from=' . date('Y-m-d', strtotime($from . ' ' . $n . ' days')) . '&to=' . date('Y-m-d', strtotime($to . ' ' . $n . ' days'));
@@ -45,12 +45,12 @@
       <table class="tbl" style="min-width:640px;border-collapse:separate;border-spacing:0">
         <thead>
           <tr>
-            <th style="position:sticky;left:0;background:var(--card,#fff);z-index:2;text-align:left;min-width:150px">Inspector</th>
+            <th style="position:sticky;left:0;background:var(--card);z-index:2;text-align:left;min-width:150px">Inspector</th>
             <?php foreach ($days as $d): ?>
-              <th style="text-align:center;font-weight:600;padding:4px 6px;<?= $isWeekend($d)?'background:rgba(120,120,120,.08)':'' ?>">
-                <div style="font-size:11px;color:var(--muted,#888)"><?= e(date('D', strtotime($d))) ?></div>
+              <th style="text-align:center;font-weight:600;padding:4px 6px;<?= $isWeekend($d)?'background:color-mix(in srgb,var(--muted) 8%,transparent)':'' ?>">
+                <div style="font-size:11px;color:var(--muted)"><?= e(date('D', strtotime($d))) ?></div>
                 <div style="font-variant-numeric:tabular-nums"><?= e(date('j', strtotime($d))) ?></div>
-                <div style="font-size:10px;color:var(--muted,#888)"><?= e(date('M', strtotime($d))) ?></div>
+                <div style="font-size:10px;color:var(--muted)"><?= e(date('M', strtotime($d))) ?></div>
               </th>
             <?php endforeach; ?>
           </tr>
@@ -58,7 +58,7 @@
         <tbody>
         <?php foreach ($people as $p): $id = (int)$p['id']; ?>
           <tr>
-            <td style="position:sticky;left:0;background:var(--card,#fff);z-index:1;white-space:nowrap">
+            <td style="position:sticky;left:0;background:var(--card);z-index:1;white-space:nowrap">
               <b><?= e($p['name']) ?></b><?= !empty($p['emp_code']) ? ' <span class="muted" style="font-size:11px">'.e($p['emp_code']).'</span>' : '' ?>
             </td>
             <?php foreach ($days as $d): $st = $matrix[$id][$d] ?? 'AVAILABLE'; $c = $cell($st); $job = $board['busy'][$id][$d] ?? ''; $jid = $board['busyId'][$id][$d] ?? 0; ?>
@@ -73,18 +73,18 @@
         </tbody>
         <tfoot>
           <tr>
-            <td style="position:sticky;left:0;background:var(--card,#fff);font-size:11px;color:var(--muted,#888)">Free that day</td>
+            <td style="position:sticky;left:0;background:var(--card);font-size:11px;color:var(--muted)">Free that day</td>
             <?php foreach ($days as $d): ?>
-              <td style="text-align:center;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted,#888);<?= $isWeekend($d)?'background:rgba(120,120,120,.08)':'' ?>"><?= (int)($perFree[$d] ?? 0) ?></td>
+              <td style="text-align:center;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);<?= $isWeekend($d)?'background:color-mix(in srgb,var(--muted) 8%,transparent)':'' ?>"><?= (int)($perFree[$d] ?? 0) ?></td>
             <?php endforeach; ?>
           </tr>
         </tfoot>
       </table>
     </div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">
-      <span style="display:inline-block;width:10px;height:10px;background:rgba(22,163,74,.4);border-radius:2px"></span> free
-      &nbsp;<span style="display:inline-block;width:10px;height:10px;background:var(--accent,#2563eb);border-radius:2px"></span> on job
-      &nbsp;<span style="display:inline-block;width:10px;height:10px;background:rgba(217,119,6,.4);border-radius:2px"></span> leave / override
+      <span style="display:inline-block;width:10px;height:10px;background:color-mix(in srgb,var(--ok) 40%,transparent);border-radius:2px"></span> free
+      &nbsp;<span style="display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:2px"></span> on job
+      &nbsp;<span style="display:inline-block;width:10px;height:10px;background:color-mix(in srgb,var(--warn) 40%,transparent);border-radius:2px"></span> leave / override
     </p>
   <?php endif; ?>
 </section>

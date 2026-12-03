@@ -36,8 +36,8 @@ $ren = $next ?: ['mods' => $have, 'seats' => (int) $current['seats'], 'packs' =>
 $renPer = ($ren['period'] ?? $per) === 'year' ? 'year' : 'month';
 $renQ = function_exists('saas_company_quote') ? saas_company_quote((array) $ren['mods'], (int) $ren['seats'], $renPer, (int) ($ren['packs'] ?? 0)) : ['total' => 0];
 $used = (int) ($sub['seats_used'] ?? 0);
-$card = 'border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:14px 16px;margin-top:12px;background:var(--card,#fff)';
-$inp = 'width:110px;padding:9px 10px;border:1px solid var(--line,#e5e7eb);border-radius:8px;font-size:15px';
+$card = 'border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;background:var(--card)';
+$inp = 'width:110px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:15px';
 ?>
 <!-- 1 · Add to your plan -->
 <form method="post" action="/subscription-order" id="addform" style="<?= $card ?>">
@@ -46,8 +46,8 @@ $inp = 'width:110px;padding:9px 10px;border:1px solid var(--line,#e5e7eb);border
   <p class="sub" style="margin:0 0 10px;font-size:12.5px">Starts today and ends with the rest of your plan on <b><?= $e($fd($until)) ?></b> — you pay only for what you add, for the <?= (int) $left ?> days left.</p>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:12px">
     <?php foreach ($all as $k): $p = $price($k); $own = in_array($k, $have, true); ?>
-      <label style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px 12px;min-height:46px;<?= $own ? 'background:var(--soft,#f6f8fb)' : ($p > 0 ? 'cursor:pointer' : 'opacity:.6') ?>">
-        <?php if ($own): ?><span style="color:#047857;font-weight:800;margin-top:1px">✓</span>
+      <label style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;<?= $own ? 'background:var(--soft)' : ($p > 0 ? 'cursor:pointer' : 'opacity:.6') ?>">
+        <?php if ($own): ?><span style="color:var(--ok-ink);font-weight:800;margin-top:1px">✓</span>
         <?php else: ?><input type="checkbox" name="add_mods[]" value="<?= $e($k) ?>" class="ad-mod" data-p="<?= $p ?>" <?= $p > 0 ? '' : 'disabled' ?> style="margin-top:3px;width:18px;height:18px"><?php endif; ?>
         <span><span style="font-weight:600"><?= $e($modLabel($k)) ?></span><br>
           <span class="sub" style="font-size:12px"><?= $own ? 'In your plan' : ($p > 0 ? 'Add · ' . $e($sym . nf($p)) . ' / ' . $perWord : 'Not for sale yet') ?></span></span>
@@ -65,7 +65,7 @@ $inp = 'width:110px;padding:9px 10px;border:1px solid var(--line,#e5e7eb);border
     <?php endif; ?>
   </div>
   <?php include __DIR__ . '/_billto.php'; ?>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft,#f6f8fb);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:12px 14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px">
     <div><span class="sub" style="font-size:12px" id="ad-what">Tick a module or type how many logins to add</span><br>
       <span id="ad-total" style="font-size:22px;font-weight:700"><?= $e($sym) ?>0</span>
       <span class="sub" style="font-size:12px">for the <?= (int) $left ?> days left<?= $e($gstNote) ?> — the exact figure is on the next screen</span></div>
@@ -79,7 +79,7 @@ $inp = 'width:110px;padding:9px 10px;border:1px solid var(--line,#e5e7eb);border
   <p style="margin:0 0 10px;font-size:13.5px">On <b><?= $e($fd($renewOn)) ?></b> your plan renews as:
     <b><?= $e(implode(', ', array_map($modLabel, (array) $ren['mods']))) ?></b> + Administration, <?= (int) $ren['seats'] ?> logins<?= (int) ($ren['packs'] ?? 0) ? ', ' . (int) $ren['packs'] . ' storage pack' . ((int) $ren['packs'] === 1 ? '' : 's') : '' ?>,
     <?= $renPer === 'year' ? 'yearly' : 'monthly' ?> — <b><?= $e($sym . nf((int) $renQ['total'])) ?></b> / <?= $renPer ?><?= $e($gstNote) ?>.
-    <?= $next && !empty($next['paid']) ? '<span style="color:#047857;font-weight:600">Already paid.</span>' : '' ?></p>
+    <?= $next && !empty($next['paid']) ? '<span style="color:var(--ok-ink);font-weight:600">Already paid.</span>' : '' ?></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <?php if (!($next && !empty($next['paid']))): ?>
     <form method="post" action="/subscription-order" style="margin:0">
@@ -88,12 +88,12 @@ $inp = 'width:110px;padding:9px 10px;border:1px solid var(--line,#e5e7eb);border
     <?php endif; ?>
     <details style="flex:1 1 100%">
       <summary class="btn ghost" style="cursor:pointer;display:inline-block;list-style:none">Change what renews…</summary>
-      <form method="post" action="/subscription-order" style="margin-top:10px;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:10px">
+      <form method="post" action="/subscription-order" style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px">
         <input type="hidden" name="do" value="plan"><input type="hidden" name="mode" value="renewal">
         <p class="sub" style="margin:0 0 8px;font-size:12.5px">Keep only what you want from <?= $e($fd($renewOn)) ?>. Until then everything you have stays on. Nothing is charged now — you pay for the smaller plan when it starts.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
           <?php foreach ($have as $k): ?>
-            <label style="display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line,#e5e7eb);border-radius:999px;padding:6px 12px;font-size:13.5px">
+            <label style="display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13.5px">
               <input type="checkbox" name="keep_mods[]" value="<?= $e($k) ?>" <?= in_array($k, (array) $ren['mods'], true) ? 'checked' : '' ?>> <?= $e($modLabel($k)) ?></label>
           <?php endforeach; ?>
         </div>

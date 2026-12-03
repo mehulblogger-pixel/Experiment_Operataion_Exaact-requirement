@@ -11,7 +11,7 @@
   <a class="btn secondary" href="/super-admin">← Super Admin</a>
 </div>
 
-<div class="panel" style="border-left:4px solid var(--amber,#8a5a00);max-width:960px">
+<div class="panel" style="border-left:4px solid var(--amber);max-width:960px">
   <p style="margin:0"><b>These are configuration, not legal advice.</b> Seeded rows are marked <i>“CANDIDATE — confirm with CA”</i>. Enter your CA’s confirmed rates and SAC classifications here; the marketplace engines read them by transaction date.</p>
 </div>
 
@@ -68,7 +68,7 @@
           <td class="muted" style="font-size:12.5px"><?= e($feeBases[$f['base']] ?? $f['base']) ?></td>
           <td class="muted" style="font-size:12px"><?= (float)$f['min_fee']>0?$money($f['min_fee']):'—' ?> / <?= (float)$f['max_fee']>0?$money($f['max_fee']):'—' ?></td>
           <td class="muted" style="font-size:12px"><?= e($f['effective_from']) ?></td>
-          <td><?php if ($active): ?><form method="post" action="/compliance-rules" style="display:inline" onsubmit="return confirm('Retire this fee rule?')"><input type="hidden" name="action" value="retire_fee"><input type="hidden" name="id" value="<?= (int)$f['id'] ?>"><button class="btn small" style="background:#9a2a2a" type="submit">×</button></form><?php endif; ?></td>
+          <td><?php if ($active): ?><form method="post" action="/compliance-rules" style="display:inline" onsubmit="return confirm('Retire this fee rule?')"><input type="hidden" name="action" value="retire_fee"><input type="hidden" name="id" value="<?= (int)$f['id'] ?>"><button class="btn small" style="background:var(--bad)" type="submit">×</button></form><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
     </tbody></table></div>

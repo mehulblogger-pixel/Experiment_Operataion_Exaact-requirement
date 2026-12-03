@@ -21,9 +21,9 @@ $ca = function_exists('setting_get') ? setting_get('company_address', '') : '';
 <div class="dt-split" style="display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start">
   <!-- List -->
   <div class="panel" style="padding:0">
-    <div style="padding:12px 15px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:14px">Templates</div>
+    <div style="padding:12px 15px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px">Templates</div>
     <?php foreach ($tpls as $t): $on = $sel && (int)$t['id'] === (int)$sel['id']; ?>
-      <a href="/doc-templates?id=<?= (int)$t['id'] ?>" style="display:block;padding:11px 15px;border-bottom:1px solid var(--line,#eef1f5);color:inherit;text-decoration:none;<?= $on?'background:var(--brand,#1e40af);color:#fff':'' ?>">
+      <a href="/doc-templates?id=<?= (int)$t['id'] ?>" style="display:block;padding:11px 15px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;<?= $on?'background:var(--brand);color:var(--on-brand)':'' ?>">
         <div style="font-weight:600;font-size:13.5px"><?= $e($t['name']) ?><?= (int)$t['active']===0?' <span class="pill p-mut" style="font-size:10px">off</span>':'' ?></div>
         <div style="font-size:11.5px;opacity:.8"><?= $e($types[$t['doc_type']] ?? $t['doc_type']) ?></div>
       </a>
@@ -56,7 +56,7 @@ $ca = function_exists('setting_get') ? setting_get('company_address', '') : '';
       <p class="muted" style="margin-top:-4px;font-size:12.5px">Type these into the body. Anything we don't have for a candidate is highlighted in the generated letter.</p>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 18px">
         <?php foreach ($tokens as $k => $desc): ?>
-          <div style="font-size:12.5px"><code style="background:var(--soft,#f1f5f9);padding:1px 5px;border-radius:4px">{<?= $e($k) ?>}</code> — <span class="muted"><?= $e($desc) ?></span></div>
+          <div style="font-size:12.5px"><code style="background:var(--soft);padding:1px 5px;border-radius:4px">{<?= $e($k) ?>}</code> — <span class="muted"><?= $e($desc) ?></span></div>
         <?php endforeach; ?>
       </div>
     </div>

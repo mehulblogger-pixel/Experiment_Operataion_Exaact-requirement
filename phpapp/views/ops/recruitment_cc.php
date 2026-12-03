@@ -18,7 +18,7 @@ $C_ = 2 * M_PI * 54; $tot = array_sum(array_map(fn($s) => $s['n'], $d['status'] 
 $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7','8'=>'--c8'];
 ?>
 <style>
-  .rcc{--c1:#3b6fb0;--c2:#e08a3c;--c3:#4a9d5b;--c4:#7d5ba6;--c5:#3aa6a6;--c6:#b07a3c;--c7:#b0413c;--c8:#c98a94;--band:var(--soft,#f1f5f9);--grid:var(--line,#e6e9ef)}
+  .rcc{--c1:#3b6fb0;--c2:#e08a3c;--c3:#4a9d5b;--c4:#7d5ba6;--c5:#3aa6a6;--c6:#b07a3c;--c7:#b0413c;--c8:#c98a94;--band:var(--soft);--grid:var(--line)}
   .rcc .tnum{font-variant-numeric:tabular-nums}
   .rcc h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.3px}
   .rcc .sub{color:var(--muted);font-size:12.5px;margin:3px 0 0}
@@ -62,7 +62,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
   .rcc .hcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
   .rcc .hbar{width:100%;max-width:70px;background:var(--brand);border-radius:6px 6px 0 0;margin-top:auto;min-height:2px}
   .rcc .hcap{font-size:11px;color:var(--muted);text-align:center}.rcc .hval{font-size:12px;font-weight:700}
-  .rcc svg .axis{stroke:var(--grid);stroke-width:1}.rcc svg .axl{fill:var(--muted);font-size:10px}.rcc svg .gl{fill:var(--ink,#333);font-size:11px;font-weight:600}
+  .rcc svg .axis{stroke:var(--grid);stroke-width:1}.rcc svg .axl{fill:var(--muted);font-size:10px}.rcc svg .gl{fill:var(--ink);font-size:11px;font-weight:600}
   .rcc .clegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:6px 2px 0}
   .rcc .clegend b{color:var(--ink,inherit);font-weight:600}
   .rcc .sw{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
@@ -159,13 +159,13 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
       <?php if (function_exists('hiring_admin_can') ? hiring_admin_can() : (function_exists('is_admin_level') && is_admin_level())): ?>
       <span class="rcc-setup" style="position:relative;display:inline-block">
         <a class="btn secondary" href="/recruit-pipelines">⚙️ Setup ▾</a>
-        <span class="rcc-setup-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:var(--card,#fff);border:1px solid var(--line,#e5e9f0);border-radius:10px;box-shadow:0 6px 20px rgba(16,24,40,.12);z-index:20;min-width:250px;padding:6px">
-          <div style="font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#94a3b8);padding:6px 12px 2px">Organisation structure</div>
+        <span class="rcc-setup-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(16,24,40,.12);z-index:20;min-width:250px;padding:6px">
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:6px 12px 2px">Organisation structure</div>
           <a href="/departments" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">🏛️ Departments &amp; designations</a>
           <a href="/positions" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">🏷️ Positions — roles &amp; headcount</a>
           <a href="/positions-org" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">🗂️ Org chart</a>
           <a href="/positions-import" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">⬆️ Import organogram (Excel / PPT / image)</a>
-          <div style="font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#94a3b8);padding:8px 12px 2px;border-top:1px solid var(--line-2,#f1f5f9);margin-top:4px">Hiring setup</div>
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:8px 12px 2px;border-top:1px solid var(--line-2);margin-top:4px">Hiring setup</div>
           <a href="/recruit-pipelines" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">⇥ Hiring workflows — pipeline &amp; stages</a>
           <a href="/comp-setup" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">₹ Compensation setup</a>
           <a href="/doc-templates" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">📄 Document templates</a>
@@ -181,7 +181,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
       ?>
       <span class="rcc-export" style="position:relative;display:inline-block">
         <a class="btn secondary" href="/recruit-export?dataset=candidates<?= $__qs ?>">⬇️ Export ▾</a>
-        <span class="rcc-export-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:var(--card,#fff);border:1px solid var(--line,#e5e9f0);border-radius:10px;box-shadow:0 6px 20px rgba(16,24,40,.12);z-index:20;min-width:210px;padding:6px">
+        <span class="rcc-export-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(16,24,40,.12);z-index:20;min-width:210px;padding:6px">
           <a href="/recruit-export?dataset=candidates<?= $__qs ?>" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">Candidates</a>
           <a href="/recruit-export?dataset=requisitions<?= $__qs ?>" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit"><?= $e($ccReqsH) ?></a>
           <a href="/recruit-export?dataset=offers<?= $__qs ?>" style="display:block;padding:8px 12px;border-radius:7px;text-decoration:none;color:inherit">Offers</a>
@@ -378,7 +378,7 @@ $cvar = ['1'=>'--c1','2'=>'--c2','3'=>'--c3','4'=>'--c4','5'=>'--c5','7'=>'--c7'
           <g transform="rotate(-90 90 90)" fill="none" stroke-width="26"><?php $off=0; foreach ($d['status'] as $s): if ($s['n']<=0) continue; $seg=$s['n']/$tot*$C_; ?>
             <circle cx="90" cy="90" r="54" stroke="var(<?= $cvar[(string)$s['c']] ?? '--c1' ?>)" stroke-dasharray="<?= round($seg,1) ?> <?= round($C_-$seg,1) ?>" stroke-dashoffset="<?= round(-$off,1) ?>"></circle>
           <?php $off+=$seg; endforeach; ?></g>
-          <text x="90" y="86" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink,#333)"><?= (int)$tot ?></text>
+          <text x="90" y="86" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)"><?= (int)$tot ?></text>
           <text x="90" y="104" text-anchor="middle" font-size="10" fill="var(--muted)">candidates</text>
         </svg>
         <div class="dleg"><?php foreach ($d['status'] as $s): ?>

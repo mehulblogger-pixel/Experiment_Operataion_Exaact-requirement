@@ -1,6 +1,6 @@
 <?php
 $badge = ['DRAFT' => 'AMBER', 'CURRENT' => 'GREEN', 'SUPERSEDED' => 'GREY', 'WITHDRAWN' => 'RED'][$m['status']] ?? 'GREY';
-$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:190px;color:#697787;font-weight:600">' . e($lbl) . '</th><td>' . $val . '</td></tr>' : '';
+$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:190px;color:var(--muted);font-weight:600">' . e($lbl) . '</th><td>' . $val . '</td></tr>' : '';
 $ee = fn($x) => e((string)$x);
 ?>
 <div class="master-head">
@@ -10,7 +10,7 @@ $ee = fn($x) => e((string)$x);
   <?php if ($canEdit): ?><a class="btn secondary" href="/method-edit?id=<?= (int)$m['id'] ?>">Edit</a><?php endif; ?>
 </div>
 
-<?php if ($supersededBy): ?><div class="note" style="border-left:3px solid #b5751a;padding:12px 14px;margin:12px 0;background:#fff;border:1px solid #e2ddd6;border-radius:8px">
+<?php if ($supersededBy): ?><div class="note" style="border-left:3px solid var(--gold);padding:12px 14px;margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:8px">
   This revision has been superseded by <a href="/method?id=<?= (int)$supersededBy['id'] ?>"><?= e($supersededBy['method_code']) ?> <?= e($supersededBy['revision']) ?></a>.</div><?php endif; ?>
 
 <div class="panel" style="padding:0;overflow:hidden">

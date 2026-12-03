@@ -71,7 +71,7 @@ $rates = []; foreach ($plan['modes'] as $m) $rates[$m['code']] = (float)$m['_rat
   .expd-amt{font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
   .expd-tick{cursor:pointer;min-height:48px;align-items:center}
   .expd-tick input{width:24px;height:24px;vertical-align:middle;margin-right:8px}
-  .expd-reason{margin-top:8px;padding:8px 10px;border-left:3px solid var(--warn,#b45309);background:var(--warn-soft,#fff7e6);border-radius:6px}
+  .expd-reason{margin-top:8px;padding:8px 10px;border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:6px}
   .expd-total{display:flex;justify-content:space-between;padding:12px 0 8px;font-size:18px}
   .expd-total strong{font-size:22px}
   @media (max-width:560px){.expd-inline select{min-width:0;width:100%}}

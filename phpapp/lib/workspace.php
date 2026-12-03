@@ -208,7 +208,7 @@ function workspace_launchpad_html($user) {
     $h .= '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px">';
     foreach ($tiles as $t) {
         $isStart = ($cur !== '' && $cur === $t['url']);
-        $h .= '<a href="' . $e($t['url']) . '" style="display:flex;align-items:center;gap:11px;padding:14px 15px;border:1px solid var(--line,#e5e9f0);border-radius:13px;background:var(--card,#fff);text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(16,24,40,.04)">'
+        $h .= '<a href="' . $e($t['url']) . '" style="display:flex;align-items:center;gap:11px;padding:14px 15px;border:1px solid var(--line);border-radius:13px;background:var(--card);text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(16,24,40,.04)">'
             . '<span style="font-size:20px;flex:0 0 auto">' . $e($t['icon']) . '</span>'
             . '<span style="font-weight:600;font-size:14px">' . $e($t['label']) . '</span>'
             . ($isStart ? '<span class="pill p-ok" style="margin-left:auto;font-size:9.5px">start</span>' : '')

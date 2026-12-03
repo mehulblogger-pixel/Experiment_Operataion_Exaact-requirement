@@ -4,8 +4,8 @@
   $rows = $rows ?? []; $categories = $categories ?? []; $outcomes = $outcomes ?? [];
   $badge = function ($s) {
       $s = strtoupper((string)$s);
-      $c = ['OPEN' => '#8a5a00', 'UNDER_REVIEW' => '#0a5c5c', 'RESOLVED' => '#2f7a34', 'WITHDRAWN' => '#667'][$s] ?? '#667';
-      return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:' . $c . ';border-radius:999px;padding:2px 9px">' . e(str_replace('_', ' ', $s)) . '</span>';
+      $c = ['OPEN' => 'var(--warn-ink)', 'UNDER_REVIEW' => 'var(--brand)', 'RESOLVED' => 'var(--ok)', 'WITHDRAWN' => 'var(--muted)'][$s] ?? 'var(--muted)';
+      return '<span style="display:inline-block;font-size:11px;font-weight:700;color:var(--on-brand);background:' . $c . ';border-radius:999px;padding:2px 9px">' . e(str_replace('_', ' ', $s)) . '</span>';
   };
   $stars = fn($n) => str_repeat('★', max(0, min(5, (int)$n))) . str_repeat('☆', 5 - max(0, min(5, (int)$n)));
 ?>
@@ -26,17 +26,17 @@
           <td class="muted" style="font-size:12px"><?= e($r['ref_code']) ?></td>
           <td style="font-size:13px;max-width:280px">
             <?php if ($rt): ?>
-              <span style="color:#e0a100"><?= $stars($rt['stars']) ?></span>
+              <span style="color:var(--gold)"><?= $stars($rt['stars']) ?></span>
               <span class="muted">(<?= e($rt['direction'] === 'PRO_TO_CLIENT' ? 'pro → client' : 'client → pro') ?>)</span>
               <?php if (!empty($rt['comment'])): ?><br><span class="muted" style="font-size:12px">“<?= e(mb_strimwidth((string)$rt['comment'], 0, 90, '…')) ?>”</span><?php endif; ?>
-              <?php if (!empty($rt['hidden'])): ?><br><span style="color:#9a2a2a;font-size:11px;font-weight:700">REMOVED from scores</span><?php endif; ?>
-              <?php if (!empty($rt['moderation_note'])): ?><br><span style="color:#0a5c5c;font-size:11px">Note: <?= e($rt['moderation_note']) ?></span><?php endif; ?>
+              <?php if (!empty($rt['hidden'])): ?><br><span style="color:var(--bad-ink);font-size:11px;font-weight:700">REMOVED from scores</span><?php endif; ?>
+              <?php if (!empty($rt['moderation_note'])): ?><br><span style="color:var(--brand-ink);font-size:11px">Note: <?= e($rt['moderation_note']) ?></span><?php endif; ?>
             <?php else: ?><span class="muted">rating #<?= (int)$r['rating_id'] ?></span><?php endif; ?>
           </td>
           <td style="font-size:12.5px"><b><?= e($categories[$r['category']] ?? $r['category']) ?></b><br>
             <span class="muted">by <?= e($r['raised_by_name'] ?: strtolower((string)$r['raised_by_kind'])) ?></span>
             <?php if (!empty($r['detail'])): ?><br><span class="muted" style="font-size:12px">“<?= e(mb_strimwidth((string)$r['detail'], 0, 90, '…')) ?>”</span><?php endif; ?>
-            <?php if ($st === 'RESOLVED' && !empty($r['outcome'])): ?><br><span style="color:#2f7a34;font-size:11px;font-weight:700">→ <?= e($outcomes[$r['outcome']] ?? $r['outcome']) ?></span><?php endif; ?>
+            <?php if ($st === 'RESOLVED' && !empty($r['outcome'])): ?><br><span style="color:var(--ok);font-size:11px;font-weight:700">→ <?= e($outcomes[$r['outcome']] ?? $r['outcome']) ?></span><?php endif; ?>
           </td>
           <td><?= $badge($st) ?></td>
           <td style="white-space:nowrap;min-width:230px">
@@ -50,7 +50,7 @@
                   <option value="">— outcome —</option>
                   <?php foreach ($outcomes as $k => $lbl): ?><option value="<?= e($k) ?>"><?= e($lbl) ?></option><?php endforeach; ?>
                 </select>
-                <input name="resolution" placeholder="Note (shown if annotated)" style="padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px;font-size:12.5px">
+                <input name="resolution" placeholder="Note (shown if annotated)" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:12.5px">
                 <button class="btn small" type="submit">Resolve</button>
               </form>
             <?php else: ?>

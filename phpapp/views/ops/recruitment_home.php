@@ -25,20 +25,20 @@ $grp = function ($icon, $title, $n) use ($e) {
 <style>
   .rc-quick{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
   .rc-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px;align-items:start}
-  .rc-col{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:6px 6px 10px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06))}
-  .rc-col.today{border-top:3px solid var(--brand,#1e40af)} .rc-col.risk{border-top:3px solid var(--red,#dc2626)} .rc-col.opp{border-top:3px solid var(--green,#16a34a)}
+  .rc-col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06))}
+  .rc-col.today{border-top:3px solid var(--brand)} .rc-col.risk{border-top:3px solid var(--red)} .rc-col.opp{border-top:3px solid var(--green)}
   .rc-head{display:flex;align-items:baseline;gap:9px;padding:11px 12px 4px}
-  .rc-head h2{margin:0;font-size:15.5px;font-weight:700} .rc-head .sub{font-size:12px;color:var(--muted,#656e7a)}
-  .rc-grp{display:flex;align-items:center;gap:8px;padding:12px 12px 5px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#656e7a);font-weight:700}
-  .rc-grp .rc-ic{font-size:14px} .rc-grp .rc-n{margin-left:auto;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted,#656e7a);background:var(--soft,#f1f5f9);border-radius:20px;padding:1px 8px}
+  .rc-head h2{margin:0;font-size:15.5px;font-weight:700} .rc-head .sub{font-size:12px;color:var(--muted)}
+  .rc-grp{display:flex;align-items:center;gap:8px;padding:12px 12px 5px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+  .rc-grp .rc-ic{font-size:14px} .rc-grp .rc-n{margin-left:auto;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);background:var(--soft);border-radius:20px;padding:1px 8px}
   .rc-row{display:flex;align-items:center;gap:9px;padding:8px 12px;text-decoration:none;color:inherit;border-radius:8px}
-  .rc-row:hover{background:var(--soft,#f5f8fc)}
+  .rc-row:hover{background:var(--soft)}
   .rc-main{min-width:0;flex:1;display:flex;flex-direction:column}
   .rc-lab{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rc-meta{font-size:12px;color:var(--muted,#656e7a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rc-go{color:#c7ccd4;font-size:16px} .rc-row .pill{flex:0 0 auto}
-  .rc-empty{padding:8px 12px 12px;color:var(--muted,#656e7a);font-size:12.5px}
-  .rc-note{background:#fffdf5;border:1px solid #f0e6c8;border-radius:12px;padding:11px 15px;font-size:12.5px;color:#6b5d2f;margin-top:18px}
+  .rc-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc-go{color:var(--field-line);font-size:16px} .rc-row .pill{flex:0 0 auto}
+  .rc-empty{padding:8px 12px 12px;color:var(--muted);font-size:12.5px}
+  .rc-note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 15px;font-size:12.5px;color:var(--warn-ink);margin-top:18px}
   @media (max-width:980px){ .rc-cols{grid-template-columns:1fr} }
 </style>
 
@@ -60,7 +60,7 @@ $grp = function ($icon, $title, $n) use ($e) {
       <span class="pill p-info" style="font-size:11px" title="How this installation engages people">Engagement: <?= $e($modeShort[$mode] ?? $mode) ?></span>
       <?php if (function_exists('is_admin_level') && is_admin_level()): ?>
       <details style="display:inline-block">
-        <summary style="cursor:pointer;font-size:12px;color:var(--muted,#656e7a)">change</summary>
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted)">change</summary>
         <form method="post" action="/recruit-config" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <select class="form-control" name="engagement_mode" style="max-width:340px;font-size:13px">
             <?php foreach (RECRUIT_ENGAGEMENT_MODES as $k => $v): ?><option value="<?= $e($k) ?>"<?= $mode === $k ? ' selected' : '' ?>><?= $e($v) ?></option><?php endforeach; ?>

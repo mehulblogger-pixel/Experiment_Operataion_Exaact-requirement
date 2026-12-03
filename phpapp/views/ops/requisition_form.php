@@ -31,31 +31,31 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
   /* Step bar standard (owner, 2 Dec 2026): numbered circles; tap a circle to go to that step. */
   .rq-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:14px 0 8px;padding:2px 0 4px}
   .rq-steps button{position:relative;min-width:0;border:0;background:transparent;padding:0 2px;cursor:pointer;text-align:center;
-    display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted,#656e7a);font:inherit}
-  .rq-steps button::before{content:"";position:absolute;top:17px;left:calc(-50% + 18px);right:calc(50% + 18px);height:3px;border-radius:2px;background:var(--line,#e5e7eb)}
+    display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted);font:inherit}
+  .rq-steps button::before{content:"";position:absolute;top:17px;left:calc(-50% + 18px);right:calc(50% + 18px);height:3px;border-radius:2px;background:var(--line)}
   .rq-steps button:first-child::before{display:none}
-  .rq-steps button.done + button::before{background:var(--ok,#15803d)}
+  .rq-steps button.done + button::before{background:var(--ok)}
   .rq-steps button .k{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:0;
-    border:2px solid var(--line,#e5e7eb);background:var(--card,#fff);color:var(--muted,#656e7a)}
+    border:2px solid var(--line);background:var(--card);color:var(--muted)}
   .rq-steps button .k::before{content:attr(data-n);font-size:15px;font-weight:800}
-  .rq-steps button .t{font-size:12.5px;font-weight:700;color:var(--muted,#656e7a);line-height:1.25;overflow-wrap:anywhere}
-  .rq-steps button.done .k{background:var(--ok,#15803d);border-color:var(--ok,#15803d);color:#fff}
+  .rq-steps button .t{font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.25;overflow-wrap:anywhere}
+  .rq-steps button.done .k{background:var(--ok);border-color:var(--ok);color:var(--on-brand)}
   .rq-steps button.done .k::before{content:"✓"}
-  .rq-steps button.on .k{background:var(--brand,#0f5f5c);border-color:var(--brand,#0f5f5c);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--brand,#0f5f5c) 18%,transparent)}
-  .rq-steps button.on .t,.rq-steps button.done .t{color:var(--ink,#1f2937)}
-  .rq-steps button:focus-visible{outline:2px solid var(--focus,#0f5f5c);outline-offset:2px;border-radius:8px}
+  .rq-steps button.on .k{background:var(--brand);border-color:var(--brand);color:var(--on-brand);box-shadow:0 0 0 5px color-mix(in srgb,var(--brand) 18%,transparent)}
+  .rq-steps button.on .t,.rq-steps button.done .t{color:var(--ink)}
+  .rq-steps button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:8px}
   @media (max-width:640px){ .rq-steps button .k{width:32px;height:32px} .rq-steps button .k::before{font-size:14px} .rq-steps button::before{top:15px} .rq-steps button .t{font-size:11px} }
   .rq-bar{display:none}   /* the circles show the progress now (step bar standard) */
-  .rq-bar-was{height:4px;border-radius:4px;background:var(--line,#e5e7eb);overflow:hidden;margin:0 0 4px}
-  .rq-bar i{display:block;height:100%;background:var(--brand,#1e40af);transition:width .2s ease;width:20%}
-  .rq-count{font-size:13px;color:var(--muted,#656e7a);margin:0 0 12px}
+  .rq-bar-was{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:0 0 4px}
+  .rq-bar i{display:block;height:100%;background:var(--brand);transition:width .2s ease;width:20%}
+  .rq-count{font-size:13px;color:var(--muted);margin:0 0 12px}
   @media (prefers-reduced-motion: reduce){ .rq-bar i{transition:none} }
 
   /* ---- sections ---- */
-  .rq-sec{border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:4px 16px 18px;margin:14px 0;background:var(--card,#fff)}
-  .rq-sec > h3{font-size:13.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted,#656e7a);margin:16px 0 4px;display:flex;align-items:center;gap:8px}
-  .rq-sec > h3 .num{font-family:ui-monospace,monospace;font-size:11.5px;background:var(--soft,#eef2f7);border-radius:20px;padding:2px 9px;color:var(--brand,#1e40af)}
-  .rq-sec .optional{margin-left:auto;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted,#656e7a);font-weight:400}
+  .rq-sec{border:1px solid var(--line);border-radius:14px;padding:4px 16px 18px;margin:14px 0;background:var(--card)}
+  .rq-sec > h3{font-size:13.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:16px 0 4px;display:flex;align-items:center;gap:8px}
+  .rq-sec > h3 .num{font-family:ui-monospace,monospace;font-size:11.5px;background:var(--soft);border-radius:20px;padding:2px 9px;color:var(--brand)}
+  .rq-sec .optional{margin-left:auto;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:400}
   form.rq-wiz .rq-sec[data-step]{display:none}
   form.rq-wiz .rq-sec[data-step].on{display:block}
 
@@ -68,20 +68,20 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
   }
 
   .rq-chk{display:flex;flex-wrap:wrap;gap:10px 18px}
-  .rq-chk label{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;font-weight:500;color:var(--ink,#1f2937);
+  .rq-chk label{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;font-weight:500;color:var(--ink);
     min-height:44px;padding:2px 0}                  /* gloves: a tappable row, not a 16px box */
   .rq-chk input{width:20px;height:20px;flex:0 0 auto}
 
   /* ---- footer: Save is reachable from step 1, and always in reach ---- */
   .rq-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
     margin-top:14px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));
-    background:linear-gradient(to top,var(--bg,#f7f9fc) 62%,transparent)}
+    background:linear-gradient(to top,var(--bg) 62%,transparent)}
   .rq-foot .btn{min-height:48px;font-size:15px}
   /* .btn declares its own display, which beats the [hidden] attribute's
      UA rule — so "Back" stayed on screen on step 1 until this said otherwise. */
   .rq-foot .btn[hidden]{display:none}
   .rq-foot .spacer{flex:1 1 auto}
-  .rq-foot .why{font-size:13px;color:var(--muted,#656e7a);flex-basis:100%;margin:0}
+  .rq-foot .why{font-size:13px;color:var(--muted);flex-basis:100%;margin:0}
   @media(max-width:560px){
     .rq-foot .btn{flex:1 1 46%}
     .rq-foot .spacer{display:none}
@@ -89,21 +89,21 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
 
   /* ---- certificate chips ---- */
   .rq-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;min-height:4px}
-  .rq-chips .chip{display:inline-flex;align-items:center;gap:7px;background:var(--soft,#eef2f7);
-    border:1px solid var(--line,#e5e7eb);border-radius:20px;padding:5px 7px 5px 12px;font-size:13.5px}
-  .rq-chips .chip button{border:0;background:transparent;cursor:pointer;color:var(--muted,#656e7a);
+  .rq-chips .chip{display:inline-flex;align-items:center;gap:7px;background:var(--soft);
+    border:1px solid var(--line);border-radius:20px;padding:5px 7px 5px 12px;font-size:13.5px}
+  .rq-chips .chip button{border:0;background:transparent;cursor:pointer;color:var(--muted);
     font-size:16px;line-height:1;min-width:28px;min-height:28px;border-radius:50%}
-  .rq-chips .chip button:hover{background:var(--line,#e5e7eb);color:var(--red,#dc2626)}
+  .rq-chips .chip button:hover{background:var(--line);color:var(--red)}
 
   /* ---- deployment groups: a table on a laptop, cards on a phone ---- */
   #rq_groups{width:100%}
   @media(max-width:760px){
     #rq_groups thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
     #rq_groups,#rq_groups tbody,#rq_groups tr,#rq_groups td{display:block;width:auto}
-    #rq_groups tr.rqg-row{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:10px 12px;margin:0 0 10px;position:relative;background:var(--card,#fff)}
+    #rq_groups tr.rqg-row{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;position:relative;background:var(--card)}
     #rq_groups td{border:0;padding:6px 0}
     #rq_groups td::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:600;
-      color:var(--muted,#656e7a);margin-bottom:4px}
+      color:var(--muted);margin-bottom:4px}
     #rq_groups td.num{position:absolute;top:6px;right:8px;padding:0}
     #rq_groups td.num::before{content:none}
     #rq_groups input[name="group_headcount[]"]{width:100%!important}
@@ -116,24 +116,24 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
   form.rq-wiz .rq-sec:not(.rq-show-adv) .rq-adv{display:none}
 
   /* ---- commercial preview ---- */
-  .rq-calc{background:var(--soft,#f5f8fc);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:14px 16px;margin-top:6px}
+  .rq-calc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:6px}
   .rq-calc .row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .rq-calc .c{text-align:left} .rq-calc .c .l{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted,#656e7a)}
-  .rq-calc .c .n{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums} .rq-calc .c .n.good{color:var(--green,#16a34a)} .rq-calc .c .n.bad{color:var(--red,#dc2626)}
-  .rq-calc .note{font-size:12.5px;color:var(--muted,#656e7a);margin-top:8px}
+  .rq-calc .c{text-align:left} .rq-calc .c .l{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .rq-calc .c .n{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums} .rq-calc .c .n.good{color:var(--green)} .rq-calc .c .n.bad{color:var(--red)}
+  .rq-calc .note{font-size:12.5px;color:var(--muted);margin-top:8px}
   @media(max-width:720px){ .rq-calc .row{grid-template-columns:repeat(2,1fr)} }
   /* Cost build-up */
-  .rq-cost{border:1px dashed var(--line,#e5e7eb);border-radius:12px;padding:12px 14px;background:var(--soft,#f7f9fc)}
+  .rq-cost{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--soft)}
   .rq-cost .rq-cost-head{max-width:520px}
-  .rq-cost .muted{color:var(--muted,#656e7a);font-weight:400}
+  .rq-cost .muted{color:var(--muted);font-weight:400}
   .rq-cost .ff[data-head][hidden]{display:none}
-  .rq-bu{margin-top:10px;border-top:1px solid var(--line,#e5e7eb);padding-top:10px}
+  .rq-bu{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
   .rq-bu .bu-lines{display:flex;flex-direction:column;gap:3px}
-  .rq-bu .bu-lines .li{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink,#334155)}
-  .rq-bu .bu-lines .li i{color:var(--muted,#656e7a);font-style:normal}
+  .rq-bu .bu-lines .li{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink)}
+  .rq-bu .bu-lines .li i{color:var(--muted);font-style:normal}
   .rq-bu .bu-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:7px;font-size:14px;font-weight:600}
-  .rq-bu .bu-total b{font-size:18px;color:var(--brand,#1e40af);font-variant-numeric:tabular-nums}
-  #rq_cost_auto{cursor:pointer;text-decoration:underline;color:var(--brand,#1e40af)}
+  .rq-bu .bu-total b{font-size:18px;color:var(--brand);font-variant-numeric:tabular-nums}
+  #rq_cost_auto{cursor:pointer;text-decoration:underline;color:var(--brand)}
 </style>
 
 <?php // M4 correction §1 — name the object. This screen creates an approved
@@ -160,8 +160,8 @@ $cur = function_exists('cur_sym') ? cur_sym() : '₹';
 
   <?php // §15 — paste a requirement, let AI extract the fields (human always reviews).
   if (function_exists('ai_enabled') && ai_enabled()): ?>
-  <div class="rq-sec on" data-step="1" style="border-color:#c7d2fe;background:#eef2ff">
-    <h3 style="color:#3730a3"><span class="num" style="background:#e0e7ff;color:#3730a3">✨</span> Paste a requirement — let AI fill the form</h3>
+  <div class="rq-sec on" data-step="1" style="border-color:var(--info-line);background:var(--purple-bg)">
+    <h3 style="color:var(--info-ink)"><span class="num" style="background:var(--purple-bg);color:var(--info-ink)">✨</span> Paste a requirement — let AI fill the form</h3>
     <p class="sub" style="margin:0 0 8px">Paste the client's email, job description or WhatsApp message. AI extracts the fields for you to <b>review before saving</b> — it never creates the requirement itself.</p>
     <textarea class="form-control" id="ai_src" rows="4" placeholder="e.g. We need 5 senior welding inspectors (CSWIP 3.1) at our Dahej site for 12 months, day shift; gate pass and medical required; rate around 90k per month…"></textarea>
     <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">

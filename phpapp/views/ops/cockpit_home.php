@@ -20,34 +20,34 @@ $warns = array_values(array_filter($health ?? [], fn($h) => $h['level'] === 'war
 <style>
   .ck{max-width:900px}
   .ck .crumbs{margin-bottom:6px}
-  .ck-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--card,#fff);
-    border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:18px 20px;margin:10px 0 18px}
+  .ck-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:10px 0 18px}
   .ck-ring{--v:0;width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;
-    background:conic-gradient(#16a34a calc(var(--v)*1%), #e5e7eb 0);}
-  .ck-ring span{width:64px;height:64px;border-radius:50%;background:var(--card,#fff);display:grid;place-items:center;
+    background:conic-gradient(var(--ok) calc(var(--v)*1%), var(--line) 0);}
+  .ck-ring span{width:64px;height:64px;border-radius:50%;background:var(--card);display:grid;place-items:center;
     font-weight:800;font-size:18px}
   .ck-hero h1{margin:0;font-size:22px}
-  .ck-hero p{margin:4px 0 0;color:#6b7280;font-size:14px}
+  .ck-hero p{margin:4px 0 0;color:var(--muted);font-size:14px}
   .ck-search{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
   .ck-search input{flex:1 1 220px}
   .ck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-  .ck-card{display:block;text-decoration:none;color:inherit;background:var(--card,#fff);
-    border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px 16px}
-  .ck-card:hover{border-color:#94a3b8}
+  .ck-card{display:block;text-decoration:none;color:inherit;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .ck-card:hover{border-color:var(--field-line)}
   .ck-card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
   .ck-card .ic{font-size:20px}
   .ck-card h3{margin:8px 0 2px;font-size:15px}
-  .ck-card .d{color:#6b7280;font-size:13px;margin:0}
+  .ck-card .d{color:var(--muted);font-size:13px;margin:0}
   .ck-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;
     border:1px solid transparent;display:inline-flex;align-items:center;gap:5px}
   .ck-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.9}
-  .ck-ok{background:#e7f6ee;color:#137a4b;border-color:#bfe0cd}
-  .ck-warn{background:#fdf0d9;color:#a25c00;border-color:#ecd6a8}
-  .ck-bad{background:#fde7e7;color:#b42318;border-color:#f0c2c0}
-  .ck-idle{background:#eef1f5;color:#5c6b80;border-color:#dbe2ec}
-  .ck-sec{margin:22px 0 10px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#8494a8;font-weight:700}
+  .ck-ok{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-line)}
+  .ck-warn{background:var(--gold-bg);color:var(--warn);border-color:var(--warn-line)}
+  .ck-bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line)}
+  .ck-idle{background:var(--bg);color:var(--muted);border-color:var(--line)}
+  .ck-sec{margin:22px 0 10px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--field-line);font-weight:700}
   .ck-list{display:flex;flex-direction:column;gap:8px}
-  .ck-item{display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);
+  .ck-item{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
     border-radius:12px;padding:11px 14px}
   .ck-item .mk{flex:none;width:20px;text-align:center}
   .ck-item .bd{flex:1}

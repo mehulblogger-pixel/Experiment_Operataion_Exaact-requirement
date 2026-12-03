@@ -431,11 +431,11 @@
 <section class="fs-pane" data-tab="Permissions">
   <style>
     .perm-i{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;font-size:12px;
-      color:var(--muted,#64748b);cursor:pointer;opacity:.75;margin-left:2px}
-    .perm-i:hover,.perm-i:focus{opacity:1;color:var(--accent,#234e70);outline:none}
+      color:var(--muted);cursor:pointer;opacity:.75;margin-left:2px}
+    .perm-i:hover,.perm-i:focus{opacity:1;color:var(--accent);outline:none}
     .permgroup .chk{align-items:center}
     /* Tap-friendly help popover (works on phones, where title tooltips never show) */
-    .perm-tip{position:fixed;z-index:1000;max-width:280px;background:var(--ink,#111827);color:#fff;
+    .perm-tip{position:fixed;z-index:1000;max-width:280px;background:var(--ink);color:var(--on-brand);
       padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;
       box-shadow:0 6px 24px rgba(0,0,0,.3);display:none}
     .perm-tip.show{display:block}
@@ -457,9 +457,9 @@
   <script type="application/json" id="role_perm_sets"><?= json_encode($rolePermSets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
   <div id="perm_status" class="note-inline" role="status" aria-live="polite"
        data-existing="<?= !empty($user['id']) ? '1' : '0' ?>"
-       style="margin:10px 0 0;padding:8px 12px;border-radius:8px;border:1px solid var(--line,#e5e7eb);font-size:13px;display:none"></div>
+       style="margin:10px 0 0;padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;display:none"></div>
   <?php if (!empty($globalMgr) && !empty($user['id'])): ?>
-    <label class="chk" style="margin:6px 0 0;color:var(--accent,#234e70);font-weight:600">
+    <label class="chk" style="margin:6px 0 0;color:var(--accent);font-weight:600">
       <input type="checkbox" name="reset_perms" value="1"> ↺ Reset this login's access to its <b><?= e(ORG_ROLES[$curRole] ?? $curRole) ?></b> role default
       <span class="muted" style="font-weight:400">— clears any custom permissions; on save this login gets its full role access back</span></label>
   <?php endif; ?>
@@ -473,9 +473,9 @@
     // manager the whole Sales module is one tick, not many.
     $navGroups = function_exists('permission_nav_groups') ? permission_nav_groups() : [];
     $shown = [];
-    $hStyle = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 6px;border-bottom:1px solid var(--line,#e5e7eb);padding-bottom:4px';
-    $hLabel = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#64748b)';
-    $allStyle = 'margin-left:auto;font-size:12px;font-weight:600;color:var(--accent,#234e70)';
+    $hStyle = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px';
+    $hLabel = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)';
+    $allStyle = 'margin-left:auto;font-size:12px;font-weight:600;color:var(--accent)';
     $renderGroup = function($gname, $pairs) use ($curPerms, $hStyle, $hLabel, $allStyle) {
         // $pairs: [key => label]
         ?>
@@ -653,16 +653,16 @@
     status.style.display = '';
     status.textContent = '';
     if (!allBoxes.some(function(b){ return b.checked; })) {
-      status.style.borderColor = 'var(--warn,#d97706)';
+      status.style.borderColor = 'var(--warn)';
       status.appendChild(document.createTextNode('Nothing is ticked, so on save they get the full ' + roleLabel() + ' role\'s access. To stop someone signing in, use Deactivate instead.'));
       return;
     }
     if (!d.more && !d.fewer) {
-      status.style.borderColor = 'var(--ok,#16a34a)';
+      status.style.borderColor = 'var(--ok)';
       status.appendChild(document.createTextNode('✓ Exactly what the ' + roleLabel() + ' role gives. The person follows the role — a later change under Roles & permissions reaches them too. Change a tick only to make an exception for this one person.'));
       return;
     }
-    status.style.borderColor = 'var(--warn,#d97706)';
+    status.style.borderColor = 'var(--warn)';
     var parts = [];
     if (d.more) parts.push(d.more + ' more');
     if (d.fewer) parts.push(d.fewer + ' fewer');

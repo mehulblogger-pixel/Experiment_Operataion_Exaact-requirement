@@ -35,15 +35,15 @@
   // one vocabulary. Exposed on window for tests and debugging.
   function syncState(s) {
     var q = s.queued | 0;
-    if (s.failed && q)            return { key: 'FAILED',  show: true, tone: '#b91c1c', retry: true,
+    if (s.failed && q)            return { key: 'FAILED',  show: true, tone: 'var(--bad)', retry: true,
                                            text: '⚠ Sync failed — ' + q + ' item' + (q > 1 ? 's' : '') + ' waiting on this device' };
-    if (!s.online)                return { key: 'OFFLINE', show: true, tone: '#b45309',
+    if (!s.online)                return { key: 'OFFLINE', show: true, tone: 'var(--warn)',
                                            text: '⚠ Offline — saved on this device' + (q ? ' · ' + q + ' pending sync' : '') };
-    if (s.syncing && q)           return { key: 'SYNCING', show: true, tone: '#1e40af',
+    if (s.syncing && q)           return { key: 'SYNCING', show: true, tone: 'var(--info-ink)',
                                            text: '⟳ Syncing ' + q + ' item' + (q > 1 ? 's' : '') + '…' };
-    if (q)                        return { key: 'PENDING', show: true, tone: '#1e40af',
+    if (q)                        return { key: 'PENDING', show: true, tone: 'var(--info-ink)',
                                            text: '⏳ ' + q + ' item' + (q > 1 ? 's' : '') + ' pending sync' };
-    if (s.justSynced)             return { key: 'SYNCED',  show: true, tone: '#15803d', text: '✓ Synced' };
+    if (s.justSynced)             return { key: 'SYNCED',  show: true, tone: 'var(--ok)', text: '✓ Synced' };
     return { key: 'IDLE', show: false };
   }
   try { window.idemsSyncState = syncState; } catch (e) {}
@@ -64,12 +64,12 @@
                         syncing: state.syncing, failed: state.failed, justSynced: state.justSynced });
     if (!s.show) { b.style.display = 'none'; return; }
     b.style.display = 'block';
-    b.style.background = s.tone; b.style.color = '#fff';
+    b.style.background = s.tone; b.style.color = 'var(--on-brand)';
     b.textContent = s.text;
     if (s.retry) {
       var btn = document.createElement('button');
       btn.type = 'button'; btn.textContent = 'Retry now';
-      btn.style.cssText = 'margin-left:10px;padding:2px 10px;border:0;border-radius:4px;background:#fff;color:#b91c1c;font:inherit;font-weight:700;cursor:pointer';
+      btn.style.cssText = 'margin-left:10px;padding:2px 10px;border:0;border-radius:4px;background:var(--card);color:var(--bad);font:inherit;font-weight:700;cursor:pointer';
       btn.onclick = function () { state.failed = false; state.attempts = 0; if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } flush(); };
       b.appendChild(btn);
     }
@@ -100,7 +100,7 @@
     if (f.__savedChip) return f.__savedChip;
     var chip = document.createElement('div');
     chip.className = 'idems-saved-chip';
-    chip.style.cssText = 'font:500 11px system-ui,Segoe UI,Arial,sans-serif;color:#6b7280;margin:0 0 6px';
+    chip.style.cssText = 'font:500 11px system-ui,Segoe UI,Arial,sans-serif;color:var(--muted);margin:0 0 6px';
     if (f.parentNode) f.parentNode.insertBefore(chip, f);
     f.__savedChip = chip;
     return chip;
@@ -120,8 +120,8 @@
           var when = new Date(d.saved).toLocaleString();
           var note = document.createElement('div');
           note.className = 'panel';
-          note.style.cssText = 'border:1px solid #b45309;background:#fff7ed;margin-bottom:12px';
-          note.innerHTML = '<b>Unsaved draft found on this device</b> <span style="color:#6b7280">(' + when + ')</span> ' +
+          note.style.cssText = 'border:1px solid var(--warn);background:var(--warn-bg);margin-bottom:12px';
+          note.innerHTML = '<b>Unsaved draft found on this device</b> <span style="color:var(--muted)">(' + when + ')</span> ' +
             '<button type="button" class="btn small" id="idems-restore">Restore it</button> ' +
             '<button type="button" class="btn small secondary" id="idems-discard">Discard</button>';
           f.parentNode.insertBefore(note, f);

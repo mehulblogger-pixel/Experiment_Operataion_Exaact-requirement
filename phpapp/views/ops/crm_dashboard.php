@@ -87,7 +87,7 @@ $__board = (function_exists('sx_can') && sx_can() && (!function_exists('feat_on'
           <span class="muted" style="margin-left:auto;font-size:12px"><?= (int)$s['reached'] ?> ever reached it</span>
         </div>
         <div style="background:var(--soft);border-radius:6px;height:16px;margin-top:4px;overflow:hidden">
-          <div style="height:100%;width:<?= max($s['now'] ? 3 : 0, $pct) ?>%;background:<?= $st['kind']==='WON'?'var(--green,#16a34a)':($st['kind']==='LOST'?'var(--red,#dc2626)':'var(--brand)') ?>"></div>
+          <div style="height:100%;width:<?= max($s['now'] ? 3 : 0, $pct) ?>%;background:<?= $st['kind']==='WON'?'var(--green)':($st['kind']==='LOST'?'var(--red)':'var(--brand)') ?>"></div>
         </div>
         <?php if ($s['rows']): ?>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">

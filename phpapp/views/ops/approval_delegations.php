@@ -43,7 +43,7 @@ $state = function ($r) use ($today) {
 </div>
 
 <div class="panel" style="padding:0">
-  <div style="padding:12px 15px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:14px">Delegations (<?= count($rows) ?>)</div>
+  <div style="padding:12px 15px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px">Delegations (<?= count($rows) ?>)</div>
   <table class="table" style="font-size:13px">
     <tr><th>Who is away</th><th>Acting for them</th><th>Applies to</th><th>Branch</th><th>From</th><th>To</th><th>State</th><th>Reason</th><th></th></tr>
     <?php foreach ($rows as $r): [$lbl, $cls] = $state($r); ?>
@@ -110,6 +110,6 @@ $state = function ($r) use ($today) {
     <div style="margin-top:12px"><button class="btn">Add delegation</button></div>
   </form>
 </div>
-<style>.ff label{display:block;font-size:12px;font-weight:600;color:var(--ink,#28313f);margin-bottom:4px}
+<style>.ff label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
 @media(max-width:820px){.ff-grid{grid-template-columns:1fr !important}}</style>
 <?php if ($__sxq4): ?></div><?php sxw_bottom('/quotes'); ?><?php endif; ?>

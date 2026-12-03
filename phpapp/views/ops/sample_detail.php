@@ -2,7 +2,7 @@
 $badge = ['RECEIVED' => 'AMBER', 'IN_TESTING' => 'BLUE', 'HOLD' => 'AMBER',
           'RETURNED' => 'GREEN', 'DISPOSED' => 'GREY'][$s['status']] ?? 'GREY';
 $open = in_array($s['status'], SAMPLE_OPEN, true);
-$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:190px;color:#697787;font-weight:600">' . e($lbl) . '</th><td>' . e($val) . '</td></tr>' : '';
+$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:190px;color:var(--muted);font-weight:600">' . e($lbl) . '</th><td>' . e($val) . '</td></tr>' : '';
 ?>
 <div class="master-head">
   <div><h1><?= e($s['item_code']) ?> <span class="badge <?= $badge ?>"><?= e(str_replace('_', ' ', $s['status'])) ?></span></h1>
@@ -35,7 +35,7 @@ $row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-ali
   <?php if (!$custody): ?><p class="muted" style="margin:0">No custody entries yet.</p><?php else: ?>
   <ul style="list-style:none;margin:0;padding:0">
     <?php foreach ($custody as $c): ?>
-      <li style="padding:8px 0;border-bottom:1px solid var(--line-2,#eee)">
+      <li style="padding:8px 0;border-bottom:1px solid var(--line-2)">
         <strong><?= e(str_replace('_', ' ', $c['action'])) ?></strong>
         <?php if ($c['location']): ?> → <?= e($c['location']) ?><?php endif; ?>
         <span class="muted" style="font-size:12px">· <?= e($c['actor']) ?> · <?= e(substr((string)$c['at'], 0, 16)) ?></span>

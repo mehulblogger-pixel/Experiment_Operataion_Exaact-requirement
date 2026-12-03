@@ -15,8 +15,8 @@ $modLabel = ['operations'=>'Operations','admin'=>'Admin','sales'=>'Sales/CRM','r
   <summary style="cursor:pointer;font-weight:600;font-size:16px">➕ Register an organisation</summary>
   <form method="post" action="/connect-orgs" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
     <input type="hidden" name="action" value="add">
-    <input type="text" name="name" placeholder="Organisation name" required style="flex:2;min-width:220px;padding:11px;border:1px solid var(--line,#dde3e2);border-radius:10px">
-    <select name="org_type" style="padding:11px;border:1px solid var(--line,#dde3e2);border-radius:10px">
+    <input type="text" name="name" placeholder="Organisation name" required style="flex:2;min-width:220px;padding:11px;border:1px solid var(--line);border-radius:10px">
+    <select name="org_type" style="padding:11px;border:1px solid var(--line);border-radius:10px">
       <?php foreach ($types as $k=>$t): ?><option value="<?= e($k) ?>"><?= e($t['label']) ?></option><?php endforeach; ?>
     </select>
     <button class="btn" type="submit">Register</button>
@@ -40,24 +40,24 @@ $modLabel = ['operations'=>'Operations','admin'=>'Admin','sales'=>'Sales/CRM','r
             <?php if (!empty($o['contact_email'])): ?><div class="muted" style="font-size:12px"><?= e($o['contact_name']) ?> · <?= e($o['contact_email']) ?></div><?php endif; ?></td>
           <td>
             <?php if ($st === 'PENDING'): ?>
-              <span class="cxpill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:#fbf3d8;color:#8a6d0b">Pending</span>
+              <span class="cxpill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:var(--gold-bg);color:var(--gold)">Pending</span>
               <form method="post" action="/connect-orgs" style="display:inline;margin-left:4px">
                 <input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="<?= (int)$o['id'] ?>">
                 <button class="btn" type="submit" style="font-size:12px;padding:5px 10px">Approve</button></form>
             <?php else: ?>
-              <span class="cxpill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:#e7f5ef;color:#0f7d5a">Active</span>
+              <span class="cxpill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:var(--ok-bg);color:var(--ok-ink)">Active</span>
             <?php endif; ?>
           </td>
           <td>
             <form method="post" action="/connect-orgs" style="display:inline">
               <input type="hidden" name="action" value="set_type"><input type="hidden" name="id" value="<?= (int)$o['id'] ?>">
-              <select name="org_type" onchange="this.form.submit()" style="padding:6px;border:1px solid var(--line,#dde3e2);border-radius:8px">
+              <select name="org_type" onchange="this.form.submit()" style="padding:6px;border:1px solid var(--line);border-radius:8px">
                 <?php foreach ($types as $k=>$t): ?><option value="<?= e($k) ?>" <?= $o['org_type']===$k?'selected':'' ?>><?= e($t['label']) ?></option><?php endforeach; ?>
               </select>
             </form>
           </td>
           <td><?= e($o['package_key'] ?: '—') ?></td>
-          <td><?php foreach ($mods as $m) echo '<span class="cxpill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;margin:2px;background:rgba(15,125,125,.08);border:1px solid rgba(15,125,125,.2)">' . e($modLabel[$m] ?? $m) . '</span>'; ?></td>
+          <td><?php foreach ($mods as $m) echo '<span class="cxpill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;margin:2px;background:color-mix(in srgb,var(--brand) 8%,transparent);border:1px solid color-mix(in srgb,var(--brand) 20%,transparent)">' . e($modLabel[$m] ?? $m) . '</span>'; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

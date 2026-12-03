@@ -755,11 +755,11 @@
         var star = lbl.querySelector('.req-star');
         if (on && !star) {
           var sp = document.createElement('span');
-          sp.className = 'req-star'; sp.style.color = '#c0392b'; sp.textContent = ' ★ required';
+          sp.className = 'req-star'; sp.style.color = 'var(--bad)'; sp.textContent = ' ★ required';
           lbl.appendChild(sp);
         } else if (!on && star) star.remove();
       }
-      credit.style.borderColor = on ? '#F37021' : '';
+      credit.style.borderColor = on ? 'var(--warn)' : '';
     }
     exec.addEventListener('change', sync);
     if (ibo) ibo.addEventListener('change', sync);
@@ -1534,7 +1534,7 @@
       btn.setAttribute('tabindex', '-1');                              // don't interrupt tabbing to the submit button
       btn.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);' +
         'border:none;background:none;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.03em;' +
-        'color:var(--muted,#6b7280);padding:6px;line-height:1;z-index:2';
+        'color:var(--muted);padding:6px;line-height:1;z-index:2';
       btn.addEventListener('click', function () {
         var show = inp.type === 'password';
         inp.type = show ? 'text' : 'password';

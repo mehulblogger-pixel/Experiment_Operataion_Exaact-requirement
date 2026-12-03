@@ -71,18 +71,18 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
   .q2-steps li::after{content:"";position:absolute;top:17px;left:calc(-50% + 18px);right:calc(50% + 18px);height:3px;border-radius:2px;background:var(--line)}
   .q2-steps li:first-child::after{display:none}
   .q2-steps li.done,.q2-steps li.now{color:var(--ink)}
-  .q2-steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+  .q2-steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--on-brand)}
   .q2-steps li.done::after,.q2-steps li.now::after,.q2-steps li.stop::after{background:var(--ok)}
-  .q2-steps li.now::before{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--brand) 18%,transparent)}
+  .q2-steps li.now::before{background:var(--brand);border-color:var(--brand);color:var(--on-brand);box-shadow:0 0 0 5px color-mix(in srgb,var(--brand) 18%,transparent)}
   .q2-steps li.stop{color:var(--bad)}
-  .q2-steps li.stop::before{content:"✕";background:var(--bad);border-color:var(--bad);color:#fff}
+  .q2-steps li.stop::before{content:"✕";background:var(--bad);border-color:var(--bad);color:var(--on-brand)}
   .q2-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
   .sxqd .sxw-kp.q2-kp{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 12px}
   .q2-chips>.lead{font-size:12px;color:var(--muted)}
   .q2-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--brand-ink);text-decoration:none;white-space:nowrap}
   .q2-chip:hover{border-color:var(--brand-ink);text-decoration:none}
-  .q2-chip .n{font-weight:700;border-radius:999px;padding:1px 7px;font-size:11.5px;background:color-mix(in srgb,var(--amber) 16%,var(--card));color:#8a4b00}
-  .q2-chip .n.ok{background:color-mix(in srgb,var(--green) 14%,var(--card));color:#166534}
+  .q2-chip .n{font-weight:700;border-radius:999px;padding:1px 7px;font-size:11.5px;background:color-mix(in srgb,var(--amber) 16%,var(--card));color:var(--warn-ink)}
+  .q2-chip .n.ok{background:color-mix(in srgb,var(--green) 14%,var(--card));color:var(--ok-ink)}
   .q2-chip.pri{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
   .q2-more{position:relative}
   .q2-more>summary{list-style:none;cursor:pointer}
@@ -110,7 +110,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
   .q2-fold{margin:0;padding:0 !important}
   .q2-fold>summary{cursor:pointer;padding:14px 18px;font-weight:600}
   .q2-fold>.card{margin:0 !important;border:0;box-shadow:none}
-  .q2-next .q2-ck{margin:10px 0 0;font-size:13px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--amber) 9%,var(--card));color:#7a4300}
+  .q2-next .q2-ck{margin:10px 0 0;font-size:13px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--amber) 9%,var(--card));color:var(--warn-ink)}
   @media (max-width:760px){
     .sxqd .chain{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;padding-bottom:4px}
     .sxqd .chain-step{flex:0 0 112px;min-width:112px}
@@ -331,7 +331,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
 <?php ob_start(); ?>
 <?php $needsApproval = $needsApproval ?? true; $canDecide = $canDecide ?? false; $assignedName = (string)($assignedName ?? ''); ?>
 <?php if (empty($q['is_current'])): ?>
-<div class="panel" role="status" style="border-left:4px solid var(--warn,#b7791f)">
+<div class="panel" role="status" style="border-left:4px solid var(--warn)">
   <b>This is an earlier revision.</b> A later revision replaced it, so it is kept as a record and nothing on it can move.
   <?php foreach (($revs ?? []) as $rv) if (!empty($rv['is_current'])): ?><a class="btn small" href="/quote?id=<?= (int)$rv['id'] ?>">Open the current revision →</a><?php endif; ?>
 </div>
@@ -345,22 +345,22 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
         // raise a whole new revision for what may be a one-word correction. ?>
   <?php $canSubmit = $canSubmit ?? true; $submitProblem = (string)($submitProblem ?? ''); $sendProblem = (string)($sendProblem ?? ''); ?>
   <?php if (($st==='DRAFT' || $st==='REJECTED') && !$needsApproval): ?>
-    <?php if ($canSend && $sendProblem === ''): ?><?= $act('SENT','✉ Send to ' . Tl('client')) ?><?php elseif ($canSend): ?><span class="q-why" style="font-size:12.5px;color:var(--warn,#9a5b00);background:var(--warn-soft,#fdf1e3);border-radius:8px;padding:4px 10px">⚠ <?= e($sendProblem) ?></span><?php endif; ?>
+    <?php if ($canSend && $sendProblem === ''): ?><?= $act('SENT','✉ Send to ' . Tl('client')) ?><?php elseif ($canSend): ?><span class="q-why" style="font-size:12.5px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:4px 10px">⚠ <?= e($sendProblem) ?></span><?php endif; ?>
     <span class="muted" style="font-size:12.5px">No approval needed — <?= e(crm_quote_no_approval_reason($q)) ?>.</span>
   <?php elseif (($st==='DRAFT' || $st==='REJECTED') && $canSubmit): ?>
     <?php if ($submitProblem === ''): ?>
       <?= $act('PENDING_APPROVAL', $st==='REJECTED' ? '↻ Submit for approval again' : 'Submit for approval') ?>
     <?php else: //  a button that would only be refused is not drawn — the reason is, in its place ?>
-      <span class="q-why" style="font-size:12.5px;color:var(--warn,#9a5b00);background:var(--warn-soft,#fdf1e3);border-radius:8px;padding:4px 10px">⚠ Not ready to submit: <?= e($submitProblem) ?></span>
+      <span class="q-why" style="font-size:12.5px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:4px 10px">⚠ Not ready to submit: <?= e($submitProblem) ?></span>
     <?php endif; ?>
     <?php if ($st==='REJECTED' && !empty($canEdit)): ?>
       <a class="btn small secondary" href="/quote-edit?id=<?= (int)$q['id'] ?>">Edit first</a>
     <?php endif; ?>
   <?php elseif ($st==='APPROVED'): ?>
-    <?php if ($canSend && $sendProblem === ''): ?><?= $act('SENT','✉ Send to ' . Tl('client')) ?><?php elseif ($canSend): ?><span class="q-why" style="font-size:12.5px;color:var(--warn,#9a5b00);background:var(--warn-soft,#fdf1e3);border-radius:8px;padding:4px 10px">⚠ <?= e($sendProblem) ?></span><?php endif; ?>
+    <?php if ($canSend && $sendProblem === ''): ?><?= $act('SENT','✉ Send to ' . Tl('client')) ?><?php elseif ($canSend): ?><span class="q-why" style="font-size:12.5px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:4px 10px">⚠ <?= e($sendProblem) ?></span><?php endif; ?>
   <?php elseif ($st==='SENT' || $st==='EXPIRED'): ?>
     <?php $pc = $possibleCustomer ?? null; if ($canDecide && $pc): ?>
-      <div role="group" aria-label="Same company?" style="flex-basis:100%;padding:10px 12px;border-left:4px solid var(--warn,#b7791f);background:var(--warn-bg,#fffbea);border-radius:8px">
+      <div role="group" aria-label="Same company?" style="flex-basis:100%;padding:10px 12px;border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:8px">
         <div style="margin-bottom:6px"><b>Before recording the acceptance:</b> is “<?= e($q['client_name']) ?>” the same company as <b><?= e($pc['legal_name'] ?? '') ?></b> (<?= e($pc['code'] ?? '') ?>), already on file?</div>
         <form method="post" action="/quote-status?id=<?= (int)$q['id'] ?>" style="display:inline"><input type="hidden" name="to" value="ACCEPTED"><input type="hidden" name="same_as" value="<?= (int)$pc['id'] ?>"><button class="btn small" type="submit">Yes — same company, mark accepted</button></form>
         <details style="display:inline-block;vertical-align:top"><summary class="btn small secondary" style="display:inline-flex">No — a different company, mark accepted</summary>
@@ -609,7 +609,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
     $pcWaived = trim((string)($q['preorder_waiver'] ?? '')) !== '';
     $pcOpen = !empty($q['is_current']) && !in_array((string)$q['status'], ['ACCEPTED', 'LOST', 'EXPIRED'], true);
 ?>
-<div class="panel" id="preorder" data-tab="Overview" style="border:1px solid <?= ($pcAll || $pcWaived) ? 'var(--ok)' : 'var(--warn,#c90)' ?>">
+<div class="panel" id="preorder" data-tab="Overview" style="border:1px solid <?= ($pcAll || $pcWaived) ? 'var(--ok)' : 'var(--warn)' ?>">
   <div class="ctitle" style="margin-top:0"><h3>Pre-order review</h3>
     <span class="pill <?= ($pcAll || $pcWaived) ? 'p-ok' : 'p-warn' ?>"><?= $pcWaived && !$pcAll ? 'Waived' : (int)$pcDone . '/' . count($preorderItems) . ' done' ?></span></div>
   <p class="muted" style="margin:0 0 8px;font-size:12px">Enquiry / tender / contract review for this <?= e(Tl('quote')) ?>.<?= $preorderRequireAll ? ' <b>Every point must be ticked — or the checklist waived — before it is approved, sent, or accepted.</b>' : '' ?></p>
@@ -850,14 +850,14 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
   <?php
     $cr = $contractRow ?? null;
     $os = $cr ? ($cr['open_status'] ?: 'OPEN') : '';
-    $osColors = ['PENDING'=>'#b45309','OPEN'=>'#15803d','REJECTED'=>'#b91c1c','CLOSED'=>'#64748b'];
+    $osColors = ['PENDING'=>'var(--warn)','OPEN'=>'var(--ok)','REJECTED'=>'var(--bad)','CLOSED'=>'var(--muted)'];
     $osLabel  = defined('CONTRACT_OPEN_STATES') ? (CONTRACT_OPEN_STATES[$os] ?? $os) : $os;
   ?>
   <?php if ($q['contract_number']): ?>
     <table class="kv">
       <tr><td class="muted">Registered client</td><td><?= $clientReg ? e($clientReg['legal_name']).' <span class="muted">('.e($clientReg['code']).')</span>' : e($q['client_name']) ?></td></tr>
       <tr><td class="muted">Contract number</td><td><b><?= function_exists('contract_link_html') ? contract_link_html($q['contract_number'], (int)($cr['id'] ?? ($q['contract_id'] ?? 0))) : e($q['contract_number']) ?></b>
-        <?php if ($cr): ?> <span class="pill" style="background:<?= $osColors[$os] ?? '#64748b' ?>;color:#fff"><?= e($osLabel) ?></span><?php endif; ?></td></tr>
+        <?php if ($cr): ?> <span class="pill" style="background:<?= $osColors[$os] ?? 'var(--muted)' ?>;color:var(--on-brand)"><?= e($osLabel) ?></span><?php endif; ?></td></tr>
       <?php if ($cr && trim((string)$cr['requested_by'])!==''): ?><tr><td class="muted">Requested</td><td><?= e($cr['requested_by']) ?><?= $cr['requested_at']?' · '.e(substr($cr['requested_at'],0,10)):'' ?></td></tr><?php endif; ?>
       <?php if ($cr && trim((string)$cr['mgr_endorsed_at'])!==''): ?><tr><td class="muted">First signature</td><td><?= e($cr['mgr_endorsed_by']) ?> · <?= e(substr($cr['mgr_endorsed_at'],0,10)) ?></td></tr><?php endif; ?>
       <?php if ($cr && trim((string)$cr['bm_approved_at'])!==''): ?><tr><td class="muted">Final approval</td><td><?= e($cr['bm_approved_by']) ?> · <?= e(substr($cr['bm_approved_at'],0,10)) ?></td></tr><?php endif; ?>
@@ -875,7 +875,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
     <?php endif; ?>
 
     <?php if ($os === 'PENDING'): ?>
-      <div class="panel" style="margin-top:8px;border-left:3px solid #b45309">
+      <div class="panel" style="margin-top:8px;border-left:3px solid var(--warn)">
         <b>Contract waiting for approval.</b> Each step is written into the history below with who and when.
         <?php $sg = contract_open_stage($cr); $sgId = (int)$cr['id']; $sgKind = 'open'; include __DIR__ . '/../_contract_sign.php'; ?>
         <p class="sub" style="margin:8px 0 0">The order is <strong>held from operations</strong> until the contract is open.</p>
@@ -905,7 +905,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
             <?php foreach ($extraContracts as $ec): $eos = $ec['open_status'] ?: 'OPEN'; ?>
               <tr><td class="muted"><?= e($ec['partner_disp'] ?: $ec['partner_legal'] ?: '—') ?></td>
                   <td><b><?= e($ec['contract_number']) ?></b>
-                    <span class="pill" style="background:<?= $osColors[$eos] ?? '#64748b' ?>;color:#fff"><?= e(defined('CONTRACT_OPEN_STATES') ? (CONTRACT_OPEN_STATES[$eos] ?? $eos) : $eos) ?></span>
+                    <span class="pill" style="background:<?= $osColors[$eos] ?? 'var(--muted)' ?>;color:var(--on-brand)"><?= e(defined('CONTRACT_OPEN_STATES') ? (CONTRACT_OPEN_STATES[$eos] ?? $eos) : $eos) ?></span>
                     <?php if ($eos === 'OPEN' && (can('ops.call.create') || is_master())): ?> <a href="/call-new?contract_id=<?= (int)$ec['id'] ?>" class="btn small secondary">▶ Raise <?= e(Tl('call')) ?></a><?php endif; ?>
                   </td></tr>
             <?php endforeach; ?>

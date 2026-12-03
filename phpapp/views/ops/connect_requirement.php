@@ -22,11 +22,11 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
 ?>
 <style>
   .cxpill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-  .cxpill.ok{background:#e7f5ef;color:#0f7d5a}.cxpill.info{background:#e6f0fb;color:#1858a8}
-  .cxpill.warn{background:#fbf3d8;color:#8a6d0b}.cxpill.bad{background:#f6e6e6;color:#9a2a2a}.cxpill.muted{background:#eceff1;color:#5b6b6a}
-  .approw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#eee);flex-wrap:wrap}
+  .cxpill.ok{background:var(--ok-bg);color:var(--ok-ink)}.cxpill.info{background:var(--info-bg);color:var(--info)}
+  .cxpill.warn{background:var(--gold-bg);color:var(--gold)}.cxpill.bad{background:var(--bad-bg);color:var(--bad-ink)}.cxpill.muted{background:var(--brand-bg);color:var(--muted)}
+  .approw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
   .approw:last-child{border-bottom:0}
-  .cxmeta{color:var(--muted,#5b6b6a);font-size:13px}
+  .cxmeta{color:var(--muted);font-size:13px}
   .inline{display:inline}
 </style>
 <div class="master-head">
@@ -41,7 +41,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
 </div>
 
 <?php if (!$can_act): ?>
-<div class="panel" style="margin-top:12px;background:#f4f7f7;border-left:4px solid #5b6b6a">
+<div class="panel" style="margin-top:12px;background:var(--soft);border-left:4px solid var(--muted)">
   <div style="font-weight:600">👀 You can see this requirement and its applicants</div>
   <div class="cxmeta" style="margin-top:2px">It belongs to the <strong><?= e($office_name !== '' ? $office_name : 'posting') ?></strong> office. Only that office, or a company-wide role, can award, book, bill, deploy or close it. You can still duplicate it as a new draft of your own.</div>
 </div>
@@ -49,8 +49,8 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
 
 <?php if ($advisor && ($advisor['actions'] || strtoupper((string)$advisor['risk']) !== 'LOW')):
   $rk = strtoupper((string)$advisor['risk']);
-  $bg = $rk==='HIGH' ? '#f6e6e6' : ($rk==='MEDIUM' ? '#fbf3d8' : '#e7f5ef');
-  $bd = $rk==='HIGH' ? '#9a2a2a' : ($rk==='MEDIUM' ? '#8a6d0b' : '#0f7d5a');
+  $bg = $rk==='HIGH' ? 'var(--bad-bg)' : ($rk==='MEDIUM' ? 'var(--gold-bg)' : 'var(--ok-bg)');
+  $bd = $rk==='HIGH' ? 'var(--bad-ink)' : ($rk==='MEDIUM' ? 'var(--gold)' : 'var(--ok-ink)');
 ?>
 <div class="panel" style="margin-top:12px;background:<?= $bg ?>;border-left:4px solid <?= $bd ?>">
   <div style="font-weight:600;color:<?= $bd ?>">🧭 Operations Advisor — Delay risk: <?= e($rk) ?> · Readiness <?= (int)$advisor['readiness_pct'] ?>%</div>
@@ -77,7 +77,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
   <?php $cxPostTo = '/connect-requirement'; $cxReadOnly = !$can_act; include __DIR__ . '/_cx_closing.php'; ?>
   <?php if ($can_act && in_array(strtoupper((string)$req['status']), ['DRAFT', 'OPEN', 'SHORTLISTING'], true)):
         $edPartners = ops_all("SELECT id, COALESCE(NULLIF(display_name,''), legal_name) AS nm FROM business_partners WHERE COALESCE(status,'ACTIVE')='ACTIVE' AND COALESCE(is_client,0)=1 ORDER BY nm") ?: []; ?>
-  <details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--brand,#0f5f5c)">✎ Change the details</summary>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--brand)">✎ Change the details</summary>
     <form method="post" action="/connect-requirement" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
       <input type="hidden" name="id" value="<?= (int)$req['id'] ?>"><input type="hidden" name="action" value="req_edit">
       <label style="grid-column:1/-1;font-size:12.5px">Title<input class="form-control" name="title" required maxlength="200" value="<?= e($req['title']) ?>"></label>
@@ -135,12 +135,12 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">➕ Add a position</summary>
     <form method="post" action="/connect-requirement" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:8px;margin-top:8px">
       <input type="hidden" name="id" value="<?= (int)$req['id'] ?>"><input type="hidden" name="action" value="position_add">
-      <input type="text" name="role" placeholder="Role (e.g. UT technician)" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
-      <select name="discipline_code" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"><option value="">Discipline</option><?php foreach ($disciplines as $d): ?><option value="<?= e($d['code']) ?>"><?= e($d['name']) ?></option><?php endforeach; ?></select>
-      <input type="number" name="quantity" value="1" min="1" placeholder="Qty" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
-      <input type="number" name="rate" placeholder="Rate ₹/day" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+      <input type="text" name="role" placeholder="Role (e.g. UT technician)" style="padding:9px;border:1px solid var(--line);border-radius:9px">
+      <select name="discipline_code" style="padding:9px;border:1px solid var(--line);border-radius:9px"><option value="">Discipline</option><?php foreach ($disciplines as $d): ?><option value="<?= e($d['code']) ?>"><?= e($d['name']) ?></option><?php endforeach; ?></select>
+      <input type="number" name="quantity" value="1" min="1" placeholder="Qty" style="padding:9px;border:1px solid var(--line);border-radius:9px">
+      <input type="number" name="rate" placeholder="Rate ₹/day" style="padding:9px;border:1px solid var(--line);border-radius:9px">
       <button class="btn" type="submit">Add</button>
-      <input type="text" name="shift_pattern" placeholder="Shift (e.g. 12h day)" style="grid-column:1/3;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+      <input type="text" name="shift_pattern" placeholder="Shift (e.g. 12h day)" style="grid-column:1/3;padding:9px;border:1px solid var(--line);border-radius:9px">
     </form>
   </details>
   <?php endif; ?>
@@ -229,7 +229,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
       else [$epLbl, $epCls] = function_exists('inspector_eligibility_pill') ? inspector_eligibility_pill($m['eligibility']) : ['—','p-mut'];
       $reasonCls = $m['reason'] === 'Best match' ? 'info' : ($m['eligibility']==='BLOCKED' ? 'bad' : 'ok');
     ?>
-      <div style="border:1px solid var(--line,#e3ebea);border-radius:12px;padding:13px">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:13px">
         <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
           <div><strong><?= e($m['name']) ?></strong>
             <?php if ($isPro): ?><span class="cxpill info" style="font-size:10px">Freelancer</span><?php endif; ?>
@@ -313,19 +313,19 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
     <form method="post" action="/connect-requirement" style="margin-top:10px">
       <input type="hidden" name="id" value="<?= (int)$req['id'] ?>"><input type="hidden" name="action" value="book_engagement">
       <label style="font-size:13px;font-weight:600">Basis</label>
-      <select name="basis" id="egBasis" onchange="egSync()" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px;margin:4px 0 10px">
+      <select name="basis" id="egBasis" onchange="egSync()" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;margin:4px 0 10px">
         <?php foreach ($engage_bases as $code=>$b): ?><option value="<?= e($code) ?>" <?= $curBasis===$code?'selected':'' ?>><?= e($b['label']) ?></option><?php endforeach; ?>
       </select>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div><label style="font-size:13px;font-weight:600">Rate ₹</label><input type="number" name="rate" value="<?= (int)($eg['rate'] ?? 0) ?: '' ?>" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px"></div>
+        <div><label style="font-size:13px;font-weight:600">Rate ₹</label><input type="number" name="rate" value="<?= (int)($eg['rate'] ?? 0) ?: '' ?>" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
         <div><label style="font-size:13px;font-weight:600">Per</label>
-          <select name="rate_unit" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px">
+          <select name="rate_unit" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px">
             <?php foreach (['day'=>'day','month'=>'month','visit'=>'visit'] as $u=>$ul): ?><option value="<?= $u ?>" <?= ($eg['rate_unit'] ?? '')===$u?'selected':'' ?>><?= e($ul) ?></option><?php endforeach; ?>
           </select></div>
-        <div id="egQtyWrap"><label style="font-size:13px;font-weight:600" id="egQtyLabel">Quantity</label><input type="number" step="0.5" name="quantity" value="<?= ($eg['quantity'] ?? 0) ? rtrim(rtrim((string)$eg['quantity'],'0'),'.') : '' ?>" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px"></div>
-        <div id="egFreqWrap"><label style="font-size:13px;font-weight:600">Frequency</label><input type="text" name="frequency_note" value="<?= e($eg['frequency_note'] ?? '') ?>" placeholder="e.g. 2 days / week" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px"></div>
-        <div><label style="font-size:13px;font-weight:600">Start date</label><input type="date" name="start_date" value="<?= e(substr((string)($eg['start_date'] ?? ''),0,10)) ?>" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px"></div>
-        <div id="egEndWrap"><label style="font-size:13px;font-weight:600">End date</label><input type="date" name="end_date" value="<?= e(substr((string)($eg['end_date'] ?? ''),0,10)) ?>" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px"></div>
+        <div id="egQtyWrap"><label style="font-size:13px;font-weight:600" id="egQtyLabel">Quantity</label><input type="number" step="0.5" name="quantity" value="<?= ($eg['quantity'] ?? 0) ? rtrim(rtrim((string)$eg['quantity'],'0'),'.') : '' ?>" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
+        <div id="egFreqWrap"><label style="font-size:13px;font-weight:600">Frequency</label><input type="text" name="frequency_note" value="<?= e($eg['frequency_note'] ?? '') ?>" placeholder="e.g. 2 days / week" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
+        <div><label style="font-size:13px;font-weight:600">Start date</label><input type="date" name="start_date" value="<?= e(substr((string)($eg['start_date'] ?? ''),0,10)) ?>" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
+        <div id="egEndWrap"><label style="font-size:13px;font-weight:600">End date</label><input type="date" name="end_date" value="<?= e(substr((string)($eg['end_date'] ?? ''),0,10)) ?>" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
         <?php
           $curModel = strtoupper((string)($eg['rate_inclusive'] ?? ($req['rate_inclusive'] ?? 'INCLUSIVE')));
           $curCad   = strtoupper((string)($eg['voucher_cadence'] ?? ($req['voucher_cadence'] ?? 'PER_DEPLOYMENT')));
@@ -333,17 +333,17 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
           $cadences   = function_exists('connect_engage_voucher_cadences') ? connect_engage_voucher_cadences() : [];
         ?>
         <div><label style="font-size:13px;font-weight:600">Rate model</label>
-          <select name="rate_inclusive" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px">
+          <select name="rate_inclusive" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px">
             <?php foreach ($rateModels as $mk=>$mv): ?><option value="<?= e($mk) ?>" <?= $curModel===$mk?'selected':'' ?>><?= e($mv['label']) ?></option><?php endforeach; ?>
           </select></div>
         <div><label style="font-size:13px;font-weight:600">Voucher cadence</label>
-          <select name="voucher_cadence" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px">
+          <select name="voucher_cadence" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px">
             <?php foreach ($cadences as $ck=>$cv): ?><option value="<?= e($ck) ?>" <?= $curCad===$ck?'selected':'' ?>><?= e($cv['label']) ?></option><?php endforeach; ?>
           </select></div>
       </div>
       <p class="cxmeta" style="margin:6px 0 0"><strong>All-inclusive</strong> = the rate covers travel, hotel, conveyance &amp; allowances. <strong>Fee only</strong> = those are reimbursed on the person's voucher against receipts.</p>
       <label style="font-size:13px;font-weight:600;margin-top:8px;display:block">Notes</label>
-      <input type="text" name="notes" value="<?= e($eg['notes'] ?? '') ?>" style="width:100%;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px;margin-bottom:10px">
+      <input type="text" name="notes" value="<?= e($eg['notes'] ?? '') ?>" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px">
       <button class="btn" type="submit"><?= $engagement ? 'Update booking' : 'Record booking' ?></button>
     </form>
   </details>
@@ -369,7 +369,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
     $engEnded = $engagement && strtoupper((string)$engagement['status']) === 'CANCELLED';
     $kinds = function_exists('connect_engage_cancel_kinds') ? connect_engage_cancel_kinds() : [];
     $engQtyBasis = $engagement && !empty(($engage_bases[strtoupper((string)$engagement['basis'])] ?? [])['needs_qty']); ?>
-<div class="panel" style="margin-top:14px<?= $engEnded ? ';border:1px solid #efd9a3;background:#fffaf0' : '' ?>">
+<div class="panel" style="margin-top:14px<?= $engEnded ? ';border:1px solid var(--warn-line);background:var(--warn-bg)' : '' ?>">
   <h3 style="margin:0 0 4px">🔁 Give this job to someone else</h3>
   <p class="cxmeta" style="margin:0 0 10px"><?= $engEnded ? '⚠ The booking of <strong>' . e($engagement['subject_name']) . '</strong> has ended — this job needs a replacement.' : 'If <strong>' . e($awApp['applicant_name'] ?? 'the person awarded') . '</strong> withdraws, does not turn up or cannot attend, award the job to another applicant. Their booking ends; what they already worked is still billed.' ?></p>
   <?php if (!$replace_candidates): ?>
@@ -409,7 +409,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
   $engUnit = (string)($engagement['rate_unit'] ?? 'day');
   $vpill = function ($s) {
     $s = strtoupper((string)$s);
-    $m = ['DRAFT'=>['Draft','#5b6b6a'],'SUBMITTED'=>['Submitted','#1858a8'],'APPROVED'=>['Approved','#0f7d5a'],'PAID'=>['Paid','#0f7d5a'],'REJECTED'=>['Sent back','#9a2a2a']];
+    $m = ['DRAFT'=>['Draft','var(--muted)'],'SUBMITTED'=>['Submitted','var(--info)'],'APPROVED'=>['Approved','var(--ok-ink)'],'PAID'=>['Paid','var(--ok-ink)'],'REJECTED'=>['Sent back','var(--bad-ink)']];
     [$l,$c] = $m[$s] ?? $m['DRAFT'];
     return '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;color:'.$c.';background:'.$c.'1a">'.e($l).'</span>';
   };
@@ -440,7 +440,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
     $vsub = strtoupper((string)$vv['status']) === 'SUBMITTED';
     $vapp = strtoupper((string)$vv['status']) === 'APPROVED';
   ?>
-    <div style="border:1px solid var(--line,#e3ebea);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+    <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
         <div><strong><?= e($vv['period_label'] ?: 'Voucher') ?></strong>
           <span class="cxmeta">· Fee <?= e($vinr($vv['fee_total'])) ?><?php if ($vex): ?> · Exp <?= e($vinr($vv['reimb_total'])) ?><?php endif; ?> · <strong>Total <?= e($vinr($vv['grand_total'])) ?></strong></span></div>
@@ -455,10 +455,10 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
         <summary style="cursor:pointer;font-size:13px;font-weight:600">Add a <?= e($engUnit) ?></summary>
         <form method="post" action="/connect-requirement" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
           <input type="hidden" name="id" value="<?= (int)$req['id'] ?>"><input type="hidden" name="action" value="engv_add_line"><input type="hidden" name="voucher_id" value="<?= (int)$vv['id'] ?>">
-          <label style="font-size:12px">Date<input type="date" name="work_date" style="width:100%;padding:7px;border:1px solid var(--line,#ddd);border-radius:8px"></label>
-          <label style="font-size:12px"><?= e(ucfirst($engUnit)) ?>s<input type="number" name="units" value="1" min="0.5" step="0.5" style="width:100%;padding:7px;border:1px solid var(--line,#ddd);border-radius:8px"></label>
+          <label style="font-size:12px">Date<input type="date" name="work_date" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></label>
+          <label style="font-size:12px"><?= e(ucfirst($engUnit)) ?>s<input type="number" name="units" value="1" min="0.5" step="0.5" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></label>
           <?php if ($vex) foreach ($engv_heads as $hk=>$hl): ?>
-            <label style="font-size:12px"><?= e($hl) ?><input type="number" name="<?= e($hk) ?>" value="0" min="0" style="width:100%;padding:7px;border:1px solid var(--line,#ddd);border-radius:8px"></label>
+            <label style="font-size:12px"><?= e($hl) ?><input type="number" name="<?= e($hk) ?>" value="0" min="0" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></label>
           <?php endforeach; ?>
           <div style="grid-column:1/-1"><button class="btn" type="submit">Add <?= e($engUnit) ?></button></div>
         </form>
@@ -494,7 +494,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
         $vkb = fn($n) => $n >= 1048576 ? round($n/1048576,1).' MB' : max(1,(int)round($n/1024)).' KB';
       ?>
       <?php if ($vfiles || $vCanAttach): ?>
-      <div style="margin-top:8px;border-top:1px dashed var(--line,#e3ebea);padding-top:8px">
+      <div style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px">
         <div class="cxmeta" style="font-weight:600;margin-bottom:6px">📎 Supporting documents<?= $vfiles ? ' (' . count($vfiles) . ')' : '' ?></div>
         <?php foreach ($vfiles as $f): ?>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0">
@@ -579,16 +579,16 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
   <?php endforeach; endif; ?>
 
   <?php if ($can_act && in_array(strtoupper((string)$req['status']), ['OPEN','SHORTLISTING','AWARDED'], true)): ?>
-  <form method="post" action="/connect-requirement" style="margin-top:12px;border-top:1px solid var(--line,#eee);padding-top:12px">
+  <form method="post" action="/connect-requirement" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
     <input type="hidden" name="id" value="<?= (int)$req['id'] ?>">
     <input type="hidden" name="action" value="apply">
     <label style="font-size:13px;font-weight:600">Put forward one of your own team<?= strtoupper((string)$req['status']) === 'AWARDED' ? ' — as a possible replacement' : '' ?></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-      <select name="inspector_id" style="flex:2;min-width:200px;padding:11px;border:1px solid var(--line,#dde3e2);border-radius:10px">
+      <select name="inspector_id" style="flex:2;min-width:200px;padding:11px;border:1px solid var(--line);border-radius:10px">
         <option value="">— choose a team member —</option>
         <?php foreach ($inspectors as $i): ?><option value="<?= (int)$i['id'] ?>"><?= e($i['name']) ?></option><?php endforeach; ?>
       </select>
-      <input type="number" name="proposed_rate" placeholder="Proposed ₹" style="flex:1;min-width:120px;padding:11px;border:1px solid var(--line,#dde3e2);border-radius:10px">
+      <input type="number" name="proposed_rate" placeholder="Proposed ₹" style="flex:1;min-width:120px;padding:11px;border:1px solid var(--line);border-radius:10px">
       <button class="btn" type="submit">Add application</button>
     </div>
   </form>
@@ -604,7 +604,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
     foreach ($dirs as $dir => $label):
       $done = $ratedDir[$dir] ?? null;
   ?>
-    <div style="border:1px solid var(--line,#eee);border-radius:12px;padding:12px;margin-bottom:10px">
+    <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">
       <div style="font-weight:600;margin-bottom:6px"><?= e($label) ?></div>
       <?php if ($done): ?>
         <div><?= str_repeat('★', (int)$done['stars']) . str_repeat('☆', 5 - (int)$done['stars']) ?>
@@ -617,11 +617,11 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
           <input type="hidden" name="id" value="<?= (int)$req['id'] ?>">
           <input type="hidden" name="action" value="rate">
           <input type="hidden" name="direction" value="<?= e($dir) ?>">
-          <select name="stars" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+          <select name="stars" style="padding:9px;border:1px solid var(--line);border-radius:9px">
             <?php for ($s = 5; $s >= 1; $s--): ?><option value="<?= $s ?>"><?= str_repeat('★', $s) ?> (<?= $s ?>)</option><?php endfor; ?>
           </select>
           <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" name="would_rehire" value="1"> Would work again</label>
-          <input type="text" name="comment" placeholder="Optional note" style="flex:1;min-width:160px;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+          <input type="text" name="comment" placeholder="Optional note" style="flex:1;min-width:160px;padding:9px;border:1px solid var(--line);border-radius:9px">
           <button class="btn secondary" type="submit">Save rating</button>
         </form>
       <?php endif; ?>
@@ -637,7 +637,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
               'UNDER_REVIEW'=>['RESOLVED'=>'Resolve','WITHDRAWN'=>'Withdraw']];
   ?>
   <?php foreach ($disputes as $d): $st = strtoupper((string)$d['status']); ?>
-    <div style="border:1px solid var(--line,#eee);border-radius:12px;padding:12px;margin-bottom:10px">
+    <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <div><strong><?= e($d['subject']) ?></strong>
           <span class="cxpill <?= $dpill[$st] ?? 'muted' ?>"><?= e(ucfirst(strtolower(str_replace('_',' ',$st)))) ?></span>
@@ -652,7 +652,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
         <input type="hidden" name="id" value="<?= (int)$req['id'] ?>">
         <input type="hidden" name="dispute_id" value="<?= (int)$d['id'] ?>">
         <input type="hidden" name="action" value="dispute_transition">
-        <input type="text" name="resolution" placeholder="Resolution note (for Resolve)" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+        <input type="text" name="resolution" placeholder="Resolution note (for Resolve)" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--line);border-radius:9px">
         <?php foreach ($opts as $to=>$lbl): ?>
           <button class="btn secondary" type="submit" name="to" value="<?= e($to) ?>"><?= e($lbl) ?></button>
         <?php endforeach; ?>
@@ -668,13 +668,13 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
       <input type="hidden" name="id" value="<?= (int)$req['id'] ?>">
       <input type="hidden" name="action" value="dispute_raise">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <select name="raised_by_side" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"><option value="CLIENT">From the client</option><option value="PRO">From the professional</option></select>
-        <select name="category" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+        <select name="raised_by_side" style="padding:9px;border:1px solid var(--line);border-radius:9px"><option value="CLIENT">From the client</option><option value="PRO">From the professional</option></select>
+        <select name="category" style="padding:9px;border:1px solid var(--line);border-radius:9px">
           <option value="PROCESS">Process</option><option value="COMMERCIAL">Commercial</option><option value="CONDUCT">Conduct</option><option value="FINDING">Finding (fee protected)</option>
         </select>
       </div>
-      <input type="text" name="subject" placeholder="Subject" style="width:100%;padding:10px;border:1px solid var(--line,#dde3e2);border-radius:10px;margin-top:8px">
-      <textarea name="detail" rows="2" placeholder="What happened?" style="width:100%;padding:10px;border:1px solid var(--line,#dde3e2);border-radius:10px;margin-top:8px"></textarea>
+      <input type="text" name="subject" placeholder="Subject" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px">
+      <textarea name="detail" rows="2" placeholder="What happened?" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px"></textarea>
       <button class="btn secondary" type="submit" style="margin-top:8px">Raise concern</button>
     </form>
   </details>
@@ -693,17 +693,17 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
   <?php endif; ?>
   <?php foreach ($readiness_items as $key => [$lbl, $mand]): $on = !empty($readiness[$key]); ?>
     <?php if (!$can_act): ?>
-    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#eee)">
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">
       <span style="width:26px;text-align:center;font-size:15px"><?= $on ? '✓' : '—' ?></span>
       <span><?= e($lbl) ?><?php if ($mand): ?> <span class="cxpill bad" style="font-size:10px">required</span><?php endif; ?></span>
     </div>
     <?php continue; endif; ?>
-    <form method="post" action="/connect-requirement" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#eee)">
+    <form method="post" action="/connect-requirement" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">
       <input type="hidden" name="id" value="<?= (int)$req['id'] ?>">
       <input type="hidden" name="action" value="readiness_toggle">
       <input type="hidden" name="item_key" value="<?= e($key) ?>">
       <input type="hidden" name="checked" value="<?= $on ? '0' : '1' ?>">
-      <button type="submit" style="width:26px;height:26px;border-radius:7px;border:1px solid var(--line,#ccc);background:<?= $on?'var(--teal,#0f7d7d)':'transparent' ?>;color:#fff;cursor:pointer;font-size:15px"><?= $on?'✓':'' ?></button>
+      <button type="submit" style="width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:<?= $on?'var(--teal)':'transparent' ?>;color:var(--on-brand);cursor:pointer;font-size:15px"><?= $on?'✓':'' ?></button>
       <span><?= e($lbl) ?><?php if ($mand): ?> <span class="cxpill bad" style="font-size:10px">required</span><?php endif; ?></span>
     </form>
   <?php endforeach; ?>
@@ -728,7 +728,7 @@ $awardedId = (int)($req['awarded_application_id'] ?? 0);
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <?php foreach ($terms_fields as $f => $lbl): ?>
         <div><label style="font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px"><?= e($lbl) ?></label>
-          <input type="text" name="<?= e($f) ?>" value="<?= e($terms[$f] ?? '') ?>" style="width:100%;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"></div>
+          <input type="text" name="<?= e($f) ?>" value="<?= e($terms[$f] ?? '') ?>" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px"></div>
       <?php endforeach; ?>
     </div>
     <label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px"><input type="checkbox" name="accepted" value="1" <?= !empty($terms['accepted'])?'checked':'' ?>> Both sides have accepted these terms</label>

@@ -18,7 +18,7 @@ $owner = (int)($owner ?? 0); $is_owner = !empty($is_owner); $does_inspection = !
 
 <form method="get" action="/connect-capabilities" style="margin:12px 0">
   <label style="font-weight:600;font-size:13px">Company&nbsp;</label>
-  <select name="party" onchange="this.form.submit()" style="padding:10px;border:1px solid var(--line,#dde3e2);border-radius:10px;min-width:280px">
+  <select name="party" onchange="this.form.submit()" style="padding:10px;border:1px solid var(--line);border-radius:10px;min-width:280px">
     <?php foreach ($companies as $c): ?>
       <option value="<?= (int)$c['id'] ?>" <?= (int)$c['id']===$sel?'selected':'' ?>><?= e($c['name']) ?><?= !empty($c['code'])?' ('.e($c['code']).')':'' ?></option>
     <?php endforeach; ?>
@@ -31,7 +31,7 @@ $owner = (int)($owner ?? 0); $is_owner = !empty($is_owner); $does_inspection = !
 <?php else: ?>
 <div class="panel" style="margin-bottom:12px">
   <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-    <span class="pill <?= $configured?'ok':'muted' ?>" style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;background:<?= $configured?'#e6f5ee':'#eef1f0' ?>"><?= $configured ? count($enabled).' capabilities enabled' : 'Not configured — sees everything' ?></span>
+    <span class="pill <?= $configured?'ok':'muted' ?>" style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;background:<?= $configured?'var(--ok-bg)':'var(--brand-bg)' ?>"><?= $configured ? count($enabled).' capabilities enabled' : 'Not configured — sees everything' ?></span>
     <?php if ($is_supplier): ?>
       <span style="font-size:13px">Freelance Supplier pools —
         <strong><?= (int)$pools['internal'] ?></strong> internal ·
@@ -39,9 +39,9 @@ $owner = (int)($owner ?? 0); $is_owner = !empty($is_owner); $does_inspection = !
         <strong><?= (int)$pools['marketplace'] ?></strong> marketplace</span>
     <?php endif; ?>
   </div>
-  <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#eef1f0);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <?php if ($is_owner): ?>
-      <span class="pill ok" style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;background:#e6f5ee">★ This is the operating company — the workspace follows its capabilities</span>
+      <span class="pill ok" style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;background:var(--ok-bg)">★ This is the operating company — the workspace follows its capabilities</span>
       <form method="post" action="/connect-capabilities" style="margin:0"><input type="hidden" name="action" value="set_owner"><input type="hidden" name="party_id" value="0"><button class="btn sec" type="submit" style="padding:6px 12px;font-size:12.5px">Clear</button></form>
     <?php else: ?>
       <form method="post" action="/connect-capabilities" style="margin:0"><input type="hidden" name="action" value="set_owner"><input type="hidden" name="party_id" value="<?= $sel ?>"><button class="btn" type="submit" style="padding:7px 13px">Make this the operating company</button></form>
@@ -58,7 +58,7 @@ $owner = (int)($owner ?? 0); $is_owner = !empty($is_owner); $does_inspection = !
       <h3 style="margin:0 0 10px;font-size:15px"><?= e($g) ?></h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px">
         <?php foreach ($catalog as $code => $c): if ($c['group'] !== $g) continue; $on = in_array($code, $enabled, true); ?>
-          <label style="display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line,#e3ebea);border-radius:10px;padding:10px 12px;cursor:pointer;<?= $on?'background:#eef6f4':'' ?>">
+          <label style="display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;<?= $on?'background:var(--brand-bg)':'' ?>">
             <input type="checkbox" name="caps[]" value="<?= e($code) ?>" <?= $on?'checked':'' ?> style="margin-top:2px;width:17px;height:17px">
             <span style="font-size:13.5px;font-weight:600"><?= e($c['label']) ?></span>
           </label>

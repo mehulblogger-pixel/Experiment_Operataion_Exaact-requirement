@@ -101,7 +101,7 @@
             data-primary="<?= e($t['primary']) ?>" data-accent="<?= e($t['accent']) ?>" data-bg="<?= e($t['bg']) ?>" data-surface="<?= e($t['surface']) ?>" data-text="<?= e($t['text']) ?>"
             title="<?= e($t['label']) ?>" style="background:<?= e($t['bg']) ?>">
             <span style="background:<?= e($t['primary']) ?>"></span><span style="background:<?= e($t['accent']) ?>"></span>
-            <span style="background:<?= e($t['surface']) ?>;border:1px solid #ccc"></span>
+            <span style="background:<?= e($t['surface']) ?>;border:1px solid var(--line)"></span>
             <em><?= e($t['label']) ?></em>
           </button>
         <?php endforeach; ?>
@@ -519,7 +519,7 @@
   <p class="muted" style="margin:6px 2px">
     Common hosts — <strong>MilesWeb / cPanel:</strong> your domain's mail server (e.g. <code>mail.yourcompany.com</code> or the one shown in cPanel → Email Accounts → Connect Devices), port <code>587</code> (TLS) or <code>465</code> (SSL).
     <strong>Hostinger:</strong> <code>smtp.hostinger.com</code>:587. <strong>Office 365:</strong> <code>smtp.office365.com</code>:587. <strong>Gmail:</strong> <code>smtp.gmail.com</code>:587 with an app password.
-    <br><?= smtp_config() ? '<strong style="color:#15803d">✓ SMTP is configured — emails will auto-send.</strong>' : '<strong style="color:#b45309">Not configured yet — emails are logged only (password-reset links will not reach anyone until this is filled in and saved).</strong>' ?>
+    <br><?= smtp_config() ? '<strong style="color:var(--ok)">✓ SMTP is configured — emails will auto-send.</strong>' : '<strong style="color:var(--warn)">Not configured yet — emails are logged only (password-reset links will not reach anyone until this is filled in and saved).</strong>' ?>
   </p>
   <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">
     <div class="ff" style="margin:0"><label>Send a test email to</label><input class="form-control" name="test_to" type="email" placeholder="<?= e(setting_get('smtp_user','') ?: 'you@yourcompany.com') ?>"></div>

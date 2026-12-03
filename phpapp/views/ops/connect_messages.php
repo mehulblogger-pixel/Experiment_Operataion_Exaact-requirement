@@ -15,26 +15,26 @@
 <style>
   .mx{display:grid;grid-template-columns:340px 1fr;gap:16px;margin-top:14px;align-items:start}
   @media(max-width:820px){.mx{grid-template-columns:1fr}}
-  .mx-list{border:1px solid var(--line,#e5e7eb);border-radius:14px;overflow:hidden;background:var(--card,#fff)}
-  .mx-item{display:block;padding:12px 14px;border-bottom:1px solid var(--line,#eee);text-decoration:none;color:inherit}
+  .mx-list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .mx-item{display:block;padding:12px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
   .mx-item:last-child{border-bottom:0}
-  .mx-item.on{background:rgba(15,125,125,.08)}
+  .mx-item.on{background:color-mix(in srgb,var(--brand) 8%,transparent)}
   .mx-item .who{font-weight:700}
-  .mx-item .req{font-size:12px;color:var(--muted,#777)}
-  .mx-item .snip{font-size:13px;color:var(--muted,#666);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mx-unread{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:999px;background:#0f7d7d;color:#fff;font-size:12px;font-weight:700;padding:0 6px;float:right}
-  .mx-none{padding:14px;color:var(--muted,#777)}
-  .mx-thread{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff);display:flex;flex-direction:column;min-height:420px}
-  .mx-head{padding:14px;border-bottom:1px solid var(--line,#eee)}
+  .mx-item .req{font-size:12px;color:var(--muted)}
+  .mx-item .snip{font-size:13px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mx-unread{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:12px;font-weight:700;padding:0 6px;float:right}
+  .mx-none{padding:14px;color:var(--muted)}
+  .mx-thread{border:1px solid var(--line);border-radius:14px;background:var(--card);display:flex;flex-direction:column;min-height:420px}
+  .mx-head{padding:14px;border-bottom:1px solid var(--line)}
   .mx-body{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
   .bub{max-width:74%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.4}
-  .bub .meta{font-size:11px;color:var(--muted,#888);margin-top:4px}
-  .bub.them{align-self:flex-start;background:var(--line,#eef2f2);border-bottom-left-radius:4px}
-  .bub.me{align-self:flex-end;background:rgba(15,125,125,.14);border-bottom-right-radius:4px}
-  .mx-reply{padding:12px;border-top:1px solid var(--line,#eee);display:flex;gap:8px}
-  .mx-reply textarea{flex:1;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px;font-size:14px;resize:vertical;min-height:44px;font-family:inherit}
-  .mx-send{padding:10px 18px;border-radius:10px;background:#0f7d7d;color:#fff;border:0;font-weight:700;cursor:pointer}
-  .mx-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted,#888);text-align:center;padding:30px}
+  .bub .meta{font-size:11px;color:var(--muted);margin-top:4px}
+  .bub.them{align-self:flex-start;background:var(--line);border-bottom-left-radius:4px}
+  .bub.me{align-self:flex-end;background:color-mix(in srgb,var(--brand) 14%,transparent);border-bottom-right-radius:4px}
+  .mx-reply{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px}
+  .mx-reply textarea{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:14px;resize:vertical;min-height:44px;font-family:inherit}
+  .mx-send{padding:10px 18px;border-radius:10px;background:var(--brand);color:var(--on-brand);border:0;font-weight:700;cursor:pointer}
+  .mx-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:30px}
 </style>
 
 <div class="mx">
@@ -62,7 +62,7 @@
       $who = $ap['name'] !== '' ? $ap['name'] : ('Applicant #' . $openId); ?>
       <div class="mx-head">
         <strong><?= e($who) ?></strong>
-        <div class="req" style="font-size:12px;color:var(--muted,#777)">
+        <div class="req" style="font-size:12px;color:var(--muted)">
           <?= e($app['ref_code']) ?> · <?= e($app['req_title']) ?> · application <?= e(strtolower((string)$app['status'])) ?>
         </div>
       </div>
@@ -78,7 +78,7 @@
         <?php endforeach; endif; ?>
       </div>
       <?php if (function_exists('connect_msg_contacts_revealed') && !connect_msg_contacts_revealed((int)$openId)): ?>
-        <div style="padding:6px 14px;font-size:12px;color:var(--muted,#888)">🔒 Until this requirement is awarded to this applicant, phone numbers and emails you type are hidden from them (you still see the full text). They unlock automatically on award.</div>
+        <div style="padding:6px 14px;font-size:12px;color:var(--muted)">🔒 Until this requirement is awarded to this applicant, phone numbers and emails you type are hidden from them (you still see the full text). They unlock automatically on award.</div>
       <?php endif; ?>
       <form class="mx-reply" method="post" action="/connect-messages">
         <input type="hidden" name="application_id" value="<?= (int)$openId ?>">

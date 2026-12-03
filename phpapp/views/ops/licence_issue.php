@@ -108,7 +108,7 @@ openssl ec -in licence-private.pem -pubout -out licence-public.pem</pre></li>
     <thead><tr><th>Customer</th><th>State</th><th>Users</th><th>Last heard</th><th>Concern</th></tr></thead>
     <tbody>
     <?php foreach ($beats as $b): $bad = !empty($b['flags']); ?>
-      <tr<?= $bad ? ' style="background:rgba(220,38,38,.06)"' : '' ?>>
+      <tr<?= $bad ? ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' : '' ?>>
         <td><b><?= e($b['customer'] ?: '—') ?></b><br><span class="muted" style="font-size:11px"><?= e($b['host'] ?: $b['install_id']) ?></span></td>
         <td><?= e($b['state'] ?: '—') ?></td>
         <td><?= (int)$b['seats_used'] ?><?= (int)$b['seats_lic'] > 0 ? ' / ' . (int)$b['seats_lic'] : '' ?></td>

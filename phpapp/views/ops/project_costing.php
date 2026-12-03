@@ -59,18 +59,18 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
   /* Not .bar: app.css draws .bar as an 8px progress strip (overflow hidden), which
      squeezed the Submit / Approve / Make-a-quotation buttons out of sight. */
   .pc .pc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-  .pc .lockmsg{background:var(--warn-soft,#fdf1e3);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12.5px;margin:10px 0}
-  .pc .pcbu{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:color-mix(in srgb,var(--brand,#0f5f5a) 4%,var(--card,#fff))}
+  .pc .lockmsg{background:var(--warn-soft);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12.5px;margin:10px 0}
+  .pc .pcbu{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:color-mix(in srgb,var(--brand) 4%,var(--card))}
   .pc .pcbu-t{font-weight:700;font-size:13.5px}
   .pc .pcbu-tb{width:100%;border-collapse:collapse;font-size:13px}
   .pc .pcbu-tb td{padding:4px 0;vertical-align:baseline}
   .pc .pcbu-tb .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px}
   .pc .pcbu-s{width:16px;color:var(--muted);font-weight:700}
   .pc .pcbu-total td,.pc .pcbu-grand td{border-top:1px solid var(--line);font-weight:700}
-  .pc .pcbu-grand td{border-top:2px solid var(--brand,#0f5f5a)}
+  .pc .pcbu-grand td{border-top:2px solid var(--brand)}
   .pc .pc-mflag{display:inline-block;margin-top:2px;font-size:10.5px;font-weight:700;border-radius:6px;padding:0 5px;white-space:nowrap}
-  .pc .pc-mflag.lo{color:var(--bad,#b42318);background:var(--bad-soft,#fdecec)}
-  .pc .pc-mflag.hi{color:var(--warn,#9a5b00);background:var(--warn-soft,#fdf1e3)}
+  .pc .pc-mflag.lo{color:var(--bad);background:var(--bad-soft)}
+  .pc .pc-mflag.hi{color:var(--warn);background:var(--warn-soft)}
   .pc #pv_mwarn[hidden]{display:none}
   .pc .wide-scroll{overflow-x:auto}   /* a role with many heads scrolls inside its own card — it never pushes past the page */
 </style>
@@ -102,10 +102,10 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
       <form method="post" action="/project-costing-revise" style="display:inline;margin-left:6px"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="quote_id" value="<?= (int)$revQ['id'] ?>"><button class="btn" style="padding:4px 10px">✎ Change the costing for <?= $e($revQ['quote_no']) ?> revision <?= (int)$revQ['rev'] ?></button></form>
       <?php endif; ?><?php elseif ($canEdit===false && $mayReopen): ?> <form method="post" action="/project-costing-reopen" style="display:inline"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>"><button class="btn btn-ghost" style="padding:4px 10px">Reopen as draft</button></form><?php endif; ?></div><?php endif; ?>
 <?php if ($h['status']==='SUBMITTED' && function_exists('pc_levels_status') && ($lvS = pc_levels_status($h))): //  every level, in signing order (SAL-188) ?>
-<div class="lockmsg pc-levels" style="background:var(--warn-soft,#fff6e5)"><b>⏳ Waiting for approval — <?= count($lvS) ?> level<?= count($lvS) === 1 ? '' : 's' ?>:</b>
-  <ol style="margin:4px 0 0 20px;padding:0"><?php foreach ($lvS as [$lw, $ls]): ?><li style="<?= $ls === 'NOW' ? 'font-weight:600' : ($ls === 'DONE' ? 'color:var(--ok,#1a7f37)' : 'color:var(--muted)') ?>"><?= $e($lw) ?></li><?php endforeach; ?></ol></div>
+<div class="lockmsg pc-levels" style="background:var(--warn-soft)"><b>⏳ Waiting for approval — <?= count($lvS) ?> level<?= count($lvS) === 1 ? '' : 's' ?>:</b>
+  <ol style="margin:4px 0 0 20px;padding:0"><?php foreach ($lvS as [$lw, $ls]): ?><li style="<?= $ls === 'NOW' ? 'font-weight:600' : ($ls === 'DONE' ? 'color:var(--ok)' : 'color:var(--muted)') ?>"><?= $e($lw) ?></li><?php endforeach; ?></ol></div>
 <?php endif; ?>
-<?php if ($h['status']==='REJECTED' && !empty($h['reject_note'])): ?><div class="lockmsg" style="background:var(--bad-soft,#fdecec)">↩ Sent back: <?= $e($h['reject_note']) ?></div><?php endif; ?>
+<?php if ($h['status']==='REJECTED' && !empty($h['reject_note'])): ?><div class="lockmsg" style="background:var(--bad-soft)">↩ Sent back: <?= $e($h['reject_note']) ?></div><?php endif; ?>
 
 <!-- Project rollup -->
 <div class="kpi-row">
@@ -252,7 +252,7 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
         <span class="muted" style="font-size:12px">A quotation was generated from this costing.</span>
       <?php elseif ($h['status'] === 'APPROVED' && !empty($quoteCands)): ?>
         <?php //  Revise, or a new quotation? (owner, 15 Nov 2026) — a live quotation exists for this job or client. ?>
-        <form method="post" action="/project-costing-to-quote" class="pc-revnew" style="flex:1 1 100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft,#f6f8fa)">
+        <form method="post" action="/project-costing-to-quote" class="pc-revnew" style="flex:1 1 100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>">
           <div style="font-weight:600;margin-bottom:4px"><?= count($quoteCands) === 1 ? 'A live quotation already exists' : count($quoteCands) . ' live quotations already exist' ?> — revise it, or make a separate one?</div>
           <div class="muted" style="font-size:12.5px;margin-bottom:8px">When the client changed the requirement, revise the quotation they already have: they get one offer, and its history keeps the earlier price. Make a separate quotation only for a different job.</div>
@@ -365,11 +365,11 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
   .che .ch-head{display:grid;grid-template-columns:28px minmax(130px,1.6fr) 100px 136px minmax(190px,2.6fr) 100px minmax(96px,1fr) 32px;gap:8px;align-items:start;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:0 8px 4px}
   .che .ch-row{display:grid;grid-template-columns:28px minmax(130px,1.6fr) 100px 136px minmax(190px,2.6fr) 100px minmax(96px,1fr) 32px;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;background:var(--card)}
   .che .ch-row > *{min-width:0}   /* every column may shrink — nothing pushes past the panel's edge */
-  .che .ch-row.err{border-color:var(--red,#dc2626);background:#fef2f2}
-  .che input,.che select{width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid var(--field-line,#cbd5e1);border-radius:7px;font-size:13px;background:var(--card)}
+  .che .ch-row.err{border-color:var(--red);background:var(--bad-bg)}
+  .che input,.che select{width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid var(--field-line);border-radius:7px;font-size:13px;background:var(--card)}
   .che .mv{display:flex;flex-direction:column;gap:2px}
   .che .mv button,.che .rm{border:1px solid var(--line);background:var(--soft);border-radius:6px;cursor:pointer;font-size:12px;line-height:1;padding:4px 0;min-height:22px}
-  .che .rm{padding:7px 0;color:var(--red,#b91c1c)}
+  .che .rm{padding:7px 0;color:var(--red)}
   .che .code{font-size:10.5px;color:var(--muted);margin-top:3px;font-family:ui-monospace,Menlo,monospace}
   .che .val{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
   .che .val > *{flex:1 1 70px}
@@ -378,12 +378,12 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
      The picker is a pop-over ABOVE the page (it no longer pushes or spills over the
      row), two columns, with Done; its button always says what is chosen. */
   .che .ofd{flex:1 1 90px;font-size:12.5px;min-width:0;position:relative}
-  .che .ofd summary{cursor:pointer;padding:7px 26px 7px 8px;border:1px solid var(--field-line,#cbd5e1);border-radius:7px;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none;position:relative}
+  .che .ofd summary{cursor:pointer;padding:7px 26px 7px 8px;border:1px solid var(--field-line);border-radius:7px;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none;position:relative}
   .che .ofd summary::-webkit-details-marker{display:none}
   .che .ofd summary::after{content:'▾';position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted)}
-  .che .ofd summary.none{color:var(--red,#b91c1c);border-color:var(--red,#dc2626)}
+  .che .ofd summary.none{color:var(--red);border-color:var(--red)}
   .che .ofd .ofbox{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:300px;max-width:min(440px,80vw);max-height:280px;overflow:auto;
-    background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px 12px;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px 12px;
     display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12.5px}
   .che .ofbox .ofh{grid-column:1 / -1;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
   .che .ofbox label{display:flex;gap:6px;align-items:flex-start;line-height:1.3;cursor:pointer}
@@ -392,27 +392,27 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
   .che .lim{flex:1 1 100%;font-size:11.5px;color:var(--muted)}
   .che .res{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:13.5px;padding-top:6px}
   .che .why{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:2px;text-align:left}
-  .che .ch-row.err .why{color:var(--red,#b91c1c)}
+  .che .ch-row.err .why{color:var(--red)}
   .che details.more{grid-column:2 / -2;font-size:12px}
   .che details.more summary{cursor:pointer;color:var(--muted)}
   .che details.more .mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px}
   .che details.more .mg label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
   .che details.more .mg .wide{grid-column:1 / -1}
   .che .note-chip{grid-column:2 / -2;font-size:12px;color:var(--muted);margin-top:-2px}
-  .che .ctcq{margin-top:14px;border:1px solid var(--line);border-left:3px solid var(--brand,#0f5f5a);border-radius:10px;padding:12px 14px;background:var(--soft)}
+  .che .ctcq{margin-top:14px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:10px;padding:12px 14px;background:var(--soft)}
   .che .ctcq-t{font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
   .che .ctcq-t .muted{font-size:12.5px}
   .che .ctcq-m{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
   .che .ctcq-m label{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer}
-  .che .ctcq-m label:has(input:checked){border-color:var(--brand,#0f5f5a);background:color-mix(in srgb,var(--brand,#0f5f5a) 10%,var(--card,#fff))}
+  .che .ctcq-m label:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--card))}
   .che .ctcq-m input{width:auto}
   .che .ctcq-f label[hidden]{display:none}
   .che .ctcq-f{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px}
   .che .ctcq-f label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);flex:1 1 180px;max-width:260px}
   .che .ctcq-f .btn{flex:0 0 auto}
   .che .ctcq-n{font-size:12px;margin-top:8px}
-  .che .ctcq-n.bad{color:var(--red,#b91c1c)}
-  .che .ctcq-n.ok{color:var(--ok,#0f7d5a)}
+  .che .ctcq-n.bad{color:var(--red)}
+  .che .ctcq-n.ok{color:var(--ok)}
   .che .addbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
   .che .addbar select{width:auto;min-width:240px;max-width:100%}
   .che .totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
@@ -518,7 +518,7 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="do" value="template_from_role"><input type="hidden" name="items_json" value="">
     <input type="hidden" name="back" value="/project-costing?id=<?= (int)$h['id'] ?><?= $editId ? '&edit=' . (int)$editId : '' ?>#add-role">
     <span class="muted">Use these heads again:</span>
-    <input name="name" maxlength="120" required placeholder="Template name, e.g. Security guard — monthly" style="padding:6px 8px;border:1px solid var(--field-line,#cbd5e1);border-radius:7px;min-width:260px">
+    <input name="name" maxlength="120" required placeholder="Template name, e.g. Security guard — monthly" style="padding:6px 8px;border:1px solid var(--field-line);border-radius:7px;min-width:260px">
     <button class="btn btn-ghost" style="padding:5px 12px">Save as a template</button>
   </form>
   <?php endif; ?>
@@ -828,10 +828,10 @@ $nCols = count($shownHeads) + ($canEdit ? 9 : 8);
   .pc-trail li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
   .pc-trail li:first-child{border-top:0}
   .pc-trail .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:12px;color:var(--muted)}
-  .pc-trail li.done .ic{background:var(--ok-soft,#e5f4e4);color:var(--ok,#1a7f37)}
-  .pc-trail li.now .ic{background:var(--warn-soft,#fff6e5);color:var(--warn,#b26b00)}
+  .pc-trail li.done .ic{background:var(--ok-soft);color:var(--ok)}
+  .pc-trail li.now .ic{background:var(--warn-soft);color:var(--warn)}
   .pc-trail li.now{font-weight:600}
-  .pc-trail li.back .ic{background:var(--bad-soft,#fdecec);color:var(--bad,#c62828)}
+  .pc-trail li.back .ic{background:var(--bad-soft);color:var(--bad)}
   .pc-trail .t{display:block;font-size:11.5px;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
     </style>
     <?php

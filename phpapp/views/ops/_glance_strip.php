@@ -42,11 +42,11 @@ $gsGlance = $glanceWantMgmt
       if ($gsGlance['mgmt']): ?>
 <div class="panel" style="margin-top:14px">
   <?php if ($gsGlance['mgmt']): $gsM = $gsGlance['mgmt'];
-        $gsHc = ['ok'=>'#15803d','warn'=>'#b45309','bad'=>'var(--bad,#c0392b)'][$gsM['health']] ?? '#15803d';
+        $gsHc = ['ok'=>'var(--ok)','warn'=>'var(--warn)','bad'=>'var(--bad)'][$gsM['health']] ?? 'var(--ok)';
         $gsHl = ['ok'=>'Healthy','warn'=>'Needs attention','bad'=>'Action needed'][$gsM['health']] ?? 'Healthy'; ?>
     <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-bottom:<?= $gsGlance['actions'] ? '12px' : '0' ?>">
       <a href="/command-centre" style="text-decoration:none;color:inherit"><div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Needs attention</div>
-        <div style="font-weight:700;font-size:20px"><?= (int)$gsM['attention'] ?><?php if ($gsM['attention_hi']): ?> <span style="font-size:12px;color:var(--warn,#b45309);font-weight:600"><?= (int)$gsM['attention_hi'] ?> pressing</span><?php endif; ?></div></a>
+        <div style="font-weight:700;font-size:20px"><?= (int)$gsM['attention'] ?><?php if ($gsM['attention_hi']): ?> <span style="font-size:12px;color:var(--warn);font-weight:600"><?= (int)$gsM['attention_hi'] ?> pressing</span><?php endif; ?></div></a>
       <?php if ($gsM['outstanding'] !== null): ?>
         <a href="/command-centre" style="text-decoration:none;color:inherit"><div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Outstanding</div>
           <div style="font-weight:700;font-size:20px;font-variant-numeric:tabular-nums"><?= e(function_exists('fmoney_short') ? fmoney_short($gsM['outstanding']) : nf($gsM['outstanding'])) ?></div></a>

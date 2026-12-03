@@ -365,7 +365,7 @@
         <td><?php if (!$x['working']): ?><span class="pill p-mut">non-working</span>
             <?php elseif (!empty($x['done'])): ?><span class="pill p-ok">closed</span>
             <?php elseif (!empty($x['no_insp'])): ?><span class="pill p-mut" title="<?= e($x['status_label'] ?? '') ?>">no inspection</span>
-            <?php else: ?><span class="pill" style="background:#b45309;color:#fff">open</span><?php endif; ?>
+            <?php else: ?><span class="pill" style="background:var(--warn);color:var(--on-brand)">open</span><?php endif; ?>
             <?php if (!empty($x['status_label']) && strpos((string)$x['status_label'], 'moved from') !== false): ?><br><small class="muted"><?= e($x['status_label']) ?></small><?php endif; ?></td>
         <td><?php if (!empty($x['done'])): ?><span style="min-width:0">
               <?php if (!empty($x['report_link'])): ?><a href="<?= e($x['report_link']) ?>" target="_blank" rel="noopener">report</a>
@@ -1078,7 +1078,7 @@ if (function_exists('hwp_for_job')):
 
 <?php if (($job['report_approval'] ?? '') !== ''): ?>
   <?php $ra = $job['report_approval']; $canAppr = function_exists('can_approve_report') && can_approve_report($job); ?>
-  <div class="panel" data-tab="Reports &amp; QA" style="border:1px solid <?= $ra==='APPROVED'?'var(--ok)':($ra==='REJECTED'?'var(--bad)':'var(--warn,#c90)') ?>">
+  <div class="panel" data-tab="Reports &amp; QA" style="border:1px solid <?= $ra==='APPROVED'?'var(--ok)':($ra==='REJECTED'?'var(--bad)':'var(--warn)') ?>">
     <?php if ($ra==='PENDING'): ?>
       <b>🕓 Report awaiting approval</b> from <?= e($job['inspector_name'] ?: 'the ' . Tl('engineer')) ?>'s reporting manager.
       <?php if ($canAppr): ?>
@@ -1334,7 +1334,7 @@ if (function_exists('hwp_for_job')):
       <?php endif; ?>
       <div><span class="k">Revenue<?= empty($profit['cross']) ? '' : ' (after the credit)' ?></span><strong><?= fmoney($profit['revenue']) ?></strong></div>
       <?php if (can_see_salary()): ?>
-        <div class="kv-wide"><span class="k">Net profit</span><strong style="color:<?= $profit['profit']>=0?'var(--good,#1f8a4c)':'#c0392b' ?>"><?= fmoney($profit['profit']) ?></strong></div>
+        <div class="kv-wide"><span class="k">Net profit</span><strong style="color:<?= $profit['profit']>=0?'var(--good)':'var(--bad)' ?>"><?= fmoney($profit['profit']) ?></strong></div>
       <?php else: ?>
         <div class="kv-wide"><span class="k">Net profit</span><em class="muted">Visible to Master Admin only</em></div>
       <?php endif; ?>

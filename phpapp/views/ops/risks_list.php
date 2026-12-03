@@ -4,7 +4,7 @@ $sbadge = ['OPEN' => 'AMBER', 'TREATING' => 'BLUE', 'MONITORING' => 'BLUE', 'CLO
 ?>
 <div class="master-head">
   <div><h1>Risks &amp; opportunities</h1>
-    <p class="sub"><?= (int)($counts['open'] ?? 0) ?> open<?php if (!empty($counts['high'])): ?> · <span style="color:#b3402f"><?= (int)$counts['high'] ?> high / critical</span><?php endif; ?> · actions to address risk (ISO §8.5)</p></div>
+    <p class="sub"><?= (int)($counts['open'] ?? 0) ?> open<?php if (!empty($counts['high'])): ?> · <span style="color:var(--bad-ink)"><?= (int)$counts['high'] ?> high / critical</span><?php endif; ?> · actions to address risk (ISO §8.5)</p></div>
   <?php if ($canEdit): ?><a class="btn" href="/risk-new">+ Add an entry</a><?php endif; ?>
 </div>
 <form method="get" action="/risks" class="filter-bar">

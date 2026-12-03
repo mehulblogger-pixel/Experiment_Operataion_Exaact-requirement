@@ -6,7 +6,7 @@
 <?php // Owner, 13 Nov 2026 (bounce list 1.6): contracts that were just opened and have no
       // work order yet, offered first — one press each. ?>
 <?php if (!empty($fresh)): ?>
-<div class="panel" style="margin-top:14px;border-left:3px solid var(--info,#2563eb)">
+<div class="panel" style="margin-top:14px;border-left:3px solid var(--info)">
   <b>Newly opened — no <?= e(Tl('call')) ?> raised yet</b>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
     <?php foreach (array_slice($fresh, 0, 12) as $fc): $fdesc = trim((string)($fc['quote_subject'] ?? '')) ?: trim((string)($fc['title'] ?? '')); ?>
@@ -113,5 +113,5 @@
 <style>
   .pickrow{text-decoration:none;color:inherit;border:1px solid var(--line);border-left:3px solid var(--accent);
     border-radius:10px;padding:13px 15px;display:flex;gap:12px;align-items:center;transition:.12s}
-  .pickrow:hover{background:var(--soft,#f6f8fb);border-color:var(--accent)}
+  .pickrow:hover{background:var(--soft);border-color:var(--accent)}
 </style>

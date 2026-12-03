@@ -38,7 +38,7 @@
         <input class="form-control" name="footer" value="<?= e($p['footer'] ?? '') ?>" placeholder="Appears at the bottom of quotations, reports and endorsements"></div>
       <div class="ff"><label>Report header colour <span class="muted">— your brand colour</span></label>
         <div style="display:flex;gap:8px;align-items:center">
-          <input type="color" name="report_brand_color" value="<?= e($p['report_brand_color'] ?? '#1E40AF') ?>" style="width:48px;height:38px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff">
+          <input type="color" name="report_brand_color" value="<?= e($p['report_brand_color'] ?? '#1E40AF') ?>" style="width:48px;height:38px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--card)">
           <span class="muted" style="font-size:12px">Header band, title &amp; footer on reports/quotations</span>
         </div>
       </div>

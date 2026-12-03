@@ -1,7 +1,7 @@
 <?php
 $badge = ['DRAFT' => 'AMBER', 'CURRENT' => 'GREEN', 'SUPERSEDED' => 'GREY', 'WITHDRAWN' => 'RED'][$r['status']] ?? 'GREY';
 $ee = fn($x) => e((string)$x);
-$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:200px;color:#697787;font-weight:600">' . e($lbl) . '</th><td>' . $val . '</td></tr>' : '';
+$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:200px;color:var(--muted);font-weight:600">' . e($lbl) . '</th><td>' . $val . '</td></tr>' : '';
 ?>
 <div class="master-head">
   <div><h1><?= e($r['rule_code']) ?> <span class="badge <?= $badge ?>"><?= e($r['status']) ?></span></h1>
@@ -9,7 +9,7 @@ $row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-ali
   <?php if ($canEdit): ?><a class="btn secondary" href="/drule-edit?id=<?= (int)$r['id'] ?>">Edit</a><?php endif; ?>
 </div>
 
-<?php if ($supersededBy): ?><div class="note" style="padding:12px 14px;margin:12px 0;background:#fff;border:1px solid #e2ddd6;border-left:3px solid #b5751a;border-radius:8px">
+<?php if ($supersededBy): ?><div class="note" style="padding:12px 14px;margin:12px 0;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px">
   Superseded by <a href="/drule?id=<?= (int)$supersededBy['id'] ?>"><?= e($supersededBy['rule_code']) ?></a>.</div><?php endif; ?>
 
 <div class="panel" style="padding:0;overflow:hidden">

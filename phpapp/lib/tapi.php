@@ -760,7 +760,7 @@ function tapi_freshness($label = 'Live — computed from source records now') {
 //  All read CSS variables so they follow light/dark like the existing charts,
 //  and all show a labelled placeholder (never a blank box) when there is no data.
 // ============================================================================
-function tapi_chart_color($i) { return function_exists('chart_color') ? chart_color($i) : (['#0ea5e9','#f59e0b','#10b981','#a78bfa','#fb7185'][$i % 5]); }
+function tapi_chart_color($i) { return function_exists('chart_color') ? chart_color($i) : (['var(--chart-1)','var(--chart-2)','var(--chart-3)','var(--chart-4)','var(--chart-5)'][$i % 5]); }
 function tapi_chart_empty($msg = 'No data for this period') {
     return '<div class="pnote" style="padding:22px 6px;color:var(--muted);font-size:13.5px">' . (function_exists('e') ? e($msg) : $msg) . '</div>';
 }

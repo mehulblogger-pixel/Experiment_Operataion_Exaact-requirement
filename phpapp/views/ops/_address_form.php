@@ -68,7 +68,7 @@ $afCurType = $afEdit ? (string) $af_a['address_type'] : '';
              placeholder="e.g. <?= e($af_p['gstin']) ?>" title="Copy it from that state's GST certificate (state code + <?= e($afPan ?: 'the PAN') ?> + 3 characters) — the last character is a check, so a made-up number is refused" style="text-transform:uppercase">
       <span class="ff-help gstin-state" aria-live="polite"></span>
       <span class="ff-help gstin-hint" aria-live="polite"></span>
-      <span class="ff-help gstin-who" aria-live="polite" style="color:var(--danger,#b42318)"></span>
+      <span class="ff-help gstin-who" aria-live="polite" style="color:var(--danger)"></span>
       <small class="muted"><b>Office in another state</b> — type that state's own GSTIN. <b>Another office in the same state</b> — type the same GSTIN (<?= e($af_p['gstin']) ?>) and that office's address. The GSTIN must carry the PAN <?= e($afPan ?: '—') ?>; its State is read from it.</small></div>
   <?php endif; ?>
 

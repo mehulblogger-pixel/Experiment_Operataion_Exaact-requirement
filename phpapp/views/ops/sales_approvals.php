@@ -34,7 +34,7 @@ if ($__s6) require_once __DIR__ . '/_sxw_ui.php';
   <input type="hidden" name="tab" value="<?= e($tab) ?>">
   <?php $sections = $set['sections']; $levelsBack = 'sales-approvals'; include __DIR__ . '/_setup_sections.php'; ?>
   <?php if ($hasAnswers): ?>
-  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg,#fff);padding:10px 0">
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:10px 0">
     <button class="btn" type="submit">Save this rule</button>
   </div>
   <?php endif; ?>

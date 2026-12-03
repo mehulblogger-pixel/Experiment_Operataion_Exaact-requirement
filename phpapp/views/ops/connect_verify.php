@@ -21,21 +21,21 @@
 
 <style>
   .vp{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
-  .vp-p{background:rgba(201,162,39,.14);color:#8a6d12}
-  .vp-v{background:rgba(16,122,74,.14);color:#0b7a4a}
-  .vp-r{background:rgba(185,28,28,.12);color:#b91c1c}
-  .vq{border:1px solid var(--line,#e5e7eb);border-radius:12px;overflow:hidden;margin-top:10px}
-  .vq-row{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--line,#eee)}
+  .vp-p{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold)}
+  .vp-v{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok-ink)}
+  .vp-r{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+  .vq{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
+  .vq-row{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
   .vq-row:last-child{border-bottom:0}
   .vq-name{font-weight:700}
-  .vq-sub{font-size:12px;color:var(--muted,#777)}
+  .vq-sub{font-size:12px;color:var(--muted)}
   .vq-ref{font-family:ui-monospace,Menlo,monospace;font-size:13px}
   .vq-act{display:flex;gap:8px;flex-wrap:wrap}
-  .vbtn{padding:8px 14px;border-radius:9px;border:1px solid var(--line,#ddd);background:var(--card,#fff);cursor:pointer;font-weight:600;font-size:14px}
-  .vbtn.ok{background:#0b7a4a;border-color:#0b7a4a;color:#fff}
-  .vbtn.no{color:#b91c1c;border-color:rgba(185,28,28,.35)}
-  .vmeth{font-size:11px;color:var(--muted,#999)}
-  .empty{padding:26px;text-align:center;color:var(--muted,#777)}
+  .vbtn{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
+  .vbtn.ok{background:var(--ok);border-color:var(--ok);color:var(--on-brand)}
+  .vbtn.no{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+  .vmeth{font-size:11px;color:var(--muted)}
+  .empty{padding:26px;text-align:center;color:var(--muted)}
   @media(max-width:720px){.vq-row{grid-template-columns:1fr 1fr;}.vq-act{grid-column:1/-1}}
 </style>
 

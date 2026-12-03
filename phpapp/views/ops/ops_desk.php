@@ -23,9 +23,9 @@
                 'signoff' => 'report_pending'] as $key => $mk)
         $cards[] = [opk_label($key), (int) ($m[$mk] ?? 0), opk_href($key), $key];
       foreach ($cards as [$lbl,$val,$href,$key]):
-        $tone = in_array($key, ['wo_overdue','jobs_overdue','critical'], true) && $val>0 ? 'color:#b4232b' : (in_array($key, ['clarification','no_engineer'], true) && $val>0 ? 'color:#b45309' : '');
+        $tone = in_array($key, ['wo_overdue','jobs_overdue','critical'], true) && $val>0 ? 'color:var(--bad-ink)' : (in_array($key, ['clarification','no_engineer'], true) && $val>0 ? 'color:var(--warn)' : '');
     ?>
-      <a href="<?= e($href) ?>" class="kpi" style="border:1px solid var(--hair,#e4e1d8);border-radius:9px;padding:10px 12px;text-decoration:none;color:inherit">
+      <a href="<?= e($href) ?>" class="kpi" style="border:1px solid var(--hair);border-radius:9px;padding:10px 12px;text-decoration:none;color:inherit">
         <div style="font-size:22px;font-weight:700;<?= $tone ?>"><?= (int)$val ?></div>
         <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.3px"><?= e($lbl) ?></div>
       </a>
@@ -51,7 +51,7 @@
   <table class="grid">
     <tr><th>Call</th><th>Client</th><th>Service</th><th>Required</th><th>Age (d)</th><th>Pending on</th><th>Priority</th></tr>
     <?php foreach ($backlog as $b): ?>
-      <tr<?= !empty($b['overdue']) ? ' style="background:rgba(180,35,43,.06)"' : '' ?>>
+      <tr<?= !empty($b['overdue']) ? ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' : '' ?>>
         <td><a href="/call?id=<?= (int)$b['id'] ?>#ops"><?= e($b['call_code'] ?: ('#'.$b['id'])) ?></a></td>
         <td><?= e($b['client_name'] ?: '—') ?></td>
         <td><?= e(INSPECTION_TYPES[$b['inspection_type']] ?? $b['inspection_type']) ?></td>

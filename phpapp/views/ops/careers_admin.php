@@ -63,7 +63,7 @@ $title = function ($r) use ($e) { return $e(trim((string)($r['designation'] ?? '
   <?php if (!$reqs): ?>
     <p class="muted">No open requirements to advertise yet. Create a requirement first.</p>
   <?php else: foreach ($reqs as $r): $pub = (int)($r['careers_published'] ?? 0) === 1; ?>
-    <form method="post" style="border:1px solid var(--line,#e5e9f0);border-radius:12px;padding:14px 15px;margin-bottom:12px;<?= $pub?'border-left:4px solid var(--brand,#1e40af)':'' ?>">
+    <form method="post" style="border:1px solid var(--line);border-radius:12px;padding:14px 15px;margin-bottom:12px;<?= $pub?'border-left:4px solid var(--brand)':'' ?>">
       <input type="hidden" name="do" value="publish">
       <input type="hidden" name="req_id" value="<?= (int)$r['id'] ?>">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
@@ -112,7 +112,7 @@ $title = function ($r) use ($e) { return $e(trim((string)($r['designation'] ?? '
           ta.value = d.text || ''; ta.dispatchEvent(new Event('input'));
           var src = d.source === 'ai' ? 'AI' : 'template';
           var miss = (d.missing && d.missing.length) ? ' · add ' + d.missing.join(', ') + ' for a fuller posting' : '';
-          msg.innerHTML = '<b style="color:var(--brand,#1e40af)">Drafted (' + src + ')</b> — review &amp; Save' + miss;
+          msg.innerHTML = '<b style="color:var(--brand)">Drafted (' + src + ')</b> — review &amp; Save' + miss;
         })
         .catch(function(){ btn.disabled = false; msg.textContent = 'Network error — try again.'; });
     });

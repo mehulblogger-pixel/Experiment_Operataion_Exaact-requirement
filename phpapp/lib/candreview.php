@@ -965,7 +965,7 @@ function crev_panel($cand) {
     $cid = (int) $cand['id'];
     ?>
     <?php if ($st['has_open']): ?>
-    <div class="panel" style="margin-top:14px;border-left:4px solid var(--amber,#d97706);background:#fffdf5">
+    <div class="panel" style="margin-top:14px;border-left:4px solid var(--amber);background:var(--panel)">
       <h3 class="tab-sub" style="margin-top:0">Review required
         <span class="pill p-warn" style="font-size:12px">Not yet reviewed</span>
       </h3>
@@ -975,7 +975,7 @@ function crev_panel($cand) {
         continues.
       </p>
       <?php foreach ($st['open'] as $o): $r = $o['review']; ?>
-        <div style="border:1px solid var(--line,#e5e7eb);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#fff">
+        <div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--card)">
           <div style="margin-bottom:6px">
             <strong>The <?= $e($o['label']) ?><?php if ($o['no'] !== ''): ?> <?= $e($o['no']) ?><?php endif; ?></strong>
             changed from <span class="pill" style="font-size:11px">version <?= (int) $o['from'] ?></span>

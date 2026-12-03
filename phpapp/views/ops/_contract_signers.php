@@ -10,13 +10,13 @@ $csBox = function ($i, $title, $help) use ($CS, $rule) {
     $s = $rule['sig'][$i] ?? ['roles' => [], 'user' => 0, 'standard' => true]; $dis = $CS['can'] ? '' : ' disabled'; ?>
   <?php //  Shown when the company asks for at least this many: the first signature with two or more,
         //  the final approval with one or more, the box for slot $i (signature $i-1) with $i or more. ?>
-  <fieldset class="csig" data-only-when="contract_open_signatures" data-only-value="<?= $i === 1 ? '2+' : ($i === 2 ? '1+' : $i . '+') ?>" style="border:1px solid var(--line,#ddd);border-radius:10px;padding:12px;margin:14px 0 0">
+  <fieldset class="csig" data-only-when="contract_open_signatures" data-only-value="<?= $i === 1 ? '2+' : ($i === 2 ? '1+' : $i . '+') ?>" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0 0">
     <legend style="font-weight:600;font-size:15px;padding:0 6px"><?= e($title) ?></legend>
     <p class="muted" style="margin:0 0 8px;font-size:13px"><?= e($help) ?></p>
     <input type="hidden" name="contract_sig<?= $i ?>_sent" value="1">
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">
       <?php foreach ($CS['roles'] as $code => $label): ?>
-        <label style="display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line,#ddd);border-radius:8px;cursor:pointer;font-size:13.5px">
+        <label style="display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13.5px">
           <input type="checkbox" name="contract_sig<?= $i ?>_roles[]" value="<?= e($code) ?>" <?= in_array($code, $s['roles'], true) ? 'checked' : '' ?><?= $dis ?>> <span><?= e($label) ?></span>
         </label>
       <?php endforeach; ?>

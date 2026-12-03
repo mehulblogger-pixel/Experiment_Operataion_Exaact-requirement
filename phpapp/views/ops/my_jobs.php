@@ -230,11 +230,11 @@
     .cal-cell{min-height:0;aspect-ratio:1/1;padding:4px;align-items:center;justify-content:flex-start;gap:2px;border-radius:9px}
     .cal-daynum{font-size:13px;color:var(--ink)}
     .cal-chips{display:none}
-    .cal-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:var(--warn)}
+    .cal-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;font-size:11px;font-weight:800;color:var(--on-brand);background:var(--warn)}
     .cal-count.is-done{background:var(--ok)}
   }
   /* Close-with-expenses popup */
-  .jcx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:1000;padding:24px;overflow:auto}
+  .jcx-overlay{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 45%,transparent);display:none;align-items:flex-start;justify-content:center;z-index:1000;padding:24px;overflow:auto}
   .jcx-overlay.open{display:flex}
   .jcx-modal{background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:560px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:18px 20px}
   .jcx-modal h3{margin:0 0 2px}

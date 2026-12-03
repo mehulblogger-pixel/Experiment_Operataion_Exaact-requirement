@@ -18,7 +18,7 @@
          . '<a class="btn small secondary" href="/marketplace-plans?edit=' . (int)$p['id'] . '">Edit</a> '
          . '<form method="post" action="/marketplace-plans" style="display:inline" onsubmit="return confirm(\'Remove this plan?\')">'
          . '<input type="hidden" name="action" value="delete_plan"><input type="hidden" name="id" value="' . (int)$p['id'] . '">'
-         . '<button class="btn small" style="background:#9a2a2a" type="submit">×</button></form></td>';
+         . '<button class="btn small" style="background:var(--bad)" type="submit">×</button></form></td>';
       echo '</tr>';
   };
 ?>
@@ -29,7 +29,7 @@
 </div>
 
 <?php if (!empty($payBlocked)): ?>
-<div class="panel" role="alert" style="max-width:820px;border-left:4px solid #b7791f;background:#fffbea">
+<div class="panel" role="alert" style="max-width:820px;border-left:4px solid var(--gold);background:var(--warn-bg)">
   <b>Paid items cannot be bought yet.</b> Online payment (Razorpay) is not set up, so nobody can buy
   <?= e(implode(', ', array_slice($payBlocked, 0, 6))) ?><?= count($payBlocked) > 6 ? ' and ' . (count($payBlocked) - 6) . ' more' : '' ?>.
   A buyer who tries is told to contact you. Free plans still work.
@@ -44,7 +44,7 @@
     <input type="hidden" name="mkt_settings_form" value="1">
     <?php $isLicence = !empty($isLicence); $addonOn = !empty($addonOn); ?>
     <div class="ff" style="grid-column:1/-1">
-      <label style="display:flex;gap:10px;align-items:center;background:var(--soft,#f6faf9);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+      <label style="display:flex;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
         <input type="checkbox" name="marketplace_addon" value="1" <?= $addonOn ? 'checked' : '' ?>>
         <span><b>Marketplace add-on (Connect)</b> — is the Connect marketplace available on this install?
           <span class="muted" style="display:block;font-size:12px">This install is <b><?= e($installMode ?? '') ?></b>.
@@ -52,7 +52,7 @@
       </label>
     </div>
     <div class="ff" style="grid-column:1/-1">
-      <label style="display:flex;gap:10px;align-items:center;background:var(--soft,#f6faf9);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+      <label style="display:flex;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
         <input type="checkbox" name="mkt_enforce" value="1" <?= !empty($enforce) ? 'checked' : '' ?>>
         <span><b>Charge for the marketplace</b> — enforce subscriptions &amp; limits.
           <span class="muted" style="display:block;font-size:12px"><?= !empty($enforce) ? 'ON — a plan is required to post/apply (freelancers free during the promo).' : 'OFF — the marketplace is open &amp; free for everyone right now. Turn this on when you launch paid access.' ?></span></span>
@@ -158,7 +158,7 @@
                 <a class="btn small secondary" href="/marketplace-plans?edit_pack=<?= (int)$p['id'] ?>">Edit</a>
                 <form method="post" action="/marketplace-plans" style="display:inline" onsubmit="return confirm('Remove this credit pack?')">
                   <input type="hidden" name="action" value="delete_pack"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-                  <button class="btn small" style="background:#9a2a2a" type="submit">×</button></form>
+                  <button class="btn small" style="background:var(--bad)" type="submit">×</button></form>
               </td>
             </tr>
           <?php endforeach; ?>

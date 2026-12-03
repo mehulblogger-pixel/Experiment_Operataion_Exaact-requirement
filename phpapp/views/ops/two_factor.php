@@ -59,7 +59,7 @@
           camera at this. That is the whole of Step 1.
         </p>
         <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:10px 0">
-          <div style="padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;line-height:0">
+          <div style="padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);line-height:0">
             <?= $qrSvg ?>
           </div>
           <div style="flex:1;min-width:200px">

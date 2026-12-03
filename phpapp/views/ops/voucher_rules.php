@@ -16,10 +16,10 @@ $amt = fn($v) => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((floa
 .es-wrap{max-width:900px}
 .es-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .es-row .es-what{min-width:0;flex:1 1 220px}
-.es-edit{background:var(--bg,#f6f8f8);border:1.5px solid var(--brand,#0f5e5a);border-radius:12px;padding:12px;margin:8px 0 4px}
+.es-edit{background:var(--bg);border:1.5px solid var(--brand);border-radius:12px;padding:12px;margin:8px 0 4px}
 .es-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .es-chip{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;font-weight:600;text-decoration:none;color:inherit}
-.es-chip.on{border-color:var(--brand,#0f5e5a);background:var(--card);color:var(--brand-ink,#0f5e5a)}
+.es-chip.on{border-color:var(--brand);background:var(--card);color:var(--brand-ink)}
 .es-amt{width:120px}
 .es-mean{color:var(--muted);font-size:13px;font-weight:400}
 .es-type{white-space:normal;min-width:0}

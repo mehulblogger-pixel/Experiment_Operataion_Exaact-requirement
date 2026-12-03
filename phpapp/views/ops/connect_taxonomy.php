@@ -30,15 +30,15 @@
 
 <style>
   .cx-sec{margin-top:12px}
-  .cx-sec > summary{cursor:pointer;font-weight:600;font-size:16px;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;list-style:none}
+  .cx-sec > summary{cursor:pointer;font-weight:600;font-size:16px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;list-style:none}
   .cx-sec > summary::-webkit-details-marker{display:none}
   .cx-sec[open] > summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
-  .cx-body{border:1px solid var(--line,#e5e7eb);border-top:0;border-radius:0 0 12px 12px;padding:12px}
-  .chip{display:inline-block;margin:3px;padding:7px 12px;border-radius:999px;background:rgba(0,128,128,.08);border:1px solid rgba(0,128,128,.2);font-size:14px;line-height:1.3}
-  .cx-row{padding:8px 4px;border-bottom:1px solid var(--line,#eee)}
+  .cx-body{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:12px}
+  .chip{display:inline-block;margin:3px;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--brand) 8%,transparent);border:1px solid color-mix(in srgb,var(--brand) 20%,transparent);font-size:14px;line-height:1.3}
+  .cx-row{padding:8px 4px;border-bottom:1px solid var(--line)}
   .cx-row:last-child{border-bottom:0}
-  .cx-code{display:inline-block;min-width:66px;font-weight:600;color:var(--muted,#555)}
-  .cx-detail{color:var(--muted,#666);font-size:13px}
+  .cx-code{display:inline-block;min-width:66px;font-weight:600;color:var(--muted)}
+  .cx-detail{color:var(--muted);font-size:13px}
 </style>
 
 <details class="cx-sec" open>

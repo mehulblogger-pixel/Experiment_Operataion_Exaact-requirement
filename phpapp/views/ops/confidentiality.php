@@ -20,7 +20,7 @@
     <thead><tr><th>Person</th><th>State</th><th>Signed</th><th>Valid to</th><th>Wording</th></tr></thead>
     <tbody>
     <?php foreach ($coverage as $c): ?>
-      <tr<?= $c['state'] !== 'ok' ? ' style="background:rgba(220,60,60,.06)"' : '' ?>>
+      <tr<?= $c['state'] !== 'ok' ? ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' : '' ?>>
         <td><?= e($c['name']) ?></td>
         <td><?php
           if ($c['state'] === 'ok') echo '<span class="pill p-ok">Covered</span>';

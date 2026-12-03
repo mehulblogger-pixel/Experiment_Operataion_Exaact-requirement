@@ -13,9 +13,9 @@
    laptop — but it must still be usable in a hand, not broken.              */
 .vgrid-block{margin:18px 0 6px}
 .vgrid-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 6px;
-  border-bottom:1px solid var(--line,#e5e7eb);padding-bottom:4px}
-.vgrid-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--brand,#234e70)}
-.vgrid-allof{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent,#234e70)}
+  border-bottom:1px solid var(--line);padding-bottom:4px}
+.vgrid-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--brand)}
+.vgrid-allof{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent)}
 .vgrid th.vh{text-align:center;white-space:nowrap;vertical-align:bottom}
 .vgrid .vcol{font-weight:700;font-size:12px;justify-content:center;cursor:pointer}
 .vgrid .vcell{text-align:center;width:1%}
@@ -31,11 +31,11 @@
   .vgrid-wrap{overflow:visible}
   .vgrid,.vgrid tbody,.vgrid tr,.vgrid td{display:block;width:auto}
   .vgrid thead{display:none}
-  .vgrid tr.vrow{border:1px solid var(--line,#e3e8ef);border-radius:10px;margin:10px 0;overflow:hidden}
-  .vgrid td.vname{display:block;padding:12px;background:var(--soft);border-bottom:1px solid var(--line,#e3e8ef)}
+  .vgrid tr.vrow{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+  .vgrid td.vname{display:block;padding:12px;background:var(--soft);border-bottom:1px solid var(--line)}
   .vgrid td.vcell{display:flex;align-items:center;justify-content:space-between;
                   gap:14px;width:auto;text-align:left;min-height:44px;padding:8px 14px;
-                  border-top:1px solid var(--line,#eef1f5)}
+                  border-top:1px solid var(--line)}
   .vgrid td.vcell::before{content:attr(data-v);font-weight:600;font-size:14px}
   .vgrid td.vcell input{width:24px;height:24px}
   .vgrid td.vcell.vna::before,.vgrid td.vcell.vlock::before{opacity:.55}

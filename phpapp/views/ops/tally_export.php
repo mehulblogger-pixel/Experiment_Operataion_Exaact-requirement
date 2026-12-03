@@ -64,7 +64,7 @@
     </tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
-      <tr<?= $r['ok'] ? '' : ' style="background:rgba(220,60,60,.06)"' ?>>
+      <tr<?= $r['ok'] ? '' : ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' ?>>
         <td><?= e($isRcp ? $r['payment_date'] : $r['invoice_date']) ?: '—' ?><br><span class="muted" style="font-size:12px"><?= e($r['job_code']) ?></span></td>
         <td><b><?= e($r['invoice_number'] ?: '—') ?></b><?php if ($isCn && !empty($r['against_invoice'])): ?><br><span class="muted" style="font-size:12px">vs <?= e($r['against_invoice']) ?></span><?php endif; ?></td>
         <td><?= e(tally_party($r)) ?><?php if ($r['office_name']): ?><br><span class="muted" style="font-size:12px"><?= e($r['office_name']) ?></span><?php endif; ?></td>
@@ -90,7 +90,7 @@
 </div>
 
 <?php if ($blocked): ?>
-<div class="panel" style="margin-top:16px;border-left:3px solid var(--bad,#c62828)">
+<div class="panel" style="margin-top:16px;border-left:3px solid var(--bad)">
   <div class="ctitle"><h3>Cannot go yet <span class="muted">(<?= count($blocked) ?>)</span></h3></div>
   <p class="muted" style="margin:0 0 10px">These are left out of the file rather than exported with a guessed figure. Fix the reason and they appear above.</p>
   <table class="dt">

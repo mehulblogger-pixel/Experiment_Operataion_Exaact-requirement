@@ -24,9 +24,9 @@
     .more-menu{position:relative}
     .more-menu>summary{list-style:none;cursor:pointer}
     .more-menu>summary::-webkit-details-marker{display:none}
-    .more-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;min-width:210px;display:flex;flex-direction:column;gap:2px}
+    .more-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;min-width:210px;display:flex;flex-direction:column;gap:2px}
     .more-pop a,.more-pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:7px;font:inherit;color:var(--ink);cursor:pointer;text-decoration:none}
-    .more-pop a:hover,.more-pop button:hover{background:color-mix(in srgb,var(--accent,#2b6cff) 8%,transparent)}
+    .more-pop a:hover,.more-pop button:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
     .more-pop hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
     .more-pop .mp-head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px 2px}
   </style>
@@ -120,7 +120,7 @@
   if (!$isReleaseType && (can('mod.idems.edit') || is_master_of('idems'))):
     $rnOn = !empty($doc['rn_to_issue']);
 ?>
-<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid <?= $rnOn ? 'var(--ok)' : 'var(--line,#e5e7eb)' ?>">
+<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid <?= $rnOn ? 'var(--ok)' : 'var(--line)' ?>">
   <form method="post" action="/document-rn-flag" style="margin:0;display:flex;gap:9px;align-items:center">
     <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
     <input type="hidden" name="rn_to_issue" value="<?= $rnOn ? '0' : '1' ?>">
@@ -139,7 +139,7 @@
   $nsAct = function_exists('idems_next_stage_actor') ? idems_next_stage_actor($doc) : ['as' => ''];
   if (($nsAct['as'] ?? '') !== ''):
     $nsIns = $nsAct['as'] === 'OFFICE' ? idems_next_stage_inspectors($doc) : []; ?>
-<div class="panel" id="next-stage" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line,#e5e7eb)">
+<div class="panel" id="next-stage" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line)">
   <form method="post" action="/document-next-stage" style="margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
     <?php if ($nsAct['as'] === 'OFFICE'): ?>
@@ -170,7 +170,7 @@
 <?php // ---- Scorecard — only for scored report types (vendor assessment, audit) ---- ?>
 <?php if (!empty($scorecard) && $scorecard['overall'] !== null):
   $ov = (float)$scorecard['overall'];
-  $bandCol = function($s){ $s=(float)$s; if($s>=90) return '#15803d'; if($s>=75) return '#2563eb'; if($s>=60) return '#b45309'; if($s>=40) return '#c2410c'; return 'var(--bad)'; };
+  $bandCol = function($s){ $s=(float)$s; if($s>=90) return 'var(--ok)'; if($s>=75) return 'var(--info-ink)'; if($s>=60) return 'var(--warn)'; if($s>=40) return 'var(--warn)'; return 'var(--bad)'; };
   $oc = $bandCol($ov);
 ?>
 <div class="panel" data-tab="Report" style="margin:0 0 12px;border:1px solid <?= $oc ?>;background:color-mix(in srgb,<?= $oc ?> 5%,transparent)">
@@ -199,15 +199,15 @@
 <?php // ---- AI Report Auditor — automatic deterministic QA (traffic light) ---- ?>
 <?php if (!empty($qa)):
   $st = $qa['status']; $sc = (int)$qa['score']; $cn = $qa['counts'];
-  $tone  = $st==='BLOCKED' ? 'var(--bad)' : ($st==='REVIEW' ? '#b45309' : 'var(--ok)');
+  $tone  = $st==='BLOCKED' ? 'var(--bad)' : ($st==='REVIEW' ? 'var(--warn)' : 'var(--ok)');
   $light = $st==='BLOCKED' ? '🔴' : ($st==='REVIEW' ? '🟡' : '🟢');
   $lab   = $st==='BLOCKED' ? 'Blocked' : ($st==='REVIEW' ? 'Review needed' : 'Ready');
-  $sevColor = ['critical'=>'var(--bad)','high'=>'#c2410c','medium'=>'#b45309','low'=>'#6b7280','info'=>'#2563eb'];
+  $sevColor = ['critical'=>'var(--bad)','high'=>'var(--warn)','medium'=>'var(--warn)','low'=>'var(--muted)','info'=>'var(--info-ink)'];
   $sevLab   = ['critical'=>'CRITICAL','high'=>'HIGH','medium'=>'MEDIUM','low'=>'LOW','info'=>'INFO'];
   $openByDefault = ($cn['critical']>0 || $cn['high']>0 || $cn['medium']>0);
   $canFixDoc = function_exists('idems_can_edit_doc') ? idems_can_edit_doc($doc) : false;
   $card = function($it) use ($sevColor,$sevLab,$doc,$canFixDoc) {
-    $sv = $it['severity']; $c = $sevColor[$sv] ?? '#6b7280';
+    $sv = $it['severity']; $c = $sevColor[$sv] ?? 'var(--muted)';
     echo '<div style="border-left:3px solid '.$c.';background:color-mix(in srgb,'.$c.' 6%,transparent);padding:8px 11px;border-radius:8px">';
     echo '<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:10px;font-weight:700;letter-spacing:.04em;color:'.$c.'">'.($sevLab[$sv]??'').'</span><b style="font-size:13.5px">'.e($it['title']).'</b></div>';
     if (trim((string)$it['why'])!=='') echo '<div class="muted" style="font-size:12.5px;margin-top:3px">'.e($it['why']).'</div>';
@@ -288,10 +288,10 @@
 <?php // ---- Release readiness gate (URADE §10/§55) — evidence-based, advisory ---- ?>
 <?php if (!empty($relEligibility)):
   $rs = $relEligibility['status'];
-  $gc = $rs==='BLOCKED' ? 'var(--bad)' : ($rs==='CONDITIONAL' ? '#b45309' : 'var(--ok)');
+  $gc = $rs==='BLOCKED' ? 'var(--bad)' : ($rs==='CONDITIONAL' ? 'var(--warn)' : 'var(--ok)');
   $glabel = $rs==='BLOCKED' ? 'Blocked' : ($rs==='CONDITIONAL' ? 'Conditional' : 'Ready');
   $glight = $rs==='BLOCKED' ? '🔴' : ($rs==='CONDITIONAL' ? '🟡' : '🟢');
-  $stCol = ['PASS'=>'var(--ok)','BLOCKED'=>'var(--bad)','CONDITIONAL'=>'#b45309','FAIL'=>'#c2410c','NA'=>'var(--muted)'];
+  $stCol = ['PASS'=>'var(--ok)','BLOCKED'=>'var(--bad)','CONDITIONAL'=>'var(--warn)','FAIL'=>'var(--warn)','NA'=>'var(--muted)'];
 ?>
 <details class="panel" data-tab="Checks" style="margin:0 0 12px;border:1px solid <?= $gc ?>" <?= $rs!=='READY'?'open':'' ?>>
   <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -303,7 +303,7 @@
   </summary>
   <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
     <?php if ($rs==='BLOCKED'): ?><p style="margin:0;font-size:12.5px;color:var(--bad)"><b>This release cannot proceed</b> until the blocking condition(s) below are resolved, or an authorized exception is recorded.</p>
-    <?php elseif ($rs==='CONDITIONAL'): ?><p style="margin:0;font-size:12.5px;color:#b45309">A <b>conditional release</b> is possible — record the condition(s) and obtain approval.</p>
+    <?php elseif ($rs==='CONDITIONAL'): ?><p style="margin:0;font-size:12.5px;color:var(--warn)">A <b>conditional release</b> is possible — record the condition(s) and obtain approval.</p>
     <?php else: ?><p style="margin:0;font-size:12.5px;color:var(--ok)">All mandatory release conditions are satisfied.</p><?php endif; ?>
     <?php foreach ($relEligibility['conditions_list'] as $c): if (($c['result']??'')==='NA') continue; $cc=$stCol[$c['state']]??'var(--muted)'; ?>
       <div style="display:flex;gap:9px;align-items:baseline">
@@ -319,8 +319,8 @@
 <?php // ---- Predictive delivery risk (Phase 6) — deterministic, advisory only ---- ?>
 <?php if (!empty($expRisk)):
   $rb = $expRisk['band'];
-  $rc = $rb==='CRITICAL' ? 'var(--bad)' : ($rb==='HIGH' ? '#c2410c' : ($rb==='MEDIUM' ? '#b45309' : 'var(--ok)'));
-  $rtone = ['bad'=>'var(--bad)','warn'=>'#b45309','ok'=>'var(--ok)','neutral'=>'#2563eb'];
+  $rc = $rb==='CRITICAL' ? 'var(--bad)' : ($rb==='HIGH' ? 'var(--warn)' : ($rb==='MEDIUM' ? 'var(--warn)' : 'var(--ok)'));
+  $rtone = ['bad'=>'var(--bad)','warn'=>'var(--warn)','ok'=>'var(--ok)','neutral'=>'var(--info-ink)'];
   $rOpen = in_array($rb, ['HIGH','CRITICAL'], true);
   $rec = $expRisk['recovery'];
 ?>
@@ -342,7 +342,7 @@
     <?php if (!empty($expRisk['factors'])): ?>
       <div style="font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--muted)">RISK DRIVERS (weighted, heaviest first)</div>
       <div style="display:flex;flex-direction:column;gap:5px">
-      <?php foreach ($expRisk['factors'] as $f): $fc2 = $rtone[$f['tone']??'neutral'] ?? '#2563eb'; ?>
+      <?php foreach ($expRisk['factors'] as $f): $fc2 = $rtone[$f['tone']??'neutral'] ?? 'var(--info-ink)'; ?>
         <div style="display:flex;gap:9px;align-items:baseline">
           <span class="pill" style="background:color-mix(in srgb,<?= $fc2 ?> 14%,transparent);color:<?= $fc2 ?>;min-width:34px;text-align:center;font-variant-numeric:tabular-nums">+<?= (int)$f['points'] ?></span>
           <span style="font-size:12.5px"><b><?= e($f['label']) ?></b> <span class="muted">— <?= e($f['detail']) ?></span></span>
@@ -359,24 +359,24 @@
 
 <?php // ---- Expediting advisory (Phase 5) — deterministic, advisory only ---- ?>
 <?php if (!empty($expAdvisory) && (trim((string)$expAdvisory['summary'])!=='' || !empty($expAdvisory['items']))):
-  $advTone = ['bad'=>'var(--bad)','warn'=>'#b45309','ok'=>'var(--ok)','neutral'=>'#2563eb'];
+  $advTone = ['bad'=>'var(--bad)','warn'=>'var(--warn)','ok'=>'var(--ok)','neutral'=>'var(--info-ink)'];
   $advOpen = false; foreach ($expAdvisory['items'] as $it) if (in_array($it['tone']??'', ['bad','warn'], true)) { $advOpen = true; break; }
 ?>
-<details class="panel" data-tab="Checks" style="margin:0 0 12px;border:1px solid #6366f1" <?= $advOpen?'open':'' ?>>
+<details class="panel" data-tab="Checks" style="margin:0 0 12px;border:1px solid var(--purple)" <?= $advOpen?'open':'' ?>>
   <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span style="font-size:18px">🧭</span>
-    <b style="color:#4f46e5">Expediting advisory</b>
+    <b style="color:var(--purple)">Expediting advisory</b>
     <span class="muted" style="font-size:12.5px">draft narrative — advisory only, never changes the report</span>
   </summary>
   <div style="margin-top:10px;display:flex;flex-direction:column;gap:9px">
     <?php if (trim((string)$expAdvisory['summary'])!==''): ?>
-      <div style="border-left:3px solid #6366f1;background:color-mix(in srgb,#6366f1 6%,transparent);padding:9px 12px;border-radius:8px">
-        <div style="font-size:11px;font-weight:700;letter-spacing:.03em;color:#4f46e5">DRAFT EXECUTIVE SUMMARY</div>
+      <div style="border-left:3px solid var(--purple);background:color-mix(in srgb,var(--purple) 6%,transparent);padding:9px 12px;border-radius:8px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--purple)">DRAFT EXECUTIVE SUMMARY</div>
         <div style="font-size:13px;margin-top:3px;color:var(--ink)" id="advSummary"><?= e($expAdvisory['summary']) ?></div>
         <button type="button" class="btn small secondary" style="margin-top:6px" onclick="(function(b){var t=document.getElementById('advSummary').innerText;navigator.clipboard&&navigator.clipboard.writeText(t);b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy summary';},1500);})(this)">Copy summary</button>
       </div>
     <?php endif; ?>
-    <?php foreach ($expAdvisory['items'] as $it): $c = $advTone[$it['tone']??'neutral'] ?? '#2563eb'; ?>
+    <?php foreach ($expAdvisory['items'] as $it): $c = $advTone[$it['tone']??'neutral'] ?? 'var(--info-ink)'; ?>
       <div style="border-left:3px solid <?= $c ?>;background:color-mix(in srgb,<?= $c ?> 6%,transparent);padding:8px 11px;border-radius:8px">
         <div style="font-size:13px;font-weight:600;color:<?= $c ?>"><?= e($it['title']) ?></div>
         <div class="muted" style="font-size:12.5px;margin-top:2px;color:var(--ink)"><?= e($it['text']) ?></div>
@@ -483,7 +483,7 @@
 
 <?php // ---- Phase 2 §6: raised outside the agreed deliverables (applicability override) ---- ?>
 <?php if (!empty($doc['not_allocated'])): ?>
-  <div class="panel" data-tab="Report" style="border:1px solid var(--warn,#b45309);background:color-mix(in srgb,var(--warn,#b45309) 8%,transparent)">
+  <div class="panel" data-tab="Report" style="border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent)">
     <b>⚠ Not on the agreed deliverables.</b> This report type was raised via “add anyway”, outside this <?= e(Tl('job')) ?>’s agreed scope.
     <?php if (trim((string)($doc['applic_override_reason'] ?? '')) !== ''): ?><div style="margin-top:6px">Reason given: <b><?= e($doc['applic_override_reason']) ?></b></div><?php endif; ?>
     <div class="muted" style="font-size:12px;margin-top:4px">The override is recorded on the audit trail.</div>
@@ -493,7 +493,7 @@
 <?php // ---- Module 07: provenance strip — Prepared / Vetted / Approved / Issued ---- ?>
 <?php $m7prov = idems_provenance($doc);
   $m7ico = ['done'=>'✓', 'pending'=>'…', 'returned'=>'↩', 'na'=>'—'];
-  $m7col = ['done'=>'var(--ok)', 'pending'=>'var(--muted,#6b7280)', 'returned'=>'var(--bad)', 'na'=>'var(--muted,#6b7280)']; ?>
+  $m7col = ['done'=>'var(--ok)', 'pending'=>'var(--muted)', 'returned'=>'var(--bad)', 'na'=>'var(--muted)']; ?>
 <div class="panel" data-tab="Report">
   <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px">Provenance — who did what</div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch">
@@ -537,7 +537,7 @@
 <?php if (!$doc['finalized'] && $rSt === 'APPROVED' && (is_master() || can('idems.finalize')) && function_exists('idems_issue_readiness')):
         $m8 = idems_issue_readiness($doc);
         $m8ico = ['ok'=>'✓', 'warn'=>'⚠', 'block'=>'⛔'];
-        $m8col = ['ok'=>'var(--ok)', 'warn'=>'var(--warn,#b45309)', 'block'=>'var(--bad)']; ?>
+        $m8col = ['ok'=>'var(--ok)', 'warn'=>'var(--warn)', 'block'=>'var(--bad)']; ?>
   <div class="panel" data-tab="Report" style="border:1px solid <?= $m8['ready'] ? 'var(--ok)' : 'var(--bad)' ?>;background:color-mix(in srgb,<?= $m8['ready'] ? 'var(--ok)' : 'var(--bad)' ?> 6%,transparent)">
     <b style="color:<?= $m8['ready'] ? 'var(--ok)' : 'var(--bad)' ?>"><?= $m8['ready'] ? '✓ Ready to issue' : '⛔ Not ready to issue' ?></b>
     <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
@@ -617,7 +617,7 @@
     <form method="post" action="/document-vet">
       <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
       <?php if ($vetChecklistOn && $vetChecklistItems): ?>
-        <div class="vet-checklist" style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:11px 13px;margin-bottom:10px;background:var(--soft,#f8fafc)">
+        <div class="vet-checklist" style="border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:10px;background:var(--soft)">
           <div style="font-weight:600;font-size:12.5px;margin-bottom:7px">Vetting checklist<?= $vetChecklistRequireAll ? ' <span class="muted" style="font-weight:400">— all points required to clear</span>' : '' ?></div>
           <?php foreach ($vetChecklistItems as $it): $k = idems_vetting_item_key($it); ?>
             <label class="chk" style="display:flex;align-items:flex-start;gap:8px;margin-bottom:5px;font-size:13px">

@@ -11,7 +11,7 @@
       default: return ['p-mut','Prospect'];
     }
   };
-  $scoreCol = function($s){ $s=(float)$s; if($s>=90) return '#15803d'; if($s>=75) return '#2563eb'; if($s>=60) return '#b45309'; if($s>=40) return '#c2410c'; return 'var(--bad)'; };
+  $scoreCol = function($s){ $s=(float)$s; if($s>=90) return 'var(--ok)'; if($s>=75) return 'var(--info-ink)'; if($s>=60) return 'var(--warn)'; if($s>=40) return 'var(--warn)'; return 'var(--bad)'; };
 ?>
 <div class="master-head">
   <div><h1>Vendor register</h1>

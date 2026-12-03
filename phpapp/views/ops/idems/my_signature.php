@@ -4,11 +4,11 @@
 
 <div class="panel" style="max-width:520px">
   <?php if (!empty($sig)): ?>
-    <div style="margin-bottom:10px"><span class="muted">Current signature:</span><br><img src="<?= e($sig) ?>" alt="signature" style="max-width:280px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:6px"></div>
+    <div style="margin-bottom:10px"><span class="muted">Current signature:</span><br><img src="<?= e($sig) ?>" alt="signature" style="max-width:280px;border:1px solid var(--line);border-radius:8px;background:var(--card);margin-top:6px"></div>
   <?php endif; ?>
   <form method="post" action="/my-signature" enctype="multipart/form-data">
     <label>Draw your signature</label>
-    <div><canvas id="sigpad" width="460" height="150" style="border:1px solid var(--line);border-radius:8px;background:#fff;touch-action:none;max-width:100%"></canvas></div>
+    <div><canvas id="sigpad" width="460" height="150" style="border:1px solid var(--line);border-radius:8px;background:var(--card);touch-action:none;max-width:100%"></canvas></div>
     <input type="hidden" name="sig" id="sigv">
     <div style="margin:6px 0"><button type="button" class="btn small secondary" onclick="sigClear()">Clear</button></div>
     <label style="margin-top:8px">…or upload an image (PNG/JPG)</label>

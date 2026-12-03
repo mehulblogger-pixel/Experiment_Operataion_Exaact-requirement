@@ -547,7 +547,7 @@ $lateDays = $nextOn !== '' && $nextOn < $todayYmd ? (int)floor((strtotime($today
     <div><label for="opp-gnote">Note for the approver <span class="muted">— if this move needs approval</span></label>
       <input class="form-control" id="opp-gnote" name="gate_note" maxlength="500" placeholder="e.g. Client asked for 5% off"></div>
   </div>
-  <div id="opp-lost" style="display:none;margin-top:10px;border-left:3px solid var(--bad,#dc2626);padding-left:12px">
+  <div id="opp-lost" style="display:none;margin-top:10px;border-left:3px solid var(--bad);padding-left:12px">
     <p class="muted" style="font-size:12.5px;margin:0 0 8px">You are closing this as <b>lost</b>. A reason is required — it is the only thing that makes a lost deal tell you anything later.</p>
     <div class="form-grid" style="gap:12px 16px">
       <div class="ff"><label>Why it was lost</label>
@@ -559,7 +559,7 @@ $lateDays = $nextOn !== '' && $nextOn < $todayYmd ? (int)floor((strtotime($today
     </div>
   </div>
   <?php if ($needQ): ?>
-  <div id="opp-needq" style="display:none;margin-top:10px;border-left:3px solid var(--warn,#b45309);padding-left:12px">
+  <div id="opp-needq" style="display:none;margin-top:10px;border-left:3px solid var(--warn);padding-left:12px">
     <p class="muted" style="font-size:12.5px;margin:0 0 8px">This step needs a <?= e(Tl('quote')) ?> on the deal, and it has none yet. Make or link the <?= e(Tl('quote')) ?> first — or, if it went to the <?= e(Tl('client')) ?> outside EXAACT, say so here. The reason is kept in the deal's history.</p>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="sent_outside" value="1"> Sent outside EXAACT</label>
     <div class="ff" style="margin-top:8px"><label for="opp-outr">Why / how it was sent</label>

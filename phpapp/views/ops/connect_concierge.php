@@ -19,21 +19,21 @@ foreach ($sectors as $s) if (($s['code'] ?? '') === $data['sector_code']) $secNa
 <style>
   .cwrap{max-width:620px}
   .cbar{display:flex;gap:6px;margin:14px 0 18px}
-  .cbar div{flex:1;height:6px;border-radius:6px;background:var(--line,#e3ebea)}
-  .cbar div.on{background:var(--teal,#0f7d7d)}
+  .cbar div{flex:1;height:6px;border-radius:6px;background:var(--line)}
+  .cbar div.on{background:var(--teal)}
   .cq{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
   .csub{color:var(--muted);margin:0 0 16px}
   .cchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-  .cchip{padding:9px 14px;border-radius:999px;border:1px solid var(--line,#dde3e2);cursor:pointer;font-size:15px;background:var(--card,#fff)}
+  .cchip{padding:9px 14px;border-radius:999px;border:1px solid var(--line);cursor:pointer;font-size:15px;background:var(--card)}
   .cchip input{display:none}
-  .cchip.sel,.cchip:has(input:checked){background:rgba(15,125,125,.1);border-color:var(--teal,#0f7d7d);font-weight:600}
-  .cfield{width:100%;padding:12px;border:1px solid var(--line,#dde3e2);border-radius:11px;font-size:16px;margin-bottom:12px;background:var(--card,#fff);color:inherit}
+  .cchip.sel,.cchip:has(input:checked){background:color-mix(in srgb,var(--brand) 10%,transparent);border-color:var(--teal);font-weight:600}
+  .cfield{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;font-size:16px;margin-bottom:12px;background:var(--card);color:inherit}
   .cnav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
-  .csummary{border:1px solid var(--line,#e3ebea);border-radius:14px;padding:16px;margin-bottom:14px}
-  .csummary .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line,#eee)}
+  .csummary{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .csummary .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
   .csummary .row:last-child{border-bottom:0}
   .clab{color:var(--muted);font-size:13px}
-  .ccerts .chip{display:inline-block;margin:3px;padding:6px 11px;border-radius:999px;background:rgba(201,162,39,.14);border:1px solid rgba(201,162,39,.4);font-size:13.5px}
+  .ccerts .chip{display:inline-block;margin:3px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);font-size:13.5px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:520px){.grid2{grid-template-columns:1fr}}
 </style>
@@ -51,7 +51,7 @@ foreach ($sectors as $s) if (($s['code'] ?? '') === $data['sector_code']) $secNa
       <p class="cq">What do you need?</p>
       <p class="csub">One line — like you'd text a colleague.</p>
       <input class="cfield" name="title" value="<?= e($data['title']) ?>" autofocus placeholder="e.g. Welding inspector for a pressure-vessel FAT at Dahej">
-      <p class="clab">Who is it for? <span style="font-weight:400;color:var(--muted,#777)">— the client you will bill; leave blank for your own work</span></p>
+      <p class="clab">Who is it for? <span style="font-weight:400;color:var(--muted)">— the client you will bill; leave blank for your own work</span></p>
       <select class="cfield" name="poster_party_id"><option value="0">— our own work —</option>
         <?php foreach (($partners ?? []) as $pp): ?><option value="<?= (int)$pp['id'] ?>" <?= (int)$data['poster_party_id'] === (int)$pp['id'] ? 'selected' : '' ?>><?= e($pp['nm']) ?></option><?php endforeach; ?>
       </select>

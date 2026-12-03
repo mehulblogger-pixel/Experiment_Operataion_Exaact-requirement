@@ -53,7 +53,7 @@ $reasonLabel = ['manual' => 'You clicked Back up now', 'daily' => 'Automatic dai
         <a class="btn xs ghost" href="/backup?download=<?= e(rawurlencode($b['id'])) ?>">⬇️ Download</a>
         <form method="post" style="display:inline" onsubmit="return confirm('Restore this workspace to how it was on <?= e($fmtWhen($b['created_at'])) ?>?\n\nEverything since then will be replaced. A safety copy of the current state is saved first, so this is reversible.');">
           <input type="hidden" name="do" value="restore"><input type="hidden" name="id" value="<?= e($b['id']) ?>">
-          <button class="btn xs" style="background:#b45309">↺ Restore</button>
+          <button class="btn xs" style="background:var(--warn)">↺ Restore</button>
         </form>
       </td>
     </tr>
@@ -69,7 +69,7 @@ $reasonLabel = ['manual' => 'You clicked Back up now', 'daily' => 'Automatic dai
   <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Restore this workspace from the uploaded file? The current data will be replaced (a safety copy is saved first).');">
     <input type="hidden" name="do" value="import">
     <input type="file" name="file" accept=".json,.gz,application/json,application/gzip" required>
-    <button class="btn" style="margin-left:8px;background:#b45309">↺ Upload &amp; restore</button>
+    <button class="btn" style="margin-left:8px;background:var(--warn)">↺ Upload &amp; restore</button>
     <?php if (function_exists('is_master') && is_master()): ?>
     <div class="ff" style="margin-top:10px;max-width:520px">
       <label for="confirm_workspace">Only for a backup from <b>another</b> workspace: type this workspace's name to confirm</label>

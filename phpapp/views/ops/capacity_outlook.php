@@ -17,7 +17,7 @@
   <table class="grid">
     <tr><th>Week</th><th>From</th><th>To</th><th style="text-align:right">Free inspector-days</th><th style="text-align:right">Unallocated demand</th><th style="text-align:right">Gap</th><th>Signal</th></tr>
     <?php foreach ($buckets as $b): ?>
-    <tr<?= $b['tight'] ? ' style="background:rgba(180,35,43,.06)"' : '' ?>>
+    <tr<?= $b['tight'] ? ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' : '' ?>>
       <td><?= e($b['label']) ?></td>
       <td><?= e($b['from']) ?></td>
       <td><?= e($b['to']) ?></td>

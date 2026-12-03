@@ -5,7 +5,7 @@
   <a class="btn secondary" href="/document?id=<?= (int)$doc['id'] ?>">← Back to report</a>
 </div>
 
-<div class="panel" style="border:1px solid <?= $p['clean'] ? 'var(--ok)' : 'var(--warn,#c90)' ?>">
+<div class="panel" style="border:1px solid <?= $p['clean'] ? 'var(--ok)' : 'var(--warn)' ?>">
   <b><?= $p['clean'] ? '✓ No adverse findings detected' : '⚠ Adverse findings detected' ?></b> —
   <?= $p['clean'] ? 'the draft proposes acceptance and release.' : 'the draft proposes conditional acceptance with the observations carried forward.' ?>
 </div>

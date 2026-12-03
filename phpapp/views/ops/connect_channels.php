@@ -19,28 +19,28 @@
 </div>
 
 <style>
-  .ch-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff);padding:16px;margin-top:14px}
-  .ch-mode-btn{display:inline-block;padding:9px 15px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);font-weight:700;cursor:pointer;margin-right:6px}
-  .ch-mode-btn.on{background:#0f7d7d;border-color:#0f7d7d;color:#fff}
+  .ch-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px;margin-top:14px}
+  .ch-mode-btn{display:inline-block;padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer;margin-right:6px}
+  .ch-mode-btn.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
   .ch-prov{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
-  .ch-prov.no{background:rgba(185,28,28,.10);color:#b91c1c}
-  .ch-prov.yes{background:rgba(16,122,74,.14);color:#0b7a4a}
+  .ch-prov.no{background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad)}
+  .ch-prov.yes{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok-ink)}
   .ch-tbl{width:100%;border-collapse:collapse;font-size:14px}
-  .ch-tbl th,.ch-tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line,#eee);vertical-align:top}
-  .ch-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#777)}
+  .ch-tbl th,.ch-tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .ch-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
   .ch-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
-  .ch-appr{background:rgba(16,122,74,.14);color:#0b7a4a}
-  .ch-draft{background:rgba(201,162,39,.16);color:#8a6d12}
-  .ch-body{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted,#555);white-space:pre-wrap}
+  .ch-appr{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok-ink)}
+  .ch-draft{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
+  .ch-body{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);white-space:pre-wrap}
   .ch-st{font-weight:700}
-  details.ch-ed>summary{cursor:pointer;color:#0f7d7d;font-weight:600;font-size:13px;list-style:none}
-  .ch-ed textarea{width:100%;min-height:70px;padding:8px;border:1px solid var(--line,#ddd);border-radius:8px;font-size:13px}
+  details.ch-ed>summary{cursor:pointer;color:var(--brand-ink);font-weight:600;font-size:13px;list-style:none}
+  .ch-ed textarea{width:100%;min-height:70px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 </style>
 
 <!-- Delivery mode -->
 <div class="ch-card">
   <h2 style="margin:0 0 6px">Delivery mode</h2>
-  <p class="cx-detail" style="margin:0 0 10px;color:var(--muted,#666)"><?= e($modeBlurb[$mode] ?? '') ?></p>
+  <p class="cx-detail" style="margin:0 0 10px;color:var(--muted)"><?= e($modeBlurb[$mode] ?? '') ?></p>
   <?php if ($canManage): ?>
     <form method="post" action="/connect-channels" style="display:inline">
       <input type="hidden" name="action" value="mode">
@@ -50,13 +50,13 @@
         <button class="ch-mode-btn <?= $mode === $m ? 'on' : '' ?>" name="mode" value="<?= e($m) ?>" type="submit"<?= $liveBlocked ? ' disabled title="No WhatsApp / SMS provider is connected yet"' : '' ?>><?= e($lbl) ?></button>
       <?php endforeach; ?>
     </form>
-    <?php if (!$anyProv): ?><p class="cx-detail" style="margin:8px 0 0;color:#92400e">No WhatsApp or SMS provider is connected yet, so nothing can actually be sent — "Live" stays off until one is. Messages are still recorded here so you can see what would have gone out.</p><?php endif; ?>
+    <?php if (!$anyProv): ?><p class="cx-detail" style="margin:8px 0 0;color:var(--warn-ink)">No WhatsApp or SMS provider is connected yet, so nothing can actually be sent — "Live" stays off until one is. Messages are still recorded here so you can see what would have gone out.</p><?php endif; ?>
   <?php else: ?><strong><?= e(strtoupper($mode)) ?></strong><?php endif; ?>
   <div style="margin-top:12px">
     <?php foreach ($channels as $ck => $cl): $ok = ($providers[$ck] ?? '') === 'connected'; ?>
       <span style="margin-right:14px"><?= e($cl) ?>: <span class="ch-prov <?= $ok ? 'yes' : 'no' ?>"><?= $ok ? 'connected' : 'not connected' ?></span></span>
     <?php endforeach; ?>
-    <p class="cx-detail" style="margin:8px 0 0;color:var(--muted,#888);font-size:13px">A WhatsApp Business / SMS provider connects behind the seam (credentials + approved templates); no code change is needed here.</p>
+    <p class="cx-detail" style="margin:8px 0 0;color:var(--muted);font-size:13px">A WhatsApp Business / SMS provider connects behind the seam (credentials + approved templates); no code change is needed here.</p>
   </div>
 </div>
 
@@ -90,7 +90,7 @@
                 <div style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
                   <label style="font-size:13px"><input type="checkbox" name="enabled" <?= !empty($t['enabled']) ? 'checked' : '' ?>> Enabled</label>
                   <label style="font-size:13px"><input type="checkbox" name="approval_status" value="APPROVED" <?= strtoupper((string)$t['approval_status']) === 'APPROVED' ? 'checked' : '' ?>> Approved (BSP/DLT)</label>
-                  <input type="text" name="provider_ref" value="<?= e((string)$t['provider_ref']) ?>" placeholder="template id / name" style="padding:6px;border:1px solid var(--line,#ddd);border-radius:8px;font-size:13px">
+                  <input type="text" name="provider_ref" value="<?= e((string)$t['provider_ref']) ?>" placeholder="template id / name" style="padding:6px;border:1px solid var(--line);border-radius:8px;font-size:13px">
                   <button class="btn" type="submit">Save</button>
                 </div>
               </form>
@@ -108,7 +108,7 @@
 <div class="ch-card">
   <h2 style="margin:0 0 8px">Outbound log</h2>
   <?php if (!$recent): ?>
-    <p class="cx-detail" style="margin:0;color:var(--muted,#777)">Nothing yet. Messages appear here as events fire and people opt in.</p>
+    <p class="cx-detail" style="margin:0;color:var(--muted)">Nothing yet. Messages appear here as events fire and people opt in.</p>
   <?php else: ?>
     <div style="overflow-x:auto">
     <table class="ch-tbl">

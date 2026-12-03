@@ -12,7 +12,7 @@ $typeLabel = ['text' => 'Text', 'textarea' => 'Paragraph', 'number' => 'Number',
 </div></div>
 
 <?php if (!$aiOn): ?>
-  <div class="panel" style="max-width:760px;margin-top:14px;border-left:3px solid var(--warn,#b45309)">
+  <div class="panel" style="max-width:760px;margin-top:14px;border-left:3px solid var(--warn)">
     <h3 class="tab-sub" style="margin-top:0">Turn on AI first</h3>
     <p class="sub" style="margin-bottom:10px">This helper uses your own AI provider. Add an API key (OpenAI, Claude, Gemini,
       Perplexity or Copilot) and pick a model, then come back here.</p>
@@ -24,7 +24,7 @@ $typeLabel = ['text' => 'Text', 'textarea' => 'Paragraph', 'number' => 'Number',
         $used = (int) ($used ?? 0); $cap = (int) ($cap ?? 0); $left = max(0, $cap - $used);
         $packSize = (int) ($packSize ?? 0); $packPrice = (int) ($packPrice ?? 0); $psym = $sym ?? '₹';
         $canBuy = !empty($payOn) && $packSize > 0 && $packPrice >= 0;
-        $tone = $left === 0 ? 'var(--warn,#b45309)' : 'var(--brand)'; ?>
+        $tone = $left === 0 ? 'var(--warn)' : 'var(--brand)'; ?>
   <div class="panel" style="max-width:820px;margin-top:14px;border-left:3px solid <?= $tone ?>;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
     <div>
       <strong>✨ AI is included in your plan</strong>

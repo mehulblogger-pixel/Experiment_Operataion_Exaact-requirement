@@ -199,7 +199,7 @@
           <?php if (!isset($cLc)): ?><span class="pill p-info"><?= e($prog) ?></span>
           <?php elseif (in_array($lcKey, ['CLOSED', 'CANCELLED', 'REJECTED'], true) || $prog === 'Cancelled' || $prog === 'Rejected'): ?>
           <?php elseif ($closed): ?><small style="color:var(--ok)">Closed · every job closed</small>
-          <?php elseif ($needs): ?><small style="color:var(--warn,#b45309);font-weight:600">No engineer yet</small>
+          <?php elseif ($needs): ?><small style="color:var(--warn);font-weight:600">No engineer yet</small>
           <?php else: ?><small class="muted">In progress</small><?php endif; ?>
         </td>
         <td data-col="actions" style="white-space:nowrap">

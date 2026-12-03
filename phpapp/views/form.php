@@ -203,7 +203,7 @@
         <button type="button" class="btn secondary" id="geo_find">🔎 Find on map</button>
         <button type="button" class="btn secondary" id="geo_pick">🗺️ Pick on map</button>
       </div>
-      <div id="site_map" style="display:none;height:340px;margin-top:10px;border:1px solid var(--line,#e5e7eb);border-radius:10px;overflow:hidden;z-index:0"></div>
+      <div id="site_map" style="display:none;height:340px;margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;z-index:0"></div>
       <div id="site_map_hint" class="muted" style="display:none;font-size:12px;margin-top:5px">Click the map to drop the pin, or drag it — the latitude &amp; longitude fill in above automatically. Search a place in the box to jump there.</div>
     </div>
     <script>

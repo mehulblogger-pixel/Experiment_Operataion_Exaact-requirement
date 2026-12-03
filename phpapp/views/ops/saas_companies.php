@@ -10,27 +10,27 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 <style>
   .sc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
   .sc-head h1{margin:0;font-size:21px}
-  .sc-sub{color:var(--muted,#656e7a);font-size:13px;margin:4px 0 0}
-  .sc-card{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06));overflow:hidden;margin-bottom:16px}
-  .sc-card h2{margin:0;padding:13px 16px;font-size:14px;border-bottom:1px solid var(--line,#e5e7eb);background:var(--soft,#f6f8fb)}
+  .sc-sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+  .sc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06));overflow:hidden;margin-bottom:16px}
+  .sc-card h2{margin:0;padding:13px 16px;font-size:14px;border-bottom:1px solid var(--line);background:var(--soft)}
   .sc-scroll{overflow-x:auto}
   table.sc{width:100%;border-collapse:collapse;min-width:760px}
-  table.sc th,table.sc td{padding:10px 12px;border-bottom:1px solid var(--line,#eef1f5);text-align:left;font-size:13px;vertical-align:middle}
-  table.sc th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted,#656e7a)}
-  .sc-meta{font-size:11.5px;color:var(--muted,#656e7a);line-height:1.35}
-  .sc-co{font-weight:600} .sc-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted,#656e7a)}
+  table.sc th,table.sc td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:middle}
+  table.sc th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .sc-meta{font-size:11.5px;color:var(--muted);line-height:1.35}
+  .sc-co{font-weight:600} .sc-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted)}
   .pill{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11px;font-weight:700}
-  .pill.on{background:#ecfdf5;color:#047857}.pill.off{background:#fee2e2;color:#dc2626}
-  .pill.mod{background:#eef2ff;color:#4338ca;margin:1px 2px 1px 0;font-weight:600}
+  .pill.on{background:var(--ok-bg);color:var(--ok-ink)}.pill.off{background:var(--bad-bg);color:var(--bad)}
+  .pill.mod{background:var(--purple-bg);color:var(--purple);margin:1px 2px 1px 0;font-weight:600}
   .sc-actions{display:flex;gap:6px;flex-wrap:wrap}
   .btn.xs{padding:4px 9px;font-size:12px}
   .sc-edit{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px}
   .sc-edit .ff{display:flex;flex-direction:column;gap:5px}
-  .sc-edit label{font-size:12px;font-weight:600;color:var(--ink,#28313f)}
-  .sc-edit input,.sc-edit select{padding:8px 10px;border:1px solid var(--line,#d7dde5);border-radius:8px;font:inherit;width:100%}
+  .sc-edit label{font-size:12px;font-weight:600;color:var(--ink)}
+  .sc-edit input,.sc-edit select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;width:100%}
   .sc-mods{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
   .sc-mods label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13px}
-  .sc-note{font-size:12px;color:var(--muted,#656e7a);margin:2px 2px 10px}
+  .sc-note{font-size:12px;color:var(--muted);margin:2px 2px 10px}
   @media(max-width:820px){.sc-edit{grid-template-columns:1fr}}
 </style>
 
@@ -42,19 +42,19 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 </div>
 
 <details class="sc-card" style="padding:0">
-  <summary style="cursor:pointer;padding:13px 16px;font-size:14px;font-weight:600;background:var(--soft,#f6f8fb);border-bottom:1px solid var(--line,#e5e7eb)">＋ Add a company</summary>
+  <summary style="cursor:pointer;padding:13px 16px;font-size:14px;font-weight:600;background:var(--soft);border-bottom:1px solid var(--line)">＋ Add a company</summary>
   <form method="post" style="padding:16px">
     <input type="hidden" name="do" value="company_add">
     <?php $dr = (array) ($_SESSION['company_add_draft'] ?? []); unset($_SESSION['company_add_draft']); $dv = fn($f, $d = '') => $e($dr[$f] ?? $d); ?>
     <div class="sc-edit" style="padding:0">
       <div class="ff"><label>Company name *</label><input name="company" required value="<?= $dv('company') ?>" placeholder="Asme Pharmaceutical Private Limited"></div>
-      <div class="ff"><label>Workspace key <span class="sc-key">(optional — made from the name)</span></label><input name="new_key" value="<?= $dv('new_key') ?>" placeholder="asme"<?= ($dr['_field'] ?? '') === 'key' ? ' autofocus style="border-color:#dc2626"' : '' ?>></div>
+      <div class="ff"><label>Workspace key <span class="sc-key">(optional — made from the name)</span></label><input name="new_key" value="<?= $dv('new_key') ?>" placeholder="asme"<?= ($dr['_field'] ?? '') === 'key' ? ' autofocus style="border-color:var(--bad)"' : '' ?>></div>
       <div class="ff"><label>Owner name</label><input name="owner_name" value="<?= $dv('owner_name') ?>" placeholder="Asme Admin"></div>
       <div class="ff"><label>Owner email * <span class="sc-key">(their login)</span></label><input type="email" name="owner_email" required value="<?= $dv('owner_email') ?>" placeholder="admin@asmehr.com"></div>
       <div class="ff"><label>Temporary password <span class="sc-key">(blank = auto)</span></label><input name="owner_pass" placeholder="leave blank to auto-generate"></div>
       <div class="ff"><label>Plan</label><select name="new_plan"><?php foreach ($plans as $pk => $p): ?><option value="<?= $e($pk) ?>" <?= $pk === ($dr['new_plan'] ?? 'RECRUITMENT') ? 'selected' : '' ?>><?= $e($p['label']) ?> — <?= implode(', ', array_map($modLabel, $p['mods'])) ?></option><?php endforeach; ?></select></div>
     </div>
-    <div style="margin-top:12px;border-top:1px dashed var(--line,#e5e7eb);padding-top:12px">
+    <div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:12px">
       <!-- WHERE THIS COMPANY'S DATA LIVES.
            With a hosting API the app makes a real MySQL database itself and the
            operator ticks nothing. WITHOUT one (mPanel and most simple panels
@@ -64,12 +64,12 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
            way the data is placed where a file upload cannot reach it. -->
       <?php if ($can_autocreate): ?>
       <input type="hidden" name="db_kind" id="db_kind" value="auto">
-      <div style="display:flex;gap:8px;align-items:center;font-size:13px;color:#047857">
+      <div style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ok-ink)">
         <span style="font-size:15px">&#128737;&#65039;</span>
         <span><b>Its own private database is set up automatically</b> &mdash; a fresh, isolated MySQL database on this server. Nothing to configure.</span>
       </div>
       <details style="margin-top:10px">
-        <summary style="cursor:pointer;font-size:12.5px;color:var(--muted,#6b7280)">Advanced: use a MySQL database I created myself</summary>
+        <summary style="cursor:pointer;font-size:12.5px;color:var(--muted)">Advanced: use a MySQL database I created myself</summary>
         <div class="sc-edit" style="padding:8px 0 0" onclick="document.getElementById('db_kind').value='mysql'">
           <div class="ff"><label>MySQL host</label><input name="db_host" value="localhost"></div>
           <div class="ff"><label>MySQL database name</label><input name="db_name" placeholder="prefix_asme"></div>
@@ -82,21 +82,21 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
       <label style="font-size:12px;font-weight:600;display:block;margin-bottom:8px">Where this company's data is stored</label>
       <input type="hidden" name="db_kind" id="db_kind" value="auto">
       <div style="display:grid;gap:8px">
-        <label style="display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line,#e5e7eb);border-radius:10px;cursor:pointer;font-size:13.5px">
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13.5px">
           <input type="radio" name="storage_choice" value="auto" checked style="margin-top:3px"
                  onchange="document.getElementById('db_kind').value='auto';document.getElementById('sc-my').style.display='none'">
           <span><b>Set it up for me</b> <span class="sc-key">&mdash; nothing to do</span><br>
-            <span style="color:var(--muted,#6b7280)">A private data file, kept <b>outside the app folder</b>. Re-uploading the app cannot reach it. Ready in one click.</span></span>
+            <span style="color:var(--muted)">A private data file, kept <b>outside the app folder</b>. Re-uploading the app cannot reach it. Ready in one click.</span></span>
         </label>
-        <label style="display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line,#e5e7eb);border-radius:10px;cursor:pointer;font-size:13.5px">
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13.5px">
           <input type="radio" name="storage_choice" value="mysql" style="margin-top:3px"
                  onchange="document.getElementById('db_kind').value='mysql';document.getElementById('sc-my').style.display='block'">
           <span><b>Use a MySQL database</b> <span class="sc-key">&mdash; strongest, about 2 minutes</span><br>
-            <span style="color:var(--muted,#6b7280)">A real database, exactly like the Books app uses. Make one in your hosting panel first, then paste its details here.</span></span>
+            <span style="color:var(--muted)">A real database, exactly like the Books app uses. Make one in your hosting panel first, then paste its details here.</span></span>
         </label>
       </div>
       <div id="sc-my" style="display:none;margin-top:10px">
-        <div style="padding:11px 13px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;font-size:12.5px;color:#1e3a8a;margin-bottom:10px">
+        <div style="padding:11px 13px;border:1px solid var(--info-line);background:var(--info-bg);border-radius:10px;font-size:12.5px;color:var(--info-ink);margin-bottom:10px">
           <b>In your hosting panel &rarr; Databases:</b> create a database, create a user with a strong password, then add that
           user to that database with <b>all privileges</b>. Your panel adds its own prefix to both names &mdash; copy them exactly as it shows them.
         </div>
@@ -125,12 +125,12 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
     <tr><th>Company</th><th>Plan</th><th>Seats</th><th>Modules</th><th>Storage</th><th>Last used</th><th>Status</th><th></th></tr>
     <?php foreach ($companies as $c): $k = $e($c['tenant_key']);
       $active = ($c['status'] ?? 'active') !== 'suspended' && ($c['route_status'] ?? '') !== 'suspended'; ?>
-    <tr<?= ($sel && ($sel['tenant_key'] ?? '') === $c['tenant_key']) ? ' style="background:var(--soft,#eef4ff);outline:2px solid var(--brand,#1e40af)"' : '' ?>>
+    <tr<?= ($sel && ($sel['tenant_key'] ?? '') === $c['tenant_key']) ? ' style="background:var(--soft);outline:2px solid var(--brand)"' : '' ?>>
       <td><div class="sc-co"><?= $e($c['company'] ?: $c['tenant_key']) ?></div>
           <div class="sc-key"><?= $k ?><?= $base_domain ? ' · ' . $e($c['owner_email'] ?? '') : '' ?></div></td>
       <td><?= $c['plan'] === 'TRIAL' ? 'Free trial' : ($c['plan'] === 'CUSTOM' ? 'Own choice' : $e($plans[$c['plan']]['label'] ?? $c['plan'])) ?>
         <?php if (!empty($c['self'])): ?><div class="sc-meta">signed itself up</div>
-          <?php if (($c['converted_at'] ?? '') !== ''): ?><div class="sc-meta" style="color:#047857">converted from free trial <?= $e(fdate(substr($c['converted_at'], 0, 10))) ?></div><?php endif; ?>
+          <?php if (($c['converted_at'] ?? '') !== ''): ?><div class="sc-meta" style="color:var(--ok-ink)">converted from free trial <?= $e(fdate(substr($c['converted_at'], 0, 10))) ?></div><?php endif; ?>
           <?php if (($c['paid_until'] ?? '') !== ''): ?><div class="sc-meta">paid until <?= $e(fdate($c['paid_until'])) ?></div>
           <?php elseif (($c['trial_until'] ?? '') !== ''): ?><div class="sc-meta">trial <?= ($c['trial_until'] >= date('Y-m-d')) ? 'until' : 'ended' ?> <?= $e(fdate($c['trial_until'])) ?></div><?php endif; ?>
         <?php endif; ?></td>
@@ -141,17 +141,17 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
       <td><?php $su = (string) ($c['storage_used'] ?? ''); $sl = (int) ($c['storage_limit'] ?? 0); ?>
         <?php if ($su === ''): ?><span class="sc-meta">not read yet</span>
         <?php else: $sp = $sl > 0 ? (int) floor(100 * (int) $su / $sl) : null; ?>
-          <?= $e(saas_bytes_label((int) $su)) ?><div class="sc-meta" style="<?= $sp !== null && $sp >= 95 ? 'color:#b91c1c' : ($sp !== null && $sp >= 80 ? 'color:#b45309' : '') ?>"><?= $sp !== null ? $sp . '% of ' . $e(saas_bytes_label($sl)) : 'no limit' ?></div>
+          <?= $e(saas_bytes_label((int) $su)) ?><div class="sc-meta" style="<?= $sp !== null && $sp >= 95 ? 'color:var(--bad)' : ($sp !== null && $sp >= 80 ? 'color:var(--warn)' : '') ?>"><?= $sp !== null ? $sp . '% of ' . $e(saas_bytes_label($sl)) : 'no limit' ?></div>
         <?php endif; ?></td>
       <td><?php $la = (string) ($c['last_active_at'] ?? '') ?: (string) ($c['last_login_at'] ?? ''); ?>
         <?= $la !== '' ? $e(fdate(substr($la, 0, 10))) . '<div class="sc-meta">' . (int) $c['idle_days'] . ' day' . ((int) $c['idle_days'] === 1 ? '' : 's') . ' ago</div>' : '<span class="sc-meta">' . (!empty($c['self']) ? 'not yet' : '—') . '</span>' ?>
-        <?php if (!empty($c['delete_on'])): ?><div class="sc-meta" style="color:#b45309">deleted <?= $e(fdate($c['delete_on'])) ?> if unused<?= (int) ($c['inactive_notices'] ?? 0) ? ' · ' . (int) $c['inactive_notices'] . ' warning' . ((int) $c['inactive_notices'] === 1 ? '' : 's') . ' sent' : '' ?></div><?php endif; ?></td>
+        <?php if (!empty($c['delete_on'])): ?><div class="sc-meta" style="color:var(--warn)">deleted <?= $e(fdate($c['delete_on'])) ?> if unused<?= (int) ($c['inactive_notices'] ?? 0) ? ' · ' . (int) $c['inactive_notices'] . ' warning' . ((int) $c['inactive_notices'] === 1 ? '' : 's') . ' sent' : '' ?></div><?php endif; ?></td>
       <td><?= $active ? '<span class="pill on">Active</span>' : '<span class="pill off">Suspended</span>' ?></td>
       <td><div class="sc-actions">
         <a class="btn xs ghost" href="/companies?key=<?= $k ?>#manage">Manage</a>
         <form method="post" style="display:inline"><input type="hidden" name="do" value="company_login_as"><input type="hidden" name="key" value="<?= $k ?>"><input type="hidden" name="company" value="<?= $e($c['company']) ?>"><button class="btn xs">Log in as ›</button></form>
-        <form method="post" style="display:inline" onsubmit="return confirm('<?= $active ? 'Suspend' : 'Reactivate' ?> <?= $e($c['company']) ?>?')"><input type="hidden" name="do" value="company_status"><input type="hidden" name="key" value="<?= $k ?>"><input type="hidden" name="status" value="<?= $active ? 'suspended' : 'active' ?>"><button class="btn xs ghost" style="color:<?= $active ? '#dc2626' : '#047857' ?>"><?= $active ? 'Suspend' : 'Activate' ?></button></form>
-        <form method="post" style="display:inline" onsubmit="return confirm('PERMANENTLY REMOVE “<?= $e($c['company']) ?>”?\n\nThis deletes its workspace and all its data and cannot be undone. Its owner email will be free to use again.\n\nTip: use Suspend instead if you only want to block sign-in for now.')"><input type="hidden" name="do" value="company_remove"><input type="hidden" name="key" value="<?= $k ?>"><button class="btn xs ghost" style="color:#b91c1c" title="Permanently remove this company and its data">Remove</button></form>
+        <form method="post" style="display:inline" onsubmit="return confirm('<?= $active ? 'Suspend' : 'Reactivate' ?> <?= $e($c['company']) ?>?')"><input type="hidden" name="do" value="company_status"><input type="hidden" name="key" value="<?= $k ?>"><input type="hidden" name="status" value="<?= $active ? 'suspended' : 'active' ?>"><button class="btn xs ghost" style="color:<?= $active ? 'var(--bad)' : 'var(--ok-ink)' ?>"><?= $active ? 'Suspend' : 'Activate' ?></button></form>
+        <form method="post" style="display:inline" onsubmit="return confirm('PERMANENTLY REMOVE “<?= $e($c['company']) ?>”?\n\nThis deletes its workspace and all its data and cannot be undone. Its owner email will be free to use again.\n\nTip: use Suspend instead if you only want to block sign-in for now.')"><input type="hidden" name="do" value="company_remove"><input type="hidden" name="key" value="<?= $k ?>"><button class="btn xs ghost" style="color:var(--bad)" title="Permanently remove this company and its data">Remove</button></form>
       </div></td>
     </tr>
     <?php endforeach; ?>
@@ -167,7 +167,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
       $rqLab = function_exists('tenant_request_statuses') ? tenant_request_statuses() : [];
       $rqPend = count(array_filter($requests, fn($r) => ($r['status'] ?? '') === 'PENDING')); ?>
 <div class="sc-card">
-  <h2>Workspace requests <?= $rqPend ? '<span class="pill off" style="background:#fef3c7;color:#92400e">' . $rqPend . ' waiting</span>' : '' ?>
+  <h2>Workspace requests <?= $rqPend ? '<span class="pill off" style="background:var(--gold-bg);color:var(--warn-ink)">' . $rqPend . ' waiting</span>' : '' ?>
     <a class="btn xs ghost" href="/tenants#requests" style="float:right"><?= $rqPend ? 'Approve or decline →' : 'Open requests →' ?></a></h2>
   <div class="sc-scroll"><table class="sc">
     <tr><th>Company</th><th>Contact</th><th>Wants</th><th>State</th><th>Decided</th></tr>
@@ -191,7 +191,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
   <?php if (($sel['source'] ?? '') === 'self'): $tu = (string) ($sel['trial_until'] ?? ''); ?>
   <form method="post">
     <input type="hidden" name="do" value="company_trial"><input type="hidden" name="key" value="<?= $sk ?>">
-    <div class="sc-edit" style="border-bottom:1px solid var(--line,#eef1f5)">
+    <div class="sc-edit" style="border-bottom:1px solid var(--line)">
       <div class="ff"><label>Free trial ends on</label><input name="trial_until" type="date" value="<?= $e($tu) ?>" required>
         <div class="sc-note">Extend a trial for a customer, or end it: yesterday's date ends it now. A company that has not paid then becomes view-only (it can still open, print and export, and choose a plan); a paid plan is not affected.</div></div>
       <div class="ff"><label>Trial storage limit (MB)</label><input name="trial_storage_mb" type="number" min="0" placeholder="leave as it is">
@@ -203,7 +203,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 
   <form method="post">
     <input type="hidden" name="do" value="company_plan"><input type="hidden" name="key" value="<?= $sk ?>">
-    <div class="sc-edit" style="border-bottom:1px solid var(--line,#eef1f5)">
+    <div class="sc-edit" style="border-bottom:1px solid var(--line)">
       <div class="ff"><label>Plan</label>
         <?php // A company on its own choice (it picked and paid for its modules and
               // logins in the app) or on a free trial is on no plan from this list.
@@ -230,14 +230,14 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 
   <form method="post">
     <input type="hidden" name="do" value="company_seats"><input type="hidden" name="key" value="<?= $sk ?>">
-    <div class="sc-edit" style="border-bottom:1px solid var(--line,#eef1f5)">
+    <div class="sc-edit" style="border-bottom:1px solid var(--line)">
       <?php $isOwn = strtoupper((string) ($sel['plan'] ?? '')) === 'CUSTOM';
             $liveUsed = isset($sel['live_seats_used']) ? (int) $sel['live_seats_used'] : null;
             $liveCap  = isset($sel['live_seat_limit']) ? (int) $sel['live_seat_limit'] : null; ?>
       <div class="ff"><label><?= $isOwn ? 'Logins this company has (total)' : 'Purchased seats (over the plan base)' ?></label>
         <input type="number" name="extra_user_seats" min="0" value="<?= (int) ($sel['extra_user_seats'] ?? 0) ?>">
         <?php if ($liveUsed !== null): ?>
-        <div class="sc-note" style="font-weight:600;color:var(--ink,#1f2937)">In use now: <?= $liveUsed ?> of <?= $liveCap > 0 ? $liveCap : 'no limit' ?> logins<?= $liveCap > 0 && $liveUsed >= $liveCap ? ' — full: the company cannot add another login until this number is raised.' : '.' ?></div>
+        <div class="sc-note" style="font-weight:600;color:var(--ink)">In use now: <?= $liveUsed ?> of <?= $liveCap > 0 ? $liveCap : 'no limit' ?> logins<?= $liveCap > 0 && $liveUsed >= $liveCap ? ' — full: the company cannot add another login until this number is raised.' : '.' ?></div>
         <?php else: ?>
         <div class="sc-note">Its workspace could not be read just now, so this number may be out of date.</div>
         <?php endif; ?>
@@ -250,7 +250,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 
   <form method="post">
     <input type="hidden" name="do" value="company_storage"><input type="hidden" name="key" value="<?= $sk ?>">
-    <div class="sc-edit" style="border-bottom:1px solid var(--line,#eef1f5)">
+    <div class="sc-edit" style="border-bottom:1px solid var(--line)">
       <div class="ff"><label>Extra storage granted (GB)</label>
         <input type="number" name="storage_extra_gb" min="0" step="0.5" value="<?= $e($sel['storage_extra_gb'] ?? '') ?>" placeholder="none">
         <div class="sc-note">Added on top of what its plan gives (the Storage allowance panel below) and any packs it bought — for a special arrangement with this company.</div></div>
@@ -278,20 +278,20 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
     $si = function_exists('saas_tenant_storage_info') ? saas_tenant_storage_info($sel['tenant_key']) : ['type'=>'unknown','at_risk'=>false];
     $fmtSize = function($b){ $b=(int)$b; if($b<1024) return $b.' B'; if($b<1048576) return round($b/1024).' KB'; return round($b/1048576,2).' MB'; };
   ?>
-  <div style="padding:16px;border-top:1px solid var(--line,#eef1f5)">
+  <div style="padding:16px;border-top:1px solid var(--line)">
     <label style="font-size:12px;font-weight:600">Where this workspace's data is stored</label>
     <?php if ($si['type'] === 'mysql'): ?>
-      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:13.5px;color:#047857">
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--ok-ink)">
         <span style="font-size:16px">🛡️</span><b>MySQL database — safe.</b>
-        <span style="color:var(--muted,#6b7280)">A file upload can never touch this data.</span>
+        <span style="color:var(--muted)">A file upload can never touch this data.</span>
       </div>
     <?php elseif ($si['type'] === 'sqlite' && !empty($si['at_risk'])): ?>
-      <div style="margin-top:8px;padding:12px 14px;border:1px solid #fca5a5;background:#fef2f2;border-radius:10px">
-        <div style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:#b91c1c">
+      <div style="margin-top:8px;padding:12px 14px;border:1px solid var(--bad-line);background:var(--bad-bg);border-radius:10px">
+        <div style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--bad)">
           <span style="font-size:16px;line-height:1.2">⚠️</span>
           <div><b>Stored as a file inside the app folder</b> (<?= $e($fmtSize($si['size'])) ?>,
             <?= (int) $si['rows'] ?> records across <?= (int) $si['tables'] ?> tables).<br>
-            <span style="color:#7f1d1d">If you update by <b>deleting every file</b> and re-uploading, this file — and all its data — is deleted with them.
+            <span style="color:var(--bad-ink)">If you update by <b>deleting every file</b> and re-uploading, this file — and all its data — is deleted with them.
             Move it into MySQL to make this workspace upload-proof. This is <b>safe and reversible</b>: the file is copied, never touched, and kept as a backup.</span>
           </div>
         </div>
@@ -312,13 +312,13 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
             <div class="ff" style="grid-column:1/2"><label>Database user</label><input name="db_user" placeholder="myacc_xyz"></div>
             <div class="ff" style="grid-column:2/3"><label>Database password</label><input name="db_pass" type="password" placeholder="••••••••"></div>
           </div>
-          <div style="margin-top:10px"><button class="btn" style="background:#b91c1c">🛡️ Move to MySQL now</button></div>
+          <div style="margin-top:10px"><button class="btn" style="background:var(--bad)">🛡️ Move to MySQL now</button></div>
         </form>
       </div>
     <?php elseif ($si['type'] === 'sqlite'): ?>
-      <div style="margin-top:8px;font-size:13.5px;color:var(--muted,#6b7280)">File (SQLite), <?= $e($fmtSize($si['size'])) ?> — stored outside the app folder, so a normal upload will not remove it.</div>
+      <div style="margin-top:8px;font-size:13.5px;color:var(--muted)">File (SQLite), <?= $e($fmtSize($si['size'])) ?> — stored outside the app folder, so a normal upload will not remove it.</div>
     <?php else: ?>
-      <div style="margin-top:8px;font-size:13.5px;color:var(--muted,#6b7280)">Not wired up yet.</div>
+      <div style="margin-top:8px;font-size:13.5px;color:var(--muted)">Not wired up yet.</div>
     <?php endif; ?>
   </div>
 
@@ -327,10 +327,10 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
     $cur = ($pb['currency'] === 'INR') ? '₹' : ($e($pb['currency']) . ' ');
     $base = function_exists('saas_plan_logins') ? saas_plan_logins($sel['plan'] ?? '') : 0;
   ?>
-  <div style="padding:16px;border-top:1px solid var(--line,#eef1f5);background:var(--soft,#f6f8fb)">
+  <div style="padding:16px;border-top:1px solid var(--line);background:var(--soft)">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <label style="font-size:12px;font-weight:600">Price for this configuration</label>
-      <label style="font-size:12.5px">Bill: <select id="scq-period" style="padding:4px 8px;border:1px solid var(--line,#d7dde5);border-radius:7px"><option value="month">Monthly</option><option value="year">Annual</option></select></label>
+      <label style="font-size:12.5px">Bill: <select id="scq-period" style="padding:4px 8px;border:1px solid var(--line);border-radius:7px"><option value="month">Monthly</option><option value="year">Annual</option></select></label>
     </div>
     <div id="scq-lines" style="margin:8px 0 6px;font-size:13px"></div>
     <div id="scq-total" style="font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:20px"></div>
@@ -362,7 +362,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 <?php // ---- Self-serve sign-up (super-admin): the owner's rules of 22 Oct 2026 -------
   $ssc = $ss_cfg ?? null; if ($ssc): $raw = fn($k) => (string) setting_get($k, ''); ?>
 <details class="sc-card" style="padding:0" <?= empty($ss_on) ? '' : 'open' ?>>
-  <summary style="cursor:pointer;padding:13px 16px;font-size:14px;font-weight:600;background:var(--soft,#f6f8fb);border-bottom:1px solid var(--line,#e5e7eb)">🚀 Self sign-up &amp; free trial — <?= !empty($ss_on) ? 'ON' : 'OFF' ?></summary>
+  <summary style="cursor:pointer;padding:13px 16px;font-size:14px;font-weight:600;background:var(--soft);border-bottom:1px solid var(--line)">🚀 Self sign-up &amp; free trial — <?= !empty($ss_on) ? 'ON' : 'OFF' ?></summary>
   <form method="post" style="padding:16px">
     <input type="hidden" name="do" value="selfserve_save">
     <?php if (($ssWhy = selfserve_days_problem($ssc)) !== ''): ?><div class="msg msg-warning">With the numbers saved now (warn every <?= (int) $ssc['notice_days'] ?> days, delete after <?= (int) $ssc['delete_days'] ?> days), <?= $e($ssWhy) ?></div><?php endif; ?>
@@ -396,7 +396,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
 <?php // ---- Storage allowance (super-admin) — owner, 22 Oct 2026 --------------------
   if ($ssc): $raw2 = fn($k) => (string) setting_get($k, ''); ?>
 <details class="sc-card" style="padding:0">
-  <summary style="cursor:pointer;padding:13px 16px;font-size:14px;font-weight:600;background:var(--soft,#f6f8fb);border-bottom:1px solid var(--line,#e5e7eb)">💾 Storage allowance — how much each company may store</summary>
+  <summary style="cursor:pointer;padding:13px 16px;font-size:14px;font-weight:600;background:var(--soft);border-bottom:1px solid var(--line)">💾 Storage allowance — how much each company may store</summary>
   <form method="post" style="padding:16px">
     <input type="hidden" name="do" value="storage_save">
     <p class="sc-note" style="margin-top:0">A company on a plan may store: <b>base</b> + <b>GB per login</b> × its logins + the <b>extra packs</b> it buys + any extra you grant it (Manage). Leave everything empty for no limit. At the limit only NEW FILES are refused — records still save and nothing is ever deleted. Owners are e-mailed at 80%, 95% and 100%. (Free trials use the trial storage limit above.)</p>

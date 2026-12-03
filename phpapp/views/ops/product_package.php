@@ -21,7 +21,7 @@
     Applying a package below will set it to that preset; you can then tune individual modules on Licence.</div>
 <?php endif; ?>
 
-<div class="panel" style="margin-top:14px;border:1px dashed var(--brand,#1e40af);background:var(--soft,#eef2ff)">
+<div class="panel" style="margin-top:14px;border:1px dashed var(--brand);background:var(--soft)">
   <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap">
     <div>
       <h3 style="margin:0 0 3px">🎯 Set up as a Recruitment-only company</h3>

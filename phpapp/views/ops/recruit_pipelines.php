@@ -16,33 +16,33 @@ $applySummary = function ($p) use ($e) {
 ?>
 <style>
   .rp-wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
-  .rp-card{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;
+  .rp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
     box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06));min-width:0;max-width:100%;overflow:hidden}
   .rp-body{min-width:0}
-  .rp-card h2{margin:0;padding:14px 16px;font-size:15px;border-bottom:1px solid var(--line,#e5e7eb)}
-  .rp-list a{display:block;padding:12px 16px;border-bottom:1px solid var(--line,#eef1f5);color:inherit;text-decoration:none}
-  .rp-list a:hover{background:var(--soft,#f6f8fb)}
-  .rp-list a.on{background:var(--brand,#1e40af);color:#fff}
-  .rp-list a.on .rp-sub{color:#dbe5ff}
-  .rp-nm{font-weight:600;font-size:14px} .rp-sub{font-size:11.5px;color:var(--muted,#656e7a);margin-top:2px}
+  .rp-card h2{margin:0;padding:14px 16px;font-size:15px;border-bottom:1px solid var(--line)}
+  .rp-list a{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+  .rp-list a:hover{background:var(--soft)}
+  .rp-list a.on{background:var(--brand);color:var(--on-brand)}
+  .rp-list a.on .rp-sub{color:color-mix(in srgb,var(--on-brand) 80%,transparent)}
+  .rp-nm{font-weight:600;font-size:14px} .rp-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
   .rp-body{padding:16px 18px}
   .rp-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .rp-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-  label{display:block;font-size:12px;font-weight:600;color:var(--ink,#28313f);margin:10px 0 4px}
-  input,select{width:100%;padding:8px 10px;border:1px solid var(--line,#d7dde5);border-radius:8px;font:inherit;background:#fff}
-  .rp-btn{display:inline-flex;align-items:center;gap:6px;background:var(--brand,#1e40af);color:#fff;border:none;
+  label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin:10px 0 4px}
+  input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card)}
+  .rp-btn{display:inline-flex;align-items:center;gap:6px;background:var(--brand);color:var(--on-brand);border:none;
     padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px}
-  .rp-btn.ghost{background:#fff;color:var(--ink,#28313f);border:1px solid var(--line,#d7dde5)}
+  .rp-btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
   .rp-btn.sm{padding:5px 10px;font-size:12px}
   .rp-scroll{overflow-x:auto;margin-top:6px}
   table.rp{width:100%;border-collapse:collapse;min-width:780px}
-  table.rp th,table.rp td{padding:8px 9px;border-bottom:1px solid var(--line,#eef1f5);text-align:left;vertical-align:middle;font-size:12.5px}
-  table.rp th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted,#656e7a);background:var(--soft,#f6f8fb)}
+  table.rp th,table.rp td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:12.5px}
+  table.rp th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);background:var(--soft)}
   table.rp td input[name=name]{min-width:190px} table.rp td select[name=kind]{min-width:120px}
   .pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:700}
-  .pill.k{background:#eef2ff;color:#4338ca}.pill.c{background:#fffbeb;color:#b45309}.pill.d{background:#ecfdf5;color:#047857}
-  .rp-note{font-size:12px;color:var(--muted,#656e7a);margin:2px 0 10px}
-  .rp-cond{background:var(--soft,#f6f8fb);border:1px dashed var(--line,#d7dde5);border-radius:8px;padding:8px 10px;margin-top:6px}
+  .pill.k{background:var(--purple-bg);color:var(--purple)}.pill.c{background:var(--warn-bg);color:var(--warn)}.pill.d{background:var(--ok-bg);color:var(--ok-ink)}
+  .rp-note{font-size:12px;color:var(--muted);margin:2px 0 10px}
+  .rp-cond{background:var(--soft);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:6px}
   /* Stack into one column early (1080px) so it collapses on tablets AND on a
      phone left in the browser's "Desktop site" mode, which reports ~980px. */
   @media(max-width:1080px){.rp-wrap{grid-template-columns:1fr}}
@@ -70,7 +70,7 @@ $applySummary = function ($p) use ($e) {
         <a href="/recruit-pipelines?id=<?= (int)$p['id'] ?>" class="<?= $on?'on':'' ?>">
           <div class="rp-nm"><?= $e($p['name']) ?>
             <?= (int)$p['is_default']===1 ? '<span class="pill d" style="margin-left:4px">Default</span>' : '' ?>
-            <?= (int)$p['active']===0 ? '<span class="pill" style="background:#fee2e2;color:#dc2626;margin-left:4px">Off</span>' : '' ?>
+            <?= (int)$p['active']===0 ? '<span class="pill" style="background:var(--bad-bg);color:var(--bad);margin-left:4px">Off</span>' : '' ?>
           </div>
           <div class="rp-sub"><?= $e($applySummary($p)) ?></div>
         </a>
@@ -114,7 +114,7 @@ $applySummary = function ($p) use ($e) {
           <button class="rp-btn">Save workflow</button>
           <?php if ((int)$sel['is_default']!==1): ?>
             <button class="rp-btn ghost" name="do" value="pipeline_default" formmethod="post">Make default</button>
-            <button class="rp-btn ghost" name="do" value="pipeline_delete" onclick="return confirm('Disable this workflow?')" style="color:#dc2626">Disable</button>
+            <button class="rp-btn ghost" name="do" value="pipeline_delete" onclick="return confirm('Disable this workflow?')" style="color:var(--bad)">Disable</button>
           <?php endif; ?>
         </div>
       </form>
@@ -144,7 +144,7 @@ $applySummary = function ($p) use ($e) {
                 <select name="condition_op" style="width:96px"><?php foreach ($ops as $k=>$lbl): ?><option value="<?= $k ?>" <?= $s['condition_op']===$k?'selected':'' ?>><?= $e($lbl) ?></option><?php endforeach; ?></select>
                 <input name="condition_value" value="<?= $e($s['condition_value']) ?>" placeholder="value(s)" style="width:96px">
               </div>
-              <label style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-weight:500;font-size:11px;color:var(--muted,#656e7a)">
+              <label style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-weight:500;font-size:11px;color:var(--muted)">
                 <input type="checkbox" name="mandatory" value="1" <?= (int)$s['mandatory']===1?'checked':'' ?> style="width:auto">mandatory</label>
             </td>
             <td><input name="sla_days" type="number" value="<?= (int)$s['sla_days'] ?>" style="width:52px" title="SLA in days (0 = none)"></td>

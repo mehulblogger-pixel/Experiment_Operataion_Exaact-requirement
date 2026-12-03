@@ -5,13 +5,13 @@ $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
 ?>
 <style>
   .ck{max-width:680px}
-  .ck .frm{display:flex;gap:12px;align-items:center;border:1px solid var(--line,#e5e7eb);border-radius:14px;
-    padding:14px 16px;margin-bottom:10px;background:var(--card,#fff)}
+  .ck .frm{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;margin-bottom:10px;background:var(--card)}
   .ck .frm .ic{font-size:22px;flex:none}
   .ck .frm .bd{flex:1}
   .ck .frm h3{margin:0;font-size:16px}
-  .ck .frm p{margin:2px 0 0;color:#6b7280;font-size:13px}
-  .ck .cnt{font-size:12px;color:#8494a8}
+  .ck .frm p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .ck .cnt{font-size:12px;color:var(--field-line)}
 </style>
 
 <div class="ck">

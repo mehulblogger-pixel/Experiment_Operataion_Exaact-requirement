@@ -7,18 +7,18 @@ $job = $ctx['job'] ?? [];
 ?>
 <style>
   .cs-wrap{max-width:920px}
-  .cs-head{background:var(--card,#fff);border:1px solid var(--line,#e3ebea);border-radius:12px;padding:14px 16px;margin-bottom:14px}
-  .cs-cand{border:1px solid var(--line,#e3ebea);border-radius:12px;padding:13px 15px;margin-bottom:10px;background:var(--card,#fff)}
+  .cs-head{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .cs-cand{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px;background:var(--card)}
   .cs-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
   .cs-name{font-size:16px;font-weight:700}
   .cs-src{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
-  .cs-src.internal{background:#e7f5ef;color:#0f7d5a}.cs-src.marketplace{background:#e6f0fb;color:#1858a8}
-  .cs-bench{background:#fbf3d8;color:#8a6d0b;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .cs-src.internal{background:var(--ok-bg);color:var(--ok-ink)}.cs-src.marketplace{background:var(--info-bg);color:var(--info)}
+  .cs-bench{background:var(--gold-bg);color:var(--gold);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
   .cs-score{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-  .cs-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;margin:0 4px 4px 0;background:#eef4f3;color:#2a5}
+  .cs-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;margin:0 4px 4px 0;background:var(--brand-bg);color:var(--ok)}
   .cs-elig{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
-  .cs-elig.ELIGIBLE{background:#e7f5ef;color:#0f7d5a}.cs-elig.BLOCKED{background:#f6e6e6;color:#9a2a2a}.cs-elig.EXPIRING,.cs-elig.CHECK,.cs-elig.UNVERIFIED{background:#fbf3d8;color:#8a6d0b}
-  .cs-meta{color:var(--muted,#667);font-size:12.5px;margin-top:2px}
+  .cs-elig.ELIGIBLE{background:var(--ok-bg);color:var(--ok-ink)}.cs-elig.BLOCKED{background:var(--bad-bg);color:var(--bad-ink)}.cs-elig.EXPIRING,.cs-elig.CHECK,.cs-elig.UNVERIFIED{background:var(--gold-bg);color:var(--gold)}
+  .cs-meta{color:var(--muted);font-size:12.5px;margin-top:2px}
 </style>
 
 <div class="cs-wrap">

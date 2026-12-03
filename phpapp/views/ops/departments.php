@@ -44,14 +44,14 @@ $deptPicker = function ($valueId, $current) use ($e, $deptNames) {
     <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Designations (<?= count($d['designations']) ?>)</div>
     <?php if ($d['designations']): ?>
       <?php foreach ($d['designations'] as $g): ?>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line-2,#f1f5f9)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line-2)">
           <span><?= $e($g['label']) ?></span><?= $deptPicker($g['id'], $d['department']) ?>
         </div>
       <?php endforeach; ?>
     <?php else: ?><p class="muted" style="font-size:12.5px;margin:0 0 6px">No designations filed here yet — assign some from “General” below.</p><?php endif; ?>
 
     <?php if ($d['positions']): ?>
-    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--brand,#1e40af)">Positions in this department</summary>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--brand)">Positions in this department</summary>
       <div style="margin-top:6px">
         <?php foreach ($d['positions'] as $p): $sanc = (int) ($p['sanctioned_headcount'] ?? 0); $occ = (int) ($p['occupied_headcount'] ?? 0); ?>
           <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0">
@@ -71,7 +71,7 @@ $deptPicker = function ($valueId, $current) use ($e, $deptNames) {
   <h3 class="tab-sub" style="margin-top:0">General designations <span class="muted" style="font-weight:400;font-size:12px">— not filed under a department (they show for every department). Pick a department to file one.</span></h3>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 16px">
     <?php foreach ($hub['general'] as $g): ?>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line-2,#f1f5f9)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line-2)">
         <span><?= $e($g['label']) ?></span><?= $deptPicker($g['id'], '') ?>
       </div>
     <?php endforeach; ?>

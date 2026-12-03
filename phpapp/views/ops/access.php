@@ -11,14 +11,14 @@
     <p class="sub" style="margin:2px 0 0">Pick a role, apply the recommended set in one click, then fine-tune. Applies to everyone in that role without a personal override. <strong>Master Admin</strong> always has everything.</p></div>
   <a class="btn secondary" href="/settings">← Settings</a>
 </div>
-<div class="note-inline" role="note" style="margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--info-bg,#eff6ff)">
+<div class="note-inline" role="note" style="margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--info-bg)">
   <b>This is the old layout.</b> The same switches, with people, branches and a plain-English preview on one page, are on
   <a href="/who-can?tab=roles&amp;role=<?= e($sel) ?>"><b>Who can do what</b></a>. Both save to the same place.
 </div>
 
 <div class="chip-row" style="margin-bottom:14px">
   <?php foreach ($roles as $k => $lbl): ?>
-    <a class="ct" href="/access?role=<?= e($k) ?>" style="<?= $sel===$k?'background:var(--brand);color:#fff;border-color:var(--brand)':'' ?>"><?= e($lbl) ?></a>
+    <a class="ct" href="/access?role=<?= e($k) ?>" style="<?= $sel===$k?'background:var(--brand);color:var(--on-brand);border-color:var(--brand)':'' ?>"><?= e($lbl) ?></a>
   <?php endforeach; ?>
 </div>
 
@@ -79,7 +79,7 @@
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px">
         <span style="font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--brand)"><?= e($grp) ?></span>
         <?php if (count($pk) > 1): ?>
-          <label class="chk" style="margin-left:auto;font-weight:600;font-size:11px;color:var(--accent,#234e70)"><input type="checkbox" class="grp-all"> All of <?= e($grp) ?></label>
+          <label class="chk" style="margin-left:auto;font-weight:600;font-size:11px;color:var(--accent)"><input type="checkbox" class="grp-all"> All of <?= e($grp) ?></label>
         <?php endif; ?>
       </div>
       <div class="checkgrid">

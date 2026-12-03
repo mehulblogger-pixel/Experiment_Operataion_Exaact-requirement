@@ -40,12 +40,12 @@ $groups = function_exists('dept_org_groups') ? dept_org_groups() : [];
     <?php foreach ($tree as $node): $p = $node['pos']; $d = (int) $node['depth'];
       $vac = max(0, (int) $p['sanctioned_headcount'] - (int) $p['occupied_headcount']);
       $dept = trim((string) ($p['department'] ?? '')); $col = $deptColor($dept); ?>
-      <div style="display:flex;align-items:center;gap:10px;padding:9px 6px 9px 10px;border-bottom:1px solid var(--line,#eef1f5);border-left:4px solid <?= $e($col) ?>;margin-left:<?= $d * 26 ?>px">
-        <?php if ($d > 0): ?><span style="color:var(--muted,#94a3b8)">└─</span><?php endif; ?>
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 6px 9px 10px;border-bottom:1px solid var(--line);border-left:4px solid <?= $e($col) ?>;margin-left:<?= $d * 26 ?>px">
+        <?php if ($d > 0): ?><span style="color:var(--muted)">└─</span><?php endif; ?>
         <a href="/positions?id=<?= (int) $p['id'] ?>" style="font-weight:600;color:inherit;text-decoration:none"><?= $e($p['name']) ?></a>
         <?php if ($p['code']): ?><span class="muted" style="font-size:11.5px"><?= $e($p['code']) ?></span><?php endif; ?>
         <?php if ($p['grade']): ?><span class="pill p-info" style="font-size:10.5px"><?= $e($p['grade']) ?></span><?php endif; ?>
-        <?php if ($dept !== ''): ?><span style="font-size:10.5px;padding:1px 7px;border-radius:12px;color:#fff;background:<?= $e($col) ?>"><?= $e($dept) ?></span><?php endif; ?>
+        <?php if ($dept !== ''): ?><span style="font-size:10.5px;padding:1px 7px;border-radius:12px;color:var(--on-brand);background:<?= $e($col) ?>"><?= $e($dept) ?></span><?php endif; ?>
         <span class="muted" style="font-size:11.5px;margin-left:auto"><?= $vac ?> vac / <?= (int) $p['sanctioned_headcount'] ?> sanctioned<?= $p['hod_name'] ? ' · HOD ' . $e($p['hod_name']) : '' ?></span>
       </div>
     <?php endforeach; ?>
@@ -57,7 +57,7 @@ $groups = function_exists('dept_org_groups') ? dept_org_groups() : [];
   <h3 class="tab-sub" style="margin-top:0">By department</h3>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-items:start">
     <?php foreach ($groups as $name => $g): $col = $deptColor($name); ?>
-      <div style="border:1px solid var(--line,#e5e9f0);border-top:3px solid <?= $e($col) ?>;border-radius:10px;padding:11px 13px">
+      <div style="border:1px solid var(--line);border-top:3px solid <?= $e($col) ?>;border-radius:10px;padding:11px 13px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
           <b><?= $e($name) ?></b>
           <span class="muted" style="font-size:12px"><?= (int) $g['occupied'] ?>/<?= (int) $g['sanctioned'] ?> · <?= (int) $g['vacant'] ?> vacant</span>

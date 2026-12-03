@@ -989,15 +989,15 @@ function tosrm_playbook_css() {
       .tosrm-pb .pb-cta{flex:0 0 auto;align-self:center}
       .tosrm-pb .pb-tag{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
         padding:1px 7px;border-radius:999px}
-      .tosrm-pb .is-done .pb-num{background:var(--ok);border-color:var(--ok);color:#fff}
+      .tosrm-pb .is-done .pb-num{background:var(--ok);border-color:var(--ok);color:var(--on-brand)}
       .tosrm-pb .is-now{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
-      .tosrm-pb .is-now .pb-num{background:var(--brand);border-color:var(--brand);color:#fff}
+      .tosrm-pb .is-now .pb-num{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
       .tosrm-pb .is-blocked{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--card))}
-      .tosrm-pb .is-blocked .pb-num{background:var(--bad);border-color:var(--bad);color:#fff}
+      .tosrm-pb .is-blocked .pb-num{background:var(--bad);border-color:var(--bad);color:var(--on-brand)}
       .tosrm-pb .is-todo{opacity:.72}
       .tosrm-pb .is-info{background:transparent;border-style:dashed}
-      .tosrm-pb .pb-tag.t-now{background:var(--brand);color:#fff}
-      .tosrm-pb .pb-tag.t-blocked{background:var(--bad);color:#fff}
+      .tosrm-pb .pb-tag.t-now{background:var(--brand);color:var(--on-brand)}
+      .tosrm-pb .pb-tag.t-blocked{background:var(--bad);color:var(--on-brand)}
       .tosrm-pb .pb-tag.t-done{color:var(--ok);border:1px solid var(--ok)}
       .tosrm-pb .pb-note{font-size:12.5px;margin:0 0 12px;padding:8px 11px;border-radius:8px;
         background:color-mix(in srgb,var(--warn) 10%,var(--card));border:1px solid var(--warn);color:var(--warn)}
@@ -1872,7 +1872,7 @@ function tosrm_render_call_sla($call) {
     $delays = tosrm_delay_list_for_call($cid);
     $jobs = ops_all("SELECT id, job_code, scheduled_date FROM jobs WHERE call_id=? ORDER BY id DESC", [$cid]) ?: [];
     $tatLabels = ['received_to_scheduled'=>'Received → Scheduled','scheduled_to_executed'=>'Scheduled → Executed','executed_to_report'=>'Executed → Report','received_to_closure'=>'Received → Closure'];
-    $slaTone = fn($s) => $s==='BREACHED' ? '#b4232b' : ($s==='AT_RISK' ? '#b45309' : ($s==='WITHIN' ? '#15803d' : '#6b7480'));
+    $slaTone = fn($s) => $s==='BREACHED' ? 'var(--bad-ink)' : ($s==='AT_RISK' ? 'var(--warn)' : ($s==='WITHIN' ? 'var(--ok)' : 'var(--muted)'));
     ob_start(); ?>
     <div class="card tosrm-sla" style="margin-top:16px">
       <h3 style="margin:0 0 10px">Operations — turnaround &amp; SLA</h3>
@@ -2581,30 +2581,30 @@ function tosrm_xo_html($xo, $csrf = '') {
     if (!$css) { $css = true; $h .= '<style>'
         . '.xo-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 8px}'
         . '@media(max-width:900px){.xo-wrap{grid-template-columns:1fr}}'
-        . '.xo-card{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;overflow:hidden}'
-        . '.xo-card.in{border-top:3px solid var(--brand,#1e40af)} .xo-card.out{border-top:3px solid var(--warn,#d97706)}'
+        . '.xo-card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}'
+        . '.xo-card.in{border-top:3px solid var(--brand)} .xo-card.out{border-top:3px solid var(--warn)}'
         . '.xo-h{padding:12px 15px 4px} .xo-h .t{font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px}'
-        . '.xo-h .d{color:var(--muted,#656e7a);font-size:12px;margin-top:2px}'
-        . '.xo-h .n{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted,#656e7a)}'
+        . '.xo-h .d{color:var(--muted);font-size:12px;margin-top:2px}'
+        . '.xo-h .n{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted)}'
         . '.xo-list{padding:6px 10px 12px}'
-        . '.xo-row{border:1px solid var(--line,#eef0f3);border-radius:10px;padding:10px 12px;margin:6px 4px}'
+        . '.xo-row{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 4px}'
         . '.xo-row .top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}'
-        . '.xo-row .cc{font-weight:700} .xo-row .cl{color:var(--muted,#656e7a);font-size:12.5px}'
-        . '.xo-row .meta{color:var(--muted,#656e7a);font-size:12px;margin-top:2px}'
+        . '.xo-row .cc{font-weight:700} .xo-row .cl{color:var(--muted);font-size:12.5px}'
+        . '.xo-row .meta{color:var(--muted);font-size:12px;margin-top:2px}'
         . '.xo-strip{display:flex;align-items:center;gap:0;margin:9px 0 8px;flex-wrap:wrap}'
         . '.xo-step{display:flex;flex-direction:column;align-items:center;min-width:52px}'
-        . '.xo-step .dt{width:11px;height:11px;border-radius:50%;background:#cbd5e1}'
-        . '.xo-step.done .dt{background:var(--green,#16a34a)} .xo-step.now .dt{background:var(--brand,#1e40af);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand,#1e40af) 22%,transparent)}'
-        . '.xo-step .sl{font-size:9.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted,#656e7a);margin-top:3px}'
-        . '.xo-step .sd{font-size:10px;color:#9aa3af}'
-        . '.xo-line{flex:1;height:2px;background:#e2e8f0;min-width:14px;margin:0 1px 16px}'
-        . '.xo-line.done{background:var(--green,#16a34a)}'
+        . '.xo-step .dt{width:11px;height:11px;border-radius:50%;background:var(--line)}'
+        . '.xo-step.done .dt{background:var(--green)} .xo-step.now .dt{background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}'
+        . '.xo-step .sl{font-size:9.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);margin-top:3px}'
+        . '.xo-step .sd{font-size:10px;color:var(--field-line)}'
+        . '.xo-line{flex:1;height:2px;background:var(--line);min-width:14px;margin:0 1px 16px}'
+        . '.xo-line.done{background:var(--green)}'
         . '.xo-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}'
-        . '.xo-btn{background:var(--brand,#1e40af);color:#fff;border:0;border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer;display:inline-block}'
-        . '.xo-btn.g{background:#fff;color:var(--warn,#b45309);border:1px solid #f0d492}'
-        . '.xo-esc{font-size:11px;font-weight:700;color:var(--bad,#b91c1c);background:var(--bad-bg,#fef2f2);border:1px solid #f6caca;border-radius:20px;padding:2px 9px}'
-        . '.xo-chased{font-size:11px;color:var(--muted,#656e7a)}'
-        . '.xo-empty{color:var(--muted,#656e7a);font-size:12.5px;padding:6px 8px 12px}'
+        . '.xo-btn{background:var(--brand);color:var(--on-brand);border:0;border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer;display:inline-block}'
+        . '.xo-btn.g{background:var(--card);color:var(--warn);border:1px solid var(--warn-line)}'
+        . '.xo-esc{font-size:11px;font-weight:700;color:var(--bad);background:var(--bad-bg);border:1px solid var(--line);border-radius:20px;padding:2px 9px}'
+        . '.xo-chased{font-size:11px;color:var(--muted)}'
+        . '.xo-empty{color:var(--muted);font-size:12.5px;padding:6px 8px 12px}'
         . '</style>'; }
 
     // One call's Received→Forwarded→Allocated→Scheduled strip.

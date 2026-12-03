@@ -221,10 +221,10 @@
 <?php if ($isEdit): ?>
 <div class="panel" data-tab="Signature">
   <h3 class="tab-sub" style="margin-top:0">Digital signature <span class="muted">— added automatically to this <?= e(Tl('engineer')) ?>'s reports (IDEMS)</span></h3>
-  <?php if (!empty($ins['signature'])): ?><div style="margin-bottom:8px"><img src="<?= e($ins['signature']) ?>" alt="signature" style="max-width:240px;border:1px solid var(--line);border-radius:8px;background:#fff"></div><?php endif; ?>
+  <?php if (!empty($ins['signature'])): ?><div style="margin-bottom:8px"><img src="<?= e($ins['signature']) ?>" alt="signature" style="max-width:240px;border:1px solid var(--line);border-radius:8px;background:var(--card)"></div><?php endif; ?>
   <form method="post" action="/m/inspectors/edit?id=<?= (int)$ins['id'] ?>" enctype="multipart/form-data">
     <input type="hidden" name="_do" value="signature">
-    <canvas id="inspSig" width="420" height="130" style="border:1px solid var(--line);border-radius:8px;background:#fff;touch-action:none;max-width:100%"></canvas>
+    <canvas id="inspSig" width="420" height="130" style="border:1px solid var(--line);border-radius:8px;background:var(--card);touch-action:none;max-width:100%"></canvas>
     <input type="hidden" name="signature" id="inspSigV">
     <div style="margin:6px 0;display:flex;gap:6px;align-items:center"><button type="button" class="btn small secondary" onclick="inspSigClear()">Clear</button>
       <span class="muted">or upload:</span> <input type="file" name="sigfile" accept="image/*"></div>
@@ -289,7 +289,7 @@
 <?php endif; ?>
 
 <?php if ($isEdit && is_master()): ?>
-<div class="panel" data-tab="Expenses" id="expenses" style="border:1px solid #d9b38c;background:#fffaf3">
+<div class="panel" data-tab="Expenses" id="expenses" style="border:1px solid var(--warn-line);background:var(--panel)">
   <h3 class="tab-sub" style="margin-top:0">Expenses <span class="muted">— Master Admin only. Not visible to anyone else.</span></h3>
   <?php // Expense setup (owner, 18 Nov 2026): the BAND is the company's policy and
         // nobody changes it on a person; his own top-up is a PERSONAL allowance,

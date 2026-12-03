@@ -1302,7 +1302,7 @@ function recruitpipe_candidate_panel($cand) {
     //  what is allowed.
     $isAdmin = function_exists('hiring_admin_can') && hiring_admin_can();
     ?>
-    <div class="panel" style="border-left:4px solid var(--brand,#1e40af);padding:13px 16px;margin-bottom:14px">
+    <div class="panel" style="border-left:4px solid var(--brand);padding:13px 16px;margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
         <b style="font-size:13.5px">Hiring workflow — <?= $e($pipe['name']) ?></b>
         <span class="muted" style="font-size:12px"><?= $closed ? 'Closed ('.$e(lk_options_or('candidate_stage', CAND_STAGES)[$cand['stage']] ?? $cand['stage']).')' : ('Stage '.($idx+1).' of '.count($eff).($cur?' · '.$e($cur['name']):'')) ?>
@@ -1314,7 +1314,7 @@ function recruitpipe_candidate_panel($cand) {
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 4px">
         <?php foreach ($eff as $i => $s):
           $cls = $i < $idx ? 'done' : ($i === $idx ? 'now' : '');
-          $bg = $cls === 'done' ? 'background:#dcfce7;color:#15803d' : ($cls === 'now' ? 'background:var(--brand,#1e40af);color:#fff;font-weight:700' : 'background:#f1f5f9;color:#64748b');
+          $bg = $cls === 'done' ? 'background:var(--ok-bg);color:var(--ok)' : ($cls === 'now' ? 'background:var(--brand);color:var(--on-brand);font-weight:700' : 'background:var(--bg);color:var(--muted)');
           $pill = '<span style="font-size:10.5px;padding:3px 9px;border-radius:16px;white-space:nowrap;display:inline-block;' . $bg . '">' . ($i + 1) . '. ' . $e($s['name']) . '</span>';
           if ($can && !$closed && $i !== $idx): ?>
             <form method="post" action="/candidate-flow?id=<?= (int)$cand['id'] ?>" style="display:inline" onsubmit="return confirm('Move this candidate to “<?= $e(addslashes($s['name'])) ?>”?')">
@@ -1326,7 +1326,7 @@ function recruitpipe_candidate_panel($cand) {
       </div>
       <?php if ($can && !$closed): ?>
       <form method="post" action="/candidate-flow?id=<?= (int)$cand['id'] ?>" style="display:flex;gap:7px;align-items:center;margin-top:8px;flex-wrap:wrap">
-        <input name="remark" placeholder="remark (optional)" style="flex:1;min-width:160px;padding:6px 9px;border:1px solid var(--line,#d7dde5);border-radius:7px;font:inherit">
+        <input name="remark" placeholder="remark (optional)" style="flex:1;min-width:160px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;font:inherit">
         <?php if ($idx > 0): ?><button name="action" value="back" class="btn secondary" style="padding:6px 11px">← Back</button><?php endif; ?>
         <?php if ($idx < count($eff) - 1): ?>
           <button name="action" value="advance" class="btn" style="padding:6px 13px">Advance → <?= $e($eff[$idx + 1]['name'] ?? '') ?></button>
@@ -1406,13 +1406,13 @@ function recruitpipe_stage_tab($cand) {
       <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
       <?php foreach ($eff as $i => $s):
         $state = $i < $idx ? 'done' : ($i === $idx ? 'now' : 'todo');
-        $accent = $state === 'done' ? '#15803d' : ($state === 'now' ? 'var(--brand,#1e40af)' : '#94a3b8');
+        $accent = $state === 'done' ? 'var(--ok)' : ($state === 'now' ? 'var(--brand)' : 'var(--field-line)');
         $lbl = $kinds[$s['kind']] ?? ucfirst((string)$s['kind']);
         $note = cand_stage_note($cid, (int)$s['id']);
         $sdocs = docs_for_stage($cid, (int)$s['id']);
         $reqDocs = array_filter(array_map('trim', explode(',', (string)($s['required_docs'] ?? ''))));
         $open = ($state === 'now'); ?>
-        <details <?= $open ? 'open' : '' ?> style="border:1px solid var(--line,#e5e7eb);border-left:4px solid <?= $accent ?>;border-radius:10px;overflow:hidden">
+        <details <?= $open ? 'open' : '' ?> style="border:1px solid var(--line);border-left:4px solid <?= $accent ?>;border-radius:10px;overflow:hidden">
           <summary style="cursor:pointer;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;list-style:none">
             <span style="font-weight:700;color:<?= $accent ?>"><?= $i + 1 ?></span>
             <b style="font-size:13.5px"><?= $e($s['name']) ?></b>
@@ -1430,7 +1430,7 @@ function recruitpipe_stage_tab($cand) {
             <?php if ($can && !$closed): ?>
             <form method="post" action="/candidate-pipestage?id=<?= $cid ?>" style="margin-bottom:10px">
               <input type="hidden" name="do" value="notes"><input type="hidden" name="stage_id" value="<?= (int)$s['id'] ?>">
-              <label class="ff-l" style="display:block;font-size:11.5px;font-weight:600;color:var(--muted,#656e7a);margin-bottom:3px">Notes / details captured at this stage</label>
+              <label class="ff-l" style="display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:3px">Notes / details captured at this stage</label>
               <textarea class="form-control" name="notes" rows="2" placeholder="What happened at this stage — screening notes, decision, next step…"><?= $e($note['notes'] ?? '') ?></textarea>
               <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <button class="btn secondary" style="padding:5px 12px;font-size:12.5px">Save notes</button>
@@ -1447,7 +1447,7 @@ function recruitpipe_stage_tab($cand) {
             <?php if ($sdocs): ?>
             <div style="margin-bottom:8px">
               <?php foreach ($sdocs as $d): $st = function_exists('doc_effective_status') ? doc_effective_status($d) : ($d['status'] ?? ''); ?>
-                <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line-2,#f1f5f9)">
+                <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line-2)">
                   <span>📎 <b><?= $e($d['doc_type']) ?></b>
                     <?php if ($d['file_name']): ?><?php if (function_exists('doc_can_download') && doc_can_download($d) && $d['file_data']): ?>· <a href="<?= $e($d['file_data']) ?>" download="<?= $e($d['file_name']) ?>"><?= $e($d['file_name']) ?></a><?php else: ?>· <span class="muted"><?= $e($d['file_name']) ?></span><?php endif; ?><?php endif; ?></span>
                   <span class="pill <?= $pill[$st] ?? 'p-mut' ?>" style="font-size:10px"><?= $e(DOC_STATUSES[$st] ?? $st) ?></span>
@@ -1465,9 +1465,9 @@ function recruitpipe_stage_tab($cand) {
             <?php if ($can && !$closed): ?>
             <form method="post" action="/candidate-pipestage?id=<?= $cid ?>" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
               <input type="hidden" name="do" value="upload"><input type="hidden" name="stage_id" value="<?= (int)$s['id'] ?>">
-              <div><label class="ff-l" style="display:block;font-size:11.5px;font-weight:600;color:var(--muted,#656e7a);margin-bottom:3px">Document type</label>
+              <div><label class="ff-l" style="display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:3px">Document type</label>
                 <select class="form-control" name="doc_type" style="min-width:150px"><?php foreach (doc_types() as $t): ?><option><?= $e($t) ?></option><?php endforeach; ?></select></div>
-              <div><label class="ff-l" style="display:block;font-size:11.5px;font-weight:600;color:var(--muted,#656e7a);margin-bottom:3px">Upload (≤12 MB)</label><input class="form-control" type="file" name="file"></div>
+              <div><label class="ff-l" style="display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:3px">Upload (≤12 MB)</label><input class="form-control" type="file" name="file"></div>
               <button class="btn secondary" style="padding:6px 12px;font-size:12.5px">Upload to this stage</button>
               <?php if ($i !== $idx): ?>
               <span style="margin-left:auto"></span>

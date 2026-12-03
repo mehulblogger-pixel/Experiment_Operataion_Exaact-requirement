@@ -70,7 +70,8 @@ const THEME_PRESETS = [
     'midnight' => ['label'=>'Midnight (dark)', 'primary'=>'#1e293b','accent'=>'#38bdf8','bg'=>'#0f172a','surface'=>'#1e293b','text'=>'#e2e8f0'],
 ];
 // Chart palette (used by dashboard SVG charts; theme accent leads).
-const CHART_COLORS = ['#0ea5e9','#f59e0b','#10b981','#a78bfa','#fb7185','#14b8a6','#f97316','#6366f1','#84cc16','#ec4899'];
+//  Owner, 3 Dec 2026 (one colour set): the series colours live in app.css as --chart-1..10.
+const CHART_COLORS = ['var(--chart-1)','var(--chart-2)','var(--chart-3)','var(--chart-4)','var(--chart-5)','var(--chart-6)','var(--chart-7)','var(--chart-8)','var(--chart-9)','var(--chart-10)'];
 // CV / hiring (deputation resourcing) pipeline: a candidate's CV moves through
 // these stages when a client needs a deputed / resident engineer.
 const CAND_STAGES = [
@@ -11308,7 +11309,7 @@ function ops_pending_tasks() {
 // Render the pending-tasks panel (safe to call on any dashboard).
 function ops_render_pending_tasks() {
     $tasks = ops_pending_tasks();
-    $tone = ['info'=>'#2563eb','warn'=>'#b45309','bad'=>'var(--bad,#c0392b)','ok'=>'#15803d'];
+    $tone = ['info'=>'var(--info)','warn'=>'var(--warn)','bad'=>'var(--bad)','ok'=>'var(--ok)'];
     ob_start(); ?>
     <div class="panel" style="margin-top:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:<?= $tasks ? '10' : '0' ?>px">
@@ -11319,8 +11320,8 @@ function ops_render_pending_tasks() {
         <p class="muted" style="margin:0;font-size:13px">✓ You’re all caught up — nothing is waiting on you right now.</p>
       <?php else: ?>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <?php foreach ($tasks as $t): $c = $tone[$t['tone']] ?? '#555'; ?>
-            <a href="<?= e($t['href']) ?>" style="text-decoration:none;flex:1 1 150px;min-width:150px;border:1px solid var(--line,#e5e7eb);border-left:3px solid <?= $c ?>;border-radius:8px;padding:10px 12px;background:var(--soft,#f8fafc)">
+          <?php foreach ($tasks as $t): $c = $tone[$t['tone']] ?? 'var(--muted)'; ?>
+            <a href="<?= e($t['href']) ?>" style="text-decoration:none;flex:1 1 150px;min-width:150px;border:1px solid var(--line);border-left:3px solid <?= $c ?>;border-radius:8px;padding:10px 12px;background:var(--soft)">
               <div style="font-size:20px;font-weight:700;color:<?= $c ?>"><?= (int)$t['n'] ?> <span style="font-size:13px;font-weight:600"><?= $t['icon'] ?></span></div>
               <div style="font-weight:600;font-size:13px;margin-top:1px"><?= $t['label'] /* pre-escaped labels */ ?></div>
               <div class="muted" style="font-size:11.5px"><?= e($t['sub']) ?></div>

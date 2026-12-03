@@ -116,7 +116,7 @@ foreach ($groups as $gname => $list) {
 ?>
 <?php if ($off): ?>
   <details style="margin-top:18px">
-    <summary style="cursor:pointer;color:var(--muted,#64748b);font-size:13px">Lists for modules not in this plan (<?= count($off) ?>) — hidden from day-to-day use</summary>
+    <summary style="cursor:pointer;color:var(--muted);font-size:13px">Lists for modules not in this plan (<?= count($off) ?>) — hidden from day-to-day use</summary>
     <p class="muted" style="font-size:12.5px;margin:8px 0 4px">These belong to modules this workspace does not have switched on (inspection, sales, finance, reporting…). They are kept, not deleted — turn the module on under Workspace setup → Features to use them.</p>
     <?php foreach ($off as $gname => $list) $renderGroup($gname, $list); ?>
   </details>

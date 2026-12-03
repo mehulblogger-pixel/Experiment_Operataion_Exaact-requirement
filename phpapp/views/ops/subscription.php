@@ -69,8 +69,8 @@ $fmt = fn($n) => ((int) $n < 0 ? '− ' : '') . $sym . nf(abs((int) $n));   // a
   <h2 style="margin:0 0 8px;font-size:15px">What your plan includes today</h2>
   <?php if ($onMods): ?>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <?php foreach ($onMods as $k): ?><span class="pill" style="background:var(--soft,#eef2f7);border:1px solid var(--line,#e5e7eb);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600">✓ <?= $e($modLabel($k)) ?></span><?php endforeach; ?>
-      <span class="pill" style="background:var(--soft,#eef2f7);border:1px solid var(--line,#e5e7eb);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600">✓ Administration</span>
+      <?php foreach ($onMods as $k): ?><span class="pill" style="background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600">✓ <?= $e($modLabel($k)) ?></span><?php endforeach; ?>
+      <span class="pill" style="background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600">✓ Administration</span>
     </div>
   <?php else: ?>
     <p class="sub" style="margin:0">Your plan currently includes the core Administration only.</p>
@@ -115,8 +115,8 @@ $fmt = fn($n) => ((int) $n < 0 ? '− ' : '') . $sym . nf(abs((int) $n));   // a
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:6px">
         <span><b><?= $e(saas_bytes_label($usedB)) ?></b> of <?= $e(saas_bytes_label($lim)) ?> used</span><span class="sub"><?= (int) $pct ?>%</span></div>
       <div role="progressbar" aria-valuenow="<?= (int) $pct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Storage used"
-           style="height:10px;border-radius:999px;background:var(--soft,#eef2f7);overflow:hidden">
-        <div style="height:100%;width:<?= (int) $pct ?>%;background:<?= $pct >= 95 ? 'var(--bad,#dc2626)' : ($pct >= 80 ? 'var(--warn,#d97706)' : 'var(--ok,#16a34a)') ?>"></div></div>
+           style="height:10px;border-radius:999px;background:var(--soft);overflow:hidden">
+        <div style="height:100%;width:<?= (int) $pct ?>%;background:<?= $pct >= 95 ? 'var(--bad)' : ($pct >= 80 ? 'var(--warn)' : 'var(--ok)') ?>"></div></div>
       <?php if ($pct >= 100): ?><div class="msg msg-error" style="margin-top:10px">Storage is full: new files cannot be added. Everything already stored is safe, and records without files still save.</div><?php endif; ?>
       <p class="sub" style="margin:8px 0 0;font-size:12.5px">
         <?php if (!empty($storage['trial'])): ?>Your free trial includes <?= $e(saas_bytes_label($lim)) ?>.
@@ -133,7 +133,7 @@ $fmt = fn($n) => ((int) $n < 0 ? '− ' : '') . $sym . nf(abs((int) $n));   // a
     <details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;font-weight:600">What is using the space</summary>
       <table class="tbl" style="width:100%;border-collapse:collapse;margin-top:6px">
         <?php foreach ($storage['breakdown'] as $lab => $n): ?>
-          <tr style="border-top:1px solid var(--line,#eef1f5)"><td style="padding:6px 8px;font-size:13px"><?= $e($lab) ?></td>
+          <tr style="border-top:1px solid var(--line)"><td style="padding:6px 8px;font-size:13px"><?= $e($lab) ?></td>
             <td style="padding:6px 8px;font-size:13px;text-align:right"><?= $e(saas_bytes_label($n)) ?></td></tr>
         <?php endforeach; ?>
       </table>
@@ -150,15 +150,15 @@ $fmt = fn($n) => ((int) $n < 0 ? '− ' : '') . $sym . nf(abs((int) $n));   // a
     <h2 style="margin:0 0 8px;font-size:15px">Payment history</h2>
     <div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse;min-width:560px">
       <thead><tr>
-        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted,#6b7280);padding:6px 8px">Date</th>
-        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted,#6b7280);padding:6px 8px">What</th>
-        <th style="text-align:right;font-size:11px;text-transform:uppercase;color:var(--muted,#6b7280);padding:6px 8px">Amount</th>
-        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted,#6b7280);padding:6px 8px">Active until</th>
-        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted,#6b7280);padding:6px 8px">Invoice</th>
+        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Date</th>
+        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);padding:6px 8px">What</th>
+        <th style="text-align:right;font-size:11px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Amount</th>
+        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Active until</th>
+        <th style="text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Invoice</th>
       </tr></thead>
       <tbody>
       <?php foreach ($history as $h): ?>
-        <tr style="border-top:1px solid var(--line,#eef1f5)">
+        <tr style="border-top:1px solid var(--line)">
           <td style="padding:7px 8px;font-size:13px"><?= $e(function_exists('fdate') ? fdate(substr((string) ($h['created_at'] ?? ''), 0, 10)) : substr((string) ($h['created_at'] ?? ''), 0, 10)) ?></td>
           <td style="padding:7px 8px;font-size:13px"><?= $e($h['note'] ?? (((int) ($h['seats'] ?? 0)) . ' seats')) ?></td>
           <td style="padding:7px 8px;font-size:13px;text-align:right"><?= $e($fmt($h['amount'] ?? 0)) ?></td>

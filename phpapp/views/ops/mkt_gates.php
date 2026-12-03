@@ -2,8 +2,8 @@
   // Super-Admin — feature gates. Each monetisation feature rolls out OFF → TEST → LIVE.
   $catalog = $catalog ?? []; $states = $states ?? []; $gates = $gates ?? [];
   $badge = function ($s) {
-      $c = ['OFF' => '#9a2a2a', 'TEST' => '#8a5a00', 'LIVE' => '#2f7a34'][$s] ?? '#667';
-      return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:' . $c . ';border-radius:999px;padding:2px 9px">' . e($s) . '</span>';
+      $c = ['OFF' => 'var(--bad-ink)', 'TEST' => 'var(--warn-ink)', 'LIVE' => 'var(--ok)'][$s] ?? 'var(--muted)';
+      return '<span style="display:inline-block;font-size:11px;font-weight:700;color:var(--on-brand);background:' . $c . ';border-radius:999px;padding:2px 9px">' . e($s) . '</span>';
   };
 ?>
 <div class="master-head">

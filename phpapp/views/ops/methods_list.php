@@ -3,7 +3,7 @@ $badge = ['DRAFT' => 'AMBER', 'CURRENT' => 'GREEN', 'SUPERSEDED' => 'GREY', 'WIT
 ?>
 <div class="master-head">
   <div><h1>Inspection methods &amp; standards</h1>
-    <p class="sub"><?= (int)($counts['current'] ?? 0) ?> current<?php if (!empty($counts['unvalidated'])): ?> · <span style="color:#b5751a"><?= (int)$counts['unvalidated'] ?> not yet validated</span><?php endif; ?> · controlled revisions (ISO §7.1)</p></div>
+    <p class="sub"><?= (int)($counts['current'] ?? 0) ?> current<?php if (!empty($counts['unvalidated'])): ?> · <span style="color:var(--gold)"><?= (int)$counts['unvalidated'] ?> not yet validated</span><?php endif; ?> · controlled revisions (ISO §7.1)</p></div>
   <?php if ($canEdit): ?><a class="btn" href="/method-new">+ Add a method</a><?php endif; ?>
 </div>
 

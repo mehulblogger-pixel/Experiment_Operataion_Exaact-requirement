@@ -864,7 +864,7 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       pick.value = id;
       pick.dispatchEvent(new Event('change', {bubbles:true}));
       Array.prototype.forEach.call(document.querySelectorAll('.sugg-chip'), function(c){ c.style.outline=''; });
-      chip.style.outline = '2px solid var(--accent, #4f8)';
+      chip.style.outline = '2px solid var(--accent)';
       pick.scrollIntoView({behavior:'smooth', block:'center'});
     });
   });

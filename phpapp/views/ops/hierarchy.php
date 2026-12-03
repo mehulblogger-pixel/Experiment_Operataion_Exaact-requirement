@@ -651,7 +651,7 @@
     box-shadow:0 1px 2px rgba(0,0,0,.05)}
   .oc-card.oc-top{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 18%,transparent)}
   .oc-head{display:flex;gap:9px;align-items:center}
-  .oc-av{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--brand);color:#fff;
+  .oc-av{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--brand);color:var(--on-brand);
     display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
   .oc-id{display:flex;flex-direction:column;min-width:0}
   .oc-id b{font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

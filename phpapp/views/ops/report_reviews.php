@@ -27,7 +27,7 @@
     <thead><tr><th>Report</th><th>Client</th><th>Why</th><th>What they said</th><th>Nonconformity</th><th>Acknowledged</th></tr></thead>
     <tbody>
     <?php foreach ($rejected as $r): ?>
-      <tr<?= trim((string)$r['ack_at']) === '' ? ' style="background:rgba(220,60,60,.06)"' : '' ?>>
+      <tr<?= trim((string)$r['ack_at']) === '' ? ' style="background:color-mix(in srgb,var(--bad) 6%,transparent)"' : '' ?>>
         <td><b><?= e($r['irn']) ?></b><?= (int)$r['rev'] ? ' <span class="muted">Rev ' . (int)$r['rev'] . '</span>' : '' ?>
             <br><span class="muted" style="font-size:12px"><?= e($r['office_name'] ?: '') ?></span></td>
         <td><?= e($r['display_name'] ?: $r['legal_name'] ?: '—') ?><br>

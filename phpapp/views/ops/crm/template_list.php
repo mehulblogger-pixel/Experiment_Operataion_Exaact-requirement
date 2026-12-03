@@ -18,7 +18,7 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
   $savedLine = function ($v) { if ((string) $v === '') return ''; [$at, $by] = array_pad(explode('|', (string) $v, 2), 2, '');
       return 'Saved ' . (function_exists('fdate') ? fdate(substr($at, 0, 10)) : substr($at, 0, 10)) . ' ' . substr($at, 11, 5) . ($by !== '' ? ' by ' . $by : ''); };
   $img = fn($b64) => (string) $b64 !== '' ? 'data:image/jpeg;base64,' . preg_replace('~[^A-Za-z0-9+/=]~', '', (string) $b64) : '';
-  $prev = 'margin-top:14px;border:1px dashed var(--line,#d7dde5);border-radius:10px;padding:14px 16px;background:var(--card,#fff)';
+  $prev = 'margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:14px 16px;background:var(--card)';
   $lhD = (array) ($_SESSION['crm_lh_draft'] ?? []); unset($_SESSION['crm_lh_draft']);
   $lhF = ['name' => $lhD['name'] ?? ($lhName ?? ''), 'address' => $lhD['address'] ?? ($lhAddress ?? ''), 'contact' => $lhD['contact'] ?? ($lhContact ?? ''), 'footer' => $lhD['footer'] ?? ($lhFooter ?? '')]; ?>
 <div class="panel" id="letterhead" style="scroll-margin-top:70px">
@@ -42,7 +42,7 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
     <?php if (($lhName ?? '') === '' && ($lhAddress ?? '') === '' && empty($lhLogo)): ?>
       <div class="muted" style="font-size:13px">Nothing saved yet — the PDF uses your company profile until you save a letterhead.</div>
     <?php else: ?>
-      <div style="display:flex;gap:14px;align-items:flex-start;border-bottom:2px solid var(--ink,#111827);padding-bottom:10px">
+      <div style="display:flex;gap:14px;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:10px">
         <?php if (($u = $img($lhLogoData ?? '')) !== ''): ?><img src="<?= e($u) ?>" alt="Logo" style="max-height:56px;max-width:160px;object-fit:contain"><?php endif; ?>
         <div><div style="font-weight:800;font-size:17px"><?= e($lhName ?? '') ?></div>
           <div style="font-size:12.5px;white-space:pre-line"><?= e($lhAddress ?? '') ?></div>
@@ -76,7 +76,7 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
     <?php else: ?>
       <div style="display:inline-block;text-align:left">
         <?php if (($u = $img($sigImgData ?? '')) !== ''): ?><img src="<?= e($u) ?>" alt="Signature" style="max-height:60px;max-width:220px;object-fit:contain;display:block"><?php endif; ?>
-        <div style="border-top:1px solid var(--ink,#111827);margin-top:4px;padding-top:4px;font-weight:700;font-size:14px"><?= e($sigName ?? '') ?></div>
+        <div style="border-top:1px solid var(--ink);margin-top:4px;padding-top:4px;font-weight:700;font-size:14px"><?= e($sigName ?? '') ?></div>
         <div class="muted" style="font-size:12.5px"><?= e($sigDesig ?? '') ?></div>
       </div>
     <?php endif; ?>

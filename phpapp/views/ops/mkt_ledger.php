@@ -21,22 +21,22 @@
 
 <?php // ---- The three monies, kept apart ---- ?>
 <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));max-width:1000px">
-  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid #6b7a86">
+  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid var(--muted)">
     <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">GMV (facilitated)</div>
     <div style="font-size:24px;font-weight:800"><?= $money($totals['GMV'] ?? 0) ?></div>
     <div class="muted" style="font-size:12px">Underlying professional service value — <b>not</b> our revenue</div>
   </div>
-  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid var(--teal,#0a5c5c)">
+  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid var(--teal)">
     <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Connect revenue</div>
-    <div style="font-size:24px;font-weight:800;color:var(--teal,#0a5c5c)"><?= $money($totals['CONNECT_REVENUE'] ?? 0) ?></div>
+    <div style="font-size:24px;font-weight:800;color:var(--teal)"><?= $money($totals['CONNECT_REVENUE'] ?? 0) ?></div>
     <div class="muted" style="font-size:12px">Take rate <b><?= $takeRate ?>%</b> of GMV</div>
   </div>
-  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid #9a2a2a">
+  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid var(--bad)">
     <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Provider fee (expense)</div>
-    <div style="font-size:24px;font-weight:800;color:#9a2a2a"><?= $money($totals['PROVIDER_FEE'] ?? 0) ?></div>
+    <div style="font-size:24px;font-weight:800;color:var(--bad-ink)"><?= $money($totals['PROVIDER_FEE'] ?? 0) ?></div>
     <div class="muted" style="font-size:12px">Razorpay / Route cost — never revenue</div>
   </div>
-  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid #8a5a00">
+  <div class="panel" style="margin:0;padding:16px 18px;border-left:4px solid var(--warn-ink)">
     <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Payable to pros</div>
     <div style="font-size:24px;font-weight:800"><?= $money($totals['PRO_PAYABLE'] ?? 0) ?></div>
     <div class="muted" style="font-size:12px">A liability, settled to professionals</div>
@@ -48,7 +48,7 @@
   <h3 style="margin-top:0">Connect revenue by stream</h3>
   <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
     <?php foreach ($streamLabels as $k => $lbl): ?>
-      <div style="background:var(--soft,#f6faf9);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
+      <div style="background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px">
         <div class="muted" style="font-size:12px"><?= e($lbl) ?></div>
         <div style="font-size:18px;font-weight:700"><?= $money($streams[$k] ?? 0) ?></div>
       </div>

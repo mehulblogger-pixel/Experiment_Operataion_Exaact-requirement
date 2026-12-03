@@ -31,7 +31,7 @@
         <?php if ($edit): $st=$edit['status'] ?? 'PUBLISHED'; ?><span class="pill <?= e(template_status_pill($st)) ?>" style="padding:0 6px;font-size:11px"><?= e(($statusMap[$st] ?? $st)) ?> · v<?= (int)($edit['version'] ?? 1) ?></span><?php endif; ?></h3>
       <?php // §59 — validation panel: what will (or won't) work before it goes live.
         if (!empty($validation)): $lv=$validation['level'];
-          $box=['PASS'=>['var(--ok)','✓ Ready to publish — no problems found.'],'WARNING'=>['var(--warn,#c90)','⚠ Publishable, with warnings:'],'ERROR'=>['var(--bad)','✕ Cannot be published until fixed:']][$lv]; ?>
+          $box=['PASS'=>['var(--ok)','✓ Ready to publish — no problems found.'],'WARNING'=>['var(--warn)','⚠ Publishable, with warnings:'],'ERROR'=>['var(--bad)','✕ Cannot be published until fixed:']][$lv]; ?>
         <div class="panel" style="border:1px solid <?= $box[0] ?>;background:color-mix(in srgb,<?= $box[0] ?> 8%,transparent);margin:0 0 12px">
           <b style="color:<?= $box[0] ?>"><?= e($box[1]) ?></b>
           <?php if (!empty($validation['issues'])): ?><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px">

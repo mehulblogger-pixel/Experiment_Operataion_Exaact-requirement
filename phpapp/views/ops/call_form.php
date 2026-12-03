@@ -198,9 +198,9 @@ document.addEventListener('DOMContentLoaded', function () {
     <style>
       #po_chain .pc-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
       #po_chain .pc-cell{min-width:0}
-      #po_chain .pc-lab{display:block;font-size:11.5px;color:var(--muted,#667085);margin-bottom:2px}
+      #po_chain .pc-lab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
       @media (max-width:700px){
-        #po_chain .pc-row{grid-template-columns:1fr;gap:6px;padding:8px;border:1px solid var(--border,#e4e7ec);border-radius:8px}
+        #po_chain .pc-row{grid-template-columns:1fr;gap:6px;padding:8px;border:1px solid var(--border);border-radius:8px}
         #po_chain .pc-del{justify-self:start}
       }
     </style>

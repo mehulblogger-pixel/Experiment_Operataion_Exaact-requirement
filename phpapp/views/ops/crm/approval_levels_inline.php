@@ -33,7 +33,7 @@ foreach ($rows as $r) {
 }
 $cur = function_exists('cur_sym') ? cur_sym() : '₹';
 $unit = function_exists('Tl') ? Tl('sbu') : 'business unit';
-$card = 'border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:12px;margin:10px 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end';
+$card = 'border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end';
 $field = function ($label, $html) { return '<div class="ff" style="margin:0"><label style="font-size:12.5px">' . e($label) . '</label>' . $html . '</div>'; };
 $levelCard = function ($r, $fid, $isNew) use ($L, $cur, $unit, $card, $field) {
     $isUnit = $r && crm_rule_is_unit($r);

@@ -117,7 +117,7 @@ $trendCard = function () use ($d) {
 };
 $donutCard = function () use ($d) {
     $dn = $d['donut']; $tot = array_sum($dn);
-    $col = ['Closed' => 'var(--ok)', 'In progress' => 'var(--info)', 'Not started' => '#f59e0b', 'Overdue' => 'var(--bad)'];
+    $col = ['Closed' => 'var(--ok)', 'In progress' => 'var(--info)', 'Not started' => 'var(--gold)', 'Overdue' => 'var(--bad)'];
     $h = '<div class="cd-card"><div class="cd-hd"><h3>' . e(TP('job')) . ' this month</h3><span class="muted">scheduled in ' . date('M') . '</span></div><div class="cd-dn">';
     $acc = 0; $grad = [];
     foreach ($dn as $kk => $v) { if (!$tot) break; $a0 = $acc; $acc += 360 * $v / $tot; $grad[] = $col[$kk] . ' ' . round($a0, 1) . 'deg ' . round($acc, 1) . 'deg'; }
@@ -151,7 +151,7 @@ $quick = function () use ($canNew) {
 .cd-hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 10px;flex-wrap:wrap}
 .cd-hd a{font-size:13px;font-weight:700;color:var(--brand-ink);text-decoration:none}
 .cd-hd .muted{font-size:12.5px}
-.cd-badge{background:var(--bad);color:#fff;border-radius:999px;font-size:11.5px;font-weight:800;padding:2px 9px}
+.cd-badge{background:var(--bad);color:var(--on-brand);border-radius:999px;font-size:11.5px;font-weight:800;padding:2px 9px}
 /* .cd-tiles: the app's one KPI card grid (app.css) — 2 a row on a phone, 4 on a laptop */
 .cd-act{list-style:none;margin:0;padding:0}
 .cd-act li a{display:grid;grid-template-columns:22px 1fr auto 16px;gap:10px;align-items:center;padding:11px 2px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13.5px}
@@ -182,7 +182,7 @@ $quick = function () use ($canNew) {
 .cd-moc{display:flex;flex-direction:column;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
 .cd-moc b{font-size:24px} .cd-moc span{font-size:13px;font-weight:600} .cd-moc i{font-style:normal;font-size:12px;color:var(--muted)}
 .cd-leg{font-size:12px;color:var(--muted)} .cd-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
-.cd-leg .l1,.cd-bb .b1{background:#93c5fd} .cd-leg .l2,.cd-bb .b2{background:var(--ok)}
+.cd-leg .l1,.cd-bb .b1{background:var(--info-line)} .cd-leg .l2,.cd-bb .b2{background:var(--ok)}
 .cd-bars{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;height:230px;align-items:end;padding-top:8px}
 .cd-bm{display:flex;flex-direction:column;align-items:center;height:100%} .cd-bm small{font-size:11.5px;color:var(--muted);margin-top:4px}
 .cd-bb{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;border-bottom:1px solid var(--line)}
@@ -215,7 +215,7 @@ $quick = function () use ($canNew) {
   .cd-desk{display:none} .cd-phone{display:grid;gap:12px}
   .cd-top h1{font-size:21px}
   .cd-glance{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .cd-glance h3{background:var(--brand);color:#fff;padding:10px 14px;font-size:15px}
+  .cd-glance h3{background:var(--brand);color:var(--on-brand);padding:10px 14px;font-size:15px}
   .cd-glance .cd-tiles{padding:10px;margin:0}
   .cd-glance .cd-ts{display:none}
   .cd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -224,7 +224,7 @@ $quick = function () use ($canNew) {
   .cd-mini b{font-size:22px} .cd-mini p{margin:0;font-size:12.5px;line-height:1.35}
   .cd-tabs{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px}
   .cd-tabs button{flex:1;border:0;background:none;border-radius:999px;padding:8px 4px;font:inherit;font-weight:700;font-size:13.5px;color:var(--ink);cursor:pointer}
-  .cd-tabs button[aria-selected=true]{background:var(--brand);color:#fff}
+  .cd-tabs button[aria-selected=true]{background:var(--brand);color:var(--on-brand)}
   .cd-pane{display:grid;gap:12px}
   .cd-pipe{flex-wrap:wrap} .cd-pipe .cd-arr{display:none} .cd-ps{flex:1 1 calc(33% - 6px)}
   .cd-av{grid-template-columns:repeat(2,1fr)} .cd-mo{grid-template-columns:1fr 1fr}

@@ -12,7 +12,7 @@ $seatPct = $seats > 0 ? min(100, round($used / $seats * 100)) : 0;
 $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-warn','READONLY'=>'p-bad','INVALID'=>'p-bad','MISSING'=>'p-warn'];
 ?>
 <style>
-  .sa{--band:var(--soft,#f1f5f9)}
+  .sa{--band:var(--soft)}
   .sa .tnum{font-variant-numeric:tabular-nums}
   .sa h1{margin:0;font-size:22px;font-weight:800}
   .sa .sub{color:var(--muted);font-size:12.5px;margin:3px 0 0}
@@ -29,8 +29,8 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
   .sa .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
   .sa .kv:last-child{border-bottom:none} .sa .kv .k{color:var(--muted)}
   .sa .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:20px;padding:2px 9px}
-  .sa .p-ok{background:var(--ok-soft,#e7f6ec);color:var(--ok)} .sa .p-warn{background:var(--warn-soft,#fdf1e3);color:var(--warn)}
-  .sa .p-bad{background:var(--bad-soft,#fdecec);color:var(--bad)} .sa .p-info{background:var(--info-soft,#e6f2fb);color:var(--info)} .sa .p-mut{background:var(--soft);color:var(--muted)}
+  .sa .p-ok{background:var(--ok-soft);color:var(--ok)} .sa .p-warn{background:var(--warn-soft);color:var(--warn)}
+  .sa .p-bad{background:var(--bad-soft);color:var(--bad)} .sa .p-info{background:var(--info-soft);color:var(--info)} .sa .p-mut{background:var(--soft);color:var(--muted)}
   .sa .track{height:9px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:8px}
   .sa .track>i{display:block;height:100%;border-radius:5px;background:var(--brand)}
   .sa .track.warn>i{background:var(--warn)} .sa .track.bad>i{background:var(--bad)}
@@ -43,7 +43,7 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
   .sa table{width:100%;border-collapse:collapse;font-size:13px}
   .sa th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
   .sa td{padding:8px 10px;border-bottom:1px solid var(--line)} .sa tr:last-child td{border-bottom:none}
-  .sa .muted{color:var(--muted)} .sa .warnbox{background:var(--warn-soft,#fdf1e3);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:8px}
+  .sa .muted{color:var(--muted)} .sa .warnbox{background:var(--warn-soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:8px}
   @media (max-width:1000px){.sa .g2,.sa .g3{grid-template-columns:1fr}}
 </style>
 
@@ -90,7 +90,7 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
         <?php if (empty($lic['modules'])): ?><p class="muted" style="font-size:12.5px">All modules available (unlicensed / dev). A licence key gates these per tier.</p><?php endif; ?>
         <?php // One-tap Marketplace on/off — the manpower marketplace ("Connect"). ?>
         <?php $mktOn = function_exists('connect_enabled') ? connect_enabled() : true; ?>
-        <form method="post" action="/marketplace-toggle" class="mod" style="justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line,#e5e7eb);margin-top:10px;padding-top:12px">
+        <form method="post" action="/marketplace-toggle" class="mod" style="justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:10px;padding-top:12px">
           <span><span class="pill <?= $mktOn ? 'p-ok' : 'p-mut' ?>"><?= $mktOn ? 'On' : 'Off' ?></span>
             <span class="mn" style="margin-left:8px">🧑‍🏭 Marketplace</span><br>
             <span class="md" style="margin-left:8px">The technical-manpower marketplace — shows <b>Marketplace</b> in the left menu (URL: <code>/marketplace</code>).</span></span>
@@ -211,7 +211,7 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
           </tfoot>
         </table>
         <?php if (($sc['saving'] ?? 0) > 0): ?>
-        <div class="warnbox" style="background:var(--ok-soft,#e7f6ec);margin-top:12px">
+        <div class="warnbox" style="background:var(--ok-soft);margin-top:12px">
           ✅ A flat per-seat price would charge <b><?= $fmt($sc['flat_total']) ?></b>/mo for the same staff.
           Role-based pricing saves the customer <b><?= $fmt($sc['saving']) ?></b>/mo (<?= $sc['flat_total']>0 ? round($sc['saving']/$sc['flat_total']*100) : 0 ?>% less) — the fairness argument that closes field-heavy TPIAs.
         </div>

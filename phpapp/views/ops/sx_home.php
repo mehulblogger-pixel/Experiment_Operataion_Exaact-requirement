@@ -155,6 +155,6 @@ $fixN = count(array_filter($health, fn($h) => (int) $h[1] > 0));
       <tr><td><b>Accounts</b></td><td>Record each payment; collections update everywhere.</td></tr>
       <tr><td><b>Admin</b></td><td>Once: stages and win %, sources, lost reasons, team.</td></tr>
     </table></div></details>
-  <div class="sxw-legend"><b style="color:var(--ink)">Status:</b><span><i style="background:var(--bad)"></i>Overdue / problem</span><span><i style="background:var(--warn)"></i>Due today / warning</span><span><i style="background:#c8a800"></i>This week</span><span><i style="background:var(--ok)"></i>On track / won</span><span><i style="background:var(--muted)"></i>Grey · filled in automatically</span></div>
+  <div class="sxw-legend"><b style="color:var(--ink)">Status:</b><span><i style="background:var(--bad)"></i>Overdue / problem</span><span><i style="background:var(--warn)"></i>Due today / warning</span><span><i style="background:var(--gold)"></i>This week</span><span><i style="background:var(--ok)"></i>On track / won</span><span><i style="background:var(--muted)"></i>Grey · filled in automatically</span></div>
 </div>
 <?php sxw_bottom('/sales-home', (int) $c['overdue'] + (int) $c['today']); ?>

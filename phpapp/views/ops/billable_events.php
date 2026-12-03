@@ -34,10 +34,10 @@
       // so finance can reconcile it. The books ledger stays the money truth.
       $mismatch = function_exists('billable_mismatch') ? billable_mismatch() : [];
       if ($mismatch): ?>
-  <div class="panel" style="margin:10px 0;background:#fbeceb;border:1px solid #e6b3ae;border-radius:11px;padding:12px 15px">
-    <strong style="color:#9a2a2a">⚠ <?= count($mismatch) ?> billed event(s) disagree with their invoice.</strong>
-    <span style="font-size:13px;color:#7a2420"> The invoiced figure differs from what the operation earned — reconcile before it becomes revenue leakage.</span>
-    <div style="margin-top:6px;font-size:12.5px;color:#7a2420">
+  <div class="panel" style="margin:10px 0;background:var(--bad-bg);border:1px solid var(--bad-line);border-radius:11px;padding:12px 15px">
+    <strong style="color:var(--bad-ink)">⚠ <?= count($mismatch) ?> billed event(s) disagree with their invoice.</strong>
+    <span style="font-size:13px;color:var(--bad-ink)"> The invoiced figure differs from what the operation earned — reconcile before it becomes revenue leakage.</span>
+    <div style="margin-top:6px;font-size:12.5px;color:var(--bad-ink)">
       <?php foreach (array_slice($mismatch, 0, 4) as $mm): ?>
         <div><?= e($mm['service_type'] ?: 'Event') ?> #<?= (int)$mm['source_id'] ?> — earned <?= e($m($mm['earned'])) ?>, billed <?= e($m($mm['billed'])) ?> (<?= $mm['variance'] > 0 ? '+' : '' ?><?= e($m($mm['variance'])) ?>)</div>
       <?php endforeach; ?>
@@ -113,7 +113,7 @@
               <?php elseif ($st === 'BILLED' && !empty($r['bill_ref'])): ?><span class="muted" style="font-size:11px">· <?= e($r['bill_ref']) ?></span><?php endif; ?>
               <?php // billing-mismatch flag on the row itself
                     if ($st === 'BILLED' && (float)($r['derived_amount'] ?? 0) > 0 && abs((float)$r['amount'] - (float)$r['derived_amount']) > 1): ?>
-                <span style="font-size:11px;font-weight:600;color:#9a2a2a" title="Earned <?= e($m($r['derived_amount'])) ?>, billed <?= e($m($r['amount'])) ?>">⚠ differs</span>
+                <span style="font-size:11px;font-weight:600;color:var(--bad-ink)" title="Earned <?= e($m($r['derived_amount'])) ?>, billed <?= e($m($r['amount'])) ?>">⚠ differs</span>
               <?php endif; ?></td>
             <td><span class="pill <?= $tone[$st] ?? 'p-mut' ?>"><?= e($statuses[$st] ?? $st) ?></span>
               <?php if ($r['source_module'] === 'unit' && $st !== 'BILLED' && function_exists('billunit_on_invoice') && ($dr = billunit_on_invoice((int)$r['id']))): ?><a href="/invoice?id=<?= (int)$dr ?>" class="muted" style="font-size:11px">· on a draft invoice</a><?php endif; ?>

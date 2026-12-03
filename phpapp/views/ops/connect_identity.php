@@ -6,19 +6,19 @@ $links = $links ?? []; $suggestions = $suggestions ?? [];
 ?>
 <style>
   .id-wrap{max-width:1000px}
-  .id-card{background:var(--card,#fff);border:1px solid var(--line,#e3ebea);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .id-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
   .id-card h2{margin:0 0 3px;font-size:17px}
-  .id-card .sub{color:var(--muted,#667);font-size:13px;margin:0 0 12px}
-  .id-row{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line,#eef1f0);border-radius:10px;padding:11px 13px;margin-bottom:8px;flex-wrap:wrap}
+  .id-card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .id-row{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px;flex-wrap:wrap}
   .id-two{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   .id-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
-  .id-pill.pro{background:#e6f0fb;color:#1858a8}.id-pill.insp{background:#e7f5ef;color:#0f7d5a}.id-pill.basis{background:#f3eefb;color:#6a3fa8}
-  .id-link{font-size:20px;color:var(--muted,#889)}
+  .id-pill.pro{background:var(--info-bg);color:var(--info)}.id-pill.insp{background:var(--ok-bg);color:var(--ok-ink)}.id-pill.basis{background:var(--purple-bg);color:var(--info-ink)}
+  .id-link{font-size:20px;color:var(--muted)}
   .id-name{font-weight:600}
-  .id-meta{color:var(--muted,#667);font-size:12px}
-  .id-manual{display:flex;gap:10px;align-items:end;flex-wrap:wrap;border-top:1px solid var(--line,#eee);margin-top:10px;padding-top:12px}
-  .id-manual label{display:block;font-size:12px;color:var(--muted,#667);margin:0 0 4px}
-  .id-manual input{padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:8px;font-size:14px;width:130px}
+  .id-meta{color:var(--muted);font-size:12px}
+  .id-manual{display:flex;gap:10px;align-items:end;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}
+  .id-manual label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+  .id-manual input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;width:130px}
 </style>
 
 <div class="id-wrap">

@@ -8,13 +8,13 @@ $chosen = array_flip($chosen ?? []);
 <style>
   .ck{max-width:760px}
   .ck .cap-group{margin:0 0 16px}
-  .ck .cap-group h3{margin:0 0 8px;font-size:14px;color:#334155}
+  .ck .cap-group h3{margin:0 0 8px;font-size:14px;color:var(--ink)}
   .ck .caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
-  .ck .cap{display:flex;gap:10px;align-items:center;border:1px solid var(--line,#e5e7eb);border-radius:12px;
-    padding:11px 13px;cursor:pointer;background:var(--card,#fff)}
-  .ck .cap:hover{border-color:#94a3b8}
+  .ck .cap{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;
+    padding:11px 13px;cursor:pointer;background:var(--card)}
+  .ck .cap:hover{border-color:var(--field-line)}
   .ck .cap input{width:18px;height:18px;flex:none}
-  .ck .cap.on{border-color:#137a4b;background:#f2fbf6}
+  .ck .cap.on{border-color:var(--ok);background:var(--ok-bg)}
   @media (max-width:520px){ .ck .caps{grid-template-columns:1fr} }
 </style>
 

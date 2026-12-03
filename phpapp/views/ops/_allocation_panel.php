@@ -34,7 +34,7 @@ $p4pct   = fn($n) => $p4['authorised'] > 0 ? max(0, min(100, round($n * 100 / $p
         // spent. When that pushes the promises past the approved headcount, the
         // panel SAYS so — it never quietly cuts a source's promise for you. ?>
   <?php if ($p4['over_committed'] > 0): ?>
-    <div class="panel" style="border-left:3px solid #d97706;background:#fffdf5;padding:9px 12px;margin:0 0 10px">
+    <div class="panel" style="border-left:3px solid var(--warn);background:var(--panel);padding:9px 12px;margin:0 0 10px">
       <strong><?= (int) $p4['over_committed'] ?> too many.</strong>
       <?= (int) $p4['direct_fulfilled'] ?> <?= $p4['direct_fulfilled'] === 1 ? 'person has' : 'people have' ?>
       joined without a named source, so <?= (int) $p4['direct_fulfilled'] ?>
@@ -45,15 +45,15 @@ $p4pct   = fn($n) => $p4['authorised'] > 0 ? max(0, min(100, round($n * 100 / $p
   <?php endif; ?>
 
   <?php // One bar: arrived / promised-but-not-arrived / nothing planned yet. ?>
-  <div style="display:flex;height:12px;border-radius:7px;overflow:hidden;background:#eef1f4;margin:2px 0 6px">
-    <div title="Already joined" style="width:<?= $p4pct($p4['fulfilled']) ?>%;background:#1a7f37"></div>
+  <div style="display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--bg);margin:2px 0 6px">
+    <div title="Already joined" style="width:<?= $p4pct($p4['fulfilled']) ?>%;background:var(--ok)"></div>
     <div title="Promised, not yet arrived"
-         style="width:<?= $p4pct(max(0, $p4['allocated'] - $p4['fulfilled'])) ?>%;background:#5a9bd5"></div>
+         style="width:<?= $p4pct(max(0, $p4['allocated'] - $p4['fulfilled'])) ?>%;background:var(--accent)"></div>
   </div>
   <div class="muted" style="font-size:11.5px;margin-bottom:12px">
-    <span style="color:#1a7f37">■</span> <?= (int) $p4['fulfilled'] ?> joined ·
-    <span style="color:#5a9bd5">■</span> <?= max(0, (int) $p4['allocated'] - (int) $p4['fulfilled']) ?> promised, still to arrive ·
-    <span style="color:#c9ced4">■</span> <?= (int) $p4['unallocated'] ?> still to be sourced
+    <span style="color:var(--ok)">■</span> <?= (int) $p4['fulfilled'] ?> joined ·
+    <span style="color:var(--info)">■</span> <?= max(0, (int) $p4['allocated'] - (int) $p4['fulfilled']) ?> promised, still to arrive ·
+    <span style="color:var(--field-line)">■</span> <?= (int) $p4['unallocated'] ?> still to be sourced
     <?php if ($p4['direct_fulfilled'] > 0): ?>
       · of those who joined, <?= (int) $p4['direct_fulfilled'] ?> came without a named source
     <?php endif; ?>
@@ -117,7 +117,7 @@ $p4pct   = fn($n) => $p4['authorised'] > 0 ? max(0, min(100, round($n * 100 / $p
     </div>
   <?php else: ?>
     <form method="post" action="/requisition-allocations?id=<?= (int) $req['id'] ?>"
-          style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding-top:4px;border-top:1px solid #eef1f4">
+          style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding-top:4px;border-top:1px solid var(--line)">
       <input type="hidden" name="do" value="allocate">
       <?php // Sent back so a form left open while somebody else allocated is refused,
             // not silently added on top. ?>

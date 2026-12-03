@@ -171,7 +171,7 @@ if (!function_exists('addr_name')) { function addr_name($a) { return (lk_options
           $aState = $aShowG !== '' && function_exists('state_from_gstin') ? state_from_gstin($aShowG) : trim((string) ($a['state'] ?? '')); ?>
     <div style="font-size:12.5px;margin-top:2px">State: <b><?= e($aState !== '' ? $aState : '—') ?></b> · GSTIN:
       <?php if ($aShowG !== ''): ?><b><?= e($aShowG) ?></b><?= $aIsHo && $aGst === '' ? ' <span class="muted">(main)</span>' : '' ?>
-      <?php elseif ($aLegacyBill): ?><span style="color:var(--danger,#b42318);font-weight:600">No GSTIN — add it</span>
+      <?php elseif ($aLegacyBill): ?><span style="color:var(--danger);font-weight:600">No GSTIN — add it</span>
       <?php else: ?><span class="muted">not used for billing</span><?php endif; ?></div>
     <?php // Owner, 27 Nov 2026 (A3): a billing address lives in ONE place — Billing addresses.
           if ($aIsBill): ?>

@@ -10,7 +10,7 @@ $preAdd = strtolower(trim((string) ($_GET['add'] ?? '')));
   <?php if (!empty($addable)): ?>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:12px">
     <?php foreach ($addable as $k): $m = $pb['modules'][$k] ?? ['month' => 0, 'year' => 0]; ?>
-      <label style="display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px 12px;cursor:pointer">
+      <label style="display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer">
         <input type="checkbox" name="add_mods[]" value="<?= $e($k) ?>" class="sub-mod" <?= (int) $m['month'] > 0 ? '' : 'disabled' ?> data-m="<?= (int) $m['month'] ?>" data-y="<?= (int) $m['year'] ?>" <?= $k === $preAdd ? 'checked' : '' ?> style="margin-top:2px">
         <span><span style="font-weight:600"><?= $e($modLabel($k)) ?></span><br>
           <span class="sub" style="font-size:12px"><?= (int) $m['month'] > 0
@@ -23,17 +23,17 @@ $preAdd = strtolower(trim((string) ($_GET['add'] ?? '')));
 
   <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
     <div><label style="font-size:12px;font-weight:600;display:block;margin-bottom:3px">Seats to add</label>
-      <input type="number" name="add_seats" id="sub-seats" min="0" value="0" style="width:110px;padding:7px 9px;border:1px solid var(--line,#e5e7eb);border-radius:8px">
+      <input type="number" name="add_seats" id="sub-seats" min="0" value="0" style="width:110px;padding:7px 9px;border:1px solid var(--line);border-radius:8px">
       <span class="sub" style="font-size:12px;margin-left:6px"><?= $e($sym . nf($seatM)) ?>/mo each</span></div>
     <div><label style="font-size:12px;font-weight:600;display:block;margin-bottom:3px">Billing period</label>
-      <select name="period" id="sub-period" style="padding:7px 9px;border:1px solid var(--line,#e5e7eb);border-radius:8px">
+      <select name="period" id="sub-period" style="padding:7px 9px;border:1px solid var(--line);border-radius:8px">
         <option value="month">Monthly</option>
         <?php if ($seatY > 0): ?><option value="year">Yearly</option><?php endif; ?>
       </select></div>
   </div>
 
   <?php include __DIR__ . '/_billto.php'; ?>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft,#f6f8fb);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:12px 14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px">
     <div><span class="sub" style="font-size:12px">Total to pay now</span><br>
       <span id="sub-total" style="font-size:22px;font-weight:700"><?= $e($sym) ?>0</span>
       <span class="sub" id="sub-period-lab" style="font-size:12px">/ month</span></div>

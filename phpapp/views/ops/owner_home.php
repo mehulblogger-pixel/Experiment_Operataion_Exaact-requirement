@@ -8,29 +8,29 @@ $app = function_exists('app_name') ? app_name() : 'your platform';
 ?>
 <style>
   .oh-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
-  .oh-card{display:flex;gap:13px;align-items:flex-start;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);
+  .oh-card{display:flex;gap:13px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
     border-radius:14px;padding:16px 16px;text-decoration:none;color:inherit;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06));
     transition:transform .12s ease,box-shadow .12s ease}
-  .oh-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px -12px rgba(18,32,60,.28);border-color:var(--brand,#1e40af)}
-  .oh-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--soft,#eef2f8)}
+  .oh-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px -12px rgba(18,32,60,.28);border-color:var(--brand)}
+  .oh-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--soft)}
   .oh-card h3{margin:0;font-size:15.5px}
-  .oh-card p{margin:3px 0 0;font-size:13px;color:var(--muted,#5a6474);line-height:1.45}
-  .oh-panel{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06));margin-top:18px;overflow:hidden}
-  .oh-panel h2{margin:0;padding:14px 18px;font-size:15px;border-bottom:1px solid var(--line,#e5e7eb);background:var(--soft,#f6f8fb)}
+  .oh-card p{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+  .oh-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06));margin-top:18px;overflow:hidden}
+  .oh-panel h2{margin:0;padding:14px 18px;font-size:15px;border-bottom:1px solid var(--line);background:var(--soft)}
   .oh-panel .oh-body{padding:6px 18px 16px}
-  .oh-row{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line,#eef1f5)}
+  .oh-row{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line)}
   .oh-row:first-child{border-top:0}
-  .oh-row .oh-txt b{font-size:14.5px} .oh-row .oh-txt p{margin:2px 0 0;font-size:12.5px;color:var(--muted,#5a6474)}
+  .oh-row .oh-txt b{font-size:14.5px} .oh-row .oh-txt p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
   .oh-sw{position:relative;flex:none;width:50px;height:28px}
   .oh-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-  .oh-sw .tr{position:absolute;inset:0;border-radius:999px;background:var(--line-strong,#cbd2de);transition:.18s}
-  .oh-sw .tr:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.18s}
-  .oh-sw input:checked + .tr{background:var(--ok,#1c7d5b)}
+  .oh-sw .tr{position:absolute;inset:0;border-radius:999px;background:var(--line-strong);transition:.18s}
+  .oh-sw .tr:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.18s}
+  .oh-sw input:checked + .tr{background:var(--ok)}
   .oh-sw input:checked + .tr:after{transform:translateX(22px)}
   .oh-sw input:disabled + .tr{opacity:.55}
-  .oh-sw input:focus-visible + .tr{outline:2px solid var(--brand,#1e40af);outline-offset:2px}
-  .oh-lock{font-size:11.5px;color:var(--muted,#6b7280)}
-  .oh-adv{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted,#5a6474);text-decoration:none;border:1px solid var(--line,#e5e7eb);border-radius:9px;padding:8px 12px}
+  .oh-sw input:focus-visible + .tr{outline:2px solid var(--brand);outline-offset:2px}
+  .oh-lock{font-size:11.5px;color:var(--muted)}
+  .oh-adv{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:8px 12px}
 </style>
 
 <div class="master-head">
@@ -61,9 +61,9 @@ $app = function_exists('app_name') ? app_name() : 'your platform';
   <?php // Was reachable only by a small link inside Advanced settings (owner, test book
         // ONB-001: "guide where exactly to find this switch"). ?>
   <?php $ohPend = function_exists('tenant_requests_pending_count') ? tenant_requests_pending_count() : 0; ?>
-  <a class="oh-card" href="/tenants#requests"<?= $ohPend ? ' style="border-color:#d97706;box-shadow:0 0 0 2px #fde68a"' : '' ?>>
+  <a class="oh-card" href="/tenants#requests"<?= $ohPend ? ' style="border-color:var(--warn);box-shadow:0 0 0 2px #fde68a"' : '' ?>>
     <span class="oh-ic">🌐</span>
-    <span><h3>Cloud workspaces &amp; requests<?= $ohPend ? ' <span class="pill" style="background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-size:12px">' . (int) $ohPend . ' waiting for you</span>' : '' ?></h3>
+    <span><h3>Cloud workspaces &amp; requests<?= $ohPend ? ' <span class="pill" style="background:var(--gold-bg);color:var(--warn-ink);border-radius:999px;padding:2px 9px;font-size:12px">' . (int) $ohPend . ' waiting for you</span>' : '' ?></h3>
       <p><?= $ohPend ? (int) $ohPend . ' compan' . ($ohPend === 1 ? 'y has' : 'ies have') . ' applied for a workspace — approve or decline. ' : '' ?>Your base address, companies' requests for a workspace, and the "Online registration" switch.</p></span>
   </a>
   <a class="oh-card" href="/users">

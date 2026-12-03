@@ -27,15 +27,15 @@ $slaText  = fn($s) => function_exists('appr_sla_sentence') ? appr_sla_sentence($
 // them. Colour follows urgency, not decoration.
 $slaPill = function ($st) {
     $map = [
-        'OVERDUE'     => ['#fef2f2', '#dc2626'],
-        'ESCALATED'   => ['#fef2f2', '#b91c1c'],
-        'DUE'         => ['#fff7ed', '#c2410c'],
-        'DUE_SOON'    => ['#fffbeb', '#a16207'],
-        'ON_TRACK'    => ['#f0fdf4', '#15803d'],
-        'NOT_STARTED' => ['#f1f5f9', '#475569'],
-        'COMPLETED'   => ['#f1f5f9', '#475569'],
+        'OVERDUE'     => ['var(--bad-bg)', 'var(--bad)'],
+        'ESCALATED'   => ['var(--bad-bg)', 'var(--bad)'],
+        'DUE'         => ['var(--warn-bg)', 'var(--warn)'],
+        'DUE_SOON'    => ['var(--warn-bg)', 'var(--warn)'],
+        'ON_TRACK'    => ['var(--ok-bg)', 'var(--ok)'],
+        'NOT_STARTED' => ['var(--bg)', 'var(--muted)'],
+        'COMPLETED'   => ['var(--bg)', 'var(--muted)'],
     ];
-    return $map[$st] ?? ['#f1f5f9', '#475569'];
+    return $map[$st] ?? ['var(--bg)', 'var(--muted)'];
 };
 $urgent = fn($st) => in_array($st, ['OVERDUE', 'ESCALATED', 'DUE'], true);
 ?>
@@ -53,14 +53,14 @@ $urgent = fn($st) => in_array($st, ['OVERDUE', 'ESCALATED', 'DUE'], true);
 <?php else: ?>
   <div style="display:grid;gap:14px">
   <?php foreach ($inbox as $s): $st = $slaState($s); $od = $urgent($st); [$bg, $fg] = $slaPill($st); ?>
-    <div class="panel" style="padding:0;overflow:hidden;<?= $od?'border-left:4px solid #dc2626':'border-left:4px solid var(--brand,#1e40af)' ?>">
+    <div class="panel" style="padding:0;overflow:hidden;<?= $od?'border-left:4px solid var(--bad)':'border-left:4px solid var(--brand)' ?>">
       <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
         <div style="min-width:240px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="pill" style="background:var(--soft,#eef2ff);color:var(--brand,#1e40af);font-size:11px"><?= $e($ent($s['entity'])) ?></span>
+            <span class="pill" style="background:var(--soft);color:var(--brand);font-size:11px"><?= $e($ent($s['entity'])) ?></span>
             <?php if ($s['label']): ?><span class="pill p-mut" style="font-size:11px"><?= $e($s['label']) ?></span><?php endif; ?>
             <span class="pill" style="background:<?= $e($bg) ?>;color:<?= $e($fg) ?>;font-size:11px" title="SLA status">SLA: <?= $e($slaText($s)) ?></span>
-            <?php if ($st === 'ESCALATED'): ?><span class="pill" style="background:#fef2f2;color:#b91c1c;font-size:11px" title="An escalation notice has gone out. It does not change who may approve.">Escalated</span><?php endif; ?>
+            <?php if ($st === 'ESCALATED'): ?><span class="pill" style="background:var(--bad-bg);color:var(--bad);font-size:11px" title="An escalation notice has gone out. It does not change who may approve.">Escalated</span><?php endif; ?>
           </div>
           <div style="font-weight:700;font-size:16px;margin-top:6px"><?php $lnk = $entLink($s['entity'], $s['entity_id']);
             if ($lnk): ?><a href="<?= $e($lnk) ?>"><?= $e($s['subject'] ?: ($ent($s['entity']).' #'.$s['entity_id'])) ?></a><?php
@@ -69,7 +69,7 @@ $urgent = fn($st) => in_array($st, ['OVERDUE', 'ESCALATED', 'DUE'], true);
             <?php if ((float)$s['amount']>0): ?>Value <b><?= $e($cur) ?><?= $e(nf((float)$s['amount'],0)) ?></b> · <?php endif; ?>
             Approval: <b>Pending</b> · Requested by <?= $e($s['requester'] ?: '—') ?> · <?= $e($fdate($s['rcreated'] ?? '')) ?>
             <?php if (!empty($s['activated_at'])): ?> · With you since <?= $e($fdate($s['activated_at'])) ?><?php endif; ?>
-            <?php if ($s['sla_due']): ?> · Due <span style="<?= $od?'color:#dc2626;font-weight:600':'' ?>"><?= $e($fdate($s['sla_due'])) ?></span><?php endif; ?>
+            <?php if ($s['sla_due']): ?> · Due <span style="<?= $od?'color:var(--bad);font-weight:600':'' ?>"><?= $e($fdate($s['sla_due'])) ?></span><?php endif; ?>
           </div>
           <div class="muted" style="font-size:11.5px;margin-top:2px">Rule: <?= $e($s['rule_name'] ?: '—') ?> · Level <?= (int)$s['seq'] ?></div>
         </div>
@@ -78,7 +78,7 @@ $urgent = fn($st) => in_array($st, ['OVERDUE', 'ESCALATED', 'DUE'], true);
           <input type="hidden" name="step_id" value="<?= (int)$s['id'] ?>">
           <input class="form-control" name="remarks" placeholder="Remark (optional)" style="min-width:180px;height:38px">
           <button class="btn" name="decision" value="approve">Approve</button>
-          <button class="btn secondary" name="decision" value="reject" onclick="return confirm('Reject this request?')" style="color:#dc2626;border-color:#f0c2c2">Reject</button>
+          <button class="btn secondary" name="decision" value="reject" onclick="return confirm('Reject this request?')" style="color:var(--bad);border-color:var(--bad-line)">Reject</button>
         </form>
       </div>
     </div>

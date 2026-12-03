@@ -83,7 +83,7 @@
     <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Form</th><th>Status</th><th></th></tr></thead>
     <tbody>
       <?php foreach ($rows as $r): $nf = $fieldCounts[(int)$r['id']] ?? 0; $nd = $docCounts[(int)$r['id']] ?? 0; $ready = $nf > 0; ?>
-      <tr<?= (!$ready && $r['active']) ? ' style="background:rgba(214,158,46,.06)"' : '' ?>>
+      <tr<?= (!$ready && $r['active']) ? ' style="background:color-mix(in srgb,var(--gold) 6%,transparent)"' : '' ?>>
         <td><strong><?= e($r['code']) ?></strong></td>
         <td><?= e($r['name']) ?><?= $r['is_system'] ? ' <span class="muted" style="font-size:11px">(built-in)</span>' : '' ?>
           <?php if ($nd): ?><br><span class="muted" style="font-size:11px"><?= $nd ?> report<?= $nd==1?'':'s' ?> filed</span><?php endif; ?></td>

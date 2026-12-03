@@ -17,7 +17,7 @@ $vetPill = ['VETTED'=>'p-ok','RETURNED'=>'p-bad','DEBRIEFED'=>'p-info'];
 <div class="vet-split" style="display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start">
   <!-- LEFT: the actual report -->
   <div class="panel" style="padding:0;overflow:hidden;min-height:70vh">
-    <div style="padding:8px 12px;border-bottom:1px solid var(--line,#e5e7eb);display:flex;justify-content:space-between;align-items:center">
+    <div style="padding:8px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
       <b style="font-size:13px">The report</b>
       <a class="btn small secondary" href="/document-pdf?id=<?= (int)$doc['id'] ?>" target="_blank">Open PDF in a new tab ↗</a>
     </div>

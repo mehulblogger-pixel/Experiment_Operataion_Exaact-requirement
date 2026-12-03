@@ -179,7 +179,7 @@ function attend_render_widget($u = null) {
           </label>
         </div>
         <p class="muted" style="margin:8px 2px 0;font-size:12px">📍 In office / On site require your location. Time is stamped by the server; the mark shows on your availability<?= $job ? ' and links to today’s '.e(Tl('job')).' <a href="/job?id='.(int)$job['id'].'">'.$esc($job['job_code']).'</a>' : '' ?>.</p>
-        <p id="attMsg" style="margin:4px 2px 0;font-size:12px;color:#b4232b"></p>
+        <p id="attMsg" style="margin:4px 2px 0;font-size:12px;color:var(--bad-ink)"></p>
       </form>
     </section>
     <script>

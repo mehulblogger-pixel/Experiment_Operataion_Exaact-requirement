@@ -7,9 +7,9 @@
   $bench = $bench ?? []; $summary = $summary ?? []; $allocs = $allocs ?? []; $reqs = $reqs ?? []; $roles = $roles ?? [];
   $avPill = function ($a) {
       $a = strtoupper((string)$a);
-      $m = ['AVAILABLE' => ['Available', '#0b7a4a', 'rgba(16,122,74,.14)'],
-            'ALLOCATED' => ['Allocated', '#8a6d12', 'rgba(201,162,39,.16)'],
-            'OFF'       => ['Off', '#777', 'rgba(0,0,0,.06)']];
+      $m = ['AVAILABLE' => ['Available', 'var(--ok-ink)', 'color-mix(in srgb,var(--ok-ink) 14%,transparent)'],
+            'ALLOCATED' => ['Allocated', 'var(--gold)', 'color-mix(in srgb,var(--gold) 16%,transparent)'],
+            'OFF'       => ['Off', 'var(--muted)', 'color-mix(in srgb,var(--ink) 6%,transparent)']];
       [$l, $c, $bg] = $m[$a] ?? $m['AVAILABLE'];
       return '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;color:' . $c . ';background:' . $bg . '">' . e($l) . '</span>';
   };
@@ -22,19 +22,19 @@
 
 <style>
   .bn-pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
-  .bn-pick select{padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font-size:15px;min-width:260px}
-  .bn-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff);padding:16px;margin-top:14px}
+  .bn-pick select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;min-width:260px}
+  .bn-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px;margin-top:14px}
   .bn-tbl{width:100%;border-collapse:collapse;font-size:14px}
-  .bn-tbl th,.bn-tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line,#eee);vertical-align:top}
-  .bn-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#777)}
+  .bn-tbl th,.bn-tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .bn-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
   .bn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-  .bn-grid label{display:block;font-size:12px;font-weight:600;color:var(--muted,#666);margin-bottom:3px}
-  .bn-grid input,.bn-grid select{width:100%;padding:8px;border:1px solid var(--line,#ddd);border-radius:8px;font-size:14px;box-sizing:border-box}
-  .bn-btn{padding:7px 13px;border-radius:9px;border:1px solid var(--line,#ddd);background:var(--card,#fff);cursor:pointer;font-weight:600;font-size:13px}
-  .bn-btn.primary{background:#0f7d7d;border-color:#0f7d7d;color:#fff}
+  .bn-grid label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:3px}
+  .bn-grid input,.bn-grid select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:14px;box-sizing:border-box}
+  .bn-btn{padding:7px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:13px}
+  .bn-btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
   .bn-off td{opacity:.55}
-  details.bn-ed>summary{cursor:pointer;color:#0f7d7d;font-weight:600;font-size:13px;list-style:none}
-  .bn-priv{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(15,125,125,.10);color:#0f7d7d;font-size:12px;font-weight:700}
+  details.bn-ed>summary{cursor:pointer;color:var(--brand-ink);font-weight:600;font-size:13px;list-style:none}
+  .bn-priv{display:inline-block;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand-ink);font-size:12px;font-weight:700}
 </style>
 
 <!-- Agency picker -->
@@ -50,7 +50,7 @@
 </form>
 
 <?php if (!$agencies): ?>
-  <div class="bn-card"><p style="margin:0;color:var(--muted,#777)">No agency is registered yet — its bench appears here once one is.
+  <div class="bn-card"><p style="margin:0;color:var(--muted)">No agency is registered yet — its bench appears here once one is.
     <?php if (function_exists('is_master') && is_master()): ?>Register it under <a href="/connect-orgs">Organisations</a>.
     <?php else: ?>Ask your administrator to register the agency (Marketplace → Organisations — only they can open it).<?php endif; ?></p></div>
 <?php elseif ($orgId): ?>
@@ -86,7 +86,7 @@
   <div class="bn-card">
     <h2 style="margin:0 0 8px">Roster — <?= e($org['name'] ?? 'Agency') ?></h2>
     <?php if (!$bench): ?>
-      <p style="margin:0;color:var(--muted,#777)">No one on the bench yet. Add your people above.</p>
+      <p style="margin:0;color:var(--muted)">No one on the bench yet. Add your people above.</p>
     <?php else: ?>
       <div style="overflow-x:auto">
       <table class="bn-tbl">
@@ -94,7 +94,7 @@
         <tbody>
           <?php foreach ($bench as $b): $active = (int)($b['is_active'] ?? 1) === 1; ?>
             <tr class="<?= $active ? '' : 'bn-off' ?>">
-              <td><strong><?= e($b['name']) ?></strong><?php if (!empty($b['job_title'])): ?><div class="cx-detail" style="font-size:12px;color:var(--muted,#777)"><?= e($b['job_title']) ?></div><?php endif; ?></td>
+              <td><strong><?= e($b['name']) ?></strong><?php if (!empty($b['job_title'])): ?><div class="cx-detail" style="font-size:12px;color:var(--muted)"><?= e($b['job_title']) ?></div><?php endif; ?></td>
               <td><?= e($b['skills']) ?></td>
               <td><?= e($b['base_city']) ?></td>
               <td><?= (float)$b['day_rate'] ? '₹' . (int)$b['day_rate'] : '—' ?></td>
@@ -104,13 +104,13 @@
                   <form method="post" action="/connect-bench" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
                     <input type="hidden" name="action" value="allocate"><input type="hidden" name="org_id" value="<?= (int)$orgId ?>">
                     <input type="hidden" name="bench_id" value="<?= (int)$b['id'] ?>">
-                    <select name="requirement_id" style="padding:5px;border:1px solid var(--line,#ddd);border-radius:7px;font-size:12px;max-width:170px">
+                    <select name="requirement_id" style="padding:5px;border:1px solid var(--line);border-radius:7px;font-size:12px;max-width:170px">
                       <?php foreach ($reqs as $rq): ?><option value="<?= (int)$rq['id'] ?>"><?= e($rq['ref_code'] ?: ('#' . $rq['id'])) ?> · <?= e(mb_substr((string)$rq['title'], 0, 26)) ?></option><?php endforeach; ?>
                     </select>
                     <button class="bn-btn primary" type="submit">Allocate</button>
                   </form>
                 <?php elseif (strtoupper((string)$b['availability']) === 'ALLOCATED'): ?>
-                  <span class="cx-detail" style="font-size:12px;color:var(--muted,#777)">on a job</span>
+                  <span class="cx-detail" style="font-size:12px;color:var(--muted)">on a job</span>
                 <?php endif; ?>
               </td>
               <td><form method="post" action="/connect-bench" style="display:inline"><input type="hidden" name="action" value="toggle"><input type="hidden" name="org_id" value="<?= (int)$orgId ?>"><input type="hidden" name="id" value="<?= (int)$b['id'] ?>"><button class="bn-btn" type="submit"><?= $active ? 'Take off' : 'Put back' ?></button></form></td>
@@ -127,7 +127,7 @@
     <h2 style="margin:0 0 8px">Allocations</h2>
     <?php $live = array_filter($allocs, fn($a) => strtoupper((string)$a['status']) !== 'RELEASED'); ?>
     <?php if (!$live): ?>
-      <p style="margin:0;color:var(--muted,#777)">No one allocated yet. Allocate an available person to a requirement above.</p>
+      <p style="margin:0;color:var(--muted)">No one allocated yet. Allocate an available person to a requirement above.</p>
     <?php else: ?>
       <div style="overflow-x:auto">
       <table class="bn-tbl">

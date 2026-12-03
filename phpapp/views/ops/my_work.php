@@ -1,7 +1,7 @@
 <?php require_once __DIR__ . '/_rec_ui.php'; require_once __DIR__ . '/_sxw_ui.php';
   // My Work — everything waiting on the signed-in person, grouped into lanes.
   // Read-only launcher; every card links to the screen that already handles the item.
-  $tone = ['info'=>'#2563eb', 'warn'=>'#b45309', 'bad'=>'var(--bad,#c0392b)', 'ok'=>'#15803d'];
+  $tone = ['info'=>'var(--info-ink)', 'warn'=>'var(--warn)', 'bad'=>'var(--bad)', 'ok'=>'var(--ok)'];
   $laneMeta = [
     'reports' => ['My reports', 'Reports that need your attention'],
     'jobs'    => ['My jobs',    'Fieldwork to finish'],
@@ -59,14 +59,14 @@
     <p class="muted" style="margin:2px 0 10px;font-size:12px">Your written-down tasks and everything the system is waiting on you for, most urgent first.</p>
     <div style="display:flex;flex-direction:column">
       <?php foreach ($actions as $a): $c = $tone[$a['tone']] ?? $tone['info']; ?>
-        <a href="<?= e($a['href']) ?>" style="display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid var(--line,#e5e7eb);text-decoration:none;color:inherit">
+        <a href="<?= e($a['href']) ?>" style="display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid var(--line);text-decoration:none;color:inherit">
           <span style="width:8px;height:8px;border-radius:50%;background:<?= $c ?>;flex:none"></span>
           <span style="flex:1;min-width:0">
             <span style="font-weight:600;font-size:14px"><?= e($a['title']) ?></span>
-            <?php if ($a['kind'] === 'task'): ?><span class="muted" style="font-size:11px;border:1px solid var(--line,#e5e7eb);border-radius:4px;padding:0 5px;margin-left:6px">task</span><?php endif; ?>
+            <?php if ($a['kind'] === 'task'): ?><span class="muted" style="font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px">task</span><?php endif; ?>
             <span class="muted" style="display:block;font-size:11.5px"><?= e($a['sub']) ?></span>
           </span>
-          <?php if (!empty($a['overdue'])): ?><span style="font-size:11px;font-weight:700;color:var(--bad,#c0392b)">overdue</span><?php endif; ?>
+          <?php if (!empty($a['overdue'])): ?><span style="font-size:11px;font-weight:700;color:var(--bad)">overdue</span><?php endif; ?>
         </a>
       <?php endforeach; ?>
     </div>
@@ -98,11 +98,11 @@
         <p class="muted" style="margin:2px 0 0;font-size:12px"><?= e($lsub) ?></p>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <?php foreach ($items as $t): $c = $tone[$t['tone']] ?? '#555';
+        <?php foreach ($items as $t): $c = $tone[$t['tone']] ?? 'var(--muted)';
               $plain = html_entity_decode(strip_tags((string)$t['label']), ENT_QUOTES); ?>
           <a href="<?= e($t['href']) ?>"
              aria-label="<?= e($t['n'] . ' ' . $plain . ' — ' . $t['sub']) ?>"
-             style="text-decoration:none;flex:1 1 210px;min-width:200px;border:1px solid var(--line,#e5e7eb);border-left:3px solid <?= $c ?>;border-radius:10px;padding:12px 14px;background:var(--soft,#f8fafc);display:flex;flex-direction:column;gap:2px;min-height:76px">
+             style="text-decoration:none;flex:1 1 210px;min-width:200px;border:1px solid var(--line);border-left:3px solid <?= $c ?>;border-radius:10px;padding:12px 14px;background:var(--soft);display:flex;flex-direction:column;gap:2px;min-height:76px">
             <div style="font-size:22px;font-weight:800;color:<?= $c ?>"><?= (int)$t['n'] ?> <span style="font-size:14px;font-weight:600"><?= $t['icon'] ?></span></div>
             <div style="font-weight:700;font-size:14px"><?= $t['label'] /* labels are pre-escaped */ ?></div>
             <div class="muted" style="font-size:12px"><?= e($t['sub']) ?></div>

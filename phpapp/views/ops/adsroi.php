@@ -10,7 +10,7 @@ $whole     = !empty($whole_ok);
 $mult  = function ($v) {
     if ($v === null) return '<span class="muted">—</span>';
     $s = nf((float)$v, 1) . '×';
-    return (float)$v >= 1 ? '<b>' . e($s) . '</b>' : '<b style="color:var(--bad,#b42318)">' . e($s) . '</b>';
+    return (float)$v >= 1 ? '<b>' . e($s) . '</b>' : '<b style="color:var(--bad)">' . e($s) . '</b>';
 };
 //  Stage 6 of the Sales redesign (owner, 21 Nov 2026): the same report inside the Sales
 //  workspace look. Figures, columns, the CSV and who sees what (DEF-01) are unchanged; the

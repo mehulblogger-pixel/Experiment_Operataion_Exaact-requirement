@@ -32,7 +32,7 @@ foreach ($sections as $sec):
           <?php else: ?>
           <div style="display:grid;gap:6px">
             <?php foreach ($q['options'] as $val => $label): ?>
-              <label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:8px;cursor:pointer">
+              <label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer">
                 <input type="radio" name="<?= e($q['key']) ?>" value="<?= e((string) $val) ?>" <?= (string) $val === $cur ? 'checked' : '' ?> <?= $secCan ? '' : 'disabled' ?> style="margin-top:3px">
                 <span><?= e($label) ?></span>
               </label>

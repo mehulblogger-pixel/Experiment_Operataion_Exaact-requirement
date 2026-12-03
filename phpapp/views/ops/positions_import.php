@@ -15,10 +15,10 @@ $aiPool = function_exists('ai_pool_applies') && ai_pool_applies();
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">What you can upload</h3>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;font-size:13px">
-    <div style="border:1px solid var(--line,#e5e9f0);border-radius:10px;padding:10px 12px"><b>📊 Excel / CSV</b><br><span class="muted" style="font-size:12px">A table of roles. Most accurate. <a href="/positions-import?tpl=1">Download the template</a>.</span></div>
-    <div style="border:1px solid var(--line,#e5e9f0);border-radius:10px;padding:10px 12px"><b>📝 Paste text</b><br><span class="muted" style="font-size:12px">Tab- or comma-separated lines in the box below.</span></div>
-    <div style="border:1px solid var(--line,#e5e9f0);border-radius:10px;padding:10px 12px"><b>📽️ PowerPoint / Visio</b><br><span class="muted" style="font-size:12px">Titles are read; set reporting lines on the preview.</span></div>
-    <div style="border:1px solid <?= $aiPool ? 'var(--brand,#3f4fce)' : 'var(--line,#e5e9f0)' ?>;border-radius:10px;padding:10px 12px"><b>🖼️ Picture / scanned PDF <span class="pill p-info" style="font-size:9.5px">AI</span></b><br><span class="muted" style="font-size:12px">A photo or scan is read by AI.
+    <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>📊 Excel / CSV</b><br><span class="muted" style="font-size:12px">A table of roles. Most accurate. <a href="/positions-import?tpl=1">Download the template</a>.</span></div>
+    <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>📝 Paste text</b><br><span class="muted" style="font-size:12px">Tab- or comma-separated lines in the box below.</span></div>
+    <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>📽️ PowerPoint / Visio</b><br><span class="muted" style="font-size:12px">Titles are read; set reporting lines on the preview.</span></div>
+    <div style="border:1px solid <?= $aiPool ? 'var(--brand)' : 'var(--line)' ?>;border-radius:10px;padding:10px 12px"><b>🖼️ Picture / scanned PDF <span class="pill p-info" style="font-size:9.5px">AI</span></b><br><span class="muted" style="font-size:12px">A photo or scan is read by AI.
       <?php if ($aiPool): ?>Uses <b>1</b> of your monthly AI actions (<?= (int) ai_pool_remaining() ?> of <?= (int) ai_effective_cap() ?> left this month).<?php else: ?>Needs an AI provider under Settings → AI.<?php endif; ?></span></div>
   </div>
 </div>
@@ -41,8 +41,8 @@ $aiPool = function_exists('ai_pool_applies') && ai_pool_applies();
 </div>
 
 <?php if ($error !== ''): ?>
-<div class="panel" style="border-left:4px solid var(--fail,#c0342b);background:#fef4f3">
-  <b style="color:#8a231c">Could not read that.</b> <span style="font-size:13.5px"><?= $e($error) ?></span>
+<div class="panel" style="border-left:4px solid var(--fail);background:var(--bad-bg)">
+  <b style="color:var(--bad-ink)">Could not read that.</b> <span style="font-size:13.5px"><?= $e($error) ?></span>
 </div>
 <?php endif; ?>
 
@@ -63,11 +63,11 @@ $aiPool = function_exists('ai_pool_applies') && ai_pool_applies();
     </div>
     <?php endif; ?>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:720px;font-size:13px">
-      <tr style="text-align:left;color:var(--muted,#64748b);font-size:10.5px;text-transform:uppercase">
+      <tr style="text-align:left;color:var(--muted);font-size:10.5px;text-transform:uppercase">
         <th style="padding:6px 8px">Title / designation</th><th style="padding:6px 8px">Department</th><th style="padding:6px 8px">Office</th>
         <th style="padding:6px 8px">Grade</th><th style="padding:6px 8px">Reports to</th><th style="padding:6px 8px">Seats</th></tr>
       <?php foreach ($preview as $r): $r = function_exists('orga_norm_row') ? orga_norm_row($r) : $r; ?>
-        <tr style="border-top:1px solid var(--line,#eef1f5)">
+        <tr style="border-top:1px solid var(--line)">
           <td style="padding:6px 8px;font-weight:600"><?= $e($r['name']) ?></td>
           <td style="padding:6px 8px"><?= $e($r['department']) ?: '<span class="muted">—</span>' ?></td>
           <td style="padding:6px 8px"><?= $e($r['office']) ?: '<span class="muted">—</span>' ?></td>

@@ -8,9 +8,9 @@ $dr  = is_array($_SESSION['billto_draft'] ?? null) ? $_SESSION['billto_draft'] :
 if ($dr) $bt = ['name' => $dr['name'] ?? '', 'gstin' => $dr['gstin'] ?? '', 'address' => $dr['address'] ?? '',
                 'state' => function_exists('commercial_state_code') ? commercial_state_code($dr['state'] ?? '') : ''];
 $gstOn = function_exists('commercial_gst_cfg') && commercial_gst_cfg()['on'];
-$ip = 'width:100%;padding:9px 10px;border:1px solid var(--line,#e5e7eb);border-radius:8px;font-size:14px;box-sizing:border-box';
+$ip = 'width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;box-sizing:border-box';
 ?>
-<details class="bt" <?= $dr || ($gstOn && $bt['gstin'] === '') ? 'open' : '' ?> style="border:1px solid var(--line,#e5e7eb);border-radius:10px;margin:0 0 14px">
+<details class="bt" <?= $dr || ($gstOn && $bt['gstin'] === '') ? 'open' : '' ?> style="border:1px solid var(--line);border-radius:10px;margin:0 0 14px">
   <summary style="cursor:pointer;padding:11px 12px;font-size:13.5px;font-weight:600">
     Bill to: <?= $e($bt['name'] !== '' ? $bt['name'] : '— add your business name —') ?><?= $gstOn ? ' · ' . ($bt['gstin'] !== '' ? 'GSTIN ' . $e($bt['gstin']) : 'no GSTIN') : '' ?>
     <span class="sub" style="font-weight:400;font-size:12px"> — change</span></summary>

@@ -18,7 +18,7 @@
 <?php // ---- headline cards ---- ?>
 <div class="stat-row" style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap">
   <?php if ($rating): ?>
-  <div class="qcard"><div class="qn" style="font-size:20px;color:#e6a700"><?= $starStr($rating['stars']) ?></div>
+  <div class="qcard"><div class="qn" style="font-size:20px;color:var(--gold)"><?= $starStr($rating['stars']) ?></div>
     <div class="ql">Rating <span class="pill <?= $tone($rating['overall']) ?>"><?= (int)$rating['overall'] ?></span> · last <?= (int)$rating['months'] ?> mo</div></div>
   <div class="qcard <?= $rating['report_score']===null ? '' : ($rating['report_score']>=80?'tone-ok':'') ?>">
     <div class="qn" style="font-size:22px"><?= $rating['report_score']===null ? '—' : (int)$rating['report_score'].'%' ?></div>
@@ -69,7 +69,7 @@
     <div><span class="k">Timely reporting</span><?= $rating['report_score']===null ? '<span class="muted">no reports yet</span>' : '<span class="pill '.$tone($rating['report_score']).'">'.(int)$rating['report_score'].'</span> '.(int)$rating['on_time'].' of '.(int)$rating['reportable'].' on time' ?></div>
     <div><span class="k">Inspections done</span><span class="pill <?= $tone($rating['volume_score']) ?>"><?= (int)$rating['volume_score'] ?></span> <?= (int)$rating['done'] ?> of <?= (int)$rating['target'] ?> target</div>
     <div><span class="k">Complaints</span><?= (int)$rating['complaints']===0 ? '<span class="pill p-ok">none</span>' : '<span class="pill p-bad">'.(int)$rating['complaints'].'</span> → '.(int)$rating['comp_score'].'/100' ?></div>
-    <div><span class="k">Overall</span><b><?= (int)$rating['overall'] ?>/100</b> · <span style="color:#e6a700"><?= $starStr($rating['stars']) ?></span></div>
+    <div><span class="k">Overall</span><b><?= (int)$rating['overall'] ?>/100</b> · <span style="color:var(--gold)"><?= $starStr($rating['stars']) ?></span></div>
   </div>
 </div>
 <?php endif; ?>

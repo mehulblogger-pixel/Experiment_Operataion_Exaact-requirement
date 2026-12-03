@@ -15,7 +15,7 @@
 </div>
 
 <?php if (!$isEdit): ?>
-<div class="panel" style="border-left:4px solid var(--teal,#0f7d7d);background:var(--soft,#f6faf9)">
+<div class="panel" style="border-left:4px solid var(--teal);background:var(--soft)">
   <h3 class="tab-sub" style="margin-top:0">📄 Prefill from a résumé <span class="muted" style="font-weight:400;font-size:12.5px">— optional, saves typing</span></h3>
   <p class="sub" style="margin:0 0 10px">Upload a CV (PDF / Word / text) or paste the text, and we’ll read the name, e-mail, mobile, experience and skills into the form below. You review and Save — nothing is created automatically.</p>
   <?php if ($cvBanner): ?><div class="pill p-ok" style="display:block;margin:0 0 10px;padding:8px 12px;font-weight:500"><?= e($cvBanner) ?></div><?php endif; ?>
@@ -29,8 +29,8 @@
 <?php endif; ?>
 
 <?php if ($dupes): ?>
-<div class="panel" style="border-left:4px solid var(--amber,#d97706);background:#fffdf5">
-  <h3 class="tab-sub" style="margin-top:0;color:#92400e">⚠ Possible duplicate — is this the same person?</h3>
+<div class="panel" style="border-left:4px solid var(--amber);background:var(--panel)">
+  <h3 class="tab-sub" style="margin-top:0;color:var(--warn-ink)">⚠ Possible duplicate — is this the same person?</h3>
   <p class="sub" style="margin:0 0 8px">We found existing candidate record(s) that look like this person. Open one to continue their file instead of creating a second, or confirm below that this is genuinely a new person.</p>
   <table class="grid" style="margin:0">
     <thead><tr><th>Existing candidate</th><th>Match</th><th>Stage</th><th>Client</th><th></th></tr></thead>

@@ -16,7 +16,7 @@
       // default and the Recruitment module is on. ?>
 <?php $recDef = function_exists('lk_recruit_default_for') ? lk_recruit_default_for($t['type_key']) : null;
       if ($recDef && function_exists('licence_enabled') && licence_enabled('hr')): ?>
-<div class="panel" style="border-left:4px solid var(--brand,#3f4fce);background:var(--soft,#f6f8fb);padding:11px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<div class="panel" style="border-left:4px solid var(--brand);background:var(--soft);padding:11px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
   <div style="flex:1;min-width:220px"><b>Recruitment-agency defaults available</b>
     <div class="muted" style="font-size:12.5px">Replace this list with the recruitment set (<?= count($recDef) ?> values) — e.g. Recruitment / Talent Acquisition, Sourcing, Account Management, Business Development, HR &amp; Compliance… Existing records keep their saved value.</div></div>
   <form method="post" action="/lookup?key=<?= e($t['type_key']) ?>" onsubmit="return confirm('Replace all values on this list with the recruitment-agency defaults? Records already saved keep their value; only the dropdown options change.')">

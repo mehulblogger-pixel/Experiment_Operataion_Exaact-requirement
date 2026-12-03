@@ -87,7 +87,7 @@ $deptSel = function ($field, $cur) use ($depts, $e) {
       if ($r && function_exists('rver_panel')) rver_panel('HIRING_REQUEST', (int) $r['id']); ?>
 
 <?php if ($r && $status === 'APPROVED'): ?>
-  <div class="panel" id="na-recruit" style="border-left:3px solid #1a7f37">
+  <div class="panel" id="na-recruit" style="border-left:3px solid var(--ok)">
     <strong>Approved<?= $r['decided_by'] ? ' by ' . $e($r['decided_by']) : '' ?><?= $r['decided_at'] ? ' on ' . $e(substr($r['decided_at'], 0, 10)) : '' ?>.</strong>
     <?php if ($remaining > 0 && $mayRaise): ?>
       <form method="post" style="display:inline-flex;gap:6px;align-items:center;margin-left:10px">
@@ -101,13 +101,13 @@ $deptSel = function ($field, $cur) use ($depts, $e) {
     <?php endif; ?>
   </div>
 <?php elseif ($r && $status === 'REJECTED'): ?>
-  <div class="panel" style="border-left:3px solid #b42318">
+  <div class="panel" style="border-left:3px solid var(--bad)">
     <strong>Rejected<?= $r['decided_by'] ? ' by ' . $e($r['decided_by']) : '' ?><?= $r['decided_at'] ? ' on ' . $e(substr($r['decided_at'], 0, 10)) : '' ?>.</strong>
     <?php if (trim((string) ($r['decision_note'] ?? '')) !== ''): ?><span class="muted">— <?= $e($r['decision_note']) ?></span><?php endif; ?>
     <div class="muted" style="margin-top:4px">Recruitment cannot start from a rejected request. Raise a new one — changing this one back is not built yet.</div>
   </div>
 <?php elseif ($r && in_array($status, ['SUBMITTED', 'UNDER_REVIEW'], true)): ?>
-  <div class="panel" style="border-left:3px solid #0969da">
+  <div class="panel" style="border-left:3px solid var(--info)">
     <?php // M1 — where the request actually is. A chain running means its
           // approvers decide it, from My approvals, not from this screen.
           $appr = function_exists('hreq_approval') ? hreq_approval($r['id']) : null;
@@ -203,7 +203,7 @@ if ($r && ($steps || !empty($r['submitted_at']))): ?>
       $bad = in_array($ls, ['OVERDUE', 'ESCALATED', 'DUE'], true); ?>
       <p class="muted" style="margin:-4px 0 10px;font-size:13px">
         Approval: <b>Pending</b><?= $live['label'] ? ' with ' . $e($live['label']) : '' ?> ·
-        SLA: <b style="<?= $bad ? 'color:#dc2626' : '' ?>"><?= $e($slaText($live)) ?></b>
+        SLA: <b style="<?= $bad ? 'color:var(--bad)' : '' ?>"><?= $e($slaText($live)) ?></b>
         <?php if (!empty($live['sla_due'])): ?> (due <?= $e(substr((string) $live['sla_due'], 0, 10)) ?>)<?php endif; ?>
         <?php if ((int) ($live['escalated'] ?? 0) === 1): ?>
           <br><span style="font-size:12px">An escalation notice has gone out. It does not change who may approve — this step still belongs to its approver.</span>

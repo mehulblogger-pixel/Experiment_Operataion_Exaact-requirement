@@ -310,7 +310,7 @@ function position_requisition_panel($req) {
     $qty = (int)($req['quantity'] ?? 1) ?: 1;
     $chk = position_manpower_check($pos, $qty, (string)($req['req_type'] ?? 'NEW'));
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-    $toneCol = ['ok' => 'var(--green,#16a34a)', 'warn' => 'var(--amber,#d97706)', 'bad' => 'var(--red,#dc2626)', 'info' => 'var(--brand,#1e40af)'][$chk['tone']] ?? '#64748b';
+    $toneCol = ['ok' => 'var(--green)', 'warn' => 'var(--amber)', 'bad' => 'var(--red)', 'info' => 'var(--brand)'][$chk['tone']] ?? 'var(--muted)';
     $can = function_exists('is_coordinator_level') && is_coordinator_level();
     $positions = positions_all(true);
     ?>
@@ -328,7 +328,7 @@ function position_requisition_panel($req) {
       <?php endif; ?>
       <?php if ($can): ?>
       <form method="post" action="/requisition-position?id=<?= (int)$req['id'] ?>" style="display:flex;gap:7px;align-items:center;margin-top:9px;flex-wrap:wrap">
-        <select name="position_id" style="min-width:220px;padding:6px 9px;border:1px solid var(--line,#d7dde5);border-radius:7px">
+        <select name="position_id" style="min-width:220px;padding:6px 9px;border:1px solid var(--line);border-radius:7px">
           <option value="0">— not linked —</option>
           <?php foreach ($positions as $p): ?>
             <option value="<?= (int)$p['id'] ?>" <?= (int)($req['position_id'] ?? 0) === (int)$p['id'] ? 'selected' : '' ?>><?= $e($p['name']) ?><?= $p['department'] ? ' · ' . $e($p['department']) : '' ?> (vac <?= position_vacant($p) ?>)</option>

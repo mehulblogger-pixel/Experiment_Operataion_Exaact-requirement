@@ -11,10 +11,10 @@ $qs = http_build_query(array_filter([
 $wtLabel = fn($k) => $work_types[$k] ?? ucfirst(str_replace('_', ' ', $k));
 ?>
 <style>
-  .tsearch input,.tsearch select{padding:10px;border:1px solid var(--line,#dde3e2);border-radius:10px;font-size:14px}
-  .tchip{display:inline-block;margin:2px;padding:4px 10px;border-radius:999px;background:rgba(15,125,125,.08);border:1px solid rgba(15,125,125,.2);font-size:12.5px}
+  .tsearch input,.tsearch select{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+  .tchip{display:inline-block;margin:2px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--brand) 8%,transparent);border:1px solid color-mix(in srgb,var(--brand) 20%,transparent);font-size:12.5px}
   .avail{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
-  .avail.on{background:#e7f5ef;color:#0f7d5a}.avail.off{background:#eceff1;color:#5b6b6a}
+  .avail.on{background:var(--ok-bg);color:var(--ok-ink)}.avail.off{background:var(--brand-bg);color:var(--muted)}
 </style>
 <div class="master-head">
   <div><h1>Talent search</h1>
@@ -55,7 +55,7 @@ if ($locTyped !== ''):
       — nearest first. People who have not offered to work there are left out.
     </p>
   <?php else: ?>
-    <div class="panel" style="margin-top:8px;border-left:3px solid #c08a00;background:#fffaf0">
+    <div class="panel" style="margin-top:8px;border-left:3px solid var(--gold);background:var(--warn-bg)">
       <p style="margin:0;font-size:13px">
         <strong>“<?= e($locTyped) ?>” is not a place we recognise</strong>, so these results are
         name matches only — they are <em>not</em> filtered or ranked by who can actually travel there.
@@ -77,7 +77,7 @@ endif; ?>
       $wt = array_filter(array_map('trim', explode(',', (string)($p['work_types'] ?? ''))));
       $avail = strtoupper((string)($p['availability'] ?? '')) === 'AVAILABLE';
     ?>
-      <div style="border:1px solid var(--line,#e3ebea);border-radius:12px;padding:14px">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
           <div><strong><?= e($p['name']) ?></strong>
             <?php if (!empty($p['headline'])): ?><div class="muted" style="font-size:13px"><?= e($p['headline']) ?></div><?php endif; ?></div>
@@ -86,14 +86,14 @@ endif; ?>
         <?php if (!empty($p['_match_hits'])): ?>
           <div style="margin:7px 0 2px;display:flex;flex-wrap:wrap;gap:5px">
             <?php foreach (array_slice($p['_match_hits'], 0, 6) as $hit): ?>
-              <span class="tchip" style="background:#e7f5ef;color:#0f7d5a;border-color:#bfe6d5">✓ <?= e($hit) ?></span>
+              <span class="tchip" style="background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-line)">✓ <?= e($hit) ?></span>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>
         <?php if (!empty($p['_loc']['tier'])):
-          $lt = (int)$p['_loc']['tier']; $lc = $lt <= 2 ? '#0f7d5a' : ($lt <= 3 ? '#1858a8' : '#8a6d0b');
+          $lt = (int)$p['_loc']['tier']; $lc = $lt <= 2 ? 'var(--ok-ink)' : ($lt <= 3 ? 'var(--info)' : 'var(--gold)');
           $km = isset($p['_loc']['km']) && $p['_loc']['km'] !== null ? ' (' . (int)$p['_loc']['km'] . ' km)' : ''; ?>
-          <div style="margin:6px 0"><span class="tchip" style="background:#eef5f4;color:<?= $lc ?>;border-color:#cfe6df">📍 <?= e($p['_loc']['label']) ?><?= e($km) ?></span></div>
+          <div style="margin:6px 0"><span class="tchip" style="background:var(--brand-bg);color:<?= $lc ?>;border-color:var(--line)">📍 <?= e($p['_loc']['label']) ?><?= e($km) ?></span></div>
         <?php endif; ?>
         <div style="margin:8px 0">
           <?php if (!empty($p['skills'])): ?><div class="muted" style="font-size:13px;margin-bottom:6px"><?= e($p['skills']) ?></div><?php endif; ?>
@@ -112,7 +112,7 @@ endif; ?>
             <input type="hidden" name="action" value="invite">
             <input type="hidden" name="professional_id" value="<?= (int)$p['id'] ?>">
             <input type="hidden" name="qs" value="<?= e($qs) ?>">
-            <select name="requirement_id" style="font-size:13px;padding:7px;border:1px solid var(--line,#dde3e2);border-radius:8px">
+            <select name="requirement_id" style="font-size:13px;padding:7px;border:1px solid var(--line);border-radius:8px">
               <option value="">Invite to…</option>
               <?php foreach ($open_reqs as $r): ?><option value="<?= (int)$r['id'] ?>"><?= e($r['ref_code']) ?> — <?= e(mb_strimwidth($r['title'],0,32,'…')) ?></option><?php endforeach; ?>
             </select>

@@ -43,7 +43,7 @@
       //  and are shown as exactly that — nothing is invented for them.
 if (!empty($req['hiring_request_id']) && function_exists('hreq_get')):
   $hr = hreq_get((int) $req['hiring_request_id']); ?>
-  <div class="panel" style="border-left:3px solid #1a7f37;padding:10px 14px">
+  <div class="panel" style="border-left:3px solid var(--ok);padding:10px 14px">
     Raised from hiring request
     <a href="/hiring-request?id=<?= (int) $req['hiring_request_id'] ?>"><strong><?= e($hr['req_no'] ?? ('#' . (int) $req['hiring_request_id'])) ?></strong></a><?php
       if ($hr && !empty($hr['decided_by'])): ?>, approved by <?= e($hr['decided_by']) ?><?php
@@ -121,7 +121,7 @@ if (function_exists('position_requisition_panel')) position_requisition_panel($r
 $h = $health ?? null; if ($h): [$hband, $htone] = $h['band']; ?>
 <div class="panel" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
   <div style="text-align:center;min-width:96px">
-    <div style="font-size:34px;font-weight:800;line-height:1;color:var(--<?= $h['score']>=75?'ok':($h['score']>=45?'warn':'bad') ?>,#333)"><?= (int)$h['score'] ?></div>
+    <div style="font-size:34px;font-weight:800;line-height:1;color:var(--<?= $h['score']>=75?'ok':($h['score']>=45?'warn':'bad') ?>,var(--ink))"><?= (int)$h['score'] ?></div>
     <div class="pill <?= e($htone) ?>" style="margin-top:5px"><?= e($hband) ?></div>
     <div class="muted" style="font-size:11px;margin-top:4px"><?= e(TH('requisition')) ?> health</div>
   </div>

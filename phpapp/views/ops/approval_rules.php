@@ -53,7 +53,7 @@ $applySummary = function ($r) use ($e) {
 //  Built from the existing panel/pill classes. No new UI framework.
 $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'migrated' => ''];
 ?>
-<div class="panel" style="margin-bottom:18px<?= $sp['self_approval'] ? ';border-left:4px solid var(--amber,#d97706);background:#fffdf5' : '' ?>">
+<div class="panel" style="margin-bottom:18px<?= $sp['self_approval'] ? ';border-left:4px solid var(--amber);background:var(--panel)' : '' ?>">
   <h3 class="tab-sub" style="margin-top:0">Who may approve their own request
     <?php if ($sp['self_approval']): ?>
       <span class="pill p-bad" style="font-size:11px">Self-approval is ON</span>
@@ -164,9 +164,9 @@ $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'mi
 </style>
 <div class="ar-split">
   <div class="panel" style="padding:0">
-    <div style="padding:12px 15px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:14px">Rules (<?= count($rules) ?>)</div>
+    <div style="padding:12px 15px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px">Rules (<?= count($rules) ?>)</div>
     <?php foreach ($rules as $r): $on = $sel && (int)$r['id']===(int)$sel['id']; ?>
-      <a href="/recruit-approvals?id=<?= (int)$r['id'] ?>" style="display:block;padding:11px 15px;border-bottom:1px solid var(--line,#eef1f5);color:inherit;text-decoration:none;<?= $on?'background:var(--brand,#1e40af);color:#fff':'' ?>">
+      <a href="/recruit-approvals?id=<?= (int)$r['id'] ?>" style="display:block;padding:11px 15px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;<?= $on?'background:var(--brand);color:var(--on-brand)':'' ?>">
         <div style="font-weight:600;font-size:13.5px"><?= $e($r['name']) ?><?= (int)$r['active']===0?' <span class="pill p-mut" style="font-size:10px">off</span>':'' ?></div>
         <div style="font-size:11.5px;opacity:.85"><?= $e($entities[$r['entity']] ?? $r['entity']) ?> · <?= $e($applySummary($r)) ?></div>
       </a>
@@ -181,7 +181,7 @@ $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'mi
             // nobody can action, and a rule that ties with another. Say both out loud.
             $orphans = $orphans ?? []; $ties = $ties ?? []; ?>
       <?php if ($orphans): ?>
-        <div class="panel" style="border-left:3px solid #b42318;margin-bottom:12px">
+        <div class="panel" style="border-left:3px solid var(--bad);margin-bottom:12px">
           <strong>This policy cannot run as configured.</strong>
           <ul style="margin:6px 0 0 18px">
             <?php foreach ($orphans as $o): ?>
@@ -192,7 +192,7 @@ $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'mi
         </div>
       <?php endif; ?>
       <?php if ($ties): ?>
-        <div class="panel" style="border-left:3px solid #b45309;margin-bottom:12px">
+        <div class="panel" style="border-left:3px solid var(--warn);margin-bottom:12px">
           <strong>Another policy is equally specific and has the same match order.</strong>
           <div class="muted" style="margin-top:4px">
             <?php foreach ($ties as $t): ?><div>· <?= $e($t['name']) ?> (match order <?= (int)$t['sort'] ?>)</div><?php endforeach; ?>
@@ -263,9 +263,9 @@ $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'mi
     <div class="panel" id="levels" style="scroll-margin-top:72px">
       <h3 class="tab-sub">Approval chain (levels)</h3>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:760px">
-        <tr><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Step</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Label</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Approver role</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">SLA days</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Remind after</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Escalate to</th><th></th></tr>
+        <tr><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Step</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Label</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Approver role</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">SLA days</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Remind after</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Escalate to</th><th></th></tr>
         <?php foreach ($levels as $lv): ?>
-        <tr style="border-top:1px solid var(--line,#eef1f5)">
+        <tr style="border-top:1px solid var(--line)">
           <form method="post" style="display:contents"><input type="hidden" name="do" value="level_save"><input type="hidden" name="rule_id" value="<?= (int)$sel['id'] ?>"><input type="hidden" name="level_id" value="<?= (int)$lv['id'] ?>">
             <td style="padding:6px 8px"><input class="form-control" type="number" name="seq" value="<?= (int)$lv['seq'] ?>" style="width:56px"></td>
             <td style="padding:6px 8px"><input class="form-control" name="label" value="<?= $e($lv['label']) ?>" placeholder="e.g. HR Head"></td>
@@ -277,7 +277,7 @@ $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'mi
           </form>
         </tr>
         <?php endforeach; ?>
-        <tr style="border-top:1px solid var(--line,#eef1f5);background:var(--soft,#f6f8fb)">
+        <tr style="border-top:1px solid var(--line);background:var(--soft)">
           <form method="post" style="display:contents"><input type="hidden" name="do" value="level_save"><input type="hidden" name="rule_id" value="<?= (int)$sel['id'] ?>">
             <td style="padding:6px 8px"><input class="form-control" type="number" name="seq" value="<?= (count($levels)+1)*10 ?>" style="width:56px"></td>
             <td style="padding:6px 8px"><input class="form-control" name="label" placeholder="new level"></td>
@@ -314,12 +314,12 @@ $sp = $selfPolicy ?? ['self_approval' => false, 'master_exception' => false, 'mi
       </form>
       <?php if ($pv): ?>
         <?php if ($pv['no_match']): ?>
-          <div style="margin-top:12px;border-left:3px solid #6b7280;padding-left:10px">
+          <div style="margin-top:12px;border-left:3px solid var(--muted);padding-left:10px">
             <strong>No policy matches.</strong>
             <div class="muted">The request would not go through an approval chain. It stays <em>Submitted</em> and is decided directly by an administrator — the behaviour a workspace with no rules configured has always had.</div>
           </div>
         <?php else: ?>
-          <div style="margin-top:12px;border-left:3px solid #1a7f37;padding-left:10px">
+          <div style="margin-top:12px;border-left:3px solid var(--ok);padding-left:10px">
             <strong><?= $e($pv['matched']['name']) ?></strong> would apply.
             <?php if ($pv['ambiguous']): ?><span class="pill p-warn" style="font-size:11px">ties with another rule</span><?php endif; ?>
             <table class="table" style="font-size:13px;margin-top:8px">

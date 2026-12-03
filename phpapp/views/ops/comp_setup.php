@@ -53,9 +53,9 @@ foreach ($defs as $d) $byType[$d['section']][] = $d;
   <h3 class="tab-sub"><?= $e($slabel) ?></h3>
   <div style="overflow-x:auto">
   <table style="width:100%;border-collapse:collapse;min-width:720px">
-    <tr><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Order</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Heading</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Code</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Calculation</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Rate %</th><th style="text-align:center;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Statutory</th><th></th></tr>
+    <tr><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Order</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Heading</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Code</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Calculation</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Rate %</th><th style="text-align:center;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Statutory</th><th></th></tr>
     <?php foreach ($byType[$sk] as $d): ?>
-    <tr style="border-top:1px solid var(--line,#eef1f5)<?= (int)$d['active']===0?';opacity:.5':'' ?>">
+    <tr style="border-top:1px solid var(--line)<?= (int)$d['active']===0?';opacity:.5':'' ?>">
       <form method="post" style="display:contents"><input type="hidden" name="do" value="save"><input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="section" value="<?= $e($sk) ?>">
         <td style="padding:6px 8px"><input class="form-control" type="number" name="sort" value="<?= (int)$d['sort'] ?>" style="width:60px"></td>
         <td style="padding:6px 8px"><input class="form-control" name="name" value="<?= $e($d['name']) ?>" style="min-width:150px"></td>
@@ -69,7 +69,7 @@ foreach ($defs as $d) $byType[$d['section']][] = $d;
     </tr>
     <?php endforeach; ?>
     <!-- add row -->
-    <tr style="border-top:1px solid var(--line,#eef1f5);background:var(--soft,#f6f8fb)">
+    <tr style="border-top:1px solid var(--line);background:var(--soft)">
       <form method="post" style="display:contents"><input type="hidden" name="do" value="save"><input type="hidden" name="section" value="<?= $e($sk) ?>">
         <td style="padding:6px 8px"><input class="form-control" type="number" name="sort" placeholder="99" style="width:60px"></td>
         <td style="padding:6px 8px"><input class="form-control" name="name" placeholder="New heading" style="min-width:150px"></td>

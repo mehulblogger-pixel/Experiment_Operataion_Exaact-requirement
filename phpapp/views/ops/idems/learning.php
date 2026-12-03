@@ -35,8 +35,8 @@
 <?php endif; ?>
 
 <div class="chip-row" style="margin:12px 0">
-  <a class="ct" href="/learning" style="<?= $scope===''?'background:var(--brand);color:#fff;border-color:var(--brand)':'' ?>">All</a>
-  <?php foreach ($scopes as $k=>$v): ?><a class="ct" href="/learning?scope=<?= e($k) ?>" style="<?= $scope===$k?'background:var(--brand);color:#fff;border-color:var(--brand)':'' ?>"><?= $v ?></a><?php endforeach; ?>
+  <a class="ct" href="/learning" style="<?= $scope===''?'background:var(--brand);color:var(--on-brand);border-color:var(--brand)':'' ?>">All</a>
+  <?php foreach ($scopes as $k=>$v): ?><a class="ct" href="/learning?scope=<?= e($k) ?>" style="<?= $scope===$k?'background:var(--brand);color:var(--on-brand);border-color:var(--brand)':'' ?>"><?= $v ?></a><?php endforeach; ?>
 </div>
 
 <div class="panel" style="padding:0;overflow:hidden">

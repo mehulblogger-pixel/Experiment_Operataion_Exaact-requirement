@@ -1,7 +1,7 @@
 <?php $badge = ['DRAFT' => 'AMBER', 'CURRENT' => 'GREEN', 'SUPERSEDED' => 'GREY', 'WITHDRAWN' => 'RED']; ?>
 <div class="master-head">
   <div><h1>Controlled documents</h1>
-    <p class="sub"><?= (int)($counts['current'] ?? 0) ?> current<?php if (!empty($counts['review_due'])): ?> · <span style="color:#b5751a"><?= (int)$counts['review_due'] ?> overdue for review</span><?php endif; ?> · policies, procedures &amp; forms under version control (ISO §8.3)</p></div>
+    <p class="sub"><?= (int)($counts['current'] ?? 0) ?> current<?php if (!empty($counts['review_due'])): ?> · <span style="color:var(--gold)"><?= (int)$counts['review_due'] ?> overdue for review</span><?php endif; ?> · policies, procedures &amp; forms under version control (ISO §8.3)</p></div>
   <?php if ($canEdit): ?><a class="btn" href="/cdoc-new">+ Add a document</a><?php endif; ?>
 </div>
 <form method="get" action="/cdocs" class="filter-bar">
@@ -20,7 +20,7 @@
     <td><?= e(cdoc_type_label($r['doc_type'])) ?></td>
     <td><?= e($r['revision'] ?: '—') ?></td>
     <td><?= e($r['approved_on'] ?: '—') ?></td>
-    <td<?= $due ? ' style="color:#b5751a;font-weight:600"' : '' ?>><?= e($r['review_due'] ?: '—') ?></td>
+    <td<?= $due ? ' style="color:var(--gold);font-weight:600"' : '' ?>><?= e($r['review_due'] ?: '—') ?></td>
     <td><span class="badge <?= $badge[$r['status']] ?? 'GREY' ?>"><?= e($r['status']) ?></span></td>
   </tr>
   <?php endforeach; ?>

@@ -29,9 +29,9 @@
       <td><?= e($r['code']) ?></td>
       <td><?= e($r['name'] ?: '—') ?></td>
       <td><?= $r['hrP']===null?'—':e(rtrim(rtrim((string)$r['hrP'],'0'),'.') ?: '0') ?></td>
-      <td<?= ($r['flag']==='MISMATCH' && (float)$r['hrP']!==(float)$r['ourP'])?' style="background:#fdecea"':'' ?>><?= $r['ourP']===null?'—':(int)$r['ourP'] ?></td>
+      <td<?= ($r['flag']==='MISMATCH' && (float)$r['hrP']!==(float)$r['ourP'])?' style="background:var(--bad-bg)"':'' ?>><?= $r['ourP']===null?'—':(int)$r['ourP'] ?></td>
       <td><?= $r['hrL']===null?'—':e(rtrim(rtrim((string)$r['hrL'],'0'),'.') ?: '0') ?></td>
-      <td<?= ($r['flag']==='MISMATCH' && (float)$r['hrL']!==(float)$r['ourL'])?' style="background:#fdecea"':'' ?>><?= $r['ourL']===null?'—':(int)$r['ourL'] ?></td>
+      <td<?= ($r['flag']==='MISMATCH' && (float)$r['hrL']!==(float)$r['ourL'])?' style="background:var(--bad-bg)"':'' ?>><?= $r['ourL']===null?'—':(int)$r['ourL'] ?></td>
       <td><span class="badge <?= $badge ?>"><?= e($r['flag']) ?></span></td>
     </tr>
     <?php endforeach; ?>

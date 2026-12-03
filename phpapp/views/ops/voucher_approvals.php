@@ -79,20 +79,20 @@ $help = function ($r) {
 </div>
 
 <?php if (!empty($noLine)): ?>
-  <div class="panel" style="max-width:900px;border-left:3px solid var(--warn,#b45309)">
+  <div class="panel" style="max-width:900px;border-left:3px solid var(--warn)">
     <strong>⚠ <?= count($noLine) ?> team member<?= count($noLine) == 1 ? ' has' : 's have' ?> vouchers but no "Reports to":</strong>
     <?= e(implode(', ', array_slice(array_map(fn($r) => (string)$r['name'], $noLine), 0, 8))) ?><?= count($noLine) > 8 ? ' …' : '' ?>.
     <span class="muted">Their vouchers wait for an administrator. Fill in "Reports to" on each team-member record.</span>
   </div>
 <?php endif; ?>
 <?php if (!empty($noHolder)): ?>
-  <div class="panel" style="max-width:900px;border-left:3px solid var(--warn,#b45309)">
+  <div class="panel" style="max-width:900px;border-left:3px solid var(--warn)">
     <strong>⚠ Nobody active holds <?= e(implode(', ', $noHolder)) ?>.</strong>
     <span class="muted">A voucher that needs that level waits for an administrator. Give the role to the right person, or remove the level.</span>
   </div>
 <?php endif; ?>
 <?php if (empty($finAll)): ?>
-  <div class="panel" style="max-width:900px;border-left:3px solid var(--warn,#b45309)">
+  <div class="panel" style="max-width:900px;border-left:3px solid var(--warn)">
     <strong>⚠ No Finance person covers all offices.</strong>
     <span class="muted">A "Central Finance" level, or the default when no Finance person covers a voucher's office, will wait for an administrator.</span>
   </div>

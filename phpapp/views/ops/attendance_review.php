@@ -20,14 +20,14 @@
     <p class="muted" style="margin:0 0 10px"><?= count($rows) ?> entr<?= count($rows) === 1 ? 'y' : 'ies' ?> flagged. Send back to the inspector to re-mark, clear if it's actually fine, or escalate to the reporting manager.</p>
     <div style="display:flex;flex-direction:column;gap:0">
       <?php foreach ($rows as $r): ?>
-        <div style="padding:11px 0;border-top:1px solid var(--line,#e5e7eb)">
+        <div style="padding:11px 0;border-top:1px solid var(--line)">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline">
             <strong style="font-size:14.5px"><?= e($r['inspector_name'] ?: ('Inspector #' . (int)$r['inspector_id'])) ?></strong>
             <span class="mono muted" style="font-size:12.5px"><?= e($r['att_date']) ?></span>
             <span class="pill p-mut" style="font-size:10px"><?= e($r['status']) ?></span>
             <?php if (($r['review_status'] ?? '') === 'ESCALATED'): ?><span class="pill p-bad" style="font-size:10px">escalated</span><?php endif; ?>
           </div>
-          <div style="color:var(--bad,#b91c1c);font-size:13px;margin-top:2px">⚑ <?= e($r['flag_reason']) ?></div>
+          <div style="color:var(--bad);font-size:13px;margin-top:2px">⚑ <?= e($r['flag_reason']) ?></div>
           <form method="post" action="/attendance-review" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px">
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">

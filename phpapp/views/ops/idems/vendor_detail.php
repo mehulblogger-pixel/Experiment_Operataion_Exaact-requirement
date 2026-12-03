@@ -14,7 +14,7 @@
     }
   };
   [$pc,$pl] = $statusPill($st);
-  $scoreCol = function($s){ $s=(float)$s; if($s>=90) return '#15803d'; if($s>=75) return '#2563eb'; if($s>=60) return '#b45309'; if($s>=40) return '#c2410c'; return 'var(--bad)'; };
+  $scoreCol = function($s){ $s=(float)$s; if($s>=90) return 'var(--ok)'; if($s>=75) return 'var(--info-ink)'; if($s>=60) return 'var(--warn)'; if($s>=40) return 'var(--warn)'; return 'var(--bad)'; };
   $today = date('Y-m-d');
   $vname = $partner['display_name'] ?: $partner['legal_name'];
 ?>
@@ -27,7 +27,7 @@
 <?php // ---- Module 16: one scorecard consolidating the signals that already exist ---- ?>
 <?php if (!empty($scorecard)): $sc = $scorecard;
   $bandTone = fn($b) => in_array(strtoupper((string)$b), ['A','EXCELLENT','GOOD','LOW'], true) ? 'var(--ok)'
-                      : (in_array(strtoupper((string)$b), ['C','D','POOR','HIGH','CRITICAL'], true) ? 'var(--bad)' : 'var(--warn,#b45309)'); ?>
+                      : (in_array(strtoupper((string)$b), ['C','D','POOR','HIGH','CRITICAL'], true) ? 'var(--bad)' : 'var(--warn)'); ?>
 <div class="panel" style="margin-bottom:14px">
   <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px">Scorecard <span style="text-transform:none">— consolidated from performance, delivery, expediting and qualification</span></div>
   <div style="display:flex;flex-wrap:wrap;gap:14px">
@@ -200,7 +200,7 @@
 
 <?php // ---- Expediting performance (commitment & forecast reliability) ---- ?>
 <?php if (!empty($xperf) && ($xperf['commitments']['total'] > 0 || $xperf['forecast']['compared'] > 0)):
-  $rel = $xperf['commitments']['reliability_pct']; $relCol = $rel===null?'var(--muted)':($rel>=85?'#15803d':($rel>=60?'#b45309':'var(--bad)'));
+  $rel = $xperf['commitments']['reliability_pct']; $relCol = $rel===null?'var(--muted)':($rel>=85?'var(--ok)':($rel>=60?'var(--warn)':'var(--bad)'));
   $opt = $xperf['forecast']['optimism_pct'];
 ?>
 <div class="panel" style="margin-top:14px">
@@ -213,7 +213,7 @@
   </div>
   <?php // ---- Predictive delivery risk (Phase 6) across open POs ---- ?>
   <?php if (!empty($xrisk) && (int)($xrisk['open_pos']??0) > 0):
-    $vb = $xrisk['band']; $vc = $vb==='CRITICAL'?'#dc2626':($vb==='HIGH'?'#c2410c':($vb==='MEDIUM'?'#b45309':'#15803d'));
+    $vb = $xrisk['band']; $vc = $vb==='CRITICAL'?'var(--bad)':($vb==='HIGH'?'var(--warn)':($vb==='MEDIUM'?'var(--warn)':'var(--ok)'));
     $w = $xrisk['worst'] ?? null;
   ?>
   <div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">

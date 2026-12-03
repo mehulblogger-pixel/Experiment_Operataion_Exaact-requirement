@@ -9,8 +9,8 @@
       default: return ['p-bad','Delayed'];
     }
   };
-  $progCol = function($s){ $s=(float)$s; if($s>=90) return '#15803d'; if($s>=50) return '#2563eb'; if($s>0) return '#b45309'; return 'var(--muted)'; };
-  $riskCol = function($b){ switch($b){ case 'CRITICAL': return '#dc2626'; case 'HIGH': return '#c2410c'; case 'MEDIUM': return '#b45309'; case 'LOW': return '#15803d'; default: return 'var(--muted)'; } };
+  $progCol = function($s){ $s=(float)$s; if($s>=90) return 'var(--ok)'; if($s>=50) return 'var(--info-ink)'; if($s>0) return 'var(--warn)'; return 'var(--muted)'; };
+  $riskCol = function($b){ switch($b){ case 'CRITICAL': return 'var(--bad)'; case 'HIGH': return 'var(--warn)'; case 'MEDIUM': return 'var(--warn)'; case 'LOW': return 'var(--ok)'; default: return 'var(--muted)'; } };
   $num = function($v){ return $v===null ? '—' : rtrim(rtrim(nf((float)$v,1),'0'),'.'); };
   $fmtD = function($s){ $s=trim((string)$s); if($s==='')return '—'; $t=strtotime($s); return $t?date('d-M-Y',$t):$s; };
 ?>
@@ -60,7 +60,7 @@
     </div>
     <div style="text-align:center;min-width:150px">
       <div class="muted" style="font-size:10px">BINDING DELIVERY</div>
-      <div style="font-size:12.5px;font-variant-numeric:tabular-nums"><?= $fmtD($p['forecast']) ?><?php if ($p['variance']!==null && $p['variance']>0): ?> <span style="color:var(--bad);font-weight:700">+<?= (int)$p['variance'] ?>d</span><?php elseif ($p['variance']!==null): ?> <span style="color:#15803d;font-weight:600">on time</span><?php endif; ?></div>
+      <div style="font-size:12.5px;font-variant-numeric:tabular-nums"><?= $fmtD($p['forecast']) ?><?php if ($p['variance']!==null && $p['variance']>0): ?> <span style="color:var(--bad);font-weight:700">+<?= (int)$p['variance'] ?>d</span><?php elseif ($p['variance']!==null): ?> <span style="color:var(--ok);font-weight:600">on time</span><?php endif; ?></div>
       <?php if ($p['binding_po']!==''): ?><div class="muted" style="font-size:10px">via <?= e($p['binding_po']) ?></div><?php endif; ?>
     </div>
   </summary>
@@ -78,7 +78,7 @@
           <td><?php if($c['risk']!==null): ?><span style="font-weight:700;color:<?= $crc ?>"><?= e(ucfirst(strtolower($c['risk']))) ?></span><?php if(($c['risk_score']??null)!==null && $c['risk']!=='LOW'): ?> <span class="muted" style="font-size:10px;font-variant-numeric:tabular-nums"><?= (int)$c['risk_score'] ?></span><?php endif; ?><?php else: ?><span class="muted">—</span><?php endif; ?></td>
           <td style="font-variant-numeric:tabular-nums"><?= $fmtD($c['required']) ?></td>
           <td style="font-variant-numeric:tabular-nums"><?= $fmtD($c['forecast']) ?></td>
-          <td><?php $v=$c['variance']; if($v===null): ?>—<?php else: ?><span style="<?= $v>0?'color:var(--bad);font-weight:700':($v<0?'color:#15803d':'') ?>"><?= ($v>0?'+':'').(int)$v ?></span><?php endif; ?></td>
+          <td><?php $v=$c['variance']; if($v===null): ?>—<?php else: ?><span style="<?= $v>0?'color:var(--bad);font-weight:700':($v<0?'color:var(--ok)':'') ?>"><?= ($v>0?'+':'').(int)$v ?></span><?php endif; ?></td>
         </tr>
         <?php endforeach; ?>
       </tbody>

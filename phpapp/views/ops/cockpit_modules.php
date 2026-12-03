@@ -37,35 +37,35 @@ $featCard = function ($card) use ($featCat, $featOff, $e) {
 ?>
 <style>
   .ck{max-width:760px}
-  .ck .mod,.ck .hmod{border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:var(--card,#fff)}
+  .ck .mod,.ck .hmod{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:var(--card)}
   .ck .hmod .hd,.ck .mod .hd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
   .ck .hmod h3,.ck .mod h3{margin:0;font-size:16px}
-  .ck .hmod .blurb,.ck .mod .blurb{color:#6b7280;font-size:13.5px;margin:3px 0 0}
-  .ck .why{font-size:12px;color:#0b6b86;margin:8px 0 0}
+  .ck .hmod .blurb,.ck .mod .blurb{color:var(--muted);font-size:13.5px;margin:3px 0 0}
+  .ck .why{font-size:12px;color:var(--info);margin:8px 0 0}
   .ck .feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .ck .feat{font-size:12px;background:#eef2ff;color:#3949ab;border:1px solid #dfe4ff;border-radius:999px;padding:3px 9px}
+  .ck .feat{font-size:12px;background:var(--purple-bg);color:var(--info-ink);border:1px solid var(--info-line);border-radius:999px;padding:3px 9px}
   .ck .on-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
-  .ck .is-on{background:#e7f6ee;color:#137a4b;border:1px solid #bfe0cd}
-  .ck .is-off{background:#eef1f5;color:#5c6b80;border:1px solid #dbe2ec}
-  .ck .is-locked{background:#f4ecfb;color:#6b3fa0;border:1px solid #e0cff2}
-  .ck .core{font-size:11.5px;color:#8494a8}
-  .ck .confirm{border:1px solid #f0c2c0;background:#fdf3f3;border-radius:12px;padding:14px 16px;margin-bottom:14px}
-  .ck .confirm h3{margin:0 0 6px;font-size:15px;color:#b42318}
+  .ck .is-on{background:var(--ok-bg);color:var(--ok-ink);border:1px solid var(--ok-line)}
+  .ck .is-off{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .ck .is-locked{background:var(--purple-bg);color:var(--info-ink);border:1px solid var(--info-line)}
+  .ck .core{font-size:11.5px;color:var(--field-line)}
+  .ck .confirm{border:1px solid var(--bad-line);background:var(--bad-bg);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .ck .confirm h3{margin:0 0 6px;font-size:15px;color:var(--bad)}
   .ck .confirm ul{margin:6px 0 12px 18px;padding:0}
   .ck-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .ck .fx{margin-top:12px;border-top:1px solid var(--line,#e5e7eb);padding-top:8px}
+  .ck .fx{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
   .ck .fx summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
-  .ck .fx-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line,#eef0f2);cursor:pointer}
-  .ck .fx-t{flex:1;min-width:0} .ck .fx-t b{display:block;font-size:14px} .ck .fx-t span{color:#6b7280;font-size:12.5px}
-  .ck .fx-sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:#c9d2d1;position:relative;flex:none;cursor:pointer;margin:0;transition:background .15s}
-  .ck .fx-sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
-  .ck .fx-sw:checked{background:var(--brand,#145f5a)} .ck .fx-sw:checked::after{left:21px}
-  .ck .fx-sw:focus-visible{outline:2px solid var(--focus,#2563eb);outline-offset:2px}
-  .ck .qs{border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--card,#fff)}
+  .ck .fx-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .ck .fx-t{flex:1;min-width:0} .ck .fx-t b{display:block;font-size:14px} .ck .fx-t span{color:var(--muted);font-size:12.5px}
+  .ck .fx-sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;margin:0;transition:background .15s}
+  .ck .fx-sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--card);transition:left .15s}
+  .ck .fx-sw:checked{background:var(--brand)} .ck .fx-sw:checked::after{left:21px}
+  .ck .fx-sw:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .ck .qs{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--card)}
   .ck .qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
   @media (max-width:640px){.ck .qs-grid{grid-template-columns:1fr}}
-  .ck .qs-p{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px;background:var(--bg,#f6f8f8)}
-  .ck .qs-p b{display:block} .ck .qs-p span{display:block;color:#6b7280;font-size:13px;margin:2px 0 10px}
+  .ck .qs-p{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+  .ck .qs-p b{display:block} .ck .qs-p span{display:block;color:var(--muted);font-size:13px;margin:2px 0 10px}
 </style>
 
 <div class="ck">
@@ -89,7 +89,7 @@ $featCard = function ($card) use ($featCat, $featOff, $e) {
   </div>
 
   <?php if ($presetAsk !== ''): ?>
-    <div class="confirm" id="preset-confirm" style="border-color:#9ccfc8;background:#f2faf8">
+    <div class="confirm" id="preset-confirm" style="border-color:var(--ok-line);background:var(--soft)">
       <?php if ($presetAsk === 'simple'): ?>
         <h3 style="color:inherit">Use Simple start?</h3>
         <p style="margin:.2em 0;font-size:13.5px">This switches OFF:</p>
@@ -163,7 +163,7 @@ $featCard = function ($card) use ($featCat, $featOff, $e) {
             // With the module on but that switch off, nobody sees it — say so,
             // and let the platform owner switch it on from here (owner, 8 Nov 2026).
         if ($key === 'connect' && $m['on'] && function_exists('connect_enabled') && !connect_enabled()): ?>
-        <div style="margin-top:8px;padding:10px 12px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;font-size:13px">
+        <div style="margin-top:8px;padding:10px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:10px;font-size:13px">
           <b>Switched on here, but the Marketplace itself is switched off</b>, so it is not in the menu and the public marketplace page is closed.
           <?php if (function_exists('superadmin_can') && superadmin_can()): ?>
             <form method="post" action="/marketplace-toggle" style="display:inline-block;margin:6px 0 0">

@@ -44,7 +44,7 @@ $today = date('Y-m-d');
     <div style="display:flex;flex-direction:column;gap:2px">
     <?php foreach ($open as $t):
       $overdue = $t['due_on'] && $t['due_on'] < $today; ?>
-      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,#e5e5e5)">
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)">
         <form method="post" action="/tasks" style="margin:0">
           <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
           <input type="hidden" name="do" value="done">
@@ -70,7 +70,7 @@ $today = date('Y-m-d');
   <h3 class="tab-sub" style="margin-top:0">Recently done</h3>
   <div style="display:flex;flex-direction:column;gap:2px">
   <?php foreach ($recentDone as $t): ?>
-    <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5);opacity:.6">
+    <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);opacity:.6">
       <form method="post" action="/tasks" style="margin:0">
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="do" value="reopen">

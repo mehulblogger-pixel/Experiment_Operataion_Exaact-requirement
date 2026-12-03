@@ -22,7 +22,7 @@
     <div style="display:flex;flex-wrap:wrap;gap:4px">
       <?php $ci = 0; foreach ($cStage['steps'] as $sk => $sl): $ci++;
         $done = $ci < $cStage['pos']; $here = $ci === $cStage['pos']; ?>
-        <span style="font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);<?= $here ? 'background:var(--accent,#2b6cff);color:#fff;font-weight:700;border-color:transparent' : ($done ? 'color:var(--ok);border-color:var(--ok)' : 'color:var(--muted)') ?>"><?= $done ? '✓ ' : '' ?><?= e($sl) ?></span>
+        <span style="font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);<?= $here ? 'background:var(--accent);color:var(--on-brand);font-weight:700;border-color:transparent' : ($done ? 'color:var(--ok);border-color:var(--ok)' : 'color:var(--muted)') ?>"><?= $done ? '✓ ' : '' ?><?= e($sl) ?></span>
       <?php endforeach; ?>
     </div>
   </div>

@@ -100,7 +100,7 @@
         // at staff/global scope: inspections, revenue, open concerns, ratings and
         // reports pending, with one-tap actions. No duplicate metric code. ?>
   <?php if (function_exists('connect_enabled') && connect_enabled() && function_exists('connect_kpi_render')): ?>
-    <h2 style="font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#777);margin:18px 0 2px">Service &amp; marketplace KPIs</h2>
+    <h2 style="font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 0 2px">Service &amp; marketplace KPIs</h2>
     <?php connect_kpi_render(connect_kpi_board(['audience' => 'staff'])); ?>
   <?php endif; ?>
   <?php // Module 36 — ambient licence/subscription health, so an admin sees a lapse or

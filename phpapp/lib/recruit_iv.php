@@ -704,7 +704,7 @@ function recruit_iv_panel($cand) {
     <div class="panel">
       <h3 class="tab-sub">Interviews <span class="muted" style="font-weight:400">(<?= count($ivs) ?>)</span></h3>
       <?php if ($can): ?>
-      <form method="post" action="/candidate-interview?id=<?= (int)$cand['id'] ?>" style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:11px 13px;margin-bottom:12px">
+      <form method="post" action="/candidate-interview?id=<?= (int)$cand['id'] ?>" style="border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:12px">
         <input type="hidden" name="do" value="schedule">
         <b style="font-size:12.5px">Schedule an interview</b>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px">
@@ -760,7 +760,7 @@ function recruit_iv_panel($cand) {
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="ivp-list" style="max-height:170px;overflow:auto;border:1px solid var(--line,#e5e7eb);border-radius:9px;padding:9px 11px;background:var(--surface,#fff)">
+          <div class="ivp-list" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface)">
             <?php foreach ($ivByDept as $dn => $us): ?>
               <div class="ivp-grp" data-dept="<?= $e($dn) ?>">
                 <div class="muted" style="font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:4px 0 3px"><?= $e($dn) ?></div>
@@ -800,7 +800,7 @@ function recruit_iv_panel($cand) {
             $flowCls = function_exists('rpipe_current_state') ? (rpipe_current_state($cand)['class'] ?? 'ACTIVE') : 'ACTIVE';
             $ivStNow = strtoupper((string)($cand['stage'] ?? ''));
             if ($ov && ($ov['why'] !== '')): $ivStages = function_exists('lk_options_or') ? lk_options_or('candidate_stage', CAND_STAGES) : CAND_STAGES; ?>
-        <div style="border:1px solid <?= $ov['conflict'] ? '#fcd34d' : 'var(--line,#e5e7eb)' ?>;background:<?= $ov['conflict'] ? '#fffbeb' : 'var(--soft,#f8fafc)' ?>;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px">
+        <div style="border:1px solid <?= $ov['conflict'] ? 'var(--warn-line)' : 'var(--line)' ?>;background:<?= $ov['conflict'] ? 'var(--warn-bg)' : 'var(--soft)' ?>;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px">
           <b><?= $ov['conflict'] ? '⚖️ The interview levels disagree' : 'Where the interviews stand' ?></b><br><?= $e($ov['why']) ?>
           <?php if ($can && $ov['suggest'] && $flowCls === 'ACTIVE' && $ivStNow !== $ov['suggest'] && !in_array($ivStNow, ['ACCEPTED', 'WITHDRAWN', 'REJECTED', 'OFFER_DECLINED'], true)): ?>
           <form method="post" action="/candidate-stage?id=<?= (int)$cand['id'] ?>" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -815,7 +815,7 @@ function recruit_iv_panel($cand) {
       <?php endif; ?>
       <?php foreach ($ivs as $iv): $st = (string)$iv['result'];
             $ivScores = iv_scores((int)$iv['id']); $ivSum = iv_score_summary((int)$iv['id']); $ivMembers = iv_panel_members($iv); ?>
-        <div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:11px 13px;margin-bottom:10px">
+        <div style="border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:10px">
           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
             <b><?= $e($iv['round']) ?> · <?= $e($iv['mode']) ?><?= $iv['scheduled_at'] ? ' · ' . $e(function_exists('fdate') ? fdate(substr($iv['scheduled_at'],0,10), substr($iv['scheduled_at'],0,10)) . ' ' . substr($iv['scheduled_at'],11,5) : $iv['scheduled_at']) : '' ?></b>
             <span class="pill <?= $pill[$st] ?? 'p-mut' ?>"><?= $e(IV_RESULTS[$st] ?? $st) ?><?= (int)$iv['rating'] ? ' · ' . str_repeat('★', (int)$iv['rating']) : '' ?></span>
@@ -826,7 +826,7 @@ function recruit_iv_panel($cand) {
           <?php if ($iv['recommendation'] || $iv['comments']): ?><div style="font-size:12.5px;margin-top:4px"><?= $iv['recommendation'] ? '<b>' . $e($iv['recommendation']) . '</b> — ' : '' ?><?= $e($iv['comments']) ?></div><?php endif; ?>
           <?php // Individual panel-member scores, with the average across the panel. ?>
           <?php if ($ivScores): ?>
-          <div style="margin-top:7px;border-top:1px dashed var(--line,#e5e7eb);padding-top:7px">
+          <div style="margin-top:7px;border-top:1px dashed var(--line);padding-top:7px">
             <div class="muted" style="font-size:11.5px;font-weight:600;margin-bottom:3px">Panel scores<?= $ivSum['rated'] ? ' · average ' . $ivSum['avg'] . ' ★ (' . $ivSum['rated'] . ')' : '' ?></div>
             <?php foreach ($ivScores as $sc): ?>
               <div style="font-size:12.5px;padding:2px 0"><b><?= $e($sc['member']) ?></b><?= (int)$sc['rating'] ? ' · ' . str_repeat('★', (int)$sc['rating']) : '' ?><?= $sc['recommendation'] ? ' · ' . $e($sc['recommendation']) : '' ?><?= trim((string)$sc['comments']) !== '' ? ' — ' . $e($sc['comments']) : '' ?>
@@ -836,8 +836,8 @@ function recruit_iv_panel($cand) {
           </div>
           <?php endif; ?>
           <?php if ($can): ?>
-          <details style="margin-top:7px"><summary style="cursor:pointer;font-size:12px;color:var(--brand,#1e40af)">Add / edit a panel member's score</summary>
-            <form method="post" action="/candidate-interview?id=<?= (int)$cand['id'] ?>" style="margin-top:8px;border:1px solid var(--line-2,#eef1f5);border-radius:8px;padding:9px 11px">
+          <details style="margin-top:7px"><summary style="cursor:pointer;font-size:12px;color:var(--brand)">Add / edit a panel member's score</summary>
+            <form method="post" action="/candidate-interview?id=<?= (int)$cand['id'] ?>" style="margin-top:8px;border:1px solid var(--line-2);border-radius:8px;padding:9px 11px">
               <input type="hidden" name="do" value="score_save"><input type="hidden" name="iv_id" value="<?= (int)$iv['id'] ?>">
               <div style="display:grid;grid-template-columns:1.4fr .7fr 1fr;gap:9px">
                 <div><label class="ff-l">Interviewer</label>
@@ -851,7 +851,7 @@ function recruit_iv_panel($cand) {
               <div style="margin-top:8px"><button class="btn secondary" style="padding:5px 12px;font-size:12.5px">Save this interviewer's score</button></div>
             </form>
           </details>
-          <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--brand,#1e40af)">Record / edit overall outcome</summary>
+          <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--brand)">Record / edit overall outcome</summary>
             <form method="post" action="/candidate-interview?id=<?= (int)$cand['id'] ?>" style="margin-top:8px">
               <input type="hidden" name="do" value="record"><input type="hidden" name="iv_id" value="<?= (int)$iv['id'] ?>">
               <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
@@ -876,7 +876,7 @@ function recruit_iv_panel($cand) {
         </div>
       <?php endforeach; ?>
     </div>
-    <style>.ff-l{display:block;font-size:11.5px;font-weight:600;color:var(--muted,#656e7a);margin-bottom:3px}</style>
+    <style>.ff-l{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:3px}</style>
     <?php
 }
 
@@ -909,9 +909,9 @@ function recruit_docs_panel($cand) {
       <?php endif; ?>
       <?php if (!$docs): ?><p class="muted">No documents yet — add the ones you need to the checklist.</p><?php else: ?>
       <table style="width:100%;border-collapse:collapse">
-        <tr><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Document</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Status</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted,#656e7a);padding:6px 8px">Dates</th><th></th></tr>
+        <tr><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Document</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Status</th><th style="text-align:left;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:6px 8px">Dates</th><th></th></tr>
         <?php foreach ($docs as $d): $st = doc_effective_status($d); ?>
-        <tr style="border-top:1px solid var(--line,#eef1f5)">
+        <tr style="border-top:1px solid var(--line)">
           <td style="padding:8px"><b><?= $e($d['doc_type']) ?></b><?= (int)$d['sensitive'] ? ' <span class="pill p-mut" style="font-size:10px">sensitive</span>' : '' ?>
             <?php if ($d['file_name']): ?><br>
               <?php if (doc_can_download($d) && $d['file_data']): ?><a href="<?= $e($d['file_data']) ?>" download="<?= $e($d['file_name']) ?>" style="font-size:12px"><?= $e($d['file_name']) ?></a>
@@ -921,7 +921,7 @@ function recruit_docs_panel($cand) {
           </td>
           <td style="padding:8px"><span class="pill <?= $pill[$st] ?? 'p-mut' ?>"><?= $e(DOC_STATUSES[$st] ?? $st) ?></span>
             <?php if ($d['verifier'] && $st==='VERIFIED'): ?><div class="muted" style="font-size:11px"><?= $e($d['verifier']) ?></div><?php endif; ?></td>
-          <td style="padding:8px;font-size:12px;color:var(--muted,#656e7a)"><?= $d['issue_date'] ? 'Issued ' . $e($d['issue_date']) : '' ?><?= $d['expiry_date'] ? '<br>Expires ' . $e($d['expiry_date']) : '' ?></td>
+          <td style="padding:8px;font-size:12px;color:var(--muted)"><?= $d['issue_date'] ? 'Issued ' . $e($d['issue_date']) : '' ?><?= $d['expiry_date'] ? '<br>Expires ' . $e($d['expiry_date']) : '' ?></td>
           <td style="padding:8px;white-space:nowrap">
             <?php if ($can): ?>
               <?php if (in_array($st, ['UPLOADED','UNDER_REVIEW','RESUBMIT'], true)): ?>

@@ -1,7 +1,7 @@
 <?php
 $sbadge = ['REQUESTED' => 'AMBER', 'RECEIVED' => 'GREEN', 'DECLINED' => 'GREY'][$s['status']] ?? 'GREY';
 $ee = fn($x) => e((string)$x);
-$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:180px;color:#697787;font-weight:600">' . e($lbl) . '</th><td>' . $val . '</td></tr>' : '';
+$row = fn($lbl, $val) => $val !== '' && $val !== null ? '<tr><th style="text-align:left;width:180px;color:var(--muted);font-weight:600">' . e($lbl) . '</th><td>' . $val . '</td></tr>' : '';
 $received = $s['status'] === 'RECEIVED';
 $scoreFrac = ($s['score'] !== null && $s['score'] !== '') ? $s['score'] / max(1, $scale) : null;
 $scoreBadge = $scoreFrac === null ? 'GREY' : ($scoreFrac >= 0.8 ? 'GREEN' : ($scoreFrac >= 0.5 ? 'AMBER' : 'RED'));
@@ -62,7 +62,7 @@ $needFollow = (int)$s['followup_needed'] === 1 && (int)$s['followup_done'] === 0
 
       <?php if ($aspects): ?>
       <div style="margin-top:12px">
-        <label style="font-weight:600;font-size:13px;color:#697787">By aspect (optional)</label>
+        <label style="font-weight:600;font-size:13px;color:var(--muted)">By aspect (optional)</label>
         <div class="form-grid" style="margin-top:6px">
           <?php foreach ($aspects as $code => $label): ?>
             <div class="ff"><label><?= e($label) ?></label>
@@ -94,7 +94,7 @@ $needFollow = (int)$s['followup_needed'] === 1 && (int)$s['followup_done'] === 0
 <?php endif; ?>
 
 <?php if ($canEdit && $needFollow): ?>
-<div class="card" style="margin-top:20px;max-width:520px;border-left:3px solid #b3402f">
+<div class="card" style="margin-top:20px;max-width:520px;border-left:3px solid var(--bad)">
   <h4 style="margin-top:0">Close the follow-up</h4>
   <p class="muted" style="font-size:13px">This response scored low. Record what was done about it — a call back, a correction, a nonconformity raised.</p>
   <form method="post" action="/satisfaction-followup">

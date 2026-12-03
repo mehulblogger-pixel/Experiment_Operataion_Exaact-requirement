@@ -16,9 +16,9 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
     #fdForm .tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
     #fdForm .tbl,#fdForm .tbl tbody,#fdForm .tbl tr,#fdForm .tbl td{display:block;width:auto}
     #fdForm .tbl{min-width:0!important}
-    #fdForm .tbl tr.fd-row{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:#fff}
+    #fdForm .tbl tr.fd-row{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--card)}
     #fdForm .tbl td{border:0;padding:6px 0!important;text-align:left!important}
-    #fdForm .tbl td::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:600;color:#64748b;margin-bottom:4px}
+    #fdForm .tbl td::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
     #fdForm .tbl td[data-l="Order"]::before{margin-bottom:6px}
     #fdForm .tbl .form-control{width:100%;min-width:0!important;font-size:16px}
     #fdForm div[style*="overflow-x"]{overflow-x:visible!important}
@@ -31,7 +31,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
 <?php if ($sel === ''): ?>
   <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px">
     <?php foreach ($forms as $k => $f): ?>
-      <a class="card" href="/form-designer?form=<?= $e($k) ?>" style="display:block;min-width:220px;flex:1 1 220px;padding:16px;border:1px solid #e5e7eb;border-radius:12px;text-decoration:none;color:#1f2937;background:#fff">
+      <a class="card" href="/form-designer?form=<?= $e($k) ?>" style="display:block;min-width:220px;flex:1 1 220px;padding:16px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--card)">
         <div style="font-size:22px"><?= $e($f['icon'] ?? '📝') ?></div>
         <div style="font-weight:700;margin-top:6px"><?= $e($f['label'] ?? $k) ?></div>
         <div class="muted" style="font-size:13px;margin-top:2px"><?= (int) count($f['fields'] ?? []) ?> standard fields · <?= $e($f['help'] ?? 'Design this form') ?></div>
@@ -55,10 +55,10 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
   <h2 style="margin:.2em 0"><?= $e($form['icon'] ?? '📝') ?> <?= $e($form['label'] ?? $sel) ?></h2>
 
   <!-- ============ CARD 1 — STANDARD (built-in) FIELDS ============ -->
-  <div class="card" style="padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;margin-top:12px">
+  <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:12px">
     <h3 style="margin:.1em 0 .1em">Standard fields</h3>
     <p class="muted" style="margin-top:0;font-size:13px">These come built in. Rename them, reorder them with ▲ ▼, make them required or optional, or <strong>hide</strong> the ones you don’t use.</p>
-    <p class="muted" style="margin:6px 0 0;font-size:13px;background:#f6f8fb;border-left:3px solid #cbd5e1;padding:8px 11px;border-radius:0 7px 7px 0">
+    <p class="muted" style="margin:6px 0 0;font-size:13px;background:var(--bg);border-left:3px solid var(--line);padding:8px 11px;border-radius:0 7px 7px 0">
       <strong>Why is there no Delete here?</strong> A standard field is a column in your
       database that the system writes to every time this form is saved. Deleting it would
       stop the form saving. <strong>Hide</strong> does what you want: the field disappears
@@ -71,7 +71,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
       <?= $csrf() ?>
       <div style="overflow-x:auto">
       <table class="tbl" style="width:100%;border-collapse:collapse;min-width:560px">
-        <thead><tr style="text-align:left;border-bottom:2px solid #e5e7eb">
+        <thead><tr style="text-align:left;border-bottom:2px solid var(--line)">
           <th style="padding:8px 6px">Order</th>
           <th style="padding:8px 6px">Field label (what staff see)</th>
           <th style="padding:8px 6px">Type</th>
@@ -83,7 +83,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
             $lbl = (string) ($o['label'] ?? '') !== '' ? $o['label'] : ($f['label'] ?? $key);
             $req = (string) ($o['req'] ?? '');
             $locked = !empty($f['locked']); ?>
-          <tr class="fd-row" style="border-bottom:1px solid #f0f0f0">
+          <tr class="fd-row" style="border-bottom:1px solid var(--line)">
             <td data-l="Order" style="padding:6px;white-space:nowrap">
               <button type="button" class="btn xs ghost fd-up" title="Move up">▲</button>
               <button type="button" class="btn xs ghost fd-down" title="Move down">▼</button>
@@ -107,7 +107,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
             </td>
             <td data-l="Hide from the form?" style="padding:6px;text-align:center">
               <?php if ($locked): ?>
-                <span class="pill" style="background:#f1f5f9;color:#64748b;font-size:11.5px"
+                <span class="pill" style="background:var(--bg);color:var(--muted);font-size:11.5px"
                       title="The form cannot save without this field, so it cannot be hidden">Essential</span>
               <?php else: ?>
                 <?php // The word travels with the box. The table header scrolls out of
@@ -132,7 +132,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
   </div>
 
   <!-- ============ CARD 2 — FIELDS YOU ADDED ============ -->
-  <div class="card" style="padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;margin-top:14px">
+  <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:14px">
     <h3 style="margin:.1em 0 .1em">Fields you added</h3>
     <?php if (!$custom): ?>
       <p class="muted" style="margin:.2em 0 0;font-size:13px">None yet. Use “Add a new field” below to create your own — a text box, a number, a date, or a dropdown with its own options.</p>
@@ -144,7 +144,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
           $isDrop = in_array($cf['field_type'], ['select', 'dependent'], true);
           $listId = (int) ($cf['lookup_type_id'] ?? 0);
           $vals   = ($isDrop && function_exists('fd_list_values')) ? fd_list_values($listId) : []; ?>
-          <div style="border:1px solid #eef0f3;border-radius:10px;padding:12px;background:#fbfcfe">
+          <div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--soft)">
             <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
               <form method="post" action="/form-designer-field-edit" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 320px;margin:0">
                 <input type="hidden" name="form" value="<?= $e($sel) ?>">
@@ -174,14 +174,14 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
                 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
                   <?php if (!$vals): ?><span class="muted" style="font-size:12px">No options yet — add one below.</span><?php endif; ?>
                   <?php foreach ($vals as $v): ?>
-                    <span style="display:inline-flex;align-items:center;gap:6px;background:#eef2ff;border:1px solid #dfe4ff;border-radius:999px;padding:2px 6px 2px 10px;font-size:13px">
+                    <span style="display:inline-flex;align-items:center;gap:6px;background:var(--purple-bg);border:1px solid var(--info-line);border-radius:999px;padding:2px 6px 2px 10px;font-size:13px">
                       <?= $e($v['label']) ?>
                       <form method="post" action="/form-designer-option-del" style="margin:0" title="Remove this option">
                         <input type="hidden" name="form" value="<?= $e($sel) ?>">
                         <input type="hidden" name="list_id" value="<?= $listId ?>">
                         <input type="hidden" name="value_id" value="<?= (int) $v['id'] ?>">
                         <?= $csrf() ?>
-                        <button type="submit" style="border:0;background:none;cursor:pointer;color:#6b7280;font-size:14px;line-height:1;padding:0">✕</button>
+                        <button type="submit" style="border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;line-height:1;padding:0">✕</button>
                       </form>
                     </span>
                   <?php endforeach; ?>
@@ -202,7 +202,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
   </div>
 
   <!-- ============ CARD 3 — ADD A NEW FIELD ============ -->
-  <div class="card" style="padding:16px;border:1px solid #dbeafe;border-radius:12px;background:#f8fbff;margin-top:14px">
+  <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);margin-top:14px">
     <h3 style="margin:.1em 0 .1em">➕ Add a new field</h3>
     <p class="muted" style="margin-top:0;font-size:13px">Give it a name, pick the type, and it appears on this form straight away.</p>
     <form method="post" action="/form-designer-field-add" id="fdAdd">
@@ -236,7 +236,7 @@ $types = $types ?? (function_exists('fd_field_types') ? fd_field_types() : []);
       </div>
 
       <!-- Dropdown builder: only shown when the type is a dropdown -->
-      <div id="nf_dropdown" style="display:none;margin-top:12px;border-top:1px dashed #cfe0f5;padding-top:12px">
+      <div id="nf_dropdown" style="display:none;margin-top:12px;border-top:1px dashed var(--info-line);padding-top:12px">
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px">
           <label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="radio" name="nf_list_mode" value="new" checked class="nf-mode"> Create a new list of options</label>
           <label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="radio" name="nf_list_mode" value="existing" class="nf-mode"> Use a list I already made</label>

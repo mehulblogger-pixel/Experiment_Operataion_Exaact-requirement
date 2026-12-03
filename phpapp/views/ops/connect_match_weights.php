@@ -17,13 +17,13 @@ $elig = [
 ?>
 <style>
   .mw-wrap{max-width:720px}
-  .mw-card{background:var(--card,#fff);border:1px solid var(--line,#e3ebea);border-radius:12px;padding:16px 18px;margin-bottom:14px}
-  .mw-row{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#eef1f0)}
+  .mw-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .mw-row{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
   .mw-row:last-child{border-bottom:0}
   .mw-row .lab{font-weight:600;font-size:14.5px}
-  .mw-row .desc{color:var(--muted,#667);font-size:12.5px;margin-top:1px}
-  .mw-row input{width:82px;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:8px;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
-  .mw-def{color:var(--muted,#889);font-size:11.5px;min-width:70px;text-align:right}
+  .mw-row .desc{color:var(--muted);font-size:12.5px;margin-top:1px}
+  .mw-row input{width:82px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
+  .mw-def{color:var(--muted);font-size:11.5px;min-width:70px;text-align:right}
 </style>
 
 <div class="mw-wrap">

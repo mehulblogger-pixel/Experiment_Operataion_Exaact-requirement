@@ -56,7 +56,7 @@ $show = fn($v) => function_exists('vocab_display') ? vocab_display($v) : ($v['la
 
 <?php else: ?>
   <?php if ($dupe): ?>
-    <div class="panel" style="border-left:3px solid #d08700">
+    <div class="panel" style="border-left:3px solid var(--gold)">
       <strong>That looks like a department you already have:</strong> <?= $e($show($dupe)) ?>.
       <p class="muted" style="margin:6px 0 0">Use the existing one, or tick “this really is a separate department” below and save again.</p>
     </div>

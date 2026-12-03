@@ -52,7 +52,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
   <div class="kpi"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span></div>
   <div class="kpi"><span class="k-lab">Total cost</span><span class="k-val"><?= $money($tot['cost']) ?></span></div>
   <div class="kpi"><span class="k-lab">Profit</span>
-    <span class="k-val" style="color:<?= $tot['profit'] >= 0 ? 'var(--ok,#1f8a4c)' : 'var(--bad,#c0392b)' ?>"><?= $money($tot['profit']) ?></span></div>
+    <span class="k-val" style="color:<?= $tot['profit'] >= 0 ? 'var(--ok)' : 'var(--bad)' ?>"><?= $money($tot['profit']) ?></span></div>
   <div class="kpi"><span class="k-lab">Margin</span>
     <span class="k-val"><?= $tot['margin'] === null ? '—' : $tot['margin'] . '%' ?></span></div>
 </div>

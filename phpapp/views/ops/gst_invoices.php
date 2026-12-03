@@ -13,12 +13,12 @@ $mLabel = fn($m) => date('F Y', strtotime($m . '-01'));
 <style>
   .gi-wrap{max-width:1040px}
   table.gi{width:100%;border-collapse:collapse;min-width:820px}
-  table.gi th,table.gi td{padding:8px 10px;border-bottom:1px solid var(--line,#eef1f5);font-size:13px;text-align:left;vertical-align:top}
-  table.gi th{font-size:11px;text-transform:uppercase;color:var(--muted,#656e7a)}
-  .gi-r{text-align:right}.gi-pill{font-size:11px;padding:1px 7px;border-radius:99px;background:#eef2ff;color:#3730a3}
+  table.gi th,table.gi td{padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;vertical-align:top}
+  table.gi th{font-size:11px;text-transform:uppercase;color:var(--muted)}
+  .gi-r{text-align:right}.gi-pill{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--purple-bg);color:var(--info-ink)}
   .gi-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
   .gi-form label{font-size:12px;font-weight:600;display:block;margin-bottom:3px}
-  .gi-form input,.gi-form select,.gi-form textarea{width:100%;padding:8px 10px;border:1px solid var(--line,#d7dde5);border-radius:8px;font:inherit;box-sizing:border-box}
+  .gi-form input,.gi-form select,.gi-form textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;box-sizing:border-box}
 </style>
 <div class="gi-wrap">
 <div class="master-head"><div><h1>GST invoices</h1>
@@ -26,7 +26,7 @@ $mLabel = fn($m) => date('F Y', strtotime($m . '-01'));
 
 <form method="get" class="ps-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
   <label for="gi-m" style="font-weight:600;font-size:13px">Month</label>
-  <select id="gi-m" name="m" onchange="this.form.submit()" style="padding:8px 10px;border:1px solid var(--line,#d7dde5);border-radius:8px">
+  <select id="gi-m" name="m" onchange="this.form.submit()" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">
     <?php foreach ($months as $m): ?><option value="<?= $e($m) ?>" <?= $m === $month ? 'selected' : '' ?>><?= $e($mLabel($m)) ?></option><?php endforeach; ?>
   </select>
   <a class="btn ghost" href="/gst-invoices?m=<?= $e($month) ?>&amp;csv=1">Download for the accountant (CSV)</a>
@@ -47,7 +47,7 @@ $mLabel = fn($m) => date('F Y', strtotime($m . '-01'));
     <?php foreach ($rows as $r): ?>
       <?php $cnRow = $isCn($r); $mn = $cnRow ? '− ' : ''; ?>
       <tr><td><b><?= $e($r['invoice_no']) ?></b><?= $r['amendments'] ? ' <span class="gi-pill">corrected</span>' : '' ?>
-        <?php if ($cnRow): ?><br><span class="gi-pill" style="background:#fef3c7;color:#92400e">credit note</span> <span class="sub" style="font-size:12px">against <?= $e($r['against'] ?? '') ?></span><?php endif; ?></td>
+        <?php if ($cnRow): ?><br><span class="gi-pill" style="background:var(--gold-bg);color:var(--warn-ink)">credit note</span> <span class="sub" style="font-size:12px">against <?= $e($r['against'] ?? '') ?></span><?php endif; ?></td>
         <td><?= $e(function_exists('fdate') ? fdate($r['date']) : $r['date']) ?></td>
         <td><?= $e($r['buyer']['name']) ?><br><span class="sub" style="font-size:12px"><?= $r['buyer']['gstin'] !== '' ? 'GSTIN ' . $e($r['buyer']['gstin']) : 'not registered' ?> · <?= $e($r['company_key']) ?></span></td>
         <td><?= $e($st($r['pos'])) ?></td>

@@ -19,16 +19,16 @@ $opt = function ($sel = 0) use ($picker) {
 ?>
 <style>
   .cxpill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
-  .cxpill.ok{background:#e7f5ef;color:#0f7d5a}.cxpill.muted{background:#eceff1;color:#5b6b6a}.cxpill.info{background:#e6f0fb;color:#1858a8}
+  .cxpill.ok{background:var(--ok-bg);color:var(--ok-ink)}.cxpill.muted{background:var(--brand-bg);color:var(--muted)}.cxpill.info{background:var(--info-bg);color:var(--info)}
   .taxtbl{width:100%;border-collapse:collapse;font-size:13.5px}
-  .taxtbl th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line,#e3ebea);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#667)}
-  .taxtbl td{padding:8px 10px;border-bottom:1px solid var(--line,#eee);vertical-align:middle}
-  .taxtbl tr.on td{background:rgba(15,125,125,.06)}
-  .taxform label{display:block;font-size:12.5px;color:var(--muted,#667);margin:8px 0 3px}
-  .taxform input,.taxform select{width:100%;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px;background:var(--card,#fff);color:inherit;font-size:14px}
+  .taxtbl th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .taxtbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .taxtbl tr.on td{background:color-mix(in srgb,var(--brand) 6%,transparent)}
+  .taxform label{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+  .taxform input,.taxform select{width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;font-size:14px}
   .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .achip{display:inline-flex;align-items:center;gap:6px;background:rgba(15,125,125,.08);border:1px solid rgba(15,125,125,.25);border-radius:999px;padding:3px 6px 3px 11px;font-size:12.5px;margin:3px 4px 0 0}
-  .achip form{display:inline;margin:0} .achip button{border:0;background:transparent;color:#9a2a2a;cursor:pointer;font-size:13px}
+  .achip{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--brand) 8%,transparent);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent);border-radius:999px;padding:3px 6px 3px 11px;font-size:12.5px;margin:3px 4px 0 0}
+  .achip form{display:inline;margin:0} .achip button{border:0;background:transparent;color:var(--bad-ink);cursor:pointer;font-size:13px}
 </style>
 
 <div class="master-head"><div><h1>Taxonomy graph — admin</h1>
@@ -44,9 +44,9 @@ $opt = function ($sel = 0) use ($picker) {
 <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:14px;align-items:start">
   <div class="panel">
     <form method="get" action="/connect-taxonomy-admin" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <select name="kind" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"><option value="">All kinds</option>
+      <select name="kind" style="padding:9px;border:1px solid var(--line);border-radius:9px"><option value="">All kinds</option>
         <?php foreach ($kinds as $k): ?><option value="<?= e($k) ?>" <?= $kind===$k?'selected':'' ?>><?= e($k) ?></option><?php endforeach; ?></select>
-      <input type="text" name="q" value="<?= e($q) ?>" placeholder="Search name / alias" style="flex:1;min-width:140px;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px">
+      <input type="text" name="q" value="<?= e($q) ?>" placeholder="Search name / alias" style="flex:1;min-width:140px;padding:9px;border:1px solid var(--line);border-radius:9px">
       <button class="btn" type="submit">Filter</button>
     </form>
     <div style="overflow:auto;max-height:640px">
@@ -105,7 +105,7 @@ $opt = function ($sel = 0) use ($picker) {
         <button class="btn" type="submit" style="margin-top:12px">Save changes</button>
       </form>
 
-      <div style="border-top:1px solid var(--line,#eee);margin-top:14px;padding-top:12px">
+      <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
         <h4 style="margin:0 0 6px">Synonyms &amp; abbreviations</h4>
         <div style="margin-bottom:8px">
           <?php foreach ($aliases as $al): ?>
@@ -116,11 +116,11 @@ $opt = function ($sel = 0) use ($picker) {
         </div>
         <form method="post" action="/connect-taxonomy-admin" style="display:flex;gap:8px">
           <input type="hidden" name="kind" value="<?= e($kind) ?>"><input type="hidden" name="node" value="<?= (int)$node['id'] ?>"><input type="hidden" name="action" value="alias_add"><input type="hidden" name="node_id" value="<?= (int)$node['id'] ?>">
-          <input name="alias" placeholder="Add a synonym / abbreviation" style="flex:1;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"><button class="btn sec" type="submit">Add</button>
+          <input name="alias" placeholder="Add a synonym / abbreviation" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:9px"><button class="btn sec" type="submit">Add</button>
         </form>
       </div>
 
-      <div style="border-top:1px solid var(--line,#eee);margin-top:14px;padding-top:12px">
+      <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
         <h4 style="margin:0 0 6px">Related concepts</h4>
         <div style="margin-bottom:8px">
           <?php foreach ($edges as $ed): ?>
@@ -132,8 +132,8 @@ $opt = function ($sel = 0) use ($picker) {
         </div>
         <form method="post" action="/connect-taxonomy-admin" style="display:flex;gap:8px;flex-wrap:wrap">
           <input type="hidden" name="kind" value="<?= e($kind) ?>"><input type="hidden" name="node" value="<?= (int)$node['id'] ?>"><input type="hidden" name="action" value="relate"><input type="hidden" name="from_id" value="<?= (int)$node['id'] ?>">
-          <select name="rel" style="padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"><option value="RELATED">Related to</option><option value="SUGGESTS">Suggests</option></select>
-          <select name="to_id" style="flex:1;min-width:160px;padding:9px;border:1px solid var(--line,#dde3e2);border-radius:9px"><?= $opt() ?></select>
+          <select name="rel" style="padding:9px;border:1px solid var(--line);border-radius:9px"><option value="RELATED">Related to</option><option value="SUGGESTS">Suggests</option></select>
+          <select name="to_id" style="flex:1;min-width:160px;padding:9px;border:1px solid var(--line);border-radius:9px"><?= $opt() ?></select>
           <button class="btn sec" type="submit">Link</button>
         </form>
       </div>

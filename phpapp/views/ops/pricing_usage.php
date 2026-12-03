@@ -19,10 +19,10 @@ $unset = function_exists('commercial_unset') ? commercial_unset() : [];
 $yr = fn($v) => (int) $v > 0 ? e($sym . nf((int) $v)) : '<span class="muted">not offered</span>';
 ?>
 <style>
-  .pu-hint{font-size:11.5px;color:var(--muted,#656e7a);margin-top:3px;line-height:1.35;max-width:340px}
+  .pu-hint{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.35;max-width:340px}
   .pu-grid td{vertical-align:top}
   .pu-grid input{width:130px}
-  .pu-note{font-size:12.5px;color:var(--muted,#656e7a);margin:0 0 10px}
+  .pu-note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
 </style>
 <div class="master-head"><div>
   <h1>Plans, pricing &amp; usage</h1>
@@ -30,7 +30,7 @@ $yr = fn($v) => (int) $v > 0 ? e($sym . nf((int) $v)) : '<span class="muted">not
 </div></div>
 
 <?php if ($unset): ?>
-<div class="panel" style="max-width:860px;margin-top:14px;border-left:4px solid var(--warn,#b45309)">
+<div class="panel" style="max-width:860px;margin-top:14px;border-left:4px solid var(--warn)">
   <b><?= count($unset) ?> number<?= count($unset) === 1 ? '' : 's' ?> still to decide</b> <span class="pu-note">(storage sizes and trial ones are under Companies → 💾 Storage allowance and 🚀 Self sign-up).</span><br>
   <span class="pu-note">Each box shows a suggested starting value from market research (22 Oct 2026) and the reason. "Fill in the suggested values" puts them in the empty boxes only — nothing is saved until you press Save.</span>
   <div style="margin-top:8px"><button type="button" class="btn ghost" id="pu-fill">Fill in the suggested values</button></div>
@@ -100,7 +100,7 @@ $yr = fn($v) => (int) $v > 0 ? e($sym . nf((int) $v)) : '<span class="muted">not
         <div class="pu-hint">Invoices read like EX/2026-27/0001, one series for all companies, restarting each 1 April.</div></div>
       <div class="ff ff-wide"><label>Logo on invoices</label>
         <?php $lg = function_exists('commercial_logo_data_uri') ? commercial_logo_data_uri() : ''; ?>
-        <?php if ($lg !== ''): ?><div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><img src="<?= e($lg) ?>" alt="Current invoice logo" style="max-height:48px;max-width:180px;border:1px solid var(--line,#e5e7eb);border-radius:6px;padding:4px;background:#fff">
+        <?php if ($lg !== ''): ?><div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><img src="<?= e($lg) ?>" alt="Current invoice logo" style="max-height:48px;max-width:180px;border:1px solid var(--line);border-radius:6px;padding:4px;background:var(--card)">
           <label style="font-weight:400;font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" name="inv_logo_clear" value="1"> Remove it</label></div><?php endif; ?>
         <input class="form-control" type="file" name="inv_logo" accept="image/png,image/jpeg,image/webp,image/gif">
         <?php if ($lg === '' && (string) setting_get('quote_lh_logo', '') !== ''): ?>
@@ -116,7 +116,7 @@ $yr = fn($v) => (int) $v > 0 ? e($sym . nf((int) $v)) : '<span class="muted">not
   <div class="panel" style="max-width:860px;margin-top:14px">
     <h3 class="tab-sub" style="margin-top:0">AI allowance &amp; top-up</h3>
     <p class="muted" style="margin:0 0 10px;font-size:12.5px">
-      Platform AI is <strong style="color:<?= !empty($p['ai_platform']) ? 'var(--good,#15803d)' : 'var(--warn,#b45309)' ?>"><?= !empty($p['ai_platform']) ? 'switched ON' : 'not set up' ?></strong>.
+      Platform AI is <strong style="color:<?= !empty($p['ai_platform']) ? 'var(--good)' : 'var(--warn)' ?>"><?= !empty($p['ai_platform']) ? 'switched ON' : 'not set up' ?></strong>.
       <?= !empty($p['ai_platform']) ? '' : 'Set PLATFORM_AI_KEY in config.local.php on the server to switch it on.' ?>
     </p>
     <div class="form-grid">
@@ -166,12 +166,12 @@ $yr = fn($v) => (int) $v > 0 ? e($sym . nf((int) $v)) : '<span class="muted">not
     <tr><th>Workspace</th><th>Seats used</th><th>AI actions used</th><th></th></tr>
     <?php foreach ($usage as $u):
         $aiPct = ($u['ai_cap'] ?? 0) > 0 ? min(100, round(($u['ai_used'] ?? 0) / $u['ai_cap'] * 100)) : 0;
-        $tone = $aiPct >= 100 ? 'var(--bad,#c0342b)' : ($aiPct >= 80 ? 'var(--warn,#b45309)' : 'var(--good,#15803d)'); ?>
+        $tone = $aiPct >= 100 ? 'var(--bad)' : ($aiPct >= 80 ? 'var(--warn)' : 'var(--good)'); ?>
     <tr>
       <td><b><?= e($u['name']) ?></b><?= empty($u['ok']) ? ' <span class="muted" style="font-size:11px">(unreachable)</span>' : '' ?></td>
       <td><?= (int) ($u['seats_used'] ?? 0) ?><?= ($u['seat_cap'] ?? 0) > 0 ? ' / ' . (int) $u['seat_cap'] : '' ?></td>
       <td><?= (int) ($u['ai_used'] ?? 0) ?> / <?= (int) ($u['ai_cap'] ?? 0) ?></td>
-      <td style="min-width:120px"><div style="height:7px;border-radius:99px;background:var(--line,#eef1f4);overflow:hidden"><span style="display:block;height:100%;width:<?= (int) $aiPct ?>%;background:<?= $tone ?>"></span></div></td>
+      <td style="min-width:120px"><div style="height:7px;border-radius:99px;background:var(--line);overflow:hidden"><span style="display:block;height:100%;width:<?= (int) $aiPct ?>%;background:<?= $tone ?>"></span></div></td>
     </tr>
     <?php endforeach; ?>
   </table>

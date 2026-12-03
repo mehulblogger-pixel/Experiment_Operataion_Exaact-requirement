@@ -17,8 +17,8 @@
 </details>
 
 <div class="chip-row" style="margin-bottom:12px">
-  <a class="ct" href="/phrase-library" style="<?= $cat===''?'background:var(--brand);color:#fff;border-color:var(--brand)':'' ?>">All</a>
-  <?php foreach ($cats as $k=>$v): ?><a class="ct" href="/phrase-library?cat=<?= e($k) ?>" style="<?= $cat===$k?'background:var(--brand);color:#fff;border-color:var(--brand)':'' ?>"><?= e($v) ?></a><?php endforeach; ?>
+  <a class="ct" href="/phrase-library" style="<?= $cat===''?'background:var(--brand);color:var(--on-brand);border-color:var(--brand)':'' ?>">All</a>
+  <?php foreach ($cats as $k=>$v): ?><a class="ct" href="/phrase-library?cat=<?= e($k) ?>" style="<?= $cat===$k?'background:var(--brand);color:var(--on-brand);border-color:var(--brand)':'' ?>"><?= e($v) ?></a><?php endforeach; ?>
 </div>
 
 <form method="post" action="/phrase-library" class="panel">

@@ -10,7 +10,7 @@ $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 <div id="qe-costing-box" data-quote="<?= (int)$q['id'] ?>">
 <?php if (!$pcRow): ?>
   <p class="muted" style="margin:0">No project costing is linked to this <?= $e(Tl('quote')) ?>.
-    <?php if (function_exists('crm_quote_costing_problem') && ($cp = crm_quote_costing_problem($q)) !== ''): ?><br><span style="color:var(--warn,#9a5b00)">⚠ <?= $e($cp) ?></span><?php endif; ?></p>
+    <?php if (function_exists('crm_quote_costing_problem') && ($cp = crm_quote_costing_problem($q)) !== ''): ?><br><span style="color:var(--warn)">⚠ <?= $e($cp) ?></span><?php endif; ?></p>
 <?php else:
   $roll = pc_rollup((int)$pcRow['id']); $h = $roll['header']; $T = $roll['totals'];
   $locked = pc_locked($h); $canEditPc = function_exists('pc_can_edit') && pc_can_edit();

@@ -18,7 +18,7 @@ $bars = function (array $rows, $vKey, $labKey, $color, $fmt) {
 $per = '<nav class="sxw-seg" aria-label="Period">';
 foreach ($periods as $pk => $pl) $per .= '<a href="/sales-dashboard?p=' . e($pk . $wq) . '"' . ($p === $pk ? ' class="on" aria-current="true"' : '') . '>' . e($pl) . '</a>';
 $per .= '</nav>';
-$ring = ['var(--info)', 'var(--brand)', 'var(--warn)', '#7a5bb5', 'var(--ok)', '#8a6a3a', '#c95b5b', 'var(--muted)'];
+$ring = ['var(--info)', 'var(--brand)', 'var(--warn)', 'var(--purple)', 'var(--ok)', 'var(--gold)', 'var(--bad)', 'var(--muted)'];
 ?>
 <div class="rec sxw has-bn">
   <?php sxw_nav('/sales-dashboard'); ?>
@@ -86,7 +86,7 @@ $ring = ['var(--info)', 'var(--brand)', 'var(--warn)', '#7a5bb5', 'var(--ok)', '
 
   <div class="sxw-g2">
     <?php if ($dd['ageing'] !== null): rec_card_open('Collections ageing (outstanding)', 'rupee'); ?>
-      <?php $ag = array_map(fn($a) => $a, array_values($dd['ageing'])); $bars($ag, 'v', 'label', '#8a6a3a', fn($v) => sx_short($v)); ?>
+      <?php $ag = array_map(fn($a) => $a, array_values($dd['ageing'])); $bars($ag, 'v', 'label', 'var(--gold)', fn($v) => sx_short($v)); ?>
       <p class="rec-note">Accounts' outstanding invoices — shown only to people who may see receivables.</p>
     <?php rec_card_close(); endif; ?>
     <?php if ($dd['team']): rec_card_open('Team leaderboard', 'trophy'); ?>

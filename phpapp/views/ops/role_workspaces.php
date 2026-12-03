@@ -15,11 +15,11 @@ foreach ($catalog as $c) { $byArea[$c['area'] ?: 'Other'][] = $c; }
 
 <div style="display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start">
   <div class="panel" style="padding:0">
-    <div style="padding:12px 15px;border-bottom:1px solid var(--line,#e5e7eb);font-weight:700;font-size:14px">Roles</div>
+    <div style="padding:12px 15px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px">Roles</div>
     <?php foreach ($roles as $rk => $rl): $on = $rk === $sel; $has = !empty($config[$rk]); ?>
-      <a href="/role-workspaces?role=<?= urlencode($rk) ?>" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 15px;border-bottom:1px solid var(--line,#eef1f5);color:inherit;text-decoration:none;<?= $on?'background:var(--brand,#1e40af);color:#fff':'' ?>">
+      <a href="/role-workspaces?role=<?= urlencode($rk) ?>" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 15px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;<?= $on?'background:var(--brand);color:var(--on-brand)':'' ?>">
         <span style="font-weight:600;font-size:13px"><?= $e($rl) ?></span>
-        <?php if ($has): ?><span class="pill <?= $on?'':'p-ok' ?>" style="font-size:9.5px;<?= $on?'background:rgba(255,255,255,.25);color:#fff':'' ?>">set</span><?php endif; ?>
+        <?php if ($has): ?><span class="pill <?= $on?'':'p-ok' ?>" style="font-size:9.5px;<?= $on?'background:color-mix(in srgb,var(--card) 25%,transparent);color:var(--on-brand)':'' ?>">set</span><?php endif; ?>
       </a>
     <?php endforeach; ?>
   </div>
@@ -45,10 +45,10 @@ foreach ($catalog as $c) { $byArea[$c['area'] ?: 'Other'][] = $c; }
 
     <?php foreach ($byArea as $area => $items): ?>
       <div style="margin-bottom:14px">
-        <div style="font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#64748b);margin-bottom:7px"><?= $e($area) ?></div>
+        <div style="font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:7px"><?= $e($area) ?></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px">
           <?php foreach ($items as $c): $ck = isset($selTiles[$c['url']]); ?>
-            <label style="display:flex;align-items:center;gap:9px;padding:8px 11px;border:1px solid var(--line,#e5e9f0);border-radius:10px;cursor:pointer;<?= $ck?'border-color:var(--brand,#1e40af);background:var(--soft,#eef2ff)':'' ?>">
+            <label style="display:flex;align-items:center;gap:9px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer;<?= $ck?'border-color:var(--brand);background:var(--soft)':'' ?>">
               <input type="checkbox" name="tiles[]" value="<?= $e($c['url']) ?>" <?= $ck?'checked':'' ?> style="width:auto">
               <span style="font-size:15px"><?= $e($c['icon']) ?></span>
               <span style="font-size:12.5px;font-weight:500"><?= $e($c['label']) ?></span>

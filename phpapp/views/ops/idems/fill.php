@@ -23,7 +23,7 @@
     if ($f['ftype'] === 'richtext') {
       // A fixed disclaimer / standing instruction — printed on the report, shown
       // read-only here so the inspector reads it in context (no field to fill).
-      echo '<div class="rt-static" style="grid-column:1/-1;border-left:3px solid var(--line,#ccd);padding:4px 0 4px 10px;margin:2px 0"'.$condAttr($f).'>';
+      echo '<div class="rt-static" style="grid-column:1/-1;border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:2px 0"'.$condAttr($f).'>';
       if (trim((string)$f['label']) !== '') echo '<div style="font-weight:600;font-size:12.5px;margin-bottom:2px">'.e($f['label']).'</div>';
       foreach (preg_split('/\r?\n/', (string)($f['options'] ?? '')) as $ln) {
         if (trim($ln)==='') { echo '<div style="height:6px"></div>'; continue; }

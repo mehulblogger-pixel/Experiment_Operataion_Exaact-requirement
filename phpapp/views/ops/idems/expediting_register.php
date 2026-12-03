@@ -9,13 +9,13 @@
       default: return ['p-bad','Delayed'];
     }
   };
-  $progCol = function($s){ $s=(float)$s; if($s>=90) return '#15803d'; if($s>=50) return '#2563eb'; if($s>0) return '#b45309'; return 'var(--muted)'; };
+  $progCol = function($s){ $s=(float)$s; if($s>=90) return 'var(--ok)'; if($s>=50) return 'var(--info-ink)'; if($s>0) return 'var(--warn)'; return 'var(--muted)'; };
   $riskPill = function($band){
     switch($band){
-      case 'CRITICAL': return ['#dc2626','Critical'];
-      case 'HIGH':     return ['#c2410c','High'];
-      case 'MEDIUM':   return ['#b45309','Medium'];
-      case 'LOW':      return ['#15803d','Low'];
+      case 'CRITICAL': return ['var(--bad)','Critical'];
+      case 'HIGH':     return ['var(--warn)','High'];
+      case 'MEDIUM':   return ['var(--warn)','Medium'];
+      case 'LOW':      return ['var(--ok)','Low'];
       default:         return ['var(--muted)','—'];
     }
   };
@@ -33,7 +33,7 @@
 <div class="kpi-row">
   <div class="kpi"><div class="k-lab">Active reports</div><div class="k-val"><?= (int)$counts['total'] ?></div><div class="k-sub">expediting</div></div>
   <div class="kpi"><div class="k-lab">On track</div><div class="k-val up"><?= (int)$counts['on_track'] ?></div><div class="k-sub">incl. completed</div></div>
-  <div class="kpi"><div class="k-lab">At risk</div><div class="k-val <?= (int)$counts['at_risk']>0?'':'' ?>" style="color:#b45309"><?= (int)$counts['at_risk'] ?></div><div class="k-sub">watch</div></div>
+  <div class="kpi"><div class="k-lab">At risk</div><div class="k-val <?= (int)$counts['at_risk']>0?'':'' ?>" style="color:var(--warn)"><?= (int)$counts['at_risk'] ?></div><div class="k-sub">watch</div></div>
   <div class="kpi"><div class="k-lab">Delayed / critical</div><div class="k-val <?= (int)$counts['delayed']>0?'down':'' ?>"><?= (int)$counts['delayed'] ?></div><div class="k-sub">need action</div></div>
   <div class="kpi"><div class="k-lab">Forecast late</div><div class="k-val <?= (int)$counts['late_forecast']>0?'down':'' ?>"><?= (int)$counts['late_forecast'] ?></div><div class="k-sub">expeditor forecast &gt; required</div></div>
   <div class="kpi"><div class="k-lab">High delivery risk</div><div class="k-val <?= (int)($counts['high_risk']??0)>0?'down':'' ?>"><?= (int)($counts['high_risk']??0) ?></div><div class="k-sub">predictive · high/critical</div></div>
@@ -63,7 +63,7 @@
         <td><?php [$rk,$rl]=$riskPill($r['risk']??null); ?><span title="Predictive delivery risk<?= $r['risk_score']!==null?' — score '.(int)$r['risk_score'].'/100':'' ?>" style="font-weight:700;color:<?= $rk ?>"><?= e($rl) ?></span><?php if(($r['risk_score']??null)!==null && ($r['risk']??'')!=='LOW'): ?> <span class="muted" style="font-size:10px;font-variant-numeric:tabular-nums"><?= (int)$r['risk_score'] ?></span><?php endif; ?></td>
         <td><?= e($r['required'] ?: '—') ?></td>
         <td><?= e($r['forecast'] ?: '—') ?></td>
-        <td><?php $v=$r['variance']; if($v===null): ?>—<?php else: ?><span style="<?= $v>0?'color:var(--bad);font-weight:600':($v<0?'color:#15803d':'') ?>"><?= ($v>0?'+':'').(int)$v ?></span><?php endif; ?></td>
+        <td><?php $v=$r['variance']; if($v===null): ?>—<?php else: ?><span style="<?= $v>0?'color:var(--bad);font-weight:600':($v<0?'color:var(--ok)':'') ?>"><?= ($v>0?'+':'').(int)$v ?></span><?php endif; ?></td>
         <td><?= e($r['date'] ?: '—') ?></td>
       </tr>
       <?php endforeach; ?>
