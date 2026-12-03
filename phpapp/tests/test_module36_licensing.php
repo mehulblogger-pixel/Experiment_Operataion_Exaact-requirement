@@ -30,7 +30,8 @@ t_ok(strpos($sa, "'VALID'=>'p-ok'") !== false,     'the super-admin panel maps t
 t_ok(strpos($sa, "'READONLY'=>'p-bad'") !== false, 'the real READONLY state maps to red');
 t_ok(strpos($sa, "'ACTIVE'=>'p-ok'") === false,    'the never-emitted ACTIVE state name is gone');
 t_ok(strpos($sa, "READ_ONLY") === false,           'the never-emitted READ_ONLY state name is gone');
-t_ok(strpos($sa, "==='VALID' ? 'ok'") !== false,   'the health KPI class keys on VALID, not ACTIVE');
+t_ok(strpos($sa, "==='VALID' ? 'tone-ok'") !== false,   // owner, 3 Dec 2026: the one KPI card's tone name
+       'the health KPI class keys on VALID, not ACTIVE');
 
 // ---- the dashboard banner + cron are wired ----
 $dash = file_get_contents(__DIR__ . '/../views/dashboard.php');

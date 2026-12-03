@@ -88,7 +88,7 @@ t_ok(strpos($jf, 'call_inspection_type_options($curInsp)') !== false, 'fix · th
 
 // ---- A · look, and the menus ------------------------------------------------------------
 $css = (string) file_get_contents($root . '/assets/css/app.css');
-t_ok(strpos($css, '.nowband.cd-next{background:linear-gradient') !== false && strpos($css, '.cd-d.now{background:#fff7ed') !== false, 'A · the next step sits on a coloured band; the current step is orange');
+t_ok(strpos($css, '.nowband.cd-next{background:linear-gradient') !== false && strpos($css, '.cd-d.now{background:var(--warn-bg)') !== false /* one colour set, 3 Dec 2026 */, 'A · the next step sits on a coloured band; the current step is orange');
 t_ok(strpos($css, '.tabbar.stepper.numbered .tabbtn.on{background:var(--brand)') !== false, 'A · the tabs are cards on a tinted band; the open one is filled');
 t_ok(strpos($css, '.cd-kv .k{color:var(--brand-ink);font-weight:700}') !== false, 'A · Overview labels bold, in the theme colour');
 $js = (string) file_get_contents($root . '/assets/js/app.js');

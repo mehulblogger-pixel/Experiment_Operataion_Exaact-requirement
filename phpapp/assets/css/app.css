@@ -2474,7 +2474,7 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .cd-d .cd-c{border:1px solid var(--line);background:var(--soft)}
 .cd-d.done{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
 .cd-d.done .cd-c{background:var(--card);color:var(--brand-ink);border-color:var(--card)}
-.cd-d.now{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line);box-shadow:0 0 0 3px #ffedd5}
+.cd-d.now{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line);box-shadow:0 0 0 3px var(--warn-bg)}
 .cd-d.now .cd-c{background:var(--warn);color:var(--on-brand);border-color:var(--warn)}
 .cd-ln,.cd-ln.on{width:auto;height:auto;background:none;margin:0 2px}
 .cd-ln::before{content:"→";color:var(--muted);font-size:12px}
