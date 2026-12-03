@@ -95,7 +95,8 @@ t_ok(strpos($css, '.rt-head{display:none}') !== false,
 // ---- CL-6 · the touch-target floor -------------------------------------------
 $coarse = substr($css, strpos($css, '@media (pointer:coarse)'));
 $coarse = substr($coarse, 0, strpos($coarse, "\n}\n") + 3);
-t_ok(strpos($coarse, '.btn.small{min-height:44px}') !== false, 'CL-6 · .btn.small meets the 44px floor on touch');
+//  Owner, 3 Dec 2026: the small button rule also names the older small-button names (sm / xs / btn-sm).
+t_ok(strpos($coarse, '.btn.small,.btn.sm,.btn.xs,.btn.btn-sm{min-height:44px}') !== false, 'CL-6 · .btn.small meets the 44px floor on touch');
 t_ok(strpos($coarse, '.btn.small{min-height:36px}') === false, 'CL-6 · …and the 36px exception is gone');
 t_ok(strpos($coarse, '.dz-chip{min-height:44px') !== false, 'CL-6 · the filter chips too');
 t_ok(strpos($css, '@media (pointer:coarse)') !== false && strpos($coarse, '@media') === 0,
