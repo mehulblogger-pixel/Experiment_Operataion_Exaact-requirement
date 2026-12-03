@@ -552,3 +552,7 @@ presets themselves, colours saved as data, and the portals / public pages.
 Tabs: **underline tabs with a count** (as on Sales Today, `.sxw-tabs`) — owner's
 answer 2 A. Page titles: the Operations-home title. Step bars: the circles step bar
 everywhere, plus one progress bar.
+
+## Resource screens follow the Operations-home look (owner, 3 Dec 2026)
+
+- The resource screens — Availability, Capacity, Register — follow the Operations-home look: the area bar, one tab strip (Availability · Capacity · Register · Board, `rc_tabs()` in `lib/rescap.php`), the one KPI card (`sxw_kpi()`), cards and folds, named colours only ("RESOURCE SCREENS" block in `assets/css/app.css`), and the phone bottom bar.

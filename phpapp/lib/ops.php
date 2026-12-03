@@ -3966,7 +3966,7 @@ function ops_route_module_map() {
         'assign-hold'=>'jobs','assign-accept'=>'jobs','assign-reassign'=>'jobs',
         'assign-reschedule'=>'jobs','assign-cancel'=>'jobs','assign-noshow'=>'jobs',
         'job-ready-seed'=>'jobs','job-ready-set'=>'jobs','job-confirm'=>'jobs','job-confirm-req'=>'jobs',
-        'delay-add'=>'jobs','sla-targets'=>'settings','recurring'=>'calls','capacity-outlook'=>'jobs',
+        'delay-add'=>'jobs','sla-targets'=>'settings','recurring'=>'calls','capacity-outlook'=>'jobs','schedule-register'=>'jobs',
         // 'operations' (and the other area homes) are deliberately ungated here —
         // an area aggregates several modules, so its handler enforces an OR of the
         // area's view permissions instead of one module gate that would lock out
@@ -4990,7 +4990,9 @@ function ops_dispatch($route, $method) {
             return ops_tosrm_ready_action($route, $method);
         case $route === 'delay-add':
             return ops_tosrm_delay_action($route, $method);
-        case in_array($route, ['sla-targets','recurring','capacity-outlook'], true):
+        //  'schedule-register' (owner, 3 Dec 2026): the Register page, through the Capacity
+        //  outlook's own handler and gate (ops_tosrm_admin) — no right of its own.
+        case in_array($route, ['sla-targets','recurring','capacity-outlook','schedule-register'], true):
             return ops_tosrm_admin($route, $method);
         case $route === 'attend-mark':
             return ops_attend_action($route, $method);

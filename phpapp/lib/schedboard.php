@@ -144,6 +144,10 @@ function sched_board_can() {
 // separate tiles. Each tab routes to its own handler and keeps its own gate;
 // it is shown only to someone who can open it. This only navigates.
 function sched_tabs($active) {
+    //  Owner, 3 Dec 2026 (answer 1): the scheduling family's strip is Availability ·
+    //  Capacity · Register · Board in the Operations-home look (lib/rescap.php rc_tabs —
+    //  each tab under its own page's gate). The strip below stays as the fallback.
+    if (function_exists('rc_tabs')) { rc_tabs($active); return; }
     $tabs = [];
     if (sched_board_can())
         $tabs['schedule'] = ['🗓️', 'Board', '/schedule'];

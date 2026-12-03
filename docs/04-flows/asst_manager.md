@@ -22,3 +22,6 @@ flowchart TD
 
 ## Owner, 2 Dec 2026 — your Home
 - **Home** (`/`) is the coordinator dashboard — the same page coordinators have (see `coordinator.md`, "your Home"). Every number opens the list it counts, under your own scope. The billing snapshot shows only if you already have the Money desk; you have no money figures, so it is not shown to you.
+
+## Owner, 3 Dec 2026 — Availability · Capacity · Register
+- The same three resource screens as coordinators (see `coordinator.md`, "Availability · Capacity · Register"), under the same gates: Availability with Set status for your own office's people and **Allocate** from a person's card (opens the call's allocation screen with that engineer chosen; every check still runs on save); Capacity with Demand days and Gap days; the Register (`/schedule-register`) week by week, by client and by engineer, with the Schedule register list. No money figures on any of them.

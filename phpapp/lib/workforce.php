@@ -737,6 +737,12 @@ function ops_inspector_availability($method) {
         return true;
     }));
 
+    //  Owner, 3 Dec 2026 (answer 5) — narrow to one qualification: a skill, or a VALID
+    //  certificate the person holds (lib/rescap.php). The choices are what people in view hold.
+    $fQual = trim((string)($_GET['qual'] ?? ''));
+    $quals = function_exists('rc_person_quals') ? rc_person_quals(array_map(fn($r) => (int)$r['id'], $rows)) : [];
+    if ($fQual !== '' && function_exists('rc_filter_qual')) $filtered = rc_filter_qual($filtered, $fQual, $quals);
+
     // §b — "free to allocate" means free today AND tomorrow, so the coordinator
     // is not handed somebody who is gone in the morning.
     $tomorrow = date('Y-m-d', strtotime($day . ' +1 day'));
@@ -763,6 +769,7 @@ function ops_inspector_availability($method) {
             if ($fq !== '' && stripos(($p['name'] ?? '') . ' ' . ($p['emp_code'] ?? ''), $fq) === false) return false;
             return true;
         }));
+        if ($fQual !== '' && function_exists('rc_filter_qual')) $peopleC = rc_filter_qual($peopleC, $fQual, $quals);
         $coverIds = [];
         foreach (free_for_span($mC, $peopleC, $span) as $c) $coverIds[(int)$c['id']] = true;
         $rowsC = [];
@@ -790,6 +797,7 @@ function ops_inspector_availability($method) {
             if ($fq !== '' && stripos(($p['name'] ?? '') . ' ' . ($p['emp_code'] ?? ''), $fq) === false) return false;
             return true;
         }));
+        if ($fQual !== '' && function_exists('rc_filter_qual')) $peopleG = rc_filter_qual($peopleG, $fQual, $quals);
         $grid = ['month' => $month, 'days' => $dG, 'people' => $peopleG, 'matrix' => $mG];
     }
 
@@ -797,6 +805,16 @@ function ops_inspector_availability($method) {
     //  board explains their absence instead of leaving it silent.
     $joiningPending = function_exists('wf_joining_pending_in_offices') ? wf_joining_pending_in_offices($offices) : 0;
     $joiningPendingPeople = function_exists('wf_joining_pending_people') ? wf_joining_pending_people($offices) : [];
+
+    //  Owner, 3 Dec 2026 — the person cards: how long each stays free from this day
+    //  (free_window over the board's look-ahead) and, answer 6, the calls waiting for an
+    //  engineer that this person could be put on (only for someone who may allocate).
+    $windows = function_exists('rc_person_windows') ? rc_person_windows($filtered, $offices, $day) : [];
+    $allocFor = (int)($_GET['alloc'] ?? 0);
+    $allocPerson = null;
+    if ($allocFor) foreach ($rows as $r) if ((int)$r['id'] === $allocFor) { $allocPerson = $r; break; }
+    $canAlloc = function_exists('job_allocate_role_can') && job_allocate_role_can();
+    $allocCalls = ($allocPerson && $canAlloc && function_exists('rc_alloc_calls')) ? rc_alloc_calls(function_exists('tosrm_office_scope') ? tosrm_office_scope() : $offices) : [];
 
     view('ops/availability', [
         'rows' => $filtered, 'allRows' => $rows, 'day' => $day, 'offices' => $offices,
@@ -809,6 +827,11 @@ function ops_inspector_availability($method) {
         'fOffice' => $fOffice, 'fSbu' => $fSbu, 'fStatus' => $fStatus, 'fTrade' => $fTrade, 'fq' => $fq,
         'chkFrom' => $chkFrom, 'chkDays' => $chkDays,
         'external' => function_exists('availability_external') ? availability_external($offices) : [],   // Stage 1 B4
+        //  Owner, 3 Dec 2026 — the new cards, the Qualification filter and Allocate (lib/rescap.php).
+        'fQual' => $fQual, 'quals' => $quals,
+        'qualOpts' => function_exists('rc_qual_options') ? rc_qual_options($quals) : ['skills' => [], 'certs' => []],
+        'windows' => $windows, 'canAlloc' => $canAlloc, 'allocPerson' => $allocPerson, 'allocCalls' => $allocCalls,
+        'scopeOffices' => function_exists('rc_office_options') ? rc_office_options($offices) : offices_list(),
     ]);
     return true;
 }

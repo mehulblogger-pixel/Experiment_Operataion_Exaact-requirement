@@ -1991,12 +1991,22 @@ function ops_tosrm_admin($route, $method) {
     }
     if ($route === 'capacity-outlook') {
         $offices = function_exists('availability_scope_offices') ? availability_scope_offices() : 'ALL';
+        //  Owner, 3 Dec 2026 (answers 2 and 4): an Office filter inside the viewer's own scope,
+        //  and each week also carries Demand days and Gap days (lib/rescap.php rc_capacity).
+        $scope = $offices;
+        $fOffice = (int)($_GET['office'] ?? 0);
+        if (function_exists('rc_office_scope')) $offices = rc_office_scope($offices, $fOffice);
         $from = trim((string)($_GET['from'] ?? '')) ?: date('Y-m-d');
         $to   = trim((string)($_GET['to'] ?? '')) ?: date('Y-m-d', strtotime($from . ' +55 days'));
-        $buckets = tosrm_capacity_horizon($offices, $from, $to);
-        view('ops/capacity_outlook', ['buckets'=>$buckets, 'from'=>$from, 'to'=>$to]);
+        //  rc_capacity() carries tosrm_capacity_horizon()'s own weekly figures unchanged.
+        $weeks = function_exists('rc_capacity') ? rc_capacity($offices, $from, $to) : [];
+        $buckets = $weeks ?: tosrm_capacity_horizon($offices, $from, $to);
+        view('ops/capacity_outlook', ['buckets'=>$buckets, 'weeks'=>$weeks, 'from'=>$from, 'to'=>$to,
+            'fOffice'=>$fOffice, 'officeList'=>function_exists('rc_office_options') ? rc_office_options($scope) : []]);
         return true;
     }
+    //  Owner, 3 Dec 2026 (answer 8): the Register — same gate as the Capacity outlook above.
+    if ($route === 'schedule-register' && function_exists('ops_rescap_register')) return ops_rescap_register();
     return false;
 }
 

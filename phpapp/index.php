@@ -126,6 +126,7 @@ try {
     require __DIR__ . '/lib/install_mode.php';   // Cloud vs Licence deployment posture (onboarding adapts)
     require __DIR__ . '/lib/onboarding.php';      // Guided getting-started welcome (mode-aware)
     require __DIR__ . '/lib/coorddash.php';       // The coordinator's Home (owner, 2 Dec 2026)
+    require __DIR__ . '/lib/rescap.php';          // Availability · Capacity · Register (owner, 3 Dec 2026)
     require __DIR__ . '/lib/mkt_plans.php';        // Marketplace subscription plans & limits (Super-Admin owned)
     require __DIR__ . '/lib/mkt_subs.php';         // Marketplace subscriptions, access & usage limits
     require __DIR__ . '/lib/mkt_credits.php';       // Marketplace credit packs (top-ups when limits exhaust)

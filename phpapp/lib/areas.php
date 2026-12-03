@@ -688,6 +688,9 @@ function area_bn_candidates($area, $set) {
     $out = [];
     $names = [];
     foreach (area_bar_order($area) as [$r, $l]) $names[$r] = $l;
+    //  Owner, 3 Dec 2026 (answer 7): the three resource screens are offered by their short
+    //  names — Availability · Capacity · Register — wherever the person configuring may open them.
+    if ($area === 'operations') $names += ['/capacity-outlook' => 'Capacity', '/schedule-register' => 'Register'];
     foreach (area_screen_tiles($area) as $r => $tile) $out[$r] = $names[$r] ?? $tile['label'];
     $out['/my-work'] = 'My Work';
     return $out;
@@ -741,7 +744,9 @@ function area_bn_look($route, $label) {
           '/sales-today' => ['Actions', 'task'], '/sales-dashboard' => ['Reports', 'chart'],
           '/operations' => ['Home', 'home'], '/calls' => [$T('call', 'Calls'), 'file'], '/jobs' => [$T('job', 'Jobs'), 'brief'],
           '/schedule' => ['Schedule', 'cal'], '/my-work' => ['My work', 'task'], '/vouchers' => [$T('voucher', 'Vouchers'), 'rupee'],
-          '/availability' => ['Availability', 'user'], '/timesheet' => ['Timesheet', 'clock'], '/analytics' => ['Dashboards', 'chart']];
+          '/availability' => ['Availability', 'users'], '/timesheet' => ['Timesheet', 'clock'], '/analytics' => ['Dashboards', 'chart'],
+          //  Owner, 3 Dec 2026 (answer 7) — the resource screens, with the icons of their tab strip.
+          '/capacity-outlook' => ['Capacity', 'chart'], '/schedule-register' => ['Register', 'list']];
     return $m[$route] ?? [$label, 'file'];
 }
 

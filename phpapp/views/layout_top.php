@@ -159,7 +159,7 @@
               // appear on a Recruitment-only install (the modules-off leak). Operations
               // now shows only for real Operations work AND when the module is licensed. ?>
         <?php if (licence_enabled('operations') && (can('mod.calls.view')||can('mod.jobs.view')||can('mod.vouchers.view')||can('mod.reconcile.view')) && (!function_exists('connect_cap_owner_shows')||connect_cap_owner_shows('operations'))): ?>
-        <a class="s-item<?= $navOn(['operations','ops-desk','calls','call','jobs','job','deputations','availability','schedule','capacity-outlook','recurring','timesheet','ratings','vouchers','voucher','attendance-recon','contract-overrides']) ?>" href="/operations"><span class="s-ic">🛠️</span><span>Operations</span></a>
+        <a class="s-item<?= $navOn(['operations','ops-desk','calls','call','jobs','job','deputations','availability','schedule','capacity-outlook','schedule-register','recurring','timesheet','ratings','vouchers','voucher','attendance-recon','contract-overrides']) ?>" href="/operations"><span class="s-ic">🛠️</span><span>Operations</span></a>
         <?php endif; ?>
 
         <?php // Recruitment Command Centre — promoted to its own rail item so the

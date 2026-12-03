@@ -2888,3 +2888,69 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   .tabbar.stepper:not(.numbered) .st-lab{font-size:10.5px;letter-spacing:-.2px;line-height:1.2}
   .tabbar.stepper:not(.numbered) .tabbtn{padding:0}
 }
+
+/* ============================================================================
+   RESOURCE SCREENS — Availability · Capacity · Register (owner, 3 Dec 2026).
+   The Operations-home look (record page kit + sales workspace kit) for the three
+   resource screens (views/ops/availability.php, capacity_outlook.php,
+   schedule_register.php; strip: lib/rescap.php rc_tabs). Named colours only.
+   ============================================================================ */
+.rc .rec-i.s,.rc-tabs .rec-i.s{width:16px;height:16px}
+.rc-tabs{flex:none;margin:0 0 12px}
+.sxw-due.p-info{background:var(--info-bg);color:var(--info-ink)}
+.rc-f{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px}
+.rc-f label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px;min-width:0}
+.rc-f select,.rc-f input{min-height:40px;border:1px solid var(--field-line);border-radius:8px;background:var(--card);padding:0 8px;font:inherit;font-size:14px;color:var(--ink);max-width:100%}
+.rc-f .sxw-srch{flex:1 1 220px;width:auto}
+.rc-f .sxw-bt{min-height:40px}
+.rc-f .sxw-fold{flex:1 1 100%;margin:0}
+.rc-f .sxw-fold .fb{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;padding-top:10px}
+.rc-day{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rc-day input{min-height:40px;border:1px solid var(--field-line);border-radius:8px;background:var(--card);padding:0 8px;font:inherit;color:var(--ink)}
+.rc-pc{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.rc-pc:last-child{border-bottom:0}
+.rc-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--brand-bg);color:var(--brand-ink)}
+.rc-pc b{display:block;font-size:14px}
+.rc-pc small{display:block;color:var(--muted);font-size:12px}
+.rc-pc .code{font-weight:400;font-size:12px;color:var(--muted)}
+.rc-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.rc-chips span{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--info-bg);color:var(--info-ink)}
+.rc-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rc-r small{max-width:200px}
+.rc-r .av-sel{min-height:36px;max-width:170px;font-size:13px}
+.rc-r .sxw-bt{min-height:36px}
+.rc-grp{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 0;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.rc-grp:first-child{margin-top:0}
+.rc-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.rc-tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:right;padding:6px;border-bottom:1px solid var(--line);font-weight:700}
+.rc-tbl th:first-child,.rc-tbl td:first-child{text-align:left}
+.rc-tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.rc-tbl tr.wk td{font-weight:800;background:var(--soft)}
+.rc-tbl tr.tight td{background:var(--bad-bg)}
+.rc-tbl td small{display:block;color:var(--muted);font-size:11.5px;font-weight:400}
+.rc-tbl td.l,.rc-tbl th.l{text-align:left}
+.rc-tw{overflow-x:auto;max-width:100%}
+.rc-bars{display:grid;grid-template-columns:repeat(var(--n,4),minmax(34px,1fr));gap:10px;height:170px;align-items:end;margin:18px 0 4px;overflow-x:auto}
+.rc-bm{display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}
+.rc-bb{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+.rc-bb span{width:14px;min-height:2px;border-radius:4px 4px 0 0;position:relative}
+.rc-bb span em{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted)}
+.rc-bb .f{background:var(--brand)} .rc-bb .j{background:var(--chart-1)} .rc-bb .d{background:var(--chart-2)}
+.rc-bm small{font-size:11px;color:var(--muted);margin-top:4px;text-align:center;line-height:1.2}
+.rc-leg{font-size:12px;color:var(--muted)}
+.rc-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.rc-leg i.f{background:var(--brand)} .rc-leg i.j{background:var(--chart-1)} .rc-leg i.d{background:var(--chart-2)}
+.rc-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.rc-acts .sxw-bt{min-height:44px}
+.rc-alloc{border-color:var(--brand)}
+.rc-note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.rc-fold-tbl{overflow-x:auto;max-width:100%}
+@media (max-width:620px){
+  .rc-pc{grid-template-columns:40px minmax(0,1fr)}
+  .rc-r{grid-column:2/3;align-items:flex-start;text-align:left}
+  .rc-r small{max-width:none}
+  .rc-f label{flex:1 1 140px}
+  .rc-f select{width:100%}
+}
+.rc-tbl td.nw{white-space:nowrap}
+@media (max-width:620px){.rc-tbl{font-size:12.5px}.rc-tbl th{font-size:10px;letter-spacing:0}.rc-tbl td,.rc-tbl th{padding:6px 4px}}
