@@ -520,7 +520,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <?php foreach (lk_options_or('charge_unit', CHARGE_UNITS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && ($call['billable_basis']??'')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
         </select></div>
       <div class="ff"><label>Quantity <span class="muted" id="qty_hint">— counted from the visit dates</span></label>
-        <input class="form-control" type="number" step="0.5" min="0" id="billable_qty" name="billable_qty" value="<?= e(($call['billable_qty'] ?? '') ?: '') ?>">
+        <input class="form-control" type="number" step="any" min="0" id="billable_qty" name="billable_qty" value="<?= e(($call['billable_qty'] ?? '') ?: '') ?>">
         <?php // Tells the server whether this figure was derived or typed. A repeating
               // pattern is expanded into dates on the server, so the browser cannot
               // know the count yet — when this is 1, the server recounts after
@@ -546,13 +546,20 @@ document.addEventListener('DOMContentLoaded', function () {
         <select class="form-control" name="credit_type" id="credit_type"><option value="">—</option>
           <?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= $crType===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
         </select></div>
-      <div class="ff" id="credit_rate_ff"><label>Credit per man-day to the executing <?= e(T('office')) ?> (<?= e(cur_sym()) ?>)</label>
+      <?php // CR-02 (owner, 3 Dec 2026): the rate is per man-day OR per man-month, as the credit
+            // basis says, and the total is worked out from it in the same unit. Answer 1 B: the
+            // total may be typed over, with the reason why (kept on the call and in History). ?>
+      <?php $crReason = (string)($call['credit_override_reason'] ?? ''); ?>
+      <div class="ff" id="credit_rate_ff"><label id="credit_rate_lab">Credit per man-day to the executing <?= e(T('office')) ?> (<?= e(cur_sym()) ?>)</label>
         <input class="form-control" type="number" step="0.01" min="0" id="credit_rate" name="credit_rate" value="<?= e(($call['credit_rate'] ?? '') ?: '') ?>">
-        <small class="muted">What the executing branch is paid for each day.</small></div>
+        <small class="muted" id="credit_rate_help">What the executing branch is paid for each day.</small></div>
       <div class="ff"><label id="credit_total_lab">Total credit (<?= e(cur_sym()) ?>) <span class="muted">— worked out</span></label>
         <input class="form-control" type="number" step="0.01" min="0" id="credit_total" name="expected_credit" value="<?= e($call['expected_credit'] ?? '') ?>">
-        <input type="hidden" id="credit_total_auto" name="expected_credit_auto" value="<?= ((float)($call['expected_credit'] ?? 0) > 0 && (float)($call['credit_rate'] ?? 0) <= 0) ? '0' : '1' ?>">
+        <input type="hidden" id="credit_total_auto" name="expected_credit_auto" value="<?= (((float)($call['expected_credit'] ?? 0) > 0 && (float)($call['credit_rate'] ?? 0) <= 0) || $crReason !== '') ? '0' : '1' ?>">
         <small class="muted" id="credit_note"></small></div>
+      <div class="ff ff-wide" id="credit_reason_ff"<?= $crReason === '' ? ' hidden' : '' ?>><label for="credit_reason">Why is the credit different from the worked-out figure?<span class="req" aria-hidden="true">*</span></label>
+        <input class="form-control" id="credit_reason" name="credit_override_reason" maxlength="500" value="<?= e($crReason) ?>" placeholder="e.g. agreed with Mumbai on the phone — travel included">
+        <small class="muted"><a href="#" id="credit_reset">Use the worked-out figure</a> · the reason is kept on the <?= e(Tl('call')) ?> and in History.</small></div>
       <div class="ff"><label>Total invoice value to the <?= e(Tl('client')) ?> (<?= e(cur_sym()) ?>, ex-GST)</label>
         <input class="form-control" type="number" step="0.01" id="billable_value_x" name="billable_value_x" value="<?= e($call['billable_value'] ?? '') ?>" disabled
                title="Worked out above from the rate and the quantity"></div>
@@ -759,7 +766,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var rateBox = document.getElementById('billable_rate'), qtyBox = document.getElementById('billable_qty'),
       valBox  = document.getElementById('billable_value'), basisSel = document.getElementById('billable_basis'),
       calcNote = document.getElementById('calc_note'), qtyHint = document.getElementById('qty_hint');
-  var qtyTouched = false;
+  var qtyTouched = false, qtySaved = 0, qtyResetNote = '';
   var qtyAuto = document.getElementById('billable_qty_auto');
   function markTouched(v){ qtyTouched = v; if (qtyAuto) qtyAuto.value = v ? '0' : '1'; }
   if (qtyBox) qtyBox.addEventListener('input', function(){ markTouched(true); recalc(); });
@@ -772,20 +779,35 @@ document.addEventListener('DOMContentLoaded', function () {
   // only thing that actually knows: six days is six, a posting is however many
   // man-months are claimable, and a lump sum is one.
   function datesCount(){
-    if (typeof window.__schedCount === 'number' && window.__schedCount > 0) return window.__schedCount;
+    if (typeof window.__schedDays === 'number' && window.__schedDays > 0) return window.__schedDays;
     var n = 0;
     Array.prototype.forEach.call(document.querySelectorAll('input[name="inspection_dates[]"]'), function(i){ if (i.value) n++; });
     return n;
+  }
+  //  CR-02 (owner, 3 Dec 2026): the count is in the unit the PRICE is in. A three-month
+  //  posting on a man-day price is its working days (e.g. 78); on a man-month price its
+  //  claimable man-months (e.g. 3). A single day on a man-month price is 1 ÷ the days of a
+  //  man-month (answer 2 B) — and any of them can be typed over by hand.
+  function unitsFor(basis){
+    if (basis === 'LOT' || basis === 'DOC' || basis === 'OTHER') return 1;
+    if (basis === 'MANMONTH') return (window.__schedMM > 0) ? window.__schedMM : 1;
+    return Math.max(1, datesCount());
+  }
+  function unitsWord(basis){
+    if (basis === 'LOT' || basis === 'DOC' || basis === 'OTHER') return 'a lump sum is one unit';
+    if (basis === 'MANMONTH') return window.__schedType === 'MONTHLY' ? 'claimable man-months (' + unitsFor(basis) + ')'
+      : datesCount() + ' working day(s) ÷ ' + (window.__schedMMDays || 26) + ' days a man-month (' + unitsFor(basis) + ')';
+    return 'counted from the ' + datesCount() + ' working day(s) (' + datesCount() + ')';
   }
   // What to call those units on screen, so the hint is not lying about where
   // the figure came from.
   function countWord(){ return window.__schedWord || 'the visit dates'; }
   function recalc(){
     if (!rateBox || !qtyBox || !valBox) return;
-    if (!qtyTouched) {
-      var auto = lumpSum() ? 1 : Math.max(1, datesCount());
-      qtyBox.value = auto;
-    }
+    var bNow = basisSel ? basisSel.value : '';
+    //  A saved call whose quantity is simply what the dates give is not "typed by hand".
+    if (qtyTouched && qtySaved > 0 && window.__schedDays > 0 && Math.abs(qtySaved - unitsFor(bNow)) < 0.006) { markTouched(false); qtySaved = 0; }
+    if (!qtyTouched) qtyBox.value = unitsFor(bNow);
     var r = parseFloat(rateBox.value || '0'), q = parseFloat(qtyBox.value || '0');
     if (!(r > 0)) { valBox.value = ''; if (calcNote) calcNote.textContent = 'Enter the unit rate.'; return; }
     if (!(q > 0)) q = 1;
@@ -793,8 +815,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var unit = (basisSel && basisSel.value && basisSel.options[basisSel.selectedIndex])
              ? basisSel.options[basisSel.selectedIndex].text.toLowerCase() : 'unit';
     if (calcNote) calcNote.textContent = r.toLocaleString() + ' per ' + unit + ' × ' + q + ' = ' + valBox.value;
-    if (qtyHint) qtyHint.textContent = qtyTouched ? '— entered by hand'
-                : (lumpSum() ? '— a lump sum is one unit' : '— ' + countWord() + ' (' + datesCount() + ')');
+    if (qtyHint) qtyHint.textContent = qtyTouched ? '— entered by hand' : '— ' + (qtyResetNote || unitsWord(bNow));
+    qtyResetNote = '';
     // The credit is priced off the same quantity, and the revenue off both.
     if (valueX) valueX.value = valBox.value;
     creditRecalc();
@@ -811,42 +833,76 @@ document.addEventListener('DOMContentLoaded', function () {
       revBox      = document.getElementById('rev_box');
   var creditTypeSel = document.getElementById('credit_type'),
       creditRateFf  = document.getElementById('credit_rate_ff'),
-      creditLab     = document.getElementById('credit_total_lab');
-  // Man-day (or no basis yet) = worked out; anything else = typed by the person.
-  function creditPerDay() { var t = creditTypeSel ? creditTypeSel.value : ''; return t === '' || t === 'MANDAY'; }
+      creditRateLab = document.getElementById('credit_rate_lab'),
+      creditRateHelp = document.getElementById('credit_rate_help'),
+      creditLab     = document.getElementById('credit_total_lab'),
+      creditReasonFf = document.getElementById('credit_reason_ff'),
+      creditReason  = document.getElementById('credit_reason'),
+      creditReset   = document.getElementById('credit_reset');
+  var CUR = '<?= e(cur_sym()) ?>', EXW = <?= json_encode(Tl('office')) ?>;
+  //  CR-02 (owner, 3 Dec 2026). Man-day or man-month (or no basis yet): rate × units, worked
+  //  out — and typed over only with a reason (answer 1 B). Lump sum / other: typed.
+  function creditKind() { var t = creditTypeSel ? creditTypeSel.value : ''; return t === '' ? 'MANDAY' : t; }
+  function creditPerUnit() { var k = creditKind(); return k === 'MANDAY' || k === 'MANMONTH'; }
+  var creditTyped = !!(creditAuto && creditAuto.value === '0');
+  function creditUnits() {
+    var k = creditKind(), b = basisSel ? basisSel.value : '';
+    if (k === b) return parseFloat(qtyBox ? qtyBox.value || '0' : '0') || 1;
+    return unitsFor(k);
+  }
   function creditMode() {
-    var perDay = creditPerDay(), t = creditTypeSel ? creditTypeSel.value : '';
-    if (creditRateFf) creditRateFf.style.display = perDay ? '' : 'none';
-    if (creditTotal) { creditTotal.readOnly = perDay; creditTotal.style.background = perDay ? 'var(--soft)' : ''; creditTotal.style.fontWeight = perDay ? '700' : ''; }
-    if (creditAuto) creditAuto.value = perDay ? '1' : '0';
-    if (creditLab) creditLab.innerHTML = perDay ? 'Total credit (<?= e(cur_sym()) ?>) <span class="muted">— worked out</span>'
-      : (t === 'MANMONTH' ? 'Credit for the month(s) (<?= e(cur_sym()) ?>) <span class="muted">— type it</span>' : 'Total credit (<?= e(cur_sym()) ?>) <span class="muted">— type it</span>');
+    var perUnit = creditPerUnit(), month = creditKind() === 'MANMONTH';
+    if (creditRateFf) creditRateFf.style.display = perUnit ? '' : 'none';
+    if (creditRateLab) creditRateLab.textContent = 'Credit per ' + (month ? 'man-month' : 'man-day') + ' to the executing ' + EXW + ' (' + CUR + ')';
+    if (creditRateHelp) creditRateHelp.textContent = month ? 'What the executing branch is paid for each man-month.' : 'What the executing branch is paid for each day.';
+    if (creditTotal) { creditTotal.readOnly = false; creditTotal.style.fontWeight = perUnit && !creditTyped ? '700' : ''; }
+    if (creditAuto) creditAuto.value = (perUnit && !creditTyped) ? '1' : '0';
+    if (creditLab) creditLab.innerHTML = perUnit ? 'Total credit (' + CUR + ') <span class="muted">— worked out; type over it if agreed differently</span>'
+      : 'Total credit (' + CUR + ') <span class="muted">— type it</span>';
   }
   // The credit basis follows the client's basis from the quotation, until the person picks one.
   var creditTypeTouched = !!(creditTypeSel && creditTypeSel.value);
-  if (creditTypeSel) creditTypeSel.addEventListener('change', function () { creditTypeTouched = true; creditMode(); creditRecalc(); });
+  var lastKind = creditKind();
+  //  Changing man-day ⇄ man-month starts the credit again: a per-day figure is not a per-month one.
+  function creditKindChanged() {
+    var k = creditKind();
+    if (k !== lastKind) { if (creditRate) creditRate.value = ''; creditTyped = false; if (creditTotal) creditTotal.value = ''; if (creditReason) creditReason.value = ''; }
+    lastKind = k; creditMode(); creditRecalc();
+  }
+  if (creditTypeSel) creditTypeSel.addEventListener('change', function () { creditTypeTouched = true; creditKindChanged(); });
   if (basisSel) basisSel.addEventListener('change', function () {
     if (creditTypeTouched || !creditTypeSel) return;
-    if (basisSel.value === 'MANDAY' || basisSel.value === 'MANMONTH') { creditTypeSel.value = basisSel.value; creditMode(); creditRecalc(); }
+    if (basisSel.value === 'MANDAY' || basisSel.value === 'MANMONTH') { creditTypeSel.value = basisSel.value; creditKindChanged(); }
   });
-  if (creditTotal) creditTotal.addEventListener('input', function () { showRevenue(); });
+  if (creditTotal) creditTotal.addEventListener('input', function () {
+    if (creditPerUnit()) { creditTyped = true; creditMode(); }
+    creditRecalc();
+  });
+  if (creditReset) creditReset.addEventListener('click', function (e) { e.preventDefault(); creditTyped = false; if (creditReason) creditReason.value = ''; creditMode(); creditRecalc(); });
   function creditRecalc() {
     if (!creditTotal) return;
-    var q = parseFloat(qtyBox ? qtyBox.value || '0' : '0') || 1;
+    var q = creditUnits(), month = creditKind() === 'MANMONTH';
     var cr = parseFloat(creditRate ? creditRate.value || '0' : '0');
-    if (creditPerDay()) {
-      if (cr > 0) {
-        creditTotal.value = (Math.round(cr * q * 100) / 100).toFixed(2);
-        if (creditNote) creditNote.textContent = cr.toLocaleString() + ' × ' + q + ' man-day' + (q === 1 ? '' : 's') + ' = ' + Number(creditTotal.value).toLocaleString()
-          + '. Change the man-days or the visit dates and the total follows.';
-      } else {
-        if (creditNote) creditNote.textContent = 'Enter the credit per man-day — the total is worked out.';
+    var unitW = month ? ' man-month' : ' man-day', worked = Math.round(cr * q * 100) / 100;
+    var showReason = false;
+    if (creditPerUnit()) {
+      if (cr > 0 && !creditTyped) {
+        creditTotal.value = worked.toFixed(2);
+        if (creditNote) creditNote.textContent = cr.toLocaleString() + ' × ' + q + unitW + (q === 1 ? '' : 's') + ' = ' + worked.toLocaleString()
+          + '. Change the ' + (month ? 'months' : 'days') + ' or the dates and the total follows.';
+      } else if (cr > 0 && creditTyped) {
+        var typed = parseFloat(creditTotal.value || '0');
+        showReason = Math.abs(typed - worked) >= 0.005;
+        if (creditNote) creditNote.textContent = showReason ? 'Typed over — worked out it is ' + cr.toLocaleString() + ' × ' + q + unitW + (q === 1 ? '' : 's') + ' = ' + worked.toLocaleString() + '. Say why below.'
+          : 'Same as the worked-out figure.';
+      } else if (creditNote) {
+        creditNote.textContent = 'Enter the credit per' + unitW + ' — the total is worked out.';
       }
     } else if (creditNote) {
-      creditNote.textContent = (creditTypeSel && creditTypeSel.value === 'MANMONTH')
-        ? 'Typed by you. Working it out from attendance (calendar month / 26 days, leave) comes later.'
-        : 'Typed by you — saved exactly as entered.';
+      creditNote.textContent = 'Typed by you — saved exactly as entered.';
     }
+    if (creditReasonFf) creditReasonFf.hidden = !showReason;
+    if (creditReason) creditReason.required = showReason;
     showRevenue();
   }
   creditMode();
@@ -881,7 +937,13 @@ document.addEventListener('DOMContentLoaded', function () {
   // by initEngagement, which re-prices through __recalcBillable when the
   // server comes back with the day count.
   // An existing call already has a quantity recorded; leave it alone.
-  if (qtyBox && parseFloat(qtyBox.value || '0') > 0) markTouched(true);
+  if (qtyBox && parseFloat(qtyBox.value || '0') > 0) { markTouched(true); qtySaved = parseFloat(qtyBox.value); }
+  //  CR-02: a quantity typed for one basis or one shape means nothing for another — change
+  //  either and it goes back to what the dates give (it can be typed over again).
+  function qtyReset(why){ if (qtyTouched) { markTouched(false); qtySaved = 0; qtyResetNote = 'reset to the dates — ' + why; } }
+  if (basisSel) basisSel.addEventListener('change', function(){ qtyReset('the basis changed'); recalc(); });
+  var engSel = document.getElementById('eng_sel');
+  if (engSel) engSel.addEventListener('change', function(){ qtyReset('the shape changed'); });
   recalc();
   window.__recalcBillable = recalc;
 

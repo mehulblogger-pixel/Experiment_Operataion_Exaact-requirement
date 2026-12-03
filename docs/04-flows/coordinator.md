@@ -48,6 +48,21 @@ contracting office raises the call, it is forwarded to the executing office, and
 executing office's coordinators allocate (`call_can_allocate()`); they see the credit proposed
 and may counter it.
 
+**Quantity and credit — each price in its own unit (owner, 3 Dec 2026, CR-02; answers 1 B and 2 B):**
+- The quantity follows the unit of the **client price**, never the shape of the engagement:
+  a 3-month posting on a **man-day** price = its working days (e.g. 78 → 10,500 × 78 = 8,19,000);
+  on a **man-month** price = the claimable man-months (3 → 55,000 × 3 = 1,65,000). A single day on a
+  man-month price = 1 ÷ the days of a man-month in force (call, else client, else Settings — e.g.
+  1/26). Lump sum / per document / other = 1. The quantity can be typed over; changing the basis or
+  the shape puts it back to what the dates give.
+- The **credit** is counted in its own unit: per man-day × the man-days, per man-month × the
+  man-months ("Credit per man-month" box). Switching man-day ⇄ man-month clears the credit to be
+  entered again. The worked-out total **may be typed over with a reason** ("Why is the credit
+  different?") — kept on the call / deputation and in History (`CREDIT_TYPED_OVER`). Same rules on the
+  deputation screen and in both saves (`sched_billing_units()`, `credit_work_out()`).
+- **"Credit you require" (the counter) is the executing office's answer only**
+  (`call_credit_counter_allows()`); the contracting office reads it on the call page.
+
 **Several calls in one day (owner, 29 Nov 2026):** on allocation, "Hours on site each day" and
 "Counted as" (full / half man-day). One engineer may take up to 3 calls a day whose hours add up
 to at most 8 (both Settings → Financial & norms). Blank hours = the whole day. A call worth ₹0

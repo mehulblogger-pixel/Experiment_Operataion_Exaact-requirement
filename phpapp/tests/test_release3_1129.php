@@ -57,12 +57,14 @@ try {
 
 // ---- C · credit ------------------------------------------------------------------
 $ops = (string) file_get_contents($root . '/lib/ops.php');
-t_ok(strpos($ops, "if ((\$ct === '' || \$ct === 'MANDAY') && \$creditRate > 0) \$b['expected_credit'] = round(\$creditRate * \$qty, 2);") !== false,
-     'C · man-day: the total is rate × man-days on the server — a typed-over total is not accepted');
+//  Owner, 3 Dec 2026 (CR-02, answer 1 B) replaced "never typed over": the total is worked out
+//  (per man-day × man-days, per man-month × man-months) and may be typed over only with a reason.
+t_ok(strpos($ops, "\$crErr = credit_work_out(\$b, credit_units(") !== false && strpos($ops, "Say why in \"Why is the credit different?\"") !== false,
+     'C · the total is worked out on the server; typed over only with a reason (owner, 3 Dec 2026)');
 t_ok(strpos($ops, "if (\$ct === '' && in_array((string)(\$b['billable_basis'] ?? ''), ['MANDAY', 'MANMONTH'], true))") !== false, 'C · the credit basis follows the quotation\'s unit when none is chosen');
 $form = (string) file_get_contents($root . '/views/ops/call_form.php');
-t_ok(strpos($form, 'id="credit_type"') !== false && strpos($form, 'function creditPerDay()') !== false && strpos($form, "'Credit for the month(s)") !== false,
-     'C · on the form: man-day total locked and worked out; man-month typed');
+t_ok(strpos($form, 'id="credit_type"') !== false && strpos($form, 'function creditPerUnit()') !== false && strpos($form, "'Credit per ' + (month ? 'man-month' : 'man-day')") !== false,
+     'C · on the form: credit per man-day or per man-month, the total worked out (owner, 3 Dec 2026)');
 
 // ---- D · disciplines ----------------------------------------------------------------
 t_ok(isset(trade_skill_data()['Electronics & Communication']), 'D · Electronics & Communication is in the starting discipline list');

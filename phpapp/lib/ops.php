@@ -886,6 +886,15 @@ function call_raising_office($call) {
         if ((int)($call[$k] ?? 0) > 0) return (int)$call[$k];
     return 0;
 }
+//  Owner, 3 Dec 2026: who may answer "credit you require" on a cross-office call — the
+//  executing office's people (their branch scope covers it). A company-wide role covers
+//  every office and keeps it; the contracting office alone does not. Grants nothing new:
+//  narrows call-credit within the rights it already had.
+function call_credit_counter_allows($call) {
+    if (!$call) return false;
+    $exe = (int)($call['executing_office_id'] ?? 0);
+    return $exe > 0 && scope_allows($exe, $call['sbu'] ?? null);
+}
 function call_edit_scope_allows($call) {
     if (!$call) return false;
     $o = call_raising_office($call);
@@ -6456,13 +6465,12 @@ function ops_calls($route, $method) {
             // could not have known the count when it posted. Unless somebody typed
             // a quantity, it is the number of visit dates after expansion.
             $qtyAuto = ($b['billable_qty_auto'] ?? '1') !== '0';
-            if ($qty <= 0 || $qtyAuto) $qty = max(1, count($dates));
-            // A posting is not billed by the day. What is claimable is the
-            // man-months the months actually came to — pro-rata for a month that
-            // fell short of the agreed minimum, and capped at one for a month
-            // that ran over it.
-            if (($b['engagement_type'] ?? '') === 'MONTHLY' && ($sr['claimable'] ?? 0) > 0)
-                $qty = (float)$sr['claimable'];
+            //  CR-02 (owner, 3 Dec 2026): the quantity is counted in the unit the PRICE is in —
+            //  a three-month posting on a man-day rate is its working days (e.g. 78), on a
+            //  man-month rate its claimable man-months (e.g. 3); a single day on a man-month
+            //  rate is 1 ÷ the days of a man-month (answer 2 B). A quantity typed by hand wins.
+            $clientIdQ = (int)($b['client_id'] ?? 0) ?: null;
+            if ($qty <= 0 || $qtyAuto) $qty = sched_billing_units((string)($b['billable_basis'] ?? ''), $sr, $b, $clientIdQ);
             $b['billable_qty'] = $qty;
             if ($rate > 0) $b['billable_value'] = round($rate * $qty, 2);
             // §credit — the credit is agreed per man-day and totalled off the
@@ -6476,7 +6484,15 @@ function ops_calls($route, $method) {
             $ct = strtoupper(trim((string)($b['credit_type'] ?? '')));
             if ($ct === '' && in_array((string)($b['billable_basis'] ?? ''), ['MANDAY', 'MANMONTH'], true)) $b['credit_type'] = $ct = (string)$b['billable_basis'];
             $creditRate = (float)($b['credit_rate'] ?? 0);
-            if (($ct === '' || $ct === 'MANDAY') && $creditRate > 0) $b['expected_credit'] = round($creditRate * $qty, 2);
+            //  CR-02 (owner, 3 Dec 2026): the credit is counted in its OWN unit — per man-day ×
+            //  the man-days, per man-month × the man-months (the same quantity as the client's
+            //  when both are in the same unit). Answer 1 B: the worked-out total may be typed
+            //  over, with the reason why, kept on the call and in History.
+            $crErr = credit_work_out($b, credit_units($b['credit_type'] ?? '', (string)($b['billable_basis'] ?? ''), $sr, $qty, $b, $clientIdQ));
+            if ($crErr !== '') {
+                view('ops/call_form', array_merge(call_form_vars($call, $b), ['error' => $crErr, 'errorFields' => ['credit_override_reason']]));
+                return;
+            }
             // The client's expected date is the first visit, so the two never disagree.
             if ($dates && ($b['inspection_required_date'] ?? '') === '') $b['inspection_required_date'] = $dates[0];
             //  Owner, 22 Nov 2026 (Operations test book F-OP-03, Q-OP-01/02/03): the
@@ -6585,6 +6601,7 @@ function ops_calls($route, $method) {
                 touch_row_version('calls', $call['id']);
                 if ($forwardNow) $pdo->prepare("UPDATE calls SET forwarded_at=?, status='FORWARDED' WHERE id=?")->execute([date('c'), $call['id']]);
                 custom_save('call', $call['id'], $b);
+                credit_override_log('call', (int)$call['id'], $b, $call);   // CR-02 — a typed-over credit, with its reason, in History
                 if ($dupAck !== '') call_client_ref_dup_log((int)$call['id'], $b['client_call_ref'], $dupAck);
                 // Order chain — other POs (owner, 25 Nov 2026). Saving the call replaces its lines.
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$call['id'], pochain_from_post($b));
@@ -6618,6 +6635,7 @@ function ops_calls($route, $method) {
                 $id = $pdo->lastInsertId();
                 touch_row_version('calls', (int)$id);   // F-OP-04 — protected from its first edit
                 custom_save('call', $id, $b);
+                credit_override_log('call', (int)$id, $b);   // CR-02
                 if ($dupAck !== '') call_client_ref_dup_log((int)$id, $b['client_call_ref'], $dupAck);
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$id, pochain_from_post($b));
                 //  Where it is billed (owner, 29 Nov 2026) — chosen once here; the invoice reads it.
@@ -6646,6 +6664,9 @@ function ops_calls($route, $method) {
         if (!$call) { http_response_code(404); view('notfound'); return; }
         ops_require(can('mod.calls.edit') || is_coordinator_level(), 'You cannot set the required credit.');
         ops_require(call_view_scope_allows($call), 'This ' . Tl('call') . ' is outside your office / branch scope.');   // B2 — before saving
+        //  Owner, 3 Dec 2026: "credit you require" is the EXECUTING office's answer — the
+        //  contracting office proposes the credit on the call itself and only reads the reply.
+        ops_require(call_credit_counter_allows($call), 'Only the executing ' . Tl('office') . ' says what credit it requires — your ' . Tl('office') . ' proposed the credit on the ' . Tl('call') . '.');
         if ($method === 'POST') {
             $req = ($_POST['credit_required'] ?? '') === '' ? 0 : (float)$_POST['credit_required'];
             $st  = $_POST['credit_status'] ?? 'COUNTERED';
@@ -6934,6 +6955,41 @@ function call_office_coordinators_map($offices) {
 //  tools/check-columns.php checks both lists against the real schema, so the
 //  same mistake cannot reach the site again.
 // ---------------------------------------------------------------------------
+//  CR-02 (owner, 3 Dec 2026 — answers 1 B and 2 B). The inter-office credit on a call or a
+//  deputation, worked out the same way in both: per man-day × the man-days, per man-month ×
+//  the man-months; lump sum / other is the figure typed. When both prices are in the same
+//  unit the credit uses the client's quantity ($qty, which may have been typed). A typed-over
+//  total (expected_credit_auto = 0) stands only with a reason (credit_override_reason); the
+//  same figure as the worked-out one needs none. Sets $b['expected_credit'] and the reason;
+//  returns '' or the message to show. $sr is the schedule (sched_resolve()).
+function credit_units($ct, $basis, array $sr, $qty, array $row = [], $clientId = null) {
+    $ct = strtoupper(trim((string)$ct)); $basis = strtoupper(trim((string)$basis));
+    if ($ct === $basis && $qty > 0) return (float)$qty;
+    return sched_billing_units($ct === '' ? 'MANDAY' : $ct, $sr, $row, $clientId);
+}
+function credit_work_out(array &$b, $units) {
+    $ct = strtoupper(trim((string)($b['credit_type'] ?? '')));
+    $rate = (float)($b['credit_rate'] ?? 0);
+    $b['credit_override_reason'] = trim((string)($b['credit_override_reason'] ?? ''));
+    if (!in_array($ct, ['', 'MANDAY', 'MANMONTH'], true)) { $b['credit_override_reason'] = ''; return ''; }   // lump sum / other: typed
+    if ($rate <= 0) { $b['credit_override_reason'] = ''; return ''; }                                          // no rate: the typed total, as before
+    $units = (float)$units;
+    $worked = round($rate * $units, 2);
+    $typed = ($b['expected_credit_auto'] ?? '1') === '0' && ($b['expected_credit'] ?? '') !== '';
+    if (!$typed || abs((float)$b['expected_credit'] - $worked) < 0.005) { $b['expected_credit'] = $worked; $b['credit_override_reason'] = ''; return ''; }
+    if ($b['credit_override_reason'] === '')
+        return 'The total credit was typed over (' . nf((float)$b['expected_credit'], 2) . ' instead of the worked-out ' . nf($worked, 2)
+             . '). Say why in "Why is the credit different?", or press "Use the worked-out figure". Nothing was saved yet.';
+    $b['credit_override_reason'] = mb_substr($b['credit_override_reason'], 0, 500);
+    $b['_credit_worked'] = $worked;
+    return '';
+}
+//  History line for a typed-over credit (only when it is new or changed).
+function credit_override_log($entity, $id, array $b, $old = null) {
+    if (($b['credit_override_reason'] ?? '') === '' || !function_exists('idems_log')) return;
+    if ($old && (float)($old['expected_credit'] ?? 0) === (float)$b['expected_credit'] && (string)($old['credit_override_reason'] ?? '') === $b['credit_override_reason']) return;
+    try { idems_log($entity, (int)$id, 'CREDIT_TYPED_OVER', ['field' => 'expected_credit', 'old' => $b['_credit_worked'] ?? '', 'new' => $b['expected_credit'], 'reason' => $b['credit_override_reason']]); } catch (Throwable $e) {}
+}
 function call_save_fields() {
     return ['client_id','vendor_id','ibo_office_id','executing_office_id','coordinator_id','region','sbu','activity_id',
         'inspection_type','inspection_type_other','service_code','site_address_id','po_id','po_line_item_id',
@@ -6945,7 +7001,7 @@ function call_save_fields() {
         'engagement_type','days_count','months_count','pattern_kind','pattern_n',
         'force_dates','manmonth_basis','manmonth_min_days',
         'reporting_frequency','report_custom_days','deliverables','is_outstation','chargeable_heads',
-        'client_call_ref','supply_po_ref','offered_scope'];
+        'client_call_ref','supply_po_ref','offered_scope','credit_override_reason'];
 }
 function job_save_fields() {
     return ['executing_office_id','inspector_id','subcon_id','job_type','stage','scheduled_date',
@@ -6953,7 +7009,7 @@ function job_save_fields() {
         'random_date1','random_date2','random_date3','folder_link','contract_number','inspection_dates','boss_id',
         'engagement_type','days_count','months_count','pattern_kind','pattern_n',
         'schedule_weekdays','schedule_end_date','force_dates','manmonth_basis','manmonth_min_days',
-        'invoice_value','contracting_office_id','expected_credit','credit_rate','credit_type','credit_direction',
+        'invoice_value','contracting_office_id','expected_credit','credit_rate','credit_type','credit_direction','credit_override_reason',
         'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays','day_hours','day_unit','half_day_rate',
         'subcon_cost','other_cost','other_cost_note','quotation_id','is_outstation','chargeable_heads',
         'cert_override_note','cert_override_by',
@@ -9704,21 +9760,38 @@ function ops_jobs($route, $method) {
             $mdQty = (float)($b['mandays'] ?? 0);
             //  A half man-day deputation counts each visit day as 0.5 man-day (owner, 29 Nov 2026).
             if ($mdQty <= 0) $mdQty = max(1, count($jdates)) * (function_exists('job_day_factor') ? job_day_factor($b) : 1);
+            //  CR-02 (owner, 3 Dec 2026): the client price is counted in its own unit. Per man-day →
+            //  the man-days; per man-month → the man-months (claimable on a posting, else the
+            //  man-days ÷ the days of a man-month in force — answer 2 B). Never "3 months = 3 days".
+            $jClient = (int)($call['client_id'] ?? 0) ?: null;
+            $jBasis = strtoupper(trim((string)($call['billable_basis'] ?? '')));
+            $jMmUnits = function () use ($b, $jr, $jClient, $mdQty) {
+                if ((float)($b['mandays'] ?? 0) > 0) return round($mdQty / max(1, (int)manmonth_rule($b, $jClient)['min_days']), 4);
+                return sched_manmonth_units($jr, $b, $jClient);
+            };
+            $jUnits = $jBasis === 'MANMONTH' ? $jMmUnits() : $mdQty;
             if ($invAuto && $halfP) {
                 //  Half days × the half man-day price (2 half days = 2 × ₹4,500, not 1 × ₹8,000).
                 $b['invoice_value'] = round((float)$halfP['rate'] * ($mdQty / 0.5), 2);
             } elseif ($invAuto && $unitRate > 0) {
-                $b['invoice_value'] = round($unitRate * $mdQty, 2);
+                $b['invoice_value'] = round($unitRate * $jUnits, 2);
             } elseif (($b['invoice_value'] ?? '') === '') {
                 $b['invoice_value'] = (float)($call['billable_value'] ?? 0);
             }
             // The credit is priced per man-day off the same man-days.
             if (($b['credit_rate'] ?? '') === '') $b['credit_rate'] = (float)($call['credit_rate'] ?? 0);
-            $jCreditAuto = ($b['expected_credit_auto'] ?? '1') !== '0';
-            $jCreditRate = (float)($b['credit_rate'] ?? 0);
-            if ($jCross && $jCreditAuto && $jCreditRate > 0)
-                $b['expected_credit'] = round($jCreditRate * $mdQty, 2);
-            if (!$jCross) $b['credit_rate'] = 0;
+            //  CR-02 — per man-day × the man-days, per man-month × the man-months; a typed-over
+            //  total stands only with the reason why (answer 1 B), kept on the deputation and in History.
+            if ($jCross) {
+                $jCt = strtoupper(trim((string)($b['credit_type'] ?? '')));
+                $jCrUnits = $jCt === 'MANMONTH' ? ($jBasis === 'MANMONTH' ? $jUnits : $jMmUnits()) : $mdQty;
+                $jCrErr = credit_work_out($b, $jCrUnits);
+                if ($jCrErr !== '') {
+                    view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => $jCrErr, 'errorFields' => ['credit_override_reason']]));
+                    return;
+                }
+            }
+            if (!$jCross) { $b['credit_rate'] = 0; $b['credit_override_reason'] = ''; }
             if ($jCross && (($b['expected_credit'] ?? '') === '' || (float)$b['expected_credit'] <= 0)) {
                 view('ops/job_form', array_merge(call_job_form_vars($job, $call),
                     ['error' => 'This ' . Tl('job') . ' is executed by a different ' . Tl('office')
@@ -9914,6 +9987,7 @@ function ops_jobs($route, $method) {
                 $pdo->prepare("UPDATE jobs SET deliverables=? WHERE id=?")->execute([$deliverables, $job['id']]);
                 touch_row_version('jobs', $job['id']);
                 $jobId = $job['id'];
+                credit_override_log('job', (int)$jobId, $b, $job);   // CR-02
                 flash("Job {$job['job_code']} updated.");
             } else {
                 $code = ops_next_code('jobs', 'job_code', 'JOB');
@@ -9922,6 +9996,7 @@ function ops_jobs($route, $method) {
                 $ph = implode(',', array_fill(0, count($cols), '?'));
                 $pdo->prepare("INSERT INTO jobs (" . implode(',', $cols) . ") VALUES ($ph)")->execute($vals);
                 $jobId = $pdo->lastInsertId();
+                credit_override_log('job', (int)$jobId, $b);   // CR-02
                 // §a.ix — stamp when the engineer was put on it, so the register can
                 // show received -> forwarded -> allocated as three real lead times.
                 $pdo->prepare("UPDATE calls SET status='ALLOCATED', allocated_at=? WHERE id=?")->execute([date('c'), $call['id']]);

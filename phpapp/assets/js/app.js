@@ -1055,7 +1055,7 @@
     function render(d) {
       if (!d || !d.count) {
         out.style.display = 'none';
-        window.__schedCount = 0; window.__schedWord = '';
+        window.__schedCount = 0; window.__schedWord = ''; window.__schedDays = 0; window.__schedMM = 0; window.__schedType = '';
         if (window.__recalcBillable) window.__recalcBillable();
         if (window.__recalcJobPrice) window.__recalcJobPrice();
         return;
@@ -1125,6 +1125,12 @@
       // pricing box. A run of six days is six man-days; a posting is however
       // many man-months are actually claimable, which is not the same as the
       // number of months deputed.
+      //  CR-02 (owner, 3 Dec 2026): both counts, so each price takes its own unit — the
+      //  working days for a man-day price, the man-months for a man-month price.
+      window.__schedDays = d.count || 0;
+      window.__schedMM = Number(d.mmUnits) || 0;
+      window.__schedMMDays = Number(d.mmDays) || 0;
+      window.__schedType = d.type || '';
       if (d.type === 'MONTHLY' && typeof d.claimable === 'number' && d.claimable > 0) {
         window.__schedCount = d.claimable;
         window.__schedWord = 'claimable man-months';
@@ -1242,9 +1248,21 @@
     function days() {
       var typed = parseFloat(md.value || '0');
       if (typed > 0) return typed;
-      var n = (typeof window.__schedCount === 'number' && window.__schedCount > 0) ? window.__schedCount : 1;
+      //  CR-02 (owner, 3 Dec 2026): the man-days are the WORKING DAYS — a three-month posting
+      //  is its 78 days, never "3" (the man-months it comes to are counted separately).
+      var n = (typeof window.__schedDays === 'number' && window.__schedDays > 0) ? window.__schedDays : 1;
       return n * factor();
     }
+    //  The man-months these dates come to: claimable on a posting; otherwise the man-days ÷ the
+    //  days of a man-month in force (answer 2 B). Typed man-days are converted the same way.
+    function months() {
+      var typed = parseFloat(md.value || '0'), per = window.__schedMMDays || 26;
+      if (typed > 0) return Math.round(typed / per * 10000) / 10000;
+      return window.__schedMM > 0 ? window.__schedMM : Math.round(days() / per * 10000) / 10000;
+    }
+    function basisCode() { return rate ? (rate.getAttribute('data-basis-code') || '') : ''; }
+    //  The client price is counted in its own unit: per man-month × man-months, else × man-days.
+    function units() { return basisCode() === 'MANMONTH' ? months() : days(); }
     if (dUnit) dUnit.addEventListener('change', function () { unitTouched = true; recalc(); creditRecalc(); });
     // Owner, 2 Dec 2026: hours only plan the engineer's day (several calls in one day) —
     // they never change full / half man-day billing. That is chosen, not worked out.
@@ -1267,9 +1285,10 @@
                                    + '. Type over it if this one is billed differently.';
         return;
       }
-      inv.value = (Math.round(r * d * 100) / 100).toFixed(2);
+      var u = units();
+      inv.value = (Math.round(r * u * 100) / 100).toFixed(2);
       var basis = (rate.getAttribute('data-basis') || 'unit').toLowerCase();
-      if (note) note.textContent = r.toLocaleString() + ' per ' + basis + ' × ' + d + ' = ' + inv.value
+      if (note) note.textContent = r.toLocaleString() + ' per ' + basis + ' × ' + u + ' = ' + inv.value
                                  + '. Type over it if this one is billed differently.';
     }
     // ---- the credit, priced the same way, and then the revenue -------------
@@ -1280,19 +1299,42 @@
         revBox = document.getElementById('j_rev'),
         isCross = (document.getElementById('j_is_cross') || {}).value === '1';
     var cTouched = cAuto ? cAuto.value === '0' : false;
+    //  CR-02 (owner, 3 Dec 2026): the credit per man-day × the man-days, or per man-month × the
+    //  man-months, as the credit type says; typed over only with the reason why (answer 1 B).
+    var cType = document.getElementById('j_credit_type'), cLab = document.getElementById('j_credit_rate_lab'),
+        cWhyFf = document.getElementById('j_credit_reason_ff'), cWhy = document.getElementById('j_credit_reason'),
+        cReset = document.getElementById('j_credit_reset');
+    var labBase = cLab ? cLab.textContent.replace(/^Credit per man-day/, '') : '';
+    function cKind() { var t = cType ? cType.value : ''; return t === '' ? 'MANDAY' : t; }
+    function cPerUnit() { var k = cKind(); return k === 'MANDAY' || k === 'MANMONTH'; }
+    function cUnits() { return cKind() === 'MANMONTH' ? months() : days(); }
+    var cLast = cKind();
+    if (cType) cType.addEventListener('change', function () {
+      if (cKind() !== cLast) { if (cRate) cRate.value = ''; cTouched = false; if (cAuto) cAuto.value = '1'; if (cTot) cTot.value = ''; if (cWhy) cWhy.value = ''; }
+      cLast = cKind(); creditRecalc();
+    });
     if (cTot) cTot.addEventListener('input', function () {
       cTouched = true; if (cAuto) cAuto.value = '0';
-      if (cNote) cNote.textContent = 'Typed by hand — saved exactly as entered.';
-      revenue();
+      creditRecalc();
     });
+    if (cReset) cReset.addEventListener('click', function (e) { e.preventDefault(); cTouched = false; if (cAuto) cAuto.value = '1'; if (cWhy) cWhy.value = ''; creditRecalc(); });
     function creditRecalc() {
       if (!cTot || !cRate) return;
-      var d = days(), r = parseFloat(cRate.value || '0');
-      if (!cTouched && r > 0) {
-        cTot.value = (Math.round(r * d * 100) / 100).toFixed(2);
-        if (cNote) cNote.textContent = r.toLocaleString() + ' per man-day × ' + d + ' = ' + cTot.value
+      var month = cKind() === 'MANMONTH', u = cUnits(), r = parseFloat(cRate.value || '0');
+      if (cLab) cLab.textContent = 'Credit per ' + (month ? 'man-month' : 'man-day') + labBase;
+      var worked = Math.round(r * u * 100) / 100, why = false, w = month ? ' man-month(s)' : ' man-day(s)';
+      if (!cPerUnit()) { if (cNote && cTouched) cNote.textContent = 'Typed by hand — saved exactly as entered.'; }
+      else if (!cTouched && r > 0) {
+        cTot.value = worked.toFixed(2);
+        if (cNote) cNote.textContent = r.toLocaleString() + ' per' + (month ? ' man-month' : ' man-day') + ' × ' + u + ' = ' + cTot.value
           + '. Type over it if this one is credited differently.';
+      } else if (cTouched && r > 0) {
+        why = Math.abs(parseFloat(cTot.value || '0') - worked) >= 0.005;
+        if (cNote) cNote.textContent = why ? 'Typed over — worked out it is ' + r.toLocaleString() + ' × ' + u + w + ' = ' + worked.toLocaleString() + '. Say why below.'
+          : 'Same as the worked-out figure.';
       }
+      if (cWhyFf) cWhyFf.hidden = !why;
+      if (cWhy) cWhy.required = why;
       revenue();
     }
     // Invoice − credit. The one figure a branch is judged on; the box is only

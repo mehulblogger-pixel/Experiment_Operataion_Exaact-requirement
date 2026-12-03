@@ -136,7 +136,10 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   work order (`call-edit`) and its required credit (`call-credit`) are refused to
 >   any office that is neither its executing nor its contracting office. **Since
 >   29 Nov 2026 (19ab5) `call-edit` is narrower still: only the raising
->   (contracting) office edits (`call_edit_scope_allows()`).**
+>   (contracting) office edits (`call_edit_scope_allows()`).** **Since 3 Dec 2026
+>   (owner, CR-02) `call-credit` ("credit you require") is narrower too: only the
+>   executing office answers (`call_credit_counter_allows()`); the contracting office
+>   proposes the credit on the call and reads the reply.**
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

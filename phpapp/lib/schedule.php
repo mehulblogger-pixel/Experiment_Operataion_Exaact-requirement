@@ -93,6 +93,9 @@ function sched_migrate() {
         // charge is. Only the total was ever stored, so a six-day deputation
         // carried one day's credit and nobody could see which figure was wrong.
         ensure_column($t, 'credit_rate', 'DECIMAL(14,2) DEFAULT 0');
+        //  CR-02 (owner, 3 Dec 2026, answer 1 B): the worked-out credit may be typed over,
+        //  with the reason why. Empty = the credit is the worked-out figure.
+        ensure_column($t, 'credit_override_reason', "VARCHAR(500) DEFAULT ''");
         // Anything else this one cost that is not salary, a claimed expense or a
         // sub-contractor: a hired instrument, a permit, a courier.
         ensure_column($t, 'other_cost', 'DECIMAL(14,2) DEFAULT 0');
@@ -487,6 +490,33 @@ function sched_resolve($row, $officeId = null, $startOverride = null, $clientId 
         'forced'  => $forced,
         'skipped' => $skippable,
     ], $extra);
+}
+
+// ---------------------------------------------------------------------------
+//  How many billable units a schedule comes to, in the unit it is priced in
+//  (owner, 3 Dec 2026 — CR-02). The count follows the PRICE's unit, never the
+//  shape of the engagement: a three-month posting on a man-day quotation is its
+//  working days (e.g. 78), on a man-month quotation its claimable man-months
+//  (e.g. 3). One answer for the call form, the deputation and both saves.
+//    man-month  MONTHLY → the claimable man-months already worked out month by
+//               month (sched_monthly); any other shape → working days ÷ the days
+//               of a man-month in force (manmonth_rule(): this engagement, else
+//               the client, else Settings — owner answer 2 B; typed over by hand
+//               when this one is different)
+//    lump sum / per document / other → 1
+//    everything else (man-day, half man-day, visit, audit day, km) → the days
+// ---------------------------------------------------------------------------
+function sched_manmonth_units(array $sr, array $row = [], $clientId = null) {
+    if (($sr['type'] ?? '') === 'MONTHLY' && (float)($sr['claimable'] ?? 0) > 0) return (float)$sr['claimable'];
+    $days = max(1, count($sr['dates'] ?? []));
+    $rule = manmonth_rule($row, $clientId);
+    return round($days / max(1, (int)$rule['min_days']), 4);
+}
+function sched_billing_units($basis, array $sr, array $row = [], $clientId = null) {
+    $basis = strtoupper(trim((string)$basis));
+    if (in_array($basis, ['LOT', 'DOC', 'OTHER'], true)) return 1.0;
+    if ($basis === 'MANMONTH') return sched_manmonth_units($sr, $row, $clientId);
+    return (float) max(1, count($sr['dates'] ?? []));
 }
 
 // The register line: what was asked for, in one phrase.
@@ -993,6 +1023,11 @@ function ops_sched_preview() {
         'forced'    => $r['forced'] ?? [],
         'manmonths' => $r['manmonths'] ?? [],
         'claimable' => $r['claimable'] ?? null,
+        //  CR-02 (owner, 3 Dec 2026): both counts, so a price per man-day and a price per
+        //  man-month each take their own — working days, and man-months (claimable on a
+        //  posting; working days ÷ the days of a man-month on any other shape).
+        'mmUnits'   => $r['count'] ? sched_manmonth_units($r, $row, $client) : 0,
+        'mmDays'    => (int) manmonth_rule($row, $client)['min_days'],
         'basis'     => $r['basis'] ?? '',
         'minDays'   => $r['min_days'] ?? 0,
         'basisFrom' => ($r['type'] === 'MONTHLY') ? manmonth_source($row, $client) : '',

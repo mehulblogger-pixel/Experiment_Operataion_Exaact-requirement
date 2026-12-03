@@ -648,14 +648,14 @@
           $unitLabel = $unitBasis ? (lk_options_or('charge_unit', CHARGE_UNITS)[$unitBasis] ?? $unitBasis) : 'unit'; ?>
     <?php if ($creditOnly): ?>
     <div class="ff ff-wide"><div class="msg" style="margin:0">The <?= e(Tl('client')) ?>'s price on this <?= e(Tl('call')) ?> is held by the <b><?= e($mngName ?: 'contracting') ?></b> office, which holds the contract. Your office sees its inter-office credit below.</div>
-      <input type="hidden" id="j_rate" name="billable_rate_display" value="<?= e($unitRate ?: '') ?>" data-basis="<?= e($unitLabel) ?>">
+      <input type="hidden" id="j_rate" name="billable_rate_display" value="<?= e($unitRate ?: '') ?>" data-basis="<?= e($unitLabel) ?>" data-basis-code="<?= e($unitBasis) ?>">
       <input type="hidden" id="j_invoice" name="invoice_value" value="<?= e($job['invoice_value'] ?? $call['billable_value'] ?? '') ?>">
       <input type="hidden" id="j_invoice_auto" name="invoice_value_auto" value="<?= ($job && (float)($job['invoice_value'] ?? 0) > 0) ? '0' : '1' ?>"></div>
     <?php else: ?>
     <div class="ff"><label>Unit rate <span class="muted">— as quoted, from the <?= e(Tl('call')) ?></span></label>
       <input class="form-control" type="number" step="0.01" id="j_rate" name="billable_rate_display"
              value="<?= e($unitRate ?: '') ?>" readonly style="background:var(--soft)"
-             data-basis="<?= e($unitLabel) ?>">
+             data-basis="<?= e($unitLabel) ?>" data-basis-code="<?= e($unitBasis) ?>">
       <small class="muted"><?= $unitRate > 0
         ? 'Per ' . e(strtolower($unitLabel)) . ', taken from the order line on the ' . e(Tl('call')) . '.'
         : 'No rate came through on the ' . e(Tl('call')) . ' — type the invoice value below by hand.' ?></small></div>
@@ -681,24 +681,30 @@
           // off the same man-days. Only the total used to be entered, so a
           // six-day deputation could carry one day's credit and the branch on
           // the other end was short without anybody seeing why. ?>
-    <div class="ff eng-cross"><label>Credit per man-day to the executing <?= e(Tl('office')) ?> (<?= e(cur_sym()) ?>)</label>
+    <?php // CR-02 (owner, 3 Dec 2026): per man-day or per man-month, as the credit type says;
+          // the total is worked out in the same unit and may be typed over with the reason why. ?>
+    <?php $jCrReason = (string)($job['credit_override_reason'] ?? ''); ?>
+    <div class="ff eng-cross"><label id="j_credit_rate_lab">Credit per man-day to the executing <?= e(Tl('office')) ?> (<?= e(cur_sym()) ?>)</label>
       <input class="form-control" type="number" step="0.01" id="j_credit_rate" name="credit_rate"
              value="<?= e($cross ? ((($job['credit_rate'] ?? 0) ?: ($call['credit_rate'] ?? 0)) ?: '') : '') ?>"
              <?= $cross ? '' : 'readonly placeholder="— not applicable —" style="background:var(--soft)"' ?>>
       <small class="muted"><?= $cross
         ? 'What the executing ' . e(Tl('office')) . ' is paid for each day.'
         : 'One ' . e(Tl('office')) . ' both holds the order and does the work, so nothing passes between offices.' ?></small></div>
-    <div class="ff eng-cross"><label>Total credit (<?= e(cur_sym()) ?>)<?= $cross ? ' *' : '' ?> <span class="muted">— rate × man-days</span></label>
+    <div class="ff eng-cross"><label>Total credit (<?= e(cur_sym()) ?>)<?= $cross ? ' *' : '' ?> <span class="muted">— worked out; type over it if agreed differently</span></label>
       <input class="form-control" type="number" step="0.01" id="j_credit" name="expected_credit"
              value="<?= e($cross ? ($job['expected_credit'] ?? $call['expected_credit'] ?? '') : '') ?>"
              <?= $cross ? 'required' : 'readonly placeholder="— not applicable —" style="background:var(--soft)"' ?>>
       <input type="hidden" id="j_credit_auto" name="expected_credit_auto"
-             value="<?= ($job && (float)($job['expected_credit'] ?? 0) > 0 && (float)($job['credit_rate'] ?? 0) <= 0) ? '0' : '1' ?>">
+             value="<?= (($job && (float)($job['expected_credit'] ?? 0) > 0 && (float)($job['credit_rate'] ?? 0) <= 0) || $jCrReason !== '') ? '0' : '1' ?>">
       <small class="muted" id="j_credit_note"><?= $cross
         ? 'The holding ' . e(Tl('office')) . ' books the invoice less this figure; the executing one books this figure.'
         : '' ?></small></div>
+    <div class="ff ff-wide eng-cross" id="j_credit_reason_ff"<?= $jCrReason === '' ? ' hidden' : '' ?>><label for="j_credit_reason">Why is the credit different from the worked-out figure?<span class="req" aria-hidden="true">*</span></label>
+      <input class="form-control" id="j_credit_reason" name="credit_override_reason" maxlength="500" value="<?= e($jCrReason) ?>">
+      <small class="muted"><a href="#" id="j_credit_reset">Use the worked-out figure</a> · the reason is kept on the <?= e(Tl('job')) ?> and in History.</small></div>
     <div class="ff"><label>Credit type</label>
-      <select class="form-control searchable" name="credit_type"><?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['credit_type'] ?? $call['credit_type'] ?? '')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
+      <select class="form-control searchable" id="j_credit_type" name="credit_type"><?php foreach (lk_options_or('credit_type', CREDIT_TYPES) as $k=>$v): ?><option value="<?= e($k) ?>" <?= (($job['credit_type'] ?? $call['credit_type'] ?? '')===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select></div>
     <?php // §iv — when the contracting office and the executing office are not the
           // same, the contracting office GIVES the credit. That is not a choice
           // to be made afresh on every allocation, so it is selected already and

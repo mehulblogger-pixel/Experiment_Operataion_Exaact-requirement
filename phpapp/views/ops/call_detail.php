@@ -339,10 +339,12 @@
     <?php if ($seeRev): ?><p class="sub" style="margin-top:10px"><span class="pill p-mut">Same office</span> No inter-office credit — the client-billable value (ex-GST) is <strong><?= fmoney($call['billable_value']) ?></strong><?= ($call['billable_basis']??'') ? ' ('.e(CREDIT_TYPES[$call['billable_basis']] ?? '').')' : '' ?>.</p><?php endif; ?>
   <?php elseif ($seeCredit): ?>
     <div class="kv-grid" style="margin-top:10px">
-      <div><span class="k">Credit proposed (to executing)</span><strong><?= fmoney($call['expected_credit']) ?></strong><?= $call['credit_type'] ? ' <small class="muted">('.e(CREDIT_TYPES[$call['credit_type']] ?? '').')</small>' : '' ?></div>
+      <div><span class="k">Credit proposed (to executing)</span><strong><?= fmoney($call['expected_credit']) ?></strong><?= $call['credit_type'] ? ' <small class="muted">('.e(CREDIT_TYPES[$call['credit_type']] ?? '').')</small>' : '' ?><?php if (trim((string)($call['credit_override_reason'] ?? '')) !== ''): ?><br><small class="muted">Typed over: <?= e($call['credit_override_reason']) ?></small><?php endif; ?></div>
       <div><span class="k">Credit required by executing</span><?= ($call['credit_required']??0)>0 ? '<strong>'.fmoney($call['credit_required']).'</strong>' : '<span class="muted">not set</span>' ?><?= ($call['credit_status']??'') ? ' <span class="pill '.(($call['credit_status']==='AGREED')?'p-ok':'p-warn').'">'.e(ucfirst(strtolower($call['credit_status']))).'</span>' : '' ?></div>
     </div>
-    <?php if (can('mod.calls.edit') || is_coordinator_level()): ?>
+    <?php //  Owner, 3 Dec 2026: only the executing office answers with the credit it requires; the
+          //  contracting office reads the reply above ("Credit required by executing"). ?>
+    <?php if ((can('mod.calls.edit') || is_coordinator_level()) && function_exists('call_credit_counter_allows') && call_credit_counter_allows($call)): ?>
     <form method="post" action="/call-credit?id=<?= (int)$call['id'] ?>" class="inline-add" style="align-items:flex-end;margin-top:10px">
       <div class="ff"><label>Executing office — credit you require (<?= e(cur_sym()) ?>)</label><input class="form-control" type="number" step="0.01" name="credit_required" value="<?= e($call['credit_required'] ?: '') ?>"></div>
       <div class="ff"><label>Status</label><select class="form-control" name="credit_status">
