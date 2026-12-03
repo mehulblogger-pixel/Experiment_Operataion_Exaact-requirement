@@ -759,7 +759,10 @@ function ops_inspector_availability($method) {
     $chkDays = max(1, min(30, (int)($_GET['check_days'] ?? 1)));
     $check = null;
     if ($chkFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $chkFrom)) {
-        $horizon = date('Y-m-d', strtotime($chkFrom . ' +45 days'));
+        //  The look-ahead is the company setting (owner, 3 Dec 2026 — lib/rescap.php), never
+        //  shorter than the run asked for, so "free for all N days" is always really checked.
+        $ahead = max($chkDays, function_exists('rc_lookahead_days') ? rc_lookahead_days() : 30);
+        $horizon = date('Y-m-d', strtotime($chkFrom . ' +' . ($ahead - 1) . ' days'));
         [$mC, $dC, $peopleC] = availability_matrix($offices, $chkFrom, $horizon);
         $span = array_slice($dC, 0, $chkDays);
         $peopleC = array_values(array_filter($peopleC, function ($p) use ($fOffice, $fSbu, $fTrade, $fq) {

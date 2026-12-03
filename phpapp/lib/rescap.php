@@ -31,9 +31,16 @@
 //  the handler and the gate it already had (lib/workforce.php, lib/tosrm.php).
 // ============================================================================
 
-//  How far ahead a person's free run is read on the Availability cards — the same
-//  look-ahead the board's "Who is free on a date" check has always used (+45 days).
-function rc_lookahead_days() { return 45; }
+//  How far ahead a person's free run is read — on the Availability cards and in the
+//  board's "Who is free on a date" check, so the two always agree. Owner, 3 Dec 2026
+//  (answer 4 A, "30 days is ok"): a company setting on Settings → Display & terms,
+//  starting at 30 days, kept between 1 and 365 (the range of the certificate warning
+//  window). Changes are kept in History (lib/ops.php settings save).
+const RC_LOOKAHEAD_DEFAULT = 30;
+function rc_lookahead_days() {
+    $d = function_exists('setting_get') ? (int) setting_get('availability_lookahead_days', (string) RC_LOOKAHEAD_DEFAULT) : RC_LOOKAHEAD_DEFAULT;
+    return ($d >= 1 && $d <= 365) ? $d : RC_LOOKAHEAD_DEFAULT;
+}
 
 //  Who may open the Capacity outlook — and so the Register, which takes the very same
 //  gate (owner, answer 8): the check ops_tosrm_admin() makes, plus the route's Jobs
@@ -267,7 +274,7 @@ function rc_person_windows(array $people, $offices, $day) {
     }
     return $out;
 }
-//  "Free till 10 Dec · busy from 11 Dec", or "Free for the next 45 days", or "Free from 12 Dec".
+//  "Free till 10 Dec · busy from 11 Dec", or "Free for the next 30 days" (the look-ahead setting), or "Free from 12 Dec".
 function rc_window_text($w) {
     if (!$w) return '';
     if (!empty($w['free'])) {

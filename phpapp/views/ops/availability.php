@@ -264,7 +264,7 @@
         <?php endforeach; ?>
         </tbody>
       </table></div>
-      <p class="rc-note">Green rows are free for the whole period asked for. Looks ahead 45 days.</p>
+      <p class="rc-note">Green rows are free for the whole period asked for. Looks ahead <?= (int) rc_lookahead_days() ?> days (Settings → Display &amp; terms).</p>
     <?php else: ?>
       <p class="rc-note">Pick a date and how many days the <?= e(Tl('call')) ?> needs. You will get everyone who is free from that date, how long each stays free, and what they are on next.</p>
     <?php endif; ?>

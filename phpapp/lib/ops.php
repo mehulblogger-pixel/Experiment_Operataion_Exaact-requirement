@@ -12418,6 +12418,18 @@ function ops_settings($method) {
         // Display
         setting_set('currency_symbol', trim($_POST['currency_symbol'] ?? '') ?: '₹');
         $df = trim($_POST['date_format'] ?? ''); setting_set('date_format', in_array($df, array_keys(DATE_FORMATS), true) ? $df : 'd M Y');
+        // Availability look-ahead (owner, 3 Dec 2026 — answer 4 A, starting at 30 days; lib/rescap.php).
+        // Only when the field was on the form; 1–365 or refused with the reason; every change in History.
+        if (isset($_POST['availability_lookahead_days']) && function_exists('rc_lookahead_days')) {
+            $raw = trim((string) $_POST['availability_lookahead_days']);
+            $ah = ctype_digit($raw) ? (int) $raw : 0;
+            $oldAh = rc_lookahead_days();
+            if ($ah < 1 || $ah > 365) flash('Availability look-ahead not changed: pick a number of days between 1 and 365 (it stays ' . $oldAh . ').', 'warning');
+            elseif ($ah !== $oldAh) {
+                setting_set('availability_lookahead_days', (string) $ah);
+                if (function_exists('idems_log')) { try { idems_log('setting', 0, 'AVAILABILITY_LOOKAHEAD', ['field' => 'availability_lookahead_days', 'old' => $oldAh, 'new' => $ah]); } catch (Throwable $e) {} }
+            }
+        }
         // Phone bottom bar per area (owner, 22 Nov 2026 — Operations answer 2: "admin can set that").
         // Only when the section was on the form; only screens each bar offers are kept (lib/areas.php).
         if (($_POST['bn_form'] ?? '') === '1' && function_exists('area_bn_save')) {

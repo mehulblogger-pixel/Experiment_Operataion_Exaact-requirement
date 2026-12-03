@@ -244,6 +244,13 @@
     <div class="ff"><label>Wording used across the app</label>
       <a class="btn small secondary" href="/terminology" style="margin-top:2px">Open terminology</a>
       <small class="muted">Rename <?= e(Tlp('client')) ?>, <?= e(Tlp('call')) ?>, <?= e(Tlp('job')) ?> and every other business word.</small></div>
+    <?php // Owner, 3 Dec 2026 (answer 4 A, "30 days is ok"): how far ahead Availability reads each
+          // person's calendar — the cards' "Free for the next N days" and "Who is free on a date".
+    if (function_exists('rc_lookahead_days')): ?>
+    <div class="ff"><label for="av-ahead">Availability looks ahead</label>
+      <span style="display:flex;gap:6px;align-items:center"><input id="av-ahead" class="form-control" type="number" name="availability_lookahead_days" min="1" max="365" required value="<?= (int) rc_lookahead_days() ?>" style="max-width:90px"> <span class="muted">days</span></span>
+      <small class="muted">How far ahead each <?= e(Tl('engineer')) ?>'s calendar is read: "Free for the next <?= (int) rc_lookahead_days() ?> days" on Availability, and "Who is free on a date". 1 to 365.</small></div>
+    <?php endif; ?>
   </div>
 
   <?php // Phone bottom bar (owner, 22 Nov 2026 — Operations answer 2: "make it configurable,
