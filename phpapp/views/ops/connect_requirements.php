@@ -12,7 +12,7 @@ $pill = function ($s) {
 };
 ?>
 <style>
-  .cxpill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .cxpill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .cxpill.ok{background:var(--ok-bg);color:var(--ok-ink)}.cxpill.info{background:var(--info-bg);color:var(--info)}
   .cxpill.warn{background:var(--gold-bg);color:var(--gold)}.cxpill.bad{background:var(--bad-bg);color:var(--bad-ink)}.cxpill.muted{background:var(--brand-bg);color:var(--muted)}
   .cxform label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}

@@ -658,7 +658,7 @@
   .oc-role{font-size:11.5px;color:var(--brand);font-weight:600;line-height:1.3}
   .oc-mail{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .oc-meta{margin-top:2px}
-  .oc-meta .pill{font-size:10.5px;padding:1px 7px}
+  .oc-meta .pill{font-size:11.5px;padding:3px 9px}
   .oc-act{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:11px}
   .oc-act select{font-size:11px;max-width:118px;border:1px solid var(--line);border-radius:6px;
     padding:2px 4px;background:var(--field);color:var(--ink)}

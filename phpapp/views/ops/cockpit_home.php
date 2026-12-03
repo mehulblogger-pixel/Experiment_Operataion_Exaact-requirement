@@ -38,8 +38,7 @@ $warns = array_values(array_filter($health ?? [], fn($h) => $h['level'] === 'war
   .ck-card .ic{font-size:20px}
   .ck-card h3{margin:8px 0 2px;font-size:15px}
   .ck-card .d{color:var(--muted);font-size:13px;margin:0}
-  .ck-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;
-    border:1px solid transparent;display:inline-flex;align-items:center;gap:5px}
+  .ck-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;border:1px solid transparent;display:inline-flex;align-items:center;gap:5px}
   .ck-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.9}
   .ck-ok{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-line)}
   .ck-warn{background:var(--gold-bg);color:var(--warn);border-color:var(--warn-line)}

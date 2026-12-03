@@ -44,7 +44,7 @@ $featCard = function ($card) use ($featCat, $featOff, $e) {
   .ck .why{font-size:12px;color:var(--info);margin:8px 0 0}
   .ck .feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .ck .feat{font-size:12px;background:var(--purple-bg);color:var(--info-ink);border:1px solid var(--info-line);border-radius:999px;padding:3px 9px}
-  .ck .on-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .ck .on-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
   .ck .is-on{background:var(--ok-bg);color:var(--ok-ink);border:1px solid var(--ok-line)}
   .ck .is-off{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
   .ck .is-locked{background:var(--purple-bg);color:var(--info-ink);border:1px solid var(--info-line)}

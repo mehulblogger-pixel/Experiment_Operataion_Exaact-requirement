@@ -28,7 +28,7 @@
   .ch-tbl{width:100%;border-collapse:collapse;font-size:14px}
   .ch-tbl th,.ch-tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
   .ch-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
-  .ch-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .ch-pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .ch-appr{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok-ink)}
   .ch-draft{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
   .ch-body{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);white-space:pre-wrap}

@@ -28,7 +28,7 @@ $stateTone = ['OPEN'=>'p-info','TRIAL'=>'p-info','VALID'=>'p-ok','GRACE'=>'p-war
   .sa .panel .pb{padding:8px 16px 16px}
   .sa .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
   .sa .kv:last-child{border-bottom:none} .sa .kv .k{color:var(--muted)}
-  .sa .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:20px;padding:2px 9px}
+  .sa .pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px}
   .sa .p-ok{background:var(--ok-soft);color:var(--ok)} .sa .p-warn{background:var(--warn-soft);color:var(--warn)}
   .sa .p-bad{background:var(--bad-soft);color:var(--bad)} .sa .p-info{background:var(--info-soft);color:var(--info)} .sa .p-mut{background:var(--soft);color:var(--muted)}
   .sa .track{height:9px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:8px}

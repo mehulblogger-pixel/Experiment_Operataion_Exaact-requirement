@@ -21,16 +21,21 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:24px 0 10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:14px}
 .card.RED{border-left-color:var(--red)}.card.AMBER{border-left-color:var(--amber)}.card.GREEN{border-left-color:var(--green)}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
-.badge.RED{background:var(--bad-bg);color:var(--bad)}.badge.AMBER{background:var(--gold-bg);color:var(--warn)}.badge.GREEN{background:var(--ok-bg);color:var(--ok-ink)}
+/* status labels: one rounded label, five colours (owner, 3 Dec 2026) — .badge is the older name of .pill */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.badge.RED{background:var(--bad-bg);color:var(--bad)}.badge.AMBER{background:var(--warn-bg);color:var(--warn)}.badge.GREEN{background:var(--ok-bg);color:var(--ok-ink)}
 /* Legacy badges used --red/--amber/--green as INK on a strong tint, which
    measured 2.86:1 (amber), 3.00 (green) and 3.95 (red) — all below the 4.5
    WCAG AA needs for text this size. Those colours are correct as fills and
    wrong as ink. Re-pointed at the darker inks the modern .pill already uses;
    the badges now measure 4.51, 6.49 and 5.30 and look the same at a glance. */
 .btn{display:inline-block;padding:7px 14px;border-radius:8px;border:1px solid var(--btn-bg);background:var(--btn-bg);color:var(--on-brand);font-size:14px;cursor:pointer}
-.btn:hover{text-decoration:none;opacity:.92}.btn.secondary{background:var(--card);color:var(--brand-ink)}.btn.danger{background:var(--red);border-color:var(--red)}
-.btn.small{padding:4px 10px;font-size:13px}
+.btn:hover{text-decoration:none;opacity:.92}.btn.secondary,.btn.ghost,.btn.sec,.btn.btn-ghost{background:var(--card);color:var(--brand-ink)}.btn.danger,.btn.btn-danger{background:var(--red);border-color:var(--red)}
+.btn.small,.btn.sm,.btn.xs,.btn.btn-sm{padding:4px 10px;font-size:13px}
+/* Owner, 3 Dec 2026: every button's content sits in the middle — including the older
+   home-made buttons (…-btn, …-cta). Placed early so a screen that deliberately lays a
+   button out differently (label left, arrow right) still can. */
+button,.sxw-bt,[class$="-btn"],[class*="-btn "],[class$="-cta"],[class*="-cta "]{text-align:center;justify-content:center}
 table.grid{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
 table.grid th,table.grid td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
 table.grid th{background:var(--soft);color:var(--muted);font-weight:600}
@@ -111,7 +116,7 @@ table.kv td.muted:first-child{width:140px;white-space:nowrap}
 .bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:6px 0 2px;max-width:220px}
 .bar-fill{height:100%;background:var(--brand);border-radius:999px}
 .chk{display:inline-flex;align-items:center;gap:6px;font-weight:400}
-.btn.small.danger{background:var(--red);border-color:var(--red)}
+.btn.small.danger,.btn.small.btn-danger,.btn.sm.danger,.btn.xs.danger,.btn.btn-sm.danger{background:var(--red);border-color:var(--red)}
 @media(max-width:720px){.panel-split{grid-template-columns:1fr}}
 
 /* ---- Cascading (dependent) master dropdowns ---- */
@@ -197,13 +202,16 @@ h2{font-weight:700;letter-spacing:-.01em}
   background-image:linear-gradient(180deg,color-mix(in srgb,var(--card) 17%,transparent),color-mix(in srgb,var(--card) 0%,transparent));
   box-shadow:0 4px 13px color-mix(in srgb,var(--brand) 30%,transparent);
   transition:filter .15s,transform .08s,box-shadow .15s}
+/* Owner, 3 Dec 2026 — three kinds of button, each normal or small, content always centred:
+   main (.btn), second (.btn.secondary — also written ghost / sec / btn-ghost on older screens),
+   danger (.btn.danger / btn-danger); small = .btn.small (also sm / xs / btn-sm). */
 .btn:hover{filter:brightness(1.06);opacity:1;text-decoration:none}
 .btn:active{transform:translateY(1px)}
-.btn.secondary{background:var(--card);background-image:none;color:var(--brand-ink);border-color:var(--line);box-shadow:var(--shadow-sm)}
-.btn.secondary:hover{border-color:var(--brand-ink);filter:none}
-.btn.danger{box-shadow:0 4px 13px color-mix(in srgb,var(--red) 30%,transparent)}
-.btn.small{padding:5px 11px;box-shadow:none;background-image:none}
-.btn.small:not(.secondary):not(.danger){box-shadow:0 2px 8px color-mix(in srgb,var(--brand) 26%,transparent)}
+.btn.secondary,.btn.ghost,.btn.sec,.btn.btn-ghost{background:var(--card);background-image:none;color:var(--brand-ink);border-color:var(--line);box-shadow:var(--shadow-sm)}
+.btn.secondary:hover,.btn.ghost:hover,.btn.sec:hover,.btn.btn-ghost:hover{border-color:var(--brand-ink);filter:none}
+.btn.danger,.btn.btn-danger{box-shadow:0 4px 13px color-mix(in srgb,var(--red) 30%,transparent)}
+.btn.small,.btn.sm,.btn.xs,.btn.btn-sm{padding:5px 11px;box-shadow:none;background-image:none}
+:is(.btn.small,.btn.sm,.btn.xs,.btn.btn-sm):not(.secondary):not(.ghost):not(.sec):not(.btn-ghost):not(.danger):not(.btn-danger){box-shadow:0 2px 8px color-mix(in srgb,var(--brand) 26%,transparent)}
 
 /* Form fields — soft ground + focus ring */
 /*  font-family is NAMED, not left to the browser. A <textarea> defaults to
@@ -228,7 +236,6 @@ table.grid{border:1px solid var(--line);box-shadow:var(--shadow-sm)}
 table.grid th{letter-spacing:.03em;text-transform:uppercase;font-size:11.5px}
 table.grid tr:hover td{background:color-mix(in srgb,var(--brand) 5%,transparent)}
 
-.badge{padding:3px 10px}
 .crumbs a:hover{color:var(--brand-ink)}
 .filter-bar .form-control{background:var(--card)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -248,7 +255,7 @@ table.grid tr:hover td{background:color-mix(in srgb,var(--brand) 5%,transparent)
      are an operational workflow a manager does in the field, and a 24px target next
      to its opposite is how the wrong one gets pressed. Raised to a real touch target
      on small screens only; the desktop density is untouched. */
-  .btn.small{min-height:34px;padding-top:7px;padding-bottom:7px}
+  .btn.small,.btn.sm,.btn.xs,.btn.btn-sm{min-height:34px;padding-top:7px;padding-bottom:7px}
   /* Fallback for any table JS did not convert: scroll inside its own box
      rather than stretching the page. Data tables get the card layout below. */
   table.grid,table.dt,table.tbl{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;max-width:100%}
@@ -992,7 +999,7 @@ html.cmdk-open{overflow:hidden}
       control, and it is the row action on every register (Allocate, Open,
       Edit). Raised to the block's own standard; desktop is untouched
       because the whole rule is inside @media (pointer:coarse).  */
-  .btn.small{min-height:44px}
+  .btn.small,.btn.sm,.btn.xs,.btn.btn-sm{min-height:44px}
   /*  …and the Disruptions filter chips, the other 4.  */
   .dz-chip{min-height:44px;display:inline-flex;align-items:center}
   /*  B6 — a panel tab is how a form is navigated on a phone, so it is a primary
@@ -2435,7 +2442,7 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
 .cd-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:6px}
 .cd-link{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0;width:100%}
 .cd-link select{flex:1 1 140px;min-width:0;height:34px;padding:4px 8px;font-size:13px}
-.chip-ok,.chip-warn,.chip-bad{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.chip-ok,.chip-warn,.chip-bad{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px}
 .chip-ok{background:var(--ok-bg);color:var(--ok)}
 .chip-warn{background:var(--warn-bg);color:var(--warn)}
 .chip-bad{background:var(--bad-bg);color:var(--bad)}

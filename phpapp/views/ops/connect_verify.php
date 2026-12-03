@@ -20,7 +20,7 @@
 </div>
 
 <style>
-  .vp{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .vp{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .vp-p{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold)}
   .vp-v{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok-ink)}
   .vp-r{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}

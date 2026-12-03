@@ -19,7 +19,7 @@ $modLabel = fn($k) => $modules[$k][0] ?? ucfirst($k);
   table.sc th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
   .sc-meta{font-size:11.5px;color:var(--muted);line-height:1.35}
   .sc-co{font-weight:600} .sc-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted)}
-  .pill{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11px;font-weight:700}
+  .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .pill.on{background:var(--ok-bg);color:var(--ok-ink)}.pill.off{background:var(--bad-bg);color:var(--bad)}
   .pill.mod{background:var(--purple-bg);color:var(--purple);margin:1px 2px 1px 0;font-weight:600}
   .sc-actions{display:flex;gap:6px;flex-wrap:wrap}

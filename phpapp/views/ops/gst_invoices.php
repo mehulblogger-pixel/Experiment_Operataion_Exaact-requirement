@@ -15,7 +15,7 @@ $mLabel = fn($m) => date('F Y', strtotime($m . '-01'));
   table.gi{width:100%;border-collapse:collapse;min-width:820px}
   table.gi th,table.gi td{padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;vertical-align:top}
   table.gi th{font-size:11px;text-transform:uppercase;color:var(--muted)}
-  .gi-r{text-align:right}.gi-pill{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--purple-bg);color:var(--info-ink)}
+  .gi-r{text-align:right}.gi-pill{font-size:11.5px;padding:3px 9px;border-radius:20px;background:var(--purple-bg);color:var(--info-ink)}
   .gi-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
   .gi-form label{font-size:12px;font-weight:600;display:block;margin-bottom:3px}
   .gi-form input,.gi-form select,.gi-form textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;box-sizing:border-box}

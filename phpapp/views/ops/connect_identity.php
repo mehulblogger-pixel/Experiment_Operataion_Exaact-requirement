@@ -11,7 +11,7 @@ $links = $links ?? []; $suggestions = $suggestions ?? [];
   .id-card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
   .id-row{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px;flex-wrap:wrap}
   .id-two{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .id-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .id-pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .id-pill.pro{background:var(--info-bg);color:var(--info)}.id-pill.insp{background:var(--ok-bg);color:var(--ok-ink)}.id-pill.basis{background:var(--purple-bg);color:var(--info-ink)}
   .id-link{font-size:20px;color:var(--muted)}
   .id-name{font-weight:600}

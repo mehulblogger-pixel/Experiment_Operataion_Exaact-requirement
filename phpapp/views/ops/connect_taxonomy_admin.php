@@ -18,7 +18,7 @@ $opt = function ($sel = 0) use ($picker) {
 };
 ?>
 <style>
-  .cxpill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .cxpill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .cxpill.ok{background:var(--ok-bg);color:var(--ok-ink)}.cxpill.muted{background:var(--brand-bg);color:var(--muted)}.cxpill.info{background:var(--info-bg);color:var(--info)}
   .taxtbl{width:100%;border-collapse:collapse;font-size:13.5px}
   .taxtbl th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}

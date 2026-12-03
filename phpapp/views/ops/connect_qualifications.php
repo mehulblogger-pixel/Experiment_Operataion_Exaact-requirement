@@ -144,7 +144,7 @@
   .qtx-tbl th,.qtx-tbl td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
   .qtx-tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
   .qtx-off{opacity:.5}
-  .qtx-badge{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:700}
+  .qtx-badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .qtx-badge.sys{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold)}
   .qtx-badge.off{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
   .qtx-inline{display:inline}

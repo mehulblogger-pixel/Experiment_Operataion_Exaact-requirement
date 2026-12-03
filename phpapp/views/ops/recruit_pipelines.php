@@ -39,7 +39,7 @@ $applySummary = function ($p) use ($e) {
   table.rp th,table.rp td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:12.5px}
   table.rp th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);background:var(--soft)}
   table.rp td input[name=name]{min-width:190px} table.rp td select[name=kind]{min-width:120px}
-  .pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:700}
+  .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
   .pill.k{background:var(--purple-bg);color:var(--purple)}.pill.c{background:var(--warn-bg);color:var(--warn)}.pill.d{background:var(--ok-bg);color:var(--ok-ink)}
   .rp-note{font-size:12px;color:var(--muted);margin:2px 0 10px}
   .rp-cond{background:var(--soft);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:6px}

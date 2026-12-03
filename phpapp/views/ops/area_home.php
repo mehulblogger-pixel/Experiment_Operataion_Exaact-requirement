@@ -21,7 +21,7 @@ $multi = count($d['sections']) > 1 || ($d['sections'] && $d['sections'][0]['labe
   .op-t{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .op-d{color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.45}
   .op-go{color:var(--field-line);font-size:17px;align-self:center}
-  .op-badge{font-size:10.5px;font-weight:700;border-radius:20px;padding:1px 8px;line-height:1.7}
+  .op-badge{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px;line-height:1.7}
   .op-badge.red{background:var(--bad-bg);color:var(--bad)}
   .op-badge.amber{background:var(--warn-bg);color:var(--warn)}
   .op-badge.green{background:var(--ok-bg);color:var(--ok)}
