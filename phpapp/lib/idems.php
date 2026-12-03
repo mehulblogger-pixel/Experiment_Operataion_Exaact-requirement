@@ -4734,8 +4734,12 @@ function idems_render_report_playbook($doc, $approvals = [], $hasSchema = true) 
               // action (from the same computed steps) right here — the one place
               // people look after a report is issued. §rn-on-issued
               foreach ($pb['steps'] as $s): if (($s['key'] ?? '') !== 'release') continue; ?>
-          <div class="pb-release" style="margin-top:12px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:var(--soft,#f8fafc)">
-            <div style="font-weight:600;margin-bottom:3px"><?= $esc($s['label']) ?></div>
+          <?php //  Owner, 3 Dec 2026 (C): "Release Note — not yet" is folded behind Show —
+                //  the reasons and links are all still there, one tap away. Create / Open stay open.
+                $rnFold = ($s['state'] ?? '') === 'blocked'; ?>
+          <<?= $rnFold ? 'details' : 'div' ?> class="pb-release" style="margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft)">
+            <?php if ($rnFold): ?><summary style="font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><?= $esc($s['label']) ?></span><span class="btn small secondary" aria-hidden="true">Show</span></summary><div style="margin-top:8px"><?php else: ?>
+            <div style="font-weight:600;margin-bottom:3px"><?= $esc($s['label']) ?></div><?php endif; ?>
             <div class="muted" style="font-size:12.5px;margin-bottom:9px"><?= $s['line'] /* trusted, escaped above */ ?></div>
             <?php if (!empty($s['post'])): ?>
               <form method="post" action="<?= $esc($s['post']['action']) ?>" style="margin:0">
@@ -4751,7 +4755,7 @@ function idems_render_report_playbook($doc, $approvals = [], $hasSchema = true) 
                 <?php foreach ($s['links'] as $lk): ?><?php if (!empty($lk['post'])): ?><form method="post" action="<?= $esc($lk['post']) ?>" style="margin:0" onsubmit="return confirm('<?= $esc($lk['confirm'] ?? 'Continue?') ?>')"><?php if (function_exists('csrf_field')) echo csrf_field(); ?><input type="hidden" name="id" value="<?= (int)$lk['id'] ?>"><button class="btn small secondary" type="submit"><?= $esc($lk['label']) ?></button></form><?php else: ?><a class="btn small secondary" href="<?= $esc($lk['href']) ?>"><?= $esc($lk['label']) ?> →</a><?php endif; ?><?php endforeach; ?>
               </div>
             <?php endif; ?>
-          </div>
+          <?php if ($rnFold): ?></div><?php endif; ?></<?= $rnFold ? 'details' : 'div' ?>>
         <?php endforeach; ?>
       <?php endif; ?>
     </div>
