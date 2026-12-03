@@ -3,7 +3,9 @@
   $cur = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
   // active-state helper: mark an item active when the current route matches any of its route prefixes
   $navOn = function(array $routes) use ($cur) {
-    foreach ($routes as $r) { if ($cur === $r || ($r !== '' && strpos($cur, $r) === 0)) return ' on'; }
+    //  A route lights its own item and its sub-pages ("call" → "call-new"), but only at a word
+    //  break: "capa" (corrective actions) must not light up on "capacity-outlook" (3 Dec 2026).
+    foreach ($routes as $r) { if ($cur === $r || ($r !== '' && strpos($cur, $r) === 0 && strpbrk($cur[strlen($r)] ?? '-', '-/_?') !== false)) return ' on'; }
     return ($cur === '' && in_array('', $routes, true)) ? ' on' : '';
   };
   $office = ($u && ($u['home_office_id'] ?? null)) ? ops_val("SELECT name FROM offices WHERE id=?", [$u['home_office_id']]) : '';
