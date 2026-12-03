@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.30 · 35d33efa · 2026-12-03 06:55 UTC · 768 files';
+$RELEASE = 'v2026.11.31 · 8dc157d0 · 2026-12-03 11:18 UTC · 768 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -184,7 +184,7 @@ $EXPECT  = [
     'lib/numbering.php' => ['s'=>15392,'h'=>'363b8911b4ddfef6'],
     'lib/onboarding.php' => ['s'=>4308,'h'=>'1c5b3e553b964601'],
     'lib/opportunities.php' => ['s'=>109434,'h'=>'bfe03c9e57c345fd'],
-    'lib/ops.php' => ['s'=>882051,'h'=>'5ce028e777c4e988'],
+    'lib/ops.php' => ['s'=>883048,'h'=>'35249a17eace7f7e'],
     'lib/opskpi.php' => ['s'=>16834,'h'=>'727d5874ac4fd5a8'],
     'lib/orgadmin.php' => ['s'=>80222,'h'=>'2d0099f01ed2b5ea'],
     'lib/organogram.php' => ['s'=>20449,'h'=>'b2f7eb7b0c9d4c4f'],
@@ -198,7 +198,7 @@ $EXPECT  = [
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
     'lib/portal.php' => ['s'=>133047,'h'=>'c20c471acee0cdfd'],
     'lib/position.php' => ['s'=>19406,'h'=>'983ee03e904034e1'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'b8f0baec928ab558'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'dffa6b50a3d5b35d'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>152535,'h'=>'7bc5ef6b81df76da'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
@@ -222,7 +222,7 @@ $EXPECT  = [
     'lib/reportreview.php' => ['s'=>23222,'h'=>'ae43c4d37883823d'],
     'lib/reqfulfil.php' => ['s'=>16474,'h'=>'aeda367b914bbe2e'],
     'lib/reqversion.php' => ['s'=>90240,'h'=>'b16207cafd9e94cc'],
-    'lib/rescap.php' => ['s'=>20114,'h'=>'522bf29b5073c97f'],
+    'lib/rescap.php' => ['s'=>20615,'h'=>'55b8abc483048926'],
     'lib/reset.php' => ['s'=>11466,'h'=>'43a903038c87a40e'],
     'lib/retention.php' => ['s'=>6587,'h'=>'deb6a6d4a270fa36'],
     'lib/revrecon.php' => ['s'=>13441,'h'=>'eb8777d1398cdada'],
@@ -292,7 +292,7 @@ $EXPECT  = [
     'lib/voucher_approval.php' => ['s'=>40417,'h'=>'049983b34395151e'],
     'lib/webhookq.php' => ['s'=>7844,'h'=>'10e0dde19b283fdf'],
     'lib/whocan.php' => ['s'=>44194,'h'=>'b5a4c72bc3257fa1'],
-    'lib/workforce.php' => ['s'=>66806,'h'=>'e761ec966e0a35cb'],
+    'lib/workforce.php' => ['s'=>67112,'h'=>'56f170932504990c'],
     'lib/workspace.php' => ['s'=>15377,'h'=>'e73e63d27025e449'],
     'manifest.php' => ['s'=>1665,'h'=>'cd62f3f83b1a7969'],
     'phase1-inventory.php' => ['s'=>23590,'h'=>'37dcca72c7f637f2'],
@@ -396,7 +396,7 @@ $EXPECT  = [
     'views/ops/audit_detail.php' => ['s'=>6317,'h'=>'12f351cdcc6a464b'],
     'views/ops/audit_form.php' => ['s'=>2331,'h'=>'a9a442d6ca2ccadb'],
     'views/ops/audits_list.php' => ['s'=>4123,'h'=>'be8889ef0738b867'],
-    'views/ops/availability.php' => ['s'=>26918,'h'=>'ff68f86391323298'],
+    'views/ops/availability.php' => ['s'=>26983,'h'=>'8a92570d727fb00b'],
     'views/ops/backup.php' => ['s'=>5714,'h'=>'91e500680e35bace'],
     'views/ops/billable_events.php' => ['s'=>11403,'h'=>'24d391773eabc8a5'],
     'views/ops/billing.php' => ['s'=>8045,'h'=>'cb1638b6facf39b7'],
@@ -663,7 +663,7 @@ $EXPECT  = [
     'views/ops/search.php' => ['s'=>5963,'h'=>'dd6a5c4fca87e87c'],
     'views/ops/service_formats.php' => ['s'=>2923,'h'=>'0da7c4881ffb154c'],
     'views/ops/service_scope.php' => ['s'=>8596,'h'=>'580a7c044d31aa3c'],
-    'views/ops/settings.php' => ['s'=>85324,'h'=>'3005bd8c8c950510'],
+    'views/ops/settings.php' => ['s'=>86172,'h'=>'5cec3edf84353b1e'],
     'views/ops/setup.php' => ['s'=>5663,'h'=>'f9d9e1cef4975535'],
     'views/ops/setup_questions.php' => ['s'=>2595,'h'=>'324bf9f30effcc08'],
     'views/ops/site_docs.php' => ['s'=>4927,'h'=>'f03c1d9c89e53436'],
