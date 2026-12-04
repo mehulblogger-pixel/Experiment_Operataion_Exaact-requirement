@@ -157,7 +157,10 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   rates)** the special-day figures are saved with the call by the office that may already edit
 >   the call (`call_edit_scope_allows()`, `sp_call_save()`), with the quotation by whoever may edit
 >   the quotation, and the starting values with the rest of Settings (`settings.manage`). The Shift
->   is part of the allocation (`job_allocate_role_can()`). No new permission.
+>   is part of the allocation (`job_allocate_role_can()`). No new permission. The cumulative credit dashboard and its
+>   list / Excel (owner, 4 Dec 2026) sit on `/inter-office-credit` behind the same `credit_page_can()`
+>   and branch scope (`credit_dash_rows()` keeps only rows whose giving or receiving office is in
+>   the viewer's scope). No new permission.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

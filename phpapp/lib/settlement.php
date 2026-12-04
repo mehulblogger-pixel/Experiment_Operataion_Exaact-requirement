@@ -335,7 +335,183 @@ function ops_inter_office_credit($method) {
         }
         unset($r);
     }
+    //  The cumulative dashboard and its full list (owner, 4 Dec 2026).
+    $period = credit_dash_period($_GET); $me = credit_dash_me($_GET);
+    $rows = credit_dash_rows($period['from'], $period['to']);
+    $card = (string)($_GET['card'] ?? ''); $other = (int)($_GET['other'] ?? 0);
+    $dlist = null;
+    if (($_GET['view'] ?? '') === 'list') {
+        if (!isset(CREDIT_DASH_CARDS[$card])) $card = 'all';
+        $q = mb_strtolower(trim((string)($_GET['q'] ?? ''))); $st = (string)($_GET['st'] ?? '');
+        $dlist = array_values(array_filter($rows, function ($r) use ($card, $me, $other, $q, $st) {
+            if (!credit_dash_match($r, $card, $me, $other)) return false;
+            if ($st !== '' && $r['bucket'] !== $st) return false;
+            if ($q !== '' && mb_strpos(mb_strtolower($r['call_code'] . ' ' . $r['job_code'] . ' ' . $r['client'] . ' ' . $r['vendor'] . ' ' . $r['engineer']), $q) === false) return false;
+            return true;
+        }));
+        $exp = (string)($_GET['export'] ?? '');
+        if ($exp !== '') {
+            $x = credit_dash_export_rows($dlist); $fn = 'inter-office-credit-' . $period['from'] . '-' . $period['to'];
+            if (function_exists('idems_log')) { try { idems_log('setting', 0, 'CREDIT_LIST_EXPORT', ['field' => 'inter-office credit', 'new' => count($dlist) . ' rows · ' . $period['label']]); } catch (Throwable $e) {} }
+            if ($exp === 'xlsx' && function_exists('tapi_xlsx') && ($bytes = tapi_xlsx($x, 'Inter-office credit')) !== null) {
+                header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                header('Content-Disposition: attachment; filename="' . $fn . '.xlsx"'); echo $bytes; return true;
+            }
+            csv_download($fn, $x); return true;
+        }
+    }
     view('ops/inter_office_credit', ['pairs' => settlement_ledger(), 'waiting' => credit_waiting_for_me(), 'list' => $list,
-        'from' => $from, 'to' => $to, 'k' => $k, 'fromName' => credit_office_name($from), 'toName' => credit_office_name($to)]);
+        'from' => $from, 'to' => $to, 'k' => $k, 'fromName' => credit_office_name($from), 'toName' => credit_office_name($to),
+        'period' => $period, 'me' => $me, 'drows' => $rows, 'card' => $card, 'other' => $other, 'dlist' => $dlist]);
     return true;   // handled — the dispatcher shows "Not found" for a falsy answer
 }
+
+// ============================================================================
+//  Cumulative credit dashboard (owner, 4 Dec 2026 — pictures WVPui52t, answers 1 A · 2 A · 3 A).
+//  One row per deputation (and one "Expected" row per call with a credit and no deputation
+//  yet — answer 2 A), each row's credit split over its inspection dates (answer 1 A: a
+//  credit belongs to the month of the days worked). Read-only; the same gate and branch
+//  scope as the credit table; no new right.
+// ============================================================================
+//  The period: ['from','to','label','key'] — this month, last month, this financial year
+//  (April–March, the default), or custom dates.
+function credit_dash_period(array $g) {
+    $k = (string)($g['p'] ?? 'fy'); $t = time();
+    if ($k === 'month')     { $f = date('Y-m-01', $t); $to = date('Y-m-t', $t); $l = date('M Y', $t); }
+    elseif ($k === 'last')  { $p = strtotime('first day of last month', $t); $f = date('Y-m-01', $p); $to = date('Y-m-t', $p); $l = date('M Y', $p); }
+    elseif ($k === 'custom' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($g['from'] ?? '')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($g['to'] ?? '')) && $g['from'] <= $g['to']) {
+        $f = $g['from']; $to = $g['to']; $l = fdate($f) . ' – ' . fdate($to);
+    } else {
+        $k = 'fy'; $y = (int)date('Y', $t) - ((int)date('n', $t) < 4 ? 1 : 0);
+        $f = "$y-04-01"; $to = ($y + 1) . '-03-31'; $l = 'FY ' . $y . '-' . substr((string)($y + 1), 2);
+    }
+    if (preg_match('/^\d{4}-\d{2}$/', (string)($g['month'] ?? ''))) {        // a month bar tapped
+        $mf = $g['month'] . '-01'; $mt = date('Y-m-t', strtotime($mf));
+        if ($mf >= $f && $mt <= $to) { $f = $mf; $to = $mt; $l = date('M Y', strtotime($mf)); }
+    }
+    return ['from' => $f, 'to' => $to, 'label' => $l, 'key' => $k];
+}
+//  Every credit row the viewer may see, with its share inside [from, to].
+function credit_dash_rows($from, $to) {
+    credit_agree_migrate();
+    $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    $names = []; foreach (ops_all("SELECT id, name FROM offices") as $o) $names[(int)$o['id']] = (string)$o['name'];
+    $inScope = fn($h, $e) => $offs === 'ALL' || in_array($e, (array)$offs, true) || in_array($h, (array)$offs, true);
+    $out = [];
+    $add = function (array $r, array $dates, $total) use (&$out, $from, $to, $names) {
+        sort($dates); $dates = array_values(array_unique($dates));
+        $n = max(1, count($dates)); $per = $total / $n; $months = []; $inP = 0;
+        foreach ($dates as $d) if ($d >= $from && $d <= $to) { $inP++; $m = substr($d, 0, 7); $months[$m] = ($months[$m] ?? 0) + $per; }
+        if (!$inP) return;
+        $r['dates'] = $dates; $r['first'] = $dates[0] ?? ''; $r['last'] = $dates ? end($dates) : '';
+        $r['days_in'] = $inP; $r['days_all'] = count($dates);
+        $r['credit_total'] = round($total, 2); $r['credit_in'] = round($per * $inP, 2);
+        $r['months'] = array_map(fn($v) => round($v, 2), $months);
+        $r['hold_name'] = $names[$r['hold']] ?? ('Office #' . $r['hold']); $r['exe_name'] = $names[$r['exe']] ?? ('Office #' . $r['exe']);
+        $r['agreed'] = strtoupper((string)$r['credit_status']) === 'AGREED';
+        $out[] = $r;
+    };
+    //  Deputations with a credit.
+    foreach (ops_all("SELECT j.id, j.job_code, j.call_id, j.executing_office_id, j.closed_flag, j.credit_received, j.expected_credit, j.credit_rate, j.credit_type,
+                             j.inspection_dates, j.inspection_start_date, j.inspection_end_date, j.scheduled_date, j.invoice_number, j.inspector_id,
+                             COALESCE(j.contracting_office_id, c.contracting_office_id, c.ibo_office_id) hold_office_id,
+                             c.call_code, c.credit_status, c.client_id, bp.display_name client_disp, bp.legal_name client_name, v.legal_name vendor_name, i.name engineer
+                        FROM jobs j JOIN calls c ON c.id=j.call_id
+                        LEFT JOIN business_partners bp ON bp.id=c.client_id LEFT JOIN business_partners v ON v.id=c.vendor_id
+                        LEFT JOIN inspectors i ON i.id=j.inspector_id
+                       WHERE COALESCE(j.expected_credit,0) > 0 AND COALESCE(j.stage,'') <> 'CANCELLED'") ?: [] as $j) {
+        $e = (int)$j['executing_office_id']; $h = (int)$j['hold_office_id'];
+        if (!$e || !$h || $e === $h || !$inScope($h, $e)) continue;
+        $dates = array_values(array_filter(explode(',', (string)$j['inspection_dates'])));
+        if (!$dates) { $s = substr((string)(($j['inspection_start_date'] ?? '') ?: ($j['scheduled_date'] ?? '')), 0, 10); $en = substr((string)(($j['inspection_end_date'] ?? '') ?: $s), 0, 10);
+                       if ($s !== '') for ($t = strtotime($s); $t !== false && $t <= strtotime($en) && count($dates) < 800; $t += 86400) $dates[] = date('Y-m-d', $t); }
+        if (!$dates) continue;
+        $bucket = empty($j['closed_flag']) ? 'running' : (!empty($j['credit_received']) ? 'received' : 'pending');
+        $add(['kind' => 'job', 'id' => (int)$j['id'], 'job_code' => $j['job_code'], 'call_id' => (int)$j['call_id'], 'call_code' => $j['call_code'],
+              'client' => ($j['client_disp'] ?: $j['client_name']) ?: '—', 'vendor' => $j['vendor_name'] ?: '—', 'hold' => $h, 'exe' => $e,
+              'rate' => (float)$j['credit_rate'], 'credit_type' => (string)$j['credit_type'], 'credit_status' => (string)$j['credit_status'],
+              'bucket' => $bucket, 'engineer' => (string)($j['engineer'] ?? ''), 'invoice_no' => (string)($j['invoice_number'] ?? '')], $dates, (float)$j['expected_credit']);
+    }
+    //  Calls with a credit and no deputation yet — "Expected" (answer 2 A).
+    foreach (ops_all("SELECT c.*, bp.display_name client_disp, bp.legal_name client_name, v.legal_name vendor_name
+                        FROM calls c LEFT JOIN business_partners bp ON bp.id=c.client_id LEFT JOIN business_partners v ON v.id=c.vendor_id
+                       WHERE (COALESCE(c.expected_credit,0) > 0 OR COALESCE(c.credit_rate,0) > 0)
+                         AND COALESCE(c.status,'') NOT IN ('CANCELLED','CLOSED','DELETED')
+                         AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.call_id=c.id AND COALESCE(j.stage,'') <> 'CANCELLED')") ?: [] as $c) {
+        $e = (int)$c['executing_office_id']; $h = (int)(($c['contracting_office_id'] ?? 0) ?: ($c['ibo_office_id'] ?? 0));
+        if (!$e || !$h || $e === $h || !$inScope($h, $e)) continue;
+        $dates = function_exists('sched_resolve') ? sched_resolve($c, $e, null, (int)($c['client_id'] ?? 0) ?: null)['dates'] : [];
+        if (!$dates && ($d0 = substr((string)($c['inspection_required_date'] ?? ''), 0, 10)) !== '') $dates = [$d0];
+        if (!$dates) continue;
+        $total = (float)$c['expected_credit'] > 0 ? (float)$c['expected_credit'] : (float)$c['credit_rate'] * credit_call_units($c);
+        if ($total <= 0) continue;
+        $add(['kind' => 'call', 'id' => 0, 'job_code' => '', 'call_id' => (int)$c['id'], 'call_code' => $c['call_code'],
+              'client' => ($c['client_disp'] ?: $c['client_name']) ?: '—', 'vendor' => $c['vendor_name'] ?: '—', 'hold' => $h, 'exe' => $e,
+              'rate' => (float)$c['credit_rate'], 'credit_type' => (string)$c['credit_type'], 'credit_status' => (string)$c['credit_status'],
+              'bucket' => 'expected', 'engineer' => '', 'invoice_no' => ''], $dates, $total);
+    }
+    usort($out, fn($a, $b) => [$a['first'], $a['call_code']] <=> [$b['first'], $b['call_code']]);
+    return $out;
+}
+//  The offices the dashboard is "about": the one picked, else the viewer's own; null = the whole company.
+function credit_dash_me(array $g) {
+    $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    $pick = (int)($g['office'] ?? 0);
+    if ($pick && ($offs === 'ALL' || in_array($pick, array_map('intval', (array)$offs), true))) return [$pick];
+    return $offs === 'ALL' ? null : array_map('intval', (array)$offs);
+}
+//  Does a row belong to a card / list filter?
+function credit_dash_match(array $r, $card, $me, $other = 0) {
+    $recv = $me !== null && in_array($r['exe'], $me, true); $give = $me !== null && in_array($r['hold'], $me, true);
+    if ($me !== null && !$recv && !$give) return false;
+    if ($other) { $cp = $me === null ? [$r['hold'], $r['exe']] : [$recv ? $r['hold'] : $r['exe']]; if (!in_array((int)$other, $cp, true)) return false; }
+    switch ($card) {
+        case 'receive':   return $recv;
+        case 'give':      return $give;
+        case 'running':   return $r['bucket'] === 'running';
+        case 'pending':   return $r['bucket'] === 'pending';
+        case 'received':  return $r['bucket'] === 'received';
+        case 'expected':  return $r['bucket'] === 'expected';
+        case 'notagreed': return !$r['agreed'];
+    }
+    return true;
+}
+function credit_dash_sum(array $rows, $card, $me, $other = 0) {
+    $s = 0.0; $n = 0; foreach ($rows as $r) if (credit_dash_match($r, $card, $me, $other)) { $s += $r['credit_in']; $n++; }
+    return ['amt' => round($s, 2), 'n' => $n];
+}
+//  Month bars: month => [received, pending, running, expected].
+function credit_dash_months(array $rows, $me, $from, $to) {
+    $m = [];
+    for ($t = strtotime(substr($from, 0, 7) . '-01'); $t !== false && date('Y-m', $t) <= substr($to, 0, 7) && count($m) < 24; $t = strtotime('+1 month', $t))
+        $m[date('Y-m', $t)] = ['received' => 0.0, 'pending' => 0.0, 'running' => 0.0, 'expected' => 0.0];
+    foreach ($rows as $r) { if (!credit_dash_match($r, 'all', $me)) continue; foreach ($r['months'] as $ym => $v) if (isset($m[$ym])) $m[$ym][$r['bucket']] += $v; }
+    return $m;
+}
+//  By the other office: we receive · we give · net (office view).
+function credit_dash_offices(array $rows, $me) {
+    $o = [];
+    foreach ($rows as $r) {
+        if ($me === null) continue;
+        $recv = in_array($r['exe'], $me, true); $give = in_array($r['hold'], $me, true);
+        if (!$recv && !$give) continue;
+        $other = $recv ? $r['hold'] : $r['exe']; $nm = $recv ? $r['hold_name'] : $r['exe_name'];
+        $o[$other] = $o[$other] ?? ['id' => $other, 'name' => $nm, 'receive' => 0.0, 'give' => 0.0];
+        if ($recv) $o[$other]['receive'] += $r['credit_in']; else $o[$other]['give'] += $r['credit_in'];
+    }
+    foreach ($o as &$x) $x['net'] = round($x['receive'] - $x['give'], 2); unset($x);
+    usort($o, fn($a, $b) => ($b['receive'] + $b['give']) <=> ($a['receive'] + $a['give']));
+    return array_values($o);
+}
+//  The list, as the Excel / CSV rows (answer 3 A: with the engineer and the invoice number).
+function credit_dash_export_rows(array $rows) {
+    $out = [[T('call'), T('job'), T('client'), T('vendor') . ' / site', 'Gives (holds the contract)', 'Receives (does the work)', 'First date', 'Last date',
+             'Days in period', 'Rate', 'Credit in period', 'Credit in all', 'Agreement', 'Status', ucfirst(Tl('engineer')), 'Invoice no.']];
+    foreach ($rows as $r) $out[] = [$r['call_code'], $r['job_code'] ?: 'not allocated yet', $r['client'], $r['vendor'], $r['hold_name'], $r['exe_name'],
+        $r['first'], $r['last'], $r['days_in'], $r['rate'], $r['credit_in'], $r['credit_total'],
+        $r['agreed'] ? 'Agreed' : ucfirst(strtolower((string)($r['credit_status'] ?: 'Proposed'))), credit_dash_status_word($r['bucket']), $r['engineer'], $r['invoice_no']];
+    return $out;
+}
+function credit_dash_status_word($b) { return ['running' => 'Running', 'pending' => 'Pending', 'received' => 'Settled', 'expected' => 'Expected'][$b] ?? $b; }
+const CREDIT_DASH_CARDS = ['receive' => 'To receive', 'give' => 'To give', 'running' => 'Running', 'pending' => 'Pending settlement', 'received' => 'Settled',
+                           'expected' => 'Expected', 'notagreed' => 'Not agreed yet', 'all' => 'All credit'];

@@ -15,20 +15,14 @@
 </div>
 
 <?php if ($list === null): ?>
-<div class="kpi-row" style="margin:12px 0">
-  <?php if ($mine !== null): ?>
-    <?php sxw_kpi('ok', 'rupee', 'rec', 'To receive — pending', fmoney($sum('to', 'pending')), 'completed, not yet received', '#iocredit'); ?>
-    <?php sxw_kpi('bad', 'rupee', 'giv', 'To give — pending', fmoney($sum('from', 'pending')), 'completed, not yet given', '#iocredit'); ?>
-    <?php sxw_kpi('info', 'clock', 'run', 'Running', fmoney($sum('to', 'running') + $sum('from', 'running')), 'deputations in progress (both ways)', '#iocredit'); ?>
-  <?php else: ?>
-    <?php sxw_kpi('bad', 'rupee', 'pen', 'Pending', fmoney($sum('to', 'pending')), 'completed, not yet settled', '#iocredit'); ?>
-    <?php sxw_kpi('ok', 'checkc', 'rcv', 'Received', fmoney($sum('to', 'received')), 'settled', '#iocredit'); ?>
-    <?php sxw_kpi('info', 'clock', 'run', 'Running', fmoney($sum('to', 'running')), 'deputations in progress', '#iocredit'); ?>
-  <?php endif; ?>
-  <?php sxw_kpi(count($waiting) ? 'warn' : 'ok', 'task', 'wait', 'Waiting for your answer', (string) count($waiting), 'credit to agree or counter', '#waiting'); ?>
-</div>
+<?php // Owner, 4 Dec 2026 — the cumulative dashboard (period, cards, months, offices) and, when a
+      // number is tapped, the full inspection-by-inspection list with Excel. ?>
+<?php require __DIR__ . '/_credit_dash.php'; ?>
+<?php if ($dlist === null && $waiting): ?>
+<p class="msg msg-warning" style="margin:10px 0"><a href="#waiting"><b><?= count($waiting) ?></b> <?= count($waiting) === 1 ? 'credit is' : 'credits are' ?> waiting for your answer — agree or counter →</a></p>
+<?php endif; ?>
 
-<?php if ($waiting): ?>
+<?php if ($waiting && $dlist === null): ?>
 <div class="panel" id="waiting">
   <h3 class="tab-sub" style="margin-top:0">Waiting for your answer <span class="muted">(<?= count($waiting) ?>)</span></h3>
   <div class="dt-scroll"><table class="dt">
@@ -45,7 +39,7 @@
 </div>
 <?php endif; ?>
 
-<?php settlement_render('Credit by office'); ?>
+<?php if ($dlist === null) settlement_render('Credit by office (every pair, all time)'); ?>
 
 <?php else: ?>
 <p style="margin:10px 0"><a href="/inter-office-credit">← Inter-office credit</a></p>

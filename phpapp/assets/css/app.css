@@ -3029,3 +3029,27 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .sp-grid.no-cr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 .dc-c.s-work.night{box-shadow:inset 0 -5px 0 var(--ink)}
 .dc-c.hol{outline:2px solid var(--warn);outline-offset:-2px}
+
+/* ---- Inter-office credit dashboard (owner, 4 Dec 2026) -------------------------------------------- */
+.cd-filters{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 10px}
+.cd-filters .form-control{width:auto;min-width:0;max-width:100%}
+.cd-filters input[type=search]{flex:1 1 220px}
+.cd-custom{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cd-note{font-size:12.5px;margin:4px 0}
+.cd-kpis{margin:6px 0 4px}
+.cd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:10px}
+.cd-two>div{min-width:0}
+.cd-bars{display:flex;align-items:flex-end;gap:6px;height:150px;border-bottom:1px solid var(--line);padding-top:6px}
+.cd-bar{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-decoration:none;color:var(--muted)}
+.cd-bar em{font-style:normal;font-size:11px;text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden}
+.cd-stack{display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;min-height:0}
+.cd-stack i{display:block;min-height:2px}
+.cd-bar:hover .cd-stack{outline:2px solid var(--brand);outline-offset:1px}
+.b-received{background:var(--ok)}.b-pending{background:var(--warn)}.b-running{background:var(--info)}.b-expected{background:var(--line)}
+.cd-lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:6px}
+.cd-lgd span{display:inline-flex;align-items:center;gap:5px}.cd-lgd i{width:12px;height:10px;border-radius:2px;display:inline-block}
+.cd-lhead{display:flex;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+.cd-list td{vertical-align:top}
+.cd-filters .sp-seg{flex-wrap:wrap}
+.cd-filters .sp-seg span{border-bottom:1px solid var(--line);margin-bottom:-1px}
+.cd-custom[hidden]{display:none}
