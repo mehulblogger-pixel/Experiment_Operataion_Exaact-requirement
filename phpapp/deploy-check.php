@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.35 · 083713bb · 2026-12-04 15:22 UTC · 772 files';
+$RELEASE = 'v2026.11.36 · de8101ce · 2026-12-04 15:40 UTC · 772 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -45,7 +45,7 @@ $EXPECT  = [
     'lib/ai_formgen.php' => ['s'=>11931,'h'=>'3193de5d4fc90414'],
     'lib/approvals_hub.php' => ['s'=>12456,'h'=>'ba70f13fe1eed680'],
     'lib/approvals_setup.php' => ['s'=>8824,'h'=>'ed490549302eb35e'],
-    'lib/areas.php' => ['s'=>63988,'h'=>'4e24ea29b9022bae'],
+    'lib/areas.php' => ['s'=>64417,'h'=>'e8852a33e1ddcfe5'],
     'lib/assets.php' => ['s'=>14725,'h'=>'53927f92ca350c91'],
     'lib/attend.php' => ['s'=>15931,'h'=>'287309a064b8587f'],
     'lib/attendreview.php' => ['s'=>7794,'h'=>'cfcd8f928e63efad'],
@@ -199,7 +199,7 @@ $EXPECT  = [
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
     'lib/portal.php' => ['s'=>133047,'h'=>'c20c471acee0cdfd'],
     'lib/position.php' => ['s'=>19406,'h'=>'983ee03e904034e1'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'a0ae2fb9793fad28'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'6ee571adb61197ab'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>152535,'h'=>'7bc5ef6b81df76da'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
