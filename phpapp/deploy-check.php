@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.36 · db1f7e03 · 2026-12-04 15:40 UTC · 772 files';
+$RELEASE = 'v2026.11.37 · 0fa48f5f · 2026-12-04 16:16 UTC · 773 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -199,7 +199,7 @@ $EXPECT  = [
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
     'lib/portal.php' => ['s'=>133047,'h'=>'c20c471acee0cdfd'],
     'lib/position.php' => ['s'=>19406,'h'=>'983ee03e904034e1'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'6ee571adb61197ab'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'d9d7c0bcc39a5caa'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>152535,'h'=>'7bc5ef6b81df76da'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
@@ -258,7 +258,7 @@ $EXPECT  = [
     'lib/selfserve.php' => ['s'=>76935,'h'=>'b201165c038e5a47'],
     'lib/services.php' => ['s'=>28431,'h'=>'6fc99ee80df3ff34'],
     'lib/settingmeta.php' => ['s'=>13132,'h'=>'b6974b55eac391fe'],
-    'lib/settlement.php' => ['s'=>25480,'h'=>'0cbde4a074a9bf3a'],
+    'lib/settlement.php' => ['s'=>39292,'h'=>'0546d51c4c7ee897'],
     'lib/setup.php' => ['s'=>23151,'h'=>'1ac6b5d20868c312'],
     'lib/setup_cockpit.php' => ['s'=>38111,'h'=>'e9d19ef84e46b503'],
     'lib/setupqa.php' => ['s'=>28393,'h'=>'1b240bd7d3005306'],
@@ -354,6 +354,7 @@ $EXPECT  = [
     'views/ops/_company_payments.php' => ['s'=>10486,'h'=>'85f164a4b0a6789d'],
     'views/ops/_contract_sign.php' => ['s'=>5848,'h'=>'1114d3116f46e7bb'],
     'views/ops/_contract_signers.php' => ['s'=>4310,'h'=>'4e7a51dd6ca131a3'],
+    'views/ops/_credit_dash.php' => ['s'=>13478,'h'=>'c1750bf2dd24e38b'],
     'views/ops/_custid_fields.php' => ['s'=>7384,'h'=>'bd63e9e113c031c3'],
     'views/ops/_customer_picks.php' => ['s'=>1146,'h'=>'8619b80dcab60600'],
     'views/ops/_cx_closing.php' => ['s'=>2826,'h'=>'4eea4cfed51815fd'],
@@ -556,7 +557,7 @@ $EXPECT  = [
     'views/ops/inspector_list.php' => ['s'=>3947,'h'=>'509db3148797bd0f'],
     'views/ops/inspector_profile.php' => ['s'=>7259,'h'=>'0aae5af9c9afbbc6'],
     'views/ops/integrations.php' => ['s'=>2215,'h'=>'1f2932ba4a67f99c'],
-    'views/ops/inter_office_credit.php' => ['s'=>5392,'h'=>'ae466b2660e8d2cd'],
+    'views/ops/inter_office_credit.php' => ['s'=>4852,'h'=>'1b5c283250f2f7dc'],
     'views/ops/invoice_detail.php' => ['s'=>26535,'h'=>'bb26ad8716fa546d'],
     'views/ops/invoice_form.php' => ['s'=>9648,'h'=>'98837c53ac039d58'],
     'views/ops/invoice_pay.php' => ['s'=>4216,'h'=>'dcb78accfc86f067'],
