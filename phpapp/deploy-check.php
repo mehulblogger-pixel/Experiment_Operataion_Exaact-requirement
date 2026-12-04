@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.34 · 47035236 · 2026-12-04 13:33 UTC · 771 files';
+$RELEASE = 'v2026.11.34 · e2255efe · 2026-12-04 13:33 UTC · 771 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -199,7 +199,7 @@ $EXPECT  = [
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
     'lib/portal.php' => ['s'=>133047,'h'=>'c20c471acee0cdfd'],
     'lib/position.php' => ['s'=>19406,'h'=>'983ee03e904034e1'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'e4efc2b8142dbdee'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'ff490a013f2c6e88'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>152535,'h'=>'7bc5ef6b81df76da'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
