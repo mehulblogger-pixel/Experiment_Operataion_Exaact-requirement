@@ -319,7 +319,7 @@ function rc_tabs($active) {
     if ($jobs && function_exists('can_manage_availability') && can_manage_availability()) $tabs['availability'] = ['users', 'Availability', '/availability'];
     if (rc_capacity_can()) {
         $tabs['capacity-outlook']  = ['chart', 'Capacity', '/capacity-outlook'];
-        $tabs['schedule-register'] = ['list', 'Register', '/schedule-register'];
+        $tabs['schedule-register'] = ['list', 'Weekly bookings', '/schedule-register'];   // owner, 4 Dec 2026: was "Register" — confused with the Call register
     }
     if (function_exists('sched_board_can') && sched_board_can()) $tabs['schedule'] = ['cal', 'Board', '/schedule'];
     if (count($tabs) < 2) return;

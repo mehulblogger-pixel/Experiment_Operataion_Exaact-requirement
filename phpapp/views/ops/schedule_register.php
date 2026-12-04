@@ -20,7 +20,7 @@
 ?>
 <div class="rec sxw ox rc has-bn">
 <?php sxw_nav('/schedule-register', 'operations'); ?>
-<?php sxw_head('Schedule register', TP('job') . ' booked week by week — demand, booked and free days, by ' . Tl('client') . ' and by ' . Tl('engineer') . '.', 'list'); ?>
+<?php sxw_head('Weekly bookings', TP('job') . ' booked week by week — demand, booked and free days, by ' . Tl('client') . ' and by ' . Tl('engineer') . '.', 'list'); ?>
 <?php if (function_exists('sched_tabs')) sched_tabs('schedule-register'); ?>
 
 <div class="sxw-kp" style="--n:4">

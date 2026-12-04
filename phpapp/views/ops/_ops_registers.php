@@ -85,14 +85,14 @@ $regTable = function (array $rows, $headHtml, $emptyHtml) use ($regCap) {
 </section>
 
 <section class="card" style="margin-bottom:14px" id="schedule">
-  <h2 style="margin:0 0 8px">Schedule register <span class="muted" style="font-size:13px"><?= e($from ?? '') ?> → <?= e($to ?? '') ?></span></h2>
+  <h2 style="margin:0 0 8px">Weekly bookings <span class="muted" style="font-size:13px"><?= e($from ?? '') ?> → <?= e($to ?? '') ?></span></h2>
   <?php //  Owner, 3 Dec 2026 (answer 8): the Schedule register is its own page now
         //  (/schedule-register, the Register tab of the scheduling screens), so the same
         //  list is not kept in two places. Whoever that page would not admit (it takes the
         //  Capacity outlook's gate) still reads the list here, as before.
   if (function_exists('rc_capacity_can') && rc_capacity_can()): ?>
   <p style="margin:0"><?= count($schedule ?? []) ?> <?= e(count($schedule ?? []) === 1 ? Tl('job') : Tlp('job')) ?> scheduled in this window.
-    <a class="btn secondary" href="/schedule-register?from=<?= e($from ?? '') ?>&amp;to=<?= e($to ?? '') ?>#rgList">Open the Schedule register</a></p>
+    <a class="btn secondary" href="/schedule-register?from=<?= e($from ?? '') ?>&amp;to=<?= e($to ?? '') ?>#rgList">Open Weekly bookings</a></p>
   <p class="sub" style="margin:6px 0 0">Week by week, by <?= e(Tl('client')) ?> and by <?= e(Tl('engineer')) ?>, with demand, booked and free days — and the full list.</p>
   <?php else:
   $rows = [];

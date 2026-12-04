@@ -263,14 +263,14 @@ try {
     $as($co);
 
     // ---- 7 · bottom-bar choices -------------------------------------------------------------
-    t_eq([area_bn_look('/availability', 'x')[0], area_bn_look('/capacity-outlook', 'x')[0], area_bn_look('/schedule-register', 'x')[0]], ['Availability', 'Capacity', 'Register'],
-         '7 · the bar calls them Availability · Capacity · Register');
+    t_eq([area_bn_look('/availability', 'x')[0], area_bn_look('/capacity-outlook', 'x')[0], area_bn_look('/schedule-register', 'x')[0]], ['Availability', 'Capacity', 'Weekly bookings'],
+         '7 · the bar calls them Availability · Capacity · Weekly bookings (owner, 4 Dec 2026: was "Register")');
     $cand = area_bn_candidates('operations', 'office');
-    t_ok(($cand['/availability'] ?? '') === 'Availability' && ($cand['/capacity-outlook'] ?? '') === 'Capacity' && ($cand['/schedule-register'] ?? '') === 'Register' && isset($cand['/my-work']) && !isset($cand['/more']),
+    t_ok(($cand['/availability'] ?? '') === 'Availability' && ($cand['/capacity-outlook'] ?? '') === 'Capacity' && ($cand['/schedule-register'] ?? '') === 'Weekly bookings' && isset($cand['/my-work']) && !isset($cand['/more']),
          '7 · Settings offers Availability, Capacity and Register; My work stays; there is no "More"');
     area_bn_save(['operations' => ['office' => ['/operations', '/availability', '/capacity-outlook', '/schedule-register', '/my-work']]]);
     t_eq(area_bn_routes('operations', 'office'), ['/operations', '/availability', '/capacity-outlook', '/schedule-register', '/my-work'], '7 · the admin can set Home · Availability · Capacity · Register · My work');
-    t_eq(array_column(area_bn_items('operations', 'office'), 2), ['Home', 'Availability', 'Capacity', 'Register', 'My work'], '7 · a coordinator then sees exactly that bar');
+    t_eq(array_column(area_bn_items('operations', 'office'), 2), ['Home', 'Availability', 'Capacity', 'Weekly bookings', 'My work'], '7 · a coordinator then sees exactly that bar');
     $as($fin);
     t_ok(!in_array('/schedule-register', array_column(area_bn_items('operations', 'office'), 0), true), '7 · someone who may not open the Register never gets it on the bar');
     $as($co);

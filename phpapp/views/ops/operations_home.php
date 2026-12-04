@@ -42,6 +42,8 @@ $right = '<div class="sxw-ctl ox-acts">'
   //  Owner, 29 Nov 2026 (bug fix): offered only to those the New screen admits
   //  (ops.call.create, as lib/ops.php checks) — view-only roles were refused after.
   . ((can('ops.call.create') || is_master()) ? '<a class="sxw-bt p" href="/call-new">' . rec_icon('plus', 's') . e(ucfirst(T_NEW('call'))) . '</a>' : '')
+  //  Owner, 4 Dec 2026 — "there is no direct option to go to Call register".
+  . ((can('mod.calls.view') || is_master()) ? '<a class="sxw-bt" href="/calls">' . rec_icon('list', 's') . e(function_exists('call_register_label') ? call_register_label() : T_REG('call')) . '</a>' : '')
   . ((function_exists('sched_board_can') && sched_board_can()) ? '<a class="sxw-bt" href="/schedule">' . rec_icon('cal', 's') . 'Scheduling board</a>' : '')
   //  WHO THE WORK IS FOR — doors to the client and vendor registers, which are
   //  maintained in the Directory area; the same office scope as everything else.
@@ -159,7 +161,7 @@ foreach ([
 </section>
 <section data-tab="Work intake &amp; delivery"><div class="ox-grid">
   <?php
-  $tile('/calls', '📋', THP('call'), 'Orders from the client, with lead time and delay.',
+  $tile('/calls', '📋', (function_exists('call_register_label') ? call_register_label() : THP('call')), 'Every order from the client, coloured by where it stands.',
         [[$c['calls_open'], 'Open'], [$m['new'] ?? null, 'New']]);
   $tile('/jobs', '🗂️', THP('job'), 'Allocation, execution and per-day closure.',
         [[$c['jobs_active'], 'Active'], [$m['jobs_overdue'] ?? null, opk_label('jobs_overdue')]],

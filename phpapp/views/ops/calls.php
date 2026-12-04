@@ -1,16 +1,7 @@
 <?php
   $today = date('Y-m-d');
-  $nSched = 0; $nOverdue = 0; $nClosed = 0;
-  foreach ($rows as $c) {
-    // Stage 1 B1: the chips read the SAME flags the Operations-home cards count
-    // (lib/opskpi.php) — "No engineer yet" and "Work orders overdue" — so a chip,
-    // a card and the filtered register can never disagree. A cancelled or rejected
-    // work order is neither closed nor waiting (B2).
-    $pl = function_exists('opk_progress_label') ? opk_progress_label($c) : '';
-    if ($pl === 'Closed') $nClosed++;
-    if (isset($c['opk_no_engineer']) ? (int)$c['opk_no_engineer'] === 1 : $pl === 'No engineer yet') $nSched++;
-    if ((int)($c['opk_wo_overdue'] ?? 0) === 1) $nOverdue++;
-  }
+  //  Owner, 4 Dec 2026 — the chip counts come from the server (every call under the search,
+  //  not only this page): $stageCounts, $overdueCount, $allCount (lib/ops.php ops_calls()).
   $fKpi = $fKpi ?? '';
 ?>
 <?php $fContract = $fContract ?? ''; $fQuote = $fQuote ?? 0; $filtered = ($fContract !== '' || $fQuote || $fKpi !== ''); ?>
@@ -20,7 +11,7 @@
       $seeCredit = can('data.credit') || is_master();
       $seeCost   = can('data.profitability') || (function_exists('can_see_salary') && can_see_salary()) || is_master(); ?>
 <div class="master-head">
-  <div><h1><?= e(T_REG('call')) ?></h1>
+  <div><h1><?= e(function_exists('call_register_label') ? call_register_label() : T_REG('call')) ?></h1>
   <?php if ($fKpi !== ''): ?>
     <p class="sub" style="margin:2px 0 0">Showing: <b><?= e(opk_label($fKpi)) ?></b> — <?= e(opk_hint($fKpi)) ?>.
       <a href="/calls" style="margin-left:6px">Clear filter →</a></p>
@@ -29,28 +20,38 @@
       <?= $fContract !== '' ? 'contract <b>' . e($fContract) . '</b>' : (e(Tl('quote')) . ' #' . (int)$fQuote) ?>.
       <a href="/calls" style="margin-left:6px">Clear filter →</a></p>
   <?php else: ?>
-  <p class="sub" style="margin:2px 0 0">Every <?= e(Tl('call')) ?> received from <?= e(Tlp('client')) ?>. Tap a chip to filter; rows tinted red are running late. More columns are under <b>Columns</b>.</p>
+  <p class="sub" style="margin:2px 0 0">Every <?= e(Tl('call')) ?>, coloured by where it stands. Tap a colour to see only those; rows tinted red are running late. More columns are under <b>Columns</b>.</p>
   <?php endif; ?></div>
   <div style="display:flex;gap:8px">
-    <a class="btn secondary" href="/calls?<?= e(http_build_query(array_merge($_GET, ['export'=>'csv']))) ?>">⬇ CSV</a>
+    <?php //  Owner, 4 Dec 2026 — Excel of every row under the chosen colour and search (not one page). ?>
+    <a class="btn secondary" href="/calls?<?= e(http_build_query(array_merge(array_diff_key($_GET, ['page' => 1]), ['export'=>'xlsx']))) ?>">⬇ Excel</a>
     <?php if (is_coordinator_level()): ?><a class="btn fab-new" href="/call-new">➕ <?= e(ucfirst(T_NEW('call'))) ?></a><?php endif; ?>
   </div>
 </div>
 
-<div class="chip-row calls-chips">
-  <span class="ct">Showing <b><?= count($rows) ?></b></span>
-  <?php // Owner, 29 Nov 2026 — the chips filter the register (the same filters the
-        //  Operations-home cards open), so a number is one tap from its rows. ?>
-  <a class="ct" href="/calls?f=no_engineer" style="text-decoration:none"><span class="dot dot-warn"></span><?= $nSched ?> no engineer yet</a>
-  <?php if ($nOverdue): ?><a class="ct" href="/calls?f=wo_overdue" style="text-decoration:none"><span class="dot dot-bad"></span><?= $nOverdue ?> overdue</a><?php endif; ?>
-  <a class="ct" href="/calls?f=closed" style="text-decoration:none"><span class="dot dot-ok"></span><?= $nClosed ?> closed</a>
-</div>
+<?php //  Owner, 4 Dec 2026 (picture 2m223KMK v2): one colour per stage, each counted over ALL the calls
+      //  under the current search (never only the page on screen). Overdue stays a separate chip.
+      $stageCounts = $stageCounts ?? []; $fStage = $fStage ?? '';
+      $keep = array_intersect_key($_GET, ['q' => 1, 'mincost' => 1, 'contract' => 1, 'quote' => 1, 'per' => 1, 'f' => 1]);
+      $chipUrl = fn($st) => '/calls' . (($qs = http_build_query(array_filter(array_merge($keep, ['st' => $st]), fn($v) => $v !== '' && $v !== null))) !== '' ? '?' . $qs : ''); ?>
+<nav class="stg-chips" aria-label="Filter by stage">
+  <a class="stg-chip<?= $fStage === '' ? ' on' : '' ?>" href="<?= e($chipUrl('')) ?>"<?= $fStage === '' ? ' aria-current="true"' : '' ?>><span class="stg-l">All</span><b><?= (int)($allCount ?? 0) ?></b></a>
+  <?php foreach ((defined('OPK_STAGES') ? OPK_STAGES : []) as $sk => $sd): ?>
+    <a class="stg-chip <?= e($sd[2]) ?><?= $fStage === $sk ? ' on' : '' ?>" href="<?= e($chipUrl($sk)) ?>"<?= $fStage === $sk ? ' aria-current="true"' : '' ?>><i class="stg-dot" aria-hidden="true"></i><span class="stg-l"><span class="stg-full"><?= e($sd[0]) ?></span><span class="stg-short"><?= e($sd[1]) ?></span></span><b><?= (int)($stageCounts[$sk] ?? 0) ?></b></a>
+  <?php endforeach; ?>
+  <a class="stg-chip stg-od<?= ($fKpi ?? '') === 'wo_overdue' ? ' on' : '' ?>" href="/calls?f=wo_overdue"><span class="stg-l">⚠ Overdue</span><b><?= (int)($overdueCount ?? 0) ?></b></a>
+</nav>
 
 <form method="get" action="/calls" class="filter-bar calls-filter">
-  <input class="form-control" type="text" name="q" value="<?= e($q) ?>" placeholder="🔍 Search code, client or vendor…">
+  <?php if ($fStage !== ''): ?><input type="hidden" name="st" value="<?= e($fStage) ?>"><?php endif; ?>
+  <input class="form-control" type="text" name="q" value="<?= e($q) ?>" placeholder="🔍 Search call no., client, vendor or PO…">
   <input class="form-control" type="number" name="mincost" value="<?= e($minCost ?? '') ?>" placeholder="Min cost <?= e(cur_sym()) ?>" style="max-width:140px">
   <button class="btn secondary" type="submit">Search</button>
   <?php if ($q || ($minCost ?? '') !== ''): ?><a class="btn secondary" href="/calls">Clear</a><?php endif; ?>
+  <?php //  Owner, 4 Dec 2026 — "a drop down to select 10, 20 … 100 calls in one screen"; remembered per person. ?>
+  <label class="calls-per">Show <select class="form-control" name="per" onchange="this.form.submit()" aria-label="Calls per page">
+    <?php foreach (($perSizes ?? range(10, 100, 10)) as $ps): ?><option value="<?= (int)$ps ?>"<?= (int)($per ?? 20) === (int)$ps ? ' selected' : '' ?>><?= (int)$ps ?></option><?php endforeach; ?>
+  </select> calls</label>
 </form>
 
 <?php // Owner, 29 Nov 2026 — eight main columns; every other column is one tick
@@ -60,13 +61,16 @@
                   'reporting' => 'Reporting', 'exec' => 'Executing ' . T('office'), 'credit' => 'Credit to give', 'coord' => 'Coordinator',
                   'engineer' => T('engineer'), 'received' => 'Received', 'forwarded' => 'Forwarded', 'allocated' => 'Allocated',
                   'required' => 'Required by', 'engagement' => 'Engagement', 'ends' => 'Ends', 'scheduled' => 'Scheduled',
-                  'lead' => 'Lead (days)', 'delay' => 'Delay', 'deps' => TP('job'), 'cost' => 'Cost', 'status' => 'Status'];
+                  'lead' => 'Lead (days)', 'delay' => 'Delay', 'deps' => TP('job'), 'cost' => 'Cost', 'status' => 'Lifecycle status',
+                  //  Owner, 4 Dec 2026 — the register's colour, whose desk it is on, and the day it was completed.
+                  'waiting' => 'Waiting with', 'completed' => 'Completed on', 'stage' => 'Stage'];
       if (!$seeCredit) unset($colDefs['credit']);
       if (!$seeCost) unset($colDefs['cost']);
-      $colMain = ['call', 'client', 'vendor', 'work', 'engineer', 'required', 'status'];
+      $colMain = ['call', 'client', 'engineer', 'waiting', 'scheduled', 'completed', 'stage'];
       $colPick = function_exists('dt_pref_get') ? trim((string)dt_pref_get('dt.calls.cols', '')) : '';
       $colVis = $colPick !== '' ? array_values(array_intersect(array_map('trim', explode(',', $colPick)), array_keys($colDefs))) : $colMain;
       if (!in_array('call', $colVis, true)) array_unshift($colVis, 'call');
+      if (!in_array('stage', $colVis, true)) $colVis[] = 'stage';   // the colour is always shown
       $colHide = array_diff(array_keys($colDefs), $colVis); ?>
 <?php if ($colHide): ?><style><?php foreach ($colHide as $hk): ?>#calltbl [data-col="<?= e($hk) ?>"]{display:none!important}<?php endforeach; ?></style><?php endif; ?>
 <div style="display:flex;justify-content:flex-end;margin:0 0 8px">
@@ -76,11 +80,11 @@
       <input type="hidden" name="key" value="calls">
       <input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/calls') ?>">
       <?php foreach ($colDefs as $ck => $cl): ?>
-        <label class="chk" style="padding:3px 4px"><input type="checkbox" name="cols[]" value="<?= e($ck) ?>" <?= in_array($ck, $colVis, true) ? 'checked' : '' ?> <?= $ck === 'call' ? 'disabled' : '' ?>> <?= e($cl) ?></label>
+        <label class="chk" style="padding:3px 4px"><input type="checkbox" name="cols[]" value="<?= e($ck) ?>" <?= in_array($ck, $colVis, true) ? 'checked' : '' ?> <?= in_array($ck, ['call', 'stage'], true) ? 'disabled' : '' ?>> <?= e($cl) ?></label>
       <?php endforeach; ?>
-      <input type="hidden" name="cols[]" value="call">
+      <input type="hidden" name="cols[]" value="call"><input type="hidden" name="cols[]" value="stage">
       <div style="display:flex;gap:6px;margin-top:6px"><button class="btn small" type="submit">Apply</button>
-        <button class="btn small secondary" type="submit" form="calls_cols_reset">Main <?= count($colMain) + 1 ?> only</button></div>
+        <button class="btn small secondary" type="submit" form="calls_cols_reset">Main <?= count($colMain) ?> only</button></div>
     </form>
     <form method="post" action="/dt-columns" id="calls_cols_reset" hidden>
       <input type="hidden" name="key" value="calls">
@@ -91,7 +95,11 @@
 <div class="panel" style="padding:0;overflow:hidden">
   <?php if (!$rows): ?>
     <div style="text-align:center;padding:34px"><div style="font-size:32px">☎️</div>
-      <p class="muted" style="margin:8px 0 0">No calls yet. <?php if (is_coordinator_level()): ?><a href="/call-new">Create the first call</a>.<?php endif; ?></p></div>
+      <?php if ($fStage !== '' || $q || ($minCost ?? '') !== '' || ($fKpi ?? '') !== ''): ?>
+      <p class="muted" style="margin:8px 0 0">No <?= e(Tlp('call')) ?> here<?= $fStage !== '' ? ' in “' . e(opk_stage_label($fStage)) . '”' : '' ?>. <a href="/calls">Show all →</a></p>
+      <?php else: ?>
+      <p class="muted" style="margin:8px 0 0">No calls yet. <?php if (is_coordinator_level()): ?><a href="/call-new">Create the first call</a>.<?php endif; ?></p>
+      <?php endif; ?></div>
   <?php else: ?>
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="dt" id="calltbl">
@@ -100,8 +108,9 @@
       <th data-col="work">Work <span class="muted" style="font-weight:400">(<?= e(T('sbu')) ?> · activity)</span></th><th data-col="reporting">Reporting</th>
       <th data-col="exec">Executing <?= e(T('office')) ?></th><?php if ($seeCredit): ?><th data-col="credit" class="num">Credit to give</th><?php endif; ?>
       <th data-col="coord">Coordinator</th><th data-col="engineer"><?= e(T('engineer')) ?></th>
+      <th data-col="waiting">Waiting with</th><th data-col="scheduled">Scheduled</th><th data-col="completed">Completed on</th><th data-col="stage">Stage</th>
       <th data-col="received">Received</th><th data-col="forwarded">Forwarded</th><th data-col="allocated">Allocated</th>
-      <th data-col="required">Required by</th><th data-col="engagement">Engagement</th><th data-col="ends">Ends</th><th data-col="scheduled">Scheduled</th>
+      <th data-col="required">Required by</th><th data-col="engagement">Engagement</th><th data-col="ends">Ends</th>
       <th data-col="lead" class="num" title="Received → forwarded · forwarded → allocated · received → scheduled">Lead (days)</th>
       <th data-col="delay" class="num">Delay</th><th data-col="deps" class="num"><?= e(TP('job')) ?></th><?php if ($seeCost): ?><th data-col="cost" class="num">Cost</th><?php endif; ?><th data-col="status">Status</th><th data-col="actions"></th>
     </tr></thead>
@@ -114,14 +123,17 @@
       $reqOverdue = $needs && $req && $req < $today;
       $L = $c['lead'] ?? [];
       $dash = '<span class="muted">—</span>';
+      $G = $c['reg'] ?? []; $sk = (string)($c['opk_stage'] ?? '');
     ?>
-      <tr<?= !empty($L['late']) ? ' style="background:color-mix(in srgb,var(--bad) 5%,transparent)"' : '' ?>>
+      <tr class="<?= e(function_exists('opk_stage_css') ? opk_stage_css($sk) : '') ?>"<?= !empty($L['late']) ? ' style="background:color-mix(in srgb,var(--bad) 5%,transparent)"' : '' ?>>
         <td data-col="call"><a href="/call?id=<?= (int)$c['id'] ?>"><b><?= e($c['call_code']) ?></b></a>
             <?php if (!empty($c['folder_link'])): ?><a href="<?= e($c['folder_link']) ?>" target="_blank" rel="noopener" title="Shared folder">🔗</a><?php endif; ?>
             <?php if (trim((string)($c['client_call_ref'] ?? '')) !== '' || trim((string)($c['supply_po_ref'] ?? '')) !== ''): ?>
               <br><small class="muted"><?= trim((string)($c['client_call_ref'] ?? '')) !== '' ? 'Client no. ' . e($c['client_call_ref']) : '' ?><?= trim((string)($c['client_call_ref'] ?? '')) !== '' && trim((string)($c['supply_po_ref'] ?? '')) !== '' ? ' · ' : '' ?><?= trim((string)($c['supply_po_ref'] ?? '')) !== '' ? 'PO ' . e($c['supply_po_ref']) : '' ?></small>
-            <?php endif; ?></td>
+            <?php endif; ?>
+            <?php if ($req): ?><br><small class="muted">Required by <?= e(fdate($req)) ?></small><?php endif; ?></td>
         <td data-col="client"><?= e($c['client_disp'] ?: $c['client_name'] ?: '—') ?>
+            <?php if (!empty($c['vendor_name'])): ?><div class="muted reg-vendor" style="font-size:12px">→ <?= e($c['vendor_name']) ?></div><?php endif; ?>
             <?php //  Read the RESOLVED number, falling back to the row's own copy
                   //  for any caller that has not been updated to select it. A work
                   //  order whose contract number was registered after it was raised
@@ -165,6 +177,20 @@
         <td data-col="engineer"><?php $who = $c['inspector_name'] ?: ($c['report_inspector'] ?? '');
              echo $who !== '' ? e($who)
                  : '<span class="pill p-warn">not allocated' . (isset($L['unallocated_days']) && $L['unallocated_days'] !== null ? ' · ' . (int)$L['unallocated_days'] . 'd' : '') . '</span>'; ?></td>
+        <?php //  Owner, 4 Dec 2026 — whose desk it is on, for how long, and the next step (worked out, never typed). ?>
+        <td data-col="waiting"<?= ($G['with'] ?? '') === '' ? ' class="reg-empty"' : '' ?>><?php if (($G['with'] ?? '') !== ''): ?>
+            <b class="stg-ink"><?= e($G['with']) ?><?= $G['since'] !== null ? ' · ' . (int)$G['since'] . ' day' . ((int)$G['since'] === 1 ? '' : 's') : '' ?></b>
+            <?php if (($G['note'] ?? '') !== ''): ?><div class="muted" style="font-size:12px"><?= e($G['note']) ?></div><?php endif; ?>
+            <?php if (($G['next'] ?? '') !== ''): ?><div class="reg-next">Next: <?= e($G['next']) ?></div><?php endif; ?>
+          <?php else: ?><?= $dash ?><?php endif; ?></td>
+        <td data-col="scheduled"<?= ($G['start'] ?? '') === '' ? ' class="reg-empty"' : '' ?>><?php if (($G['start'] ?? '') !== ''): ?>
+            <span style="white-space:nowrap"><?= e(fdate($G['start'])) ?><?= ($G['end'] ?? '') !== '' && $G['end'] !== $G['start'] ? ' → ' . e(fdate($G['end'])) : '' ?></span>
+            <?php if ($G['day_now'] !== null && (int)$G['days'] > 1): ?><div class="muted" style="font-size:12px">day <?= (int)$G['day_now'] ?> of <?= (int)$G['days'] ?></div>
+            <?php elseif ((int)($G['days'] ?? 0) > 1): ?><div class="muted" style="font-size:12px"><?= (int)$G['days'] ?> days</div><?php endif; ?>
+          <?php elseif (!empty($c['sched_date'])): ?><?= e(fdate($c['sched_date'])) ?><?php else: ?><?= $dash ?><?php endif; ?></td>
+        <td data-col="completed"<?= ($G['completed'] ?? '') === '' ? ' class="reg-empty"' : '' ?>><?= ($G['completed'] ?? '') !== '' ? '<span style="white-space:nowrap">' . e(fdate($G['completed'])) . '</span>' : $dash ?></td>
+        <td data-col="stage"><span class="stg-pill"><i class="stg-dot" aria-hidden="true"></i><span class="stg-full"><?= e(function_exists('opk_stage_label') ? opk_stage_label($sk) : $sk) ?></span><span class="stg-short"><?= e(function_exists('opk_stage_label') ? opk_stage_label($sk, true) : $sk) ?></span></span>
+            <?php if (($G['late'] ?? null) !== null && (int)$G['late'] > 0): ?><div class="reg-late"><?= (int)$G['late'] ?> day<?= (int)$G['late'] === 1 ? '' : 's' ?> late</div><?php endif; ?></td>
         <td data-col="received"><?= $c['call_received_date'] ? e(fdate($c['call_received_date'])) : $dash ?></td>
         <td data-col="forwarded"><?= !empty($c['forwarded_at']) ? e(fdate(substr((string)$c['forwarded_at'],0,10))) : $dash ?></td>
         <td data-col="allocated"><?= !empty($c['allocated_at']) ? e(fdate(substr((string)$c['allocated_at'],0,10))) : $dash ?></td>
@@ -177,7 +203,6 @@
         <td data-col="engagement"><span class="pill p-info"><?= e($sr['label']) ?></span>
             <?php if ($sr['count'] > 1): ?><div class="muted" style="font-size:11px"><?= (int)$sr['count'] ?> day(s)</div><?php endif; ?></td>
         <td data-col="ends"><?= $sr['end'] && $sr['count'] > 1 ? e(fdate($sr['end'])) : $dash ?></td>
-        <td data-col="scheduled"><?= !empty($c['sched_date']) ? e(fdate($c['sched_date'])) : $dash ?></td>
         <td data-col="lead" class="num" style="white-space:nowrap"><span class="muted" style="font-size:11.5px">
           <?= $L['to_forward']  !== null ? (int)$L['to_forward']  : '–' ?> ·
           <?= $L['to_allocate'] !== null ? (int)$L['to_allocate'] : '–' ?> ·
@@ -213,3 +238,14 @@
   </div>
   <?php endif; ?>
 </div>
+<?php if (($total ?? 0) > 0): $pg = (int)($page ?? 1); $pgs = (int)($pages ?? 1); $pp = (int)($per ?? 20);
+      $pUrl = fn($n) => '/calls?' . http_build_query(array_merge($_GET, ['page' => $n])); ?>
+<nav class="reg-pager" aria-label="Pages">
+  <span>Showing <?= (int)(($pg - 1) * $pp + 1) ?>–<?= (int)min($total, $pg * $pp) ?> of <?= (int)$total ?> <?= e(Tlp('call')) ?></span>
+  <?php if ($pgs > 1): ?><span class="reg-pg">
+    <?php if ($pg > 1): ?><a class="btn small secondary" href="<?= e($pUrl($pg - 1)) ?>">‹ Previous</a><?php endif; ?>
+    <span class="muted">Page <?= $pg ?> of <?= $pgs ?></span>
+    <?php if ($pg < $pgs): ?><a class="btn small secondary" href="<?= e($pUrl($pg + 1)) ?>">Next ›</a><?php endif; ?>
+  </span><?php endif; ?>
+</nav>
+<?php endif; ?>

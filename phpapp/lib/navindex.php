@@ -96,7 +96,7 @@ function ops_nav_index($fresh = false) {
         //  answer is "every area whose users need it".
         if ($can('mod.clients.view')) $add($thp('client'), '/clients', $A, '🏢', 'Who the work is for.');
         if ($can('mod.vendors.view')) $add($thp('vendor'), '/vendors', $A, '🚚', 'Who the work is subcontracted to.');
-        if ($can('mod.calls.view')) $add($thp('call'), '/calls', $A, '📋', 'Every ' . (function_exists('Tl') ? Tl('call') : 'call') . ' received from clients.');
+        if ($can('mod.calls.view')) $add(function_exists('call_register_label') ? call_register_label() : $thp('call'), '/calls', $A, '📋', 'Every ' . (function_exists('Tl') ? Tl('call') : 'call') . ' received from clients, coloured by where it stands.');
         //  Owner, 29 Nov 2026 (bug fix) — offered only to those the New screen admits.
         if ($can('ops.call.create') || (function_exists('is_master') && is_master())) $add($tnew('call'), '/call-new', $A, '➕', 'Raise a new ' . (function_exists('Tl') ? Tl('call') : 'call') . '.', 'action');
         if ($can('mod.jobs.view'))  $add($thp('job'), '/jobs', $A, '🗂️', 'Allocation, execution & closure.');
@@ -105,7 +105,7 @@ function ops_nav_index($fresh = false) {
             $add('Capacity outlook', '/capacity-outlook', $A, '📈', 'Who is free, who is stretched — a tab of the scheduling board.');
             //  Owner, 3 Dec 2026 (answer 8): the Register — the Capacity outlook's own gate.
             if ($fx('rc_capacity_can') && rc_capacity_can())
-                $add('Schedule register', '/schedule-register', $A, '📒', 'Deputations booked week by week — by client and by engineer — a tab of the scheduling board.');
+                $add('Weekly bookings', '/schedule-register', $A, '📒', 'Deputations booked week by week — demand, booked and free days, by client and by engineer — a tab of the scheduling board.');
         }
         //  CR-03 (owner, 3 Dec 2026): what this office will receive and must give — its own gate.
         if ($fx('credit_page_can') && credit_page_can())

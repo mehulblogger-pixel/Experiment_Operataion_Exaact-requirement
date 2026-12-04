@@ -2567,8 +2567,8 @@ button.sxw-ib{cursor:pointer;font-family:inherit}
   #calltbl.rtable td[data-col=client]{grid-column:1/-1;font-weight:600}
   #calltbl.rtable td[data-col=vendor]{grid-column:1/-1;color:var(--muted)}
   #calltbl.rtable td[data-col=vendor]::before{display:inline!important;content:'→ ';font-weight:400;color:var(--muted)}
-  #calltbl.rtable td:not([data-col=status]):not([data-col=required]):not([data-col=call]):not([data-col=client]):not([data-col=vendor]):not([data-col=actions]){grid-column:1/-1;font-size:13.5px;color:var(--ink)}
-  #calltbl.rtable td:not([data-col=status]):not([data-col=required]):not([data-col=call]):not([data-col=client]):not([data-col=vendor]):not([data-col=actions])[data-label]::before{display:inline!important;content:attr(data-label) ': ';color:var(--muted);font-weight:600;font-size:12.5px}
+  #calltbl.rtable td:not([data-col=status]):not([data-col=required]):not([data-col=call]):not([data-col=client]):not([data-col=vendor]):not([data-col=stage]):not([data-col=actions]){grid-column:1/-1;font-size:13.5px;color:var(--ink)}
+  #calltbl.rtable td:not([data-col=status]):not([data-col=required]):not([data-col=call]):not([data-col=client]):not([data-col=vendor]):not([data-col=stage]):not([data-col=actions])[data-label]::before{display:inline!important;content:attr(data-label) ': ';color:var(--muted);font-weight:600;font-size:12.5px}
   #calltbl.rtable td[data-col=actions]{grid-column:1/-1;display:flex;gap:8px;margin-top:10px}
   #calltbl.rtable td[data-col=actions] .btn{flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14.5px}
 }
@@ -3053,3 +3053,39 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .cd-filters .sp-seg{flex-wrap:wrap}
 .cd-filters .sp-seg span{border-bottom:1px solid var(--line);margin-bottom:-1px}
 .cd-custom[hidden]{display:none}
+/* ---- Call register colours (owner, 4 Dec 2026 — picture 2m223KMK v2). One colour per stage, from the
+        existing colour set; the chips wrap (never sideways scrolling) and on a phone sit in a neat
+        two-column grid: every chip the same width, the count lined up on the right. ---- */
+.stg-wc{--stg:var(--muted)}.stg-we{--stg:var(--warn)}.stg-sc{--stg:var(--info-ink)}.stg-ru{--stg:var(--purple)}
+.stg-tc{--stg:var(--kpi-teal)}.stg-so{--stg:var(--chart-10)}.stg-cl{--stg:var(--ok)}.stg-ho{--stg:var(--bad)}.stg-od{--stg:var(--bad)}
+.stg-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.stg-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13.5px;white-space:nowrap}
+.stg-chip b{font-variant-numeric:tabular-nums}
+.stg-chip:hover{border-color:var(--stg,var(--brand));text-decoration:none}
+.stg-chip.on{border-color:var(--stg,var(--brand));box-shadow:inset 0 0 0 1px var(--stg,var(--brand));background:color-mix(in srgb,var(--stg,var(--brand)) 9%,var(--card))}
+.stg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--stg);flex:none}
+.stg-short{display:none}
+.stg-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--stg) 13%,var(--card));white-space:nowrap}
+#calltbl tbody tr td:first-child{box-shadow:inset 4px 0 0 var(--stg,transparent)}
+.stg-ink{color:var(--ink)}
+#calltbl td[data-col=waiting]{min-width:150px}
+.reg-next{font-size:12px;font-weight:600;color:var(--brand-ink);margin-top:2px}
+.reg-late{font-size:11.5px;font-weight:700;color:var(--bad);margin-top:4px}
+.reg-pager{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:10px 2px;font-size:13.5px}
+.reg-pg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calls-per{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13.5px}
+.calls-per select{width:auto;min-width:74px}
+@media (max-width:700px){
+  .stg-chips{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .stg-chip{min-height:44px;justify-content:space-between;white-space:normal;line-height:1.2;padding:6px 12px;border-radius:12px;font-size:13.5px}
+  .stg-chip .stg-l{flex:1 1 auto;min-width:0}
+  .stg-full{display:none}.stg-short{display:inline}
+  .calls-per{grid-column:1/-1;justify-content:flex-end}
+  #calltbl.rtable tr{border-left:5px solid var(--stg,var(--line))}
+  #calltbl.rtable tbody tr td:first-child{box-shadow:none}
+  #calltbl.rtable td[data-col=call]{order:-2;grid-column:1;margin-top:0}
+  #calltbl.rtable td[data-col=stage]{order:-2;grid-column:2;text-align:right}
+  #calltbl.rtable td[data-col=stage][data-label]::before{display:none!important}
+  #calltbl.rtable td.reg-empty{display:none}
+  .reg-pager{justify-content:center;text-align:center}
+}

@@ -6082,6 +6082,37 @@ function ops_calls($route, $method) {
             : '';
         $costExpr = "((SELECT COALESCE(SUM(ve.row_total),0) FROM voucher_entries ve JOIN jobs jv ON jv.id=ve.job_id WHERE jv.call_id=c.id)"
                   . " + (SELECT COALESCE(SUM(ex.travel+ex.local+ex.food+ex.lodging+ex.misc),0) FROM expenses ex JOIN jobs je ON je.id=ex.job_id WHERE je.call_id=c.id))";
+        //  Owner, 4 Dec 2026 — the register pages (Show 10 … 100), so the cost filter is
+        //  asked of the database instead of trimming rows already loaded.
+        if ($minCost !== null) { $where .= " AND $costExpr >= ?"; $args[] = $minCost; }
+        //  The colours (lib/opskpi.php OPK_STAGES): every colour counted over ALL the calls
+        //  this person may see under the search, then the list shows one colour if chosen.
+        $stageSql = function_exists('opk_stage_sql') ? opk_stage_sql('c') : "''";
+        $fromSql = "FROM calls c LEFT JOIN business_partners bp ON bp.id=c.client_id
+            LEFT JOIN business_partners v ON v.id=c.vendor_id
+            LEFT JOIN offices eo ON eo.id=c.executing_office_id
+            LEFT JOIN offices io2 ON io2.id=c.ibo_office_id
+            LEFT JOIN users cu ON cu.id=c.coordinator_id";
+        $stageCounts = []; $overdueCount = 0; $allCount = 0;
+        try {
+            $odSql = function_exists('opk_call_pred') && opk_call_pred('wo_overdue') !== null ? opk_call_pred('wo_overdue') : '1=0';
+            foreach (ops_all("SELECT st, COUNT(*) n, SUM(od) od FROM (SELECT $stageSql st, (CASE WHEN $odSql THEN 1 ELSE 0 END) od $fromSql WHERE $where) x GROUP BY st", $args) as $sc) {
+                $stageCounts[(string)$sc['st']] = (int)$sc['n']; $overdueCount += (int)$sc['od']; $allCount += (int)$sc['n'];
+            }
+        } catch (Throwable $e) { $stageCounts = []; }
+        $fStage = strtoupper(trim((string)($_GET['st'] ?? '')));
+        if ($fStage !== '' && defined('OPK_STAGES') && isset(OPK_STAGES[$fStage])) { $where .= " AND $stageSql = ?"; $args[] = $fStage; }
+        else $fStage = '';
+        //  Show 10 / 20 / … / 100 a page, remembered for each person (laptop and phone alike).
+        $perSizes = range(10, 100, 10);
+        $per = (int)($_GET['per'] ?? 0);
+        if (in_array($per, $perSizes, true)) { if (function_exists('dt_pref_set')) dt_pref_set('dt.calls.per', (string)$per); }
+        else { $per = function_exists('dt_pref_get') ? (int)dt_pref_get('dt.calls.per', '20') : 20; if (!in_array($per, $perSizes, true)) $per = 20; }
+        $exporting = wants_csv() || ($_GET['export'] ?? '') === 'xlsx';
+        $total = (int)(ops_val("SELECT COUNT(*) $fromSql WHERE $where", $args) ?? 0);
+        $pages = max(1, (int)ceil($total / $per));
+        $page = min($pages, max(1, (int)($_GET['page'] ?? 1)));
+        $limitSql = $exporting ? '' : ' LIMIT ' . (int)$per . ' OFFSET ' . (int)(($page - 1) * $per);
         // §a.ix — the register has to answer "where is this call stuck?" without
         // opening it: which office is executing, what activity, what credit is
         // owed, whose desk it is on, who is doing it, when, and how late.
@@ -6112,6 +6143,7 @@ function ops_calls($route, $method) {
             (SELECT COUNT(*) FROM jobs j WHERE j.call_id=c.id) job_count,
             (SELECT COUNT(*) FROM jobs j WHERE j.call_id=c.id AND COALESCE(j.closed_flag,0)=1) closed_count,
             $opkCols
+            $stageSql opk_stage,
             $costExpr AS cost_incurred,
             (SELECT MIN(j2.scheduled_date) FROM jobs j2 WHERE j2.call_id=c.id AND j2.scheduled_date<>'') sched_date,
             (SELECT i.name FROM jobs j3 LEFT JOIN inspectors i ON i.id=j3.inspector_id
@@ -6121,13 +6153,17 @@ function ops_calls($route, $method) {
                AND d.inspector_id IS NOT NULL AND COALESCE(d.deleted,0)=0 ORDER BY d.id LIMIT 1) report_inspector,
             (SELECT COUNT(*) FROM report_docs d WHERE d.job_id IN (SELECT id FROM jobs WHERE call_id=c.id)
                AND COALESCE(d.deleted,0)=0 AND COALESCE(d.finalized,0)=1) issued_reports
-            FROM calls c LEFT JOIN business_partners bp ON bp.id=c.client_id
-            LEFT JOIN business_partners v ON v.id=c.vendor_id
-            LEFT JOIN offices eo ON eo.id=c.executing_office_id
-            LEFT JOIN offices io2 ON io2.id=c.ibo_office_id
-            LEFT JOIN users cu ON cu.id=c.coordinator_id
-            WHERE $where ORDER BY c.id DESC", $args);
+            $fromSql
+            WHERE $where ORDER BY c.id DESC$limitSql", $args);
+        //  The deputations of the calls on screen, in one query: dates, closing, sign-off.
+        $jobsBy = [];
+        if ($rows) {
+            $ids = array_map(fn($r0) => (int)$r0['id'], $rows);
+            foreach (ops_all("SELECT call_id, stage, scheduled_date, inspection_start_date, inspection_end_date, inspection_dates, closed_flag, closed_at, report_approval
+                              FROM jobs WHERE call_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")", $ids) as $jr) $jobsBy[(int)$jr['call_id']][] = $jr;
+        }
         foreach ($rows as &$r) {
+            $r['reg'] = function_exists('call_reg_facts') ? call_reg_facts($r, $jobsBy[(int)$r['id']] ?? []) : [];
             $r['lead'] = call_lead_times($r);
             // Prefer the coordinator the call was actually forwarded to, by name;
             // fall back to the executing office's default coordinator.
@@ -6136,8 +6172,7 @@ function ops_calls($route, $method) {
             $r['coordinator_display'] = $named !== '' ? $named : (string)($r['exec_coordinator'] ?? '');
         }
         unset($r);
-        if ($minCost !== null) $rows = array_values(array_filter($rows, fn($r) => (float)$r['cost_incurred'] >= $minCost));
-        if (wants_csv()) {
+        if ($exporting) {
             // The export honours the same commercial gates as the screen: credit and
             // the cost figure are only columns for those permitted to see them.
             $seeCredit = can('data.credit') || is_master();
@@ -6153,6 +6188,8 @@ function ops_calls($route, $method) {
             //  Owner, 29 Nov 2026 — the CSV carries every column the screen can show
             //  (added at the end so existing spreadsheets keep their columns).
             array_push($head, T('client') . "'s call no.", T('client') . ' PO no.', 'Contract no.', 'Reporting', 'Report types', 'Engagement', 'Ends');
+            //  Owner, 4 Dec 2026 — the register's colour, whose desk it is on and the day it was completed.
+            array_push($head, 'Stage', 'Waiting with', 'Days waiting', 'Next step', 'Inspection from', 'Inspection to', 'Completed on', 'Days late');
             $csv = [$head];
             foreach ($rows as $c) {
                 $st = function_exists('opk_progress_label') ? opk_progress_label($c) : (($c['status'] ?? '') === 'CLOSED' ? 'Closed' : ((int)$c['job_count'] === 0 ? 'To schedule' : 'In progress'));
@@ -6177,12 +6214,24 @@ function ops_calls($route, $method) {
                     trim((string)($c['resolved_contract_number'] ?? $c['contract_number'] ?? '')), $fql,
                     str_replace(',', ' · ', (string)($c['deliverables'] ?? '')), (string)($srx['label'] ?? ''),
                     (!empty($srx['end']) && ($srx['count'] ?? 0) > 1) ? fdate($srx['end'], '') : '');
+                $g = $c['reg'] ?? [];
+                array_push($row, function_exists('opk_stage_label') ? opk_stage_label((string)($c['opk_stage'] ?? '')) : '', (string)($g['with'] ?? ''),
+                    $g['since'] ?? '', (string)($g['next'] ?? ''), fdate($g['start'] ?? '', ''), fdate($g['end'] ?? '', ''),
+                    fdate($g['completed'] ?? '', ''), $g['late'] ?? '');
                 $csv[] = $row;
             }
-            csv_download('calls-' . date('Y-m-d') . '.csv', $csv);
+            $fn = 'calls-' . ($fStage !== '' ? strtolower($fStage) . '-' : '') . date('Y-m-d');
+            if (($_GET['export'] ?? '') === 'xlsx' && function_exists('tapi_xlsx') && !headers_sent() && ($bytes = tapi_xlsx($csv, 'Calls')) !== null) {
+                header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                header('Content-Disposition: attachment; filename="' . $fn . '.xlsx"'); header('Cache-Control: no-store');
+                echo $bytes; exit;
+            }
+            csv_download($fn . '.csv', $csv);
         }
         view('ops/calls', ['rows' => $rows, 'q' => $q, 'minCost' => $_GET['mincost'] ?? '',
-            'fContract' => $fContract, 'fQuote' => $fQuote, 'fKpi' => $fKpi]); return;
+            'fContract' => $fContract, 'fQuote' => $fQuote, 'fKpi' => $fKpi,
+            'fStage' => $fStage, 'stageCounts' => $stageCounts, 'overdueCount' => $overdueCount, 'allCount' => $allCount,
+            'total' => $total, 'per' => $per, 'perSizes' => $perSizes, 'page' => $page, 'pages' => $pages]); return;
     }
     if ($route === 'call-new' || $route === 'call-edit') {
         ops_require(can('ops.call.create') || is_master(), 'Only operations / coordinators can create ' . Tlp('call') . '.');

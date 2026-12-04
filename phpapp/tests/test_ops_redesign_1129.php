@@ -50,10 +50,10 @@ t_ok(strpos($h, 'Also e-mail the branch manager on forwarding</label>') !== fals
 // ---- A. register + CSV ----------------------------------------------------------------
 $cv = $src('views/ops/calls.php');
 t_ok(strpos($cv, 'min-width:1650px') === false, 'the register no longer forces a 1,650px table (phone cards fit)');
-t_ok(substr_count($cv, '<th data-col="') === 22 && substr_count($cv, '<td data-col="') === 22, 'every register column (head and row) can be chosen');
-t_ok(strpos($cv, "\$colMain = ['call', 'client', 'vendor', 'work', 'engineer', 'required', 'status'];") !== false, 'the eight main columns (plus Open/Edit)');
+t_ok(substr_count($cv, '<th data-col="') === 25 && substr_count($cv, '<td data-col="') === 25, 'every register column (head and row) can be chosen (owner, 4 Dec 2026: + Waiting with, Completed on, Stage)');
+t_ok(strpos($cv, "\$colMain = ['call', 'client', 'engineer', 'waiting', 'scheduled', 'completed', 'stage'];") !== false, 'the main columns of the Call register (owner, 4 Dec 2026), plus Open/Edit');
 t_ok(strpos($cv, 'action="/dt-columns"') !== false && strpos($cv, "value=\"calls\"") !== false, 'the Columns choice is the shared per-person register preference');
-t_ok(strpos($cv, 'href="/calls?f=no_engineer"') !== false && strpos($cv, 'href="/calls?f=wo_overdue"') !== false, 'the chips filter the register');
+t_ok(strpos($cv, 'class="stg-chips"') !== false && strpos($cv, 'href="/calls?f=wo_overdue"') !== false, 'the chips filter the register (owner, 4 Dec 2026: one per colour; Overdue kept)');
 t_ok(strpos($src('assets/css/app.css'), 'table.rtable{min-width:0!important}') !== false, 'phone cards never inherit a desktop minimum width');
 $ops = $src('lib/ops.php');
 t_ok(strpos($ops, "\"'s call no.\", T('client') . ' PO no.', 'Contract no.', 'Reporting', 'Report types', 'Engagement', 'Ends'") !== false, 'the CSV carries the columns it used to leave out');

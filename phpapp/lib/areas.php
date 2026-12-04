@@ -632,7 +632,7 @@ function area_screen_tiles($area) {
 function area_bar_order($area) {
     $T = fn($k, $d) => function_exists('THP') ? THP($k) : $d;
     if ($area === 'operations') return [
-        ['/operations', 'Operations home'], ['/calls', $T('call', 'Calls')], ['/jobs', $T('job', 'Jobs')],
+        ['/operations', 'Operations home'], ['/calls', (function_exists('call_register_label') ? call_register_label() : $T('call', 'Calls'))], ['/jobs', $T('job', 'Jobs')],   // owner, 4 Dec 2026: "Call Register"
         ['/schedule', 'Scheduling board'], ['/availability', 'Availability'], ['/recurring', 'Recurring'],
         ['/inter-office-credit', 'Inter-office credit'],   // owner, 4 Dec 2026: it had no visible way in
         ['/contract-overrides', 'Contract exceptions'], ['/contract-openings', 'Contract openings'],
@@ -693,7 +693,7 @@ function area_bn_candidates($area, $set) {
     foreach (area_bar_order($area) as [$r, $l]) $names[$r] = $l;
     //  Owner, 3 Dec 2026 (answer 7): the three resource screens are offered by their short
     //  names — Availability · Capacity · Register — wherever the person configuring may open them.
-    if ($area === 'operations') $names += ['/capacity-outlook' => 'Capacity', '/schedule-register' => 'Register'];
+    if ($area === 'operations') $names += ['/capacity-outlook' => 'Capacity', '/schedule-register' => 'Weekly bookings'];   // owner, 4 Dec 2026: was "Register"
     foreach (area_screen_tiles($area) as $r => $tile) $out[$r] = $names[$r] ?? $tile['label'];
     $out['/my-work'] = 'My Work';
     return $out;
@@ -745,11 +745,11 @@ function area_bn_look($route, $label) {
     $T = fn($k, $d) => function_exists('THP') ? THP($k) : $d;
     $m = ['/sales-home' => ['Home', 'home'], '/leads' => ['Leads', 'users'], '/sales-board' => ['Pipeline', 'flow'],
           '/sales-today' => ['Actions', 'task'], '/sales-dashboard' => ['Reports', 'chart'],
-          '/operations' => ['Home', 'home'], '/calls' => [$T('call', 'Calls'), 'file'], '/jobs' => [$T('job', 'Jobs'), 'brief'],
+          '/operations' => ['Home', 'home'], '/calls' => [(function_exists('call_register_label') ? call_register_label() : $T('call', 'Calls')), 'file'], '/jobs' => [$T('job', 'Jobs'), 'brief'],
           '/schedule' => ['Schedule', 'cal'], '/my-work' => ['My work', 'task'], '/vouchers' => [$T('voucher', 'Vouchers'), 'rupee'],
           '/availability' => ['Availability', 'users'], '/timesheet' => ['Timesheet', 'clock'], '/analytics' => ['Dashboards', 'chart'],
           //  Owner, 3 Dec 2026 (answer 7) — the resource screens, with the icons of their tab strip.
-          '/capacity-outlook' => ['Capacity', 'chart'], '/schedule-register' => ['Register', 'list']];
+          '/capacity-outlook' => ['Capacity', 'chart'], '/schedule-register' => ['Weekly bookings', 'list']];
     return $m[$route] ?? [$label, 'file'];
 }
 

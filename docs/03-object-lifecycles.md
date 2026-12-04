@@ -70,6 +70,18 @@ CLOSED is still set by a person. No status is added.
 
 ---
 
+### Call register colours — owner, 4 Dec 2026 (read, NOT a status)
+
+The Call register shows one colour per call (`opk_stage_sql()` / `OPK_STAGES`, `lib/opskpi.php`).
+It is **derived on every read** from the fields above and the deputations' existing fields
+(`closed_flag`, `report_approval`, `inspection_start_date` / `inspection_end_date`, staffed or not);
+nothing is written, no status or transition is added. In order: HOLD (call cancelled / rejected /
+on hold) → SIGNOFF (every live deputation closed and one has `report_approval='PENDING'`) → CLOSED
+(call closed, or every live deputation closed) → WAIT_EXEC / WAIT_CONTRACT (nobody on a deputation;
+executing office set and different from the contracting office = executing) → TO_CLOSE (an open
+deputation's end date passed) → SCHEDULED (no open deputation has started) → RUNNING.
+"Overdue" (`wo_overdue`) is an independent tag, not one of these.
+
 ## Inter-office credit agreement (`calls.credit_status`) — owner, 3 Dec 2026 (CR-03)
 
 Only on a call whose contracting office and executing office differ. Code: `lib/settlement.php`.

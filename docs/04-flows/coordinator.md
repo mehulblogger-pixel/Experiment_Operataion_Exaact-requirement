@@ -80,6 +80,24 @@ and may counter it.
   any card, month or amount opens the **full list, one row per inspection** (or per call) with
   status / search filters and **Download Excel** (with the engineer and the invoice number,
   answer 3 A). The every-pair table and "Waiting for your answer" stay below. Read-only.
+- **Call register (owner, 4 Dec 2026 — picture 2m223KMK v2).** Operations home → **Call register**
+  button (also Work ▾ → Call register, the Operations tile and the phone bar). Each call has one
+  colour, worked out from what is already recorded — **Waiting – contracting office** (nobody on it,
+  not forwarded) · **Waiting – executing office** (forwarded, nobody on it) · **Scheduled** (first
+  inspection date ahead) · **Running** · **To close** (a deputation's last date passed, not closed) ·
+  **Report sign-off** (every deputation closed, a report not signed off) · **Closed** (closed and
+  signed off, or no report needed) · **On hold / cancelled**. "Overdue" stays its own chip and a red
+  "N days late" tag on the row, never a colour. Each colour chip counts every call under the search
+  (not only the page) and filters the list. Main columns: call (client no. / PO, required by) ·
+  client → vendor · engineer · **Waiting with** (office · days, with the next step worked out:
+  allocate or forward / allocate engineer / close deputation / sign off report — nobody types it) ·
+  **Scheduled** (from → to, N days, "day k of N" while running) · **Completed on** (the day the last
+  deputation was closed) · Stage. Everything else stays under Columns (the old status is "Lifecycle
+  status"). **Show 10 / 20 … 100 calls** a page, remembered per person; **Excel** downloads every row
+  under the chosen colour and search. On a phone the chips sit in a two-column grid (no sideways
+  scrolling) and each card shows the colour top-right. The resource tab that was called "Register"
+  is now **Weekly bookings** (demand / booked / free by week) so the two are not confused. Read-only:
+  no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
 - **Changing a running deputation (owner, 4 Dec 2026) — the "Plan & changes" card** on the

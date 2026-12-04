@@ -160,7 +160,11 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   is part of the allocation (`job_allocate_role_can()`). No new permission. The cumulative credit dashboard and its
 >   list / Excel (owner, 4 Dec 2026) sit on `/inter-office-credit` behind the same `credit_page_can()`
 >   and branch scope (`credit_dash_rows()` keeps only rows whose giving or receiving office is in
->   the viewer's scope). No new permission.
+>   the viewer's scope). No new permission. The **Call register** colours, page size and Excel
+  (owner, 4 Dec 2026) sit on `/calls` behind its existing gate (`mod.calls.view`) and the same
+  office / business-unit scope (`call_office_clause()`); the Operations-home button shows only to
+  those who may open it. The Excel honours the same credit / cost column gates as the old CSV.
+  No new permission.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

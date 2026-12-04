@@ -262,3 +262,107 @@ function opk_progress_label(array $c) {
     if (isset($c['opk_no_engineer']) ? (int)$c['opk_no_engineer'] === 1 : (int)($c['job_count'] ?? 0) === 0) return 'No engineer yet';
     return 'In progress';
 }
+
+// ============================================================================
+//  THE CALL REGISTER'S COLOURS — owner, 4 Dec 2026 (picture 2m223KMK v2, "Yes
+//  proceed"). One colour per call, worked out from what the call and its
+//  deputations already record: no new status, no new field, nothing typed.
+//  The order of the CASE is the order of the questions a coordinator asks:
+//    on hold / cancelled → report still to sign off → closed → nobody on it yet
+//    (whose desk: contracting or executing office) → a deputation over but not
+//    closed → not started yet → otherwise running.
+//  "Overdue" is NOT a colour: a red "N days late" tag on any colour, as before
+//  (opk_call_defs()['wo_overdue']).
+// ============================================================================
+const OPK_STAGES = [
+    //  key            label                            short (phone)          css      next step (worked out, never typed)
+    'WAIT_CONTRACT' => ['Waiting – contracting office', 'Waiting – contracting', 'stg-wc', 'allocate or forward'],
+    'WAIT_EXEC'     => ['Waiting – executing office',   'Waiting – executing',   'stg-we', 'allocate engineer'],
+    'SCHEDULED'     => ['Scheduled',                    'Scheduled',             'stg-sc', ''],
+    'RUNNING'       => ['Running',                      'Running',               'stg-ru', ''],
+    'TO_CLOSE'      => ['To close',                     'To close',              'stg-tc', 'close deputation'],
+    'SIGNOFF'       => ['Report sign-off',              'Report sign-off',       'stg-so', 'sign off report'],
+    'CLOSED'        => ['Closed',                       'Closed',                'stg-cl', ''],
+    'HOLD'          => ['On hold / cancelled',          'On hold',               'stg-ho', ''],
+];
+
+function opk_stage_sql($a = 'c') {
+    $today = date('Y-m-d');
+    $st = opk_status_sql($a); $done = opk_call_done_sql($a); $live = opk_job_live_sql('js');
+    $signoff = "EXISTS (SELECT 1 FROM jobs js WHERE js.call_id=$a.id AND $live AND COALESCE(js.closed_flag,0)=1 AND js.report_approval='PENDING')";
+    $endPassed = "EXISTS (SELECT 1 FROM jobs js WHERE js.call_id=$a.id AND $live AND COALESCE(js.closed_flag,0)=0"
+               . " AND COALESCE(NULLIF(js.inspection_end_date,''), js.scheduled_date,'')<>''"
+               . " AND COALESCE(NULLIF(js.inspection_end_date,''), js.scheduled_date)<'$today')";
+    $notStarted = "NOT EXISTS (SELECT 1 FROM jobs js WHERE js.call_id=$a.id AND $live AND COALESCE(js.closed_flag,0)=0"
+               . " AND COALESCE(NULLIF(js.inspection_start_date,''), js.scheduled_date,'')<>''"
+               . " AND COALESCE(NULLIF(js.inspection_start_date,''), js.scheduled_date)<='$today')";
+    return "(CASE"
+         . " WHEN COALESCE($a.status,'')='CANCELLED' OR $st IN ('CANCELLED','REJECTED','ON_HOLD') THEN 'HOLD'"
+         . " WHEN $done AND $signoff THEN 'SIGNOFF'"
+         . " WHEN COALESCE($a.status,'')='CLOSED' OR $st='CLOSED' OR $done THEN 'CLOSED'"
+         . " WHEN NOT " . opk_has_person_sql($a) . " THEN (CASE WHEN COALESCE($a.executing_office_id,0)<>0"
+         .      " AND $a.executing_office_id<>COALESCE($a.ibo_office_id,0) THEN 'WAIT_EXEC' ELSE 'WAIT_CONTRACT' END)"
+         . " WHEN $endPassed THEN 'TO_CLOSE'"
+         . " WHEN $notStarted THEN 'SCHEDULED'"
+         . " ELSE 'RUNNING' END)";
+}
+function opk_stage_label($k, $short = false) { return OPK_STAGES[$k][$short ? 1 : 0] ?? (string)$k; }
+function opk_stage_css($k)                    { return OPK_STAGES[$k][2] ?? 'stg-ru'; }
+
+//  The register's name in menus and on its page (owner, 4 Dec 2026: "Call Register").
+//  The last word of the company's own term, so "Inspection Call" reads "Call register"
+//  and a company that says "Work Order" reads "Order register".
+function call_register_label() {
+    $t = function_exists('T') ? trim((string)T('call')) : 'Call';
+    $w = $t !== '' ? preg_split('/\s+/', $t) : ['Call'];
+    return term_head((string)end($w)) . ' register';
+}
+
+//  What a row of the register says beyond its colour: who it is waiting with and for
+//  how long, the inspection dates, the day it was completed and how late it is.
+//  $jobs = the call's deputations (any order); cancelled ones are ignored.
+function call_reg_facts(array $c, array $jobs, $today = null) {
+    $today = $today ?: date('Y-m-d');
+    $k = (string)($c['opk_stage'] ?? '');
+    $days = function ($from) use ($today) {
+        $f = substr((string)$from, 0, 10);
+        if ($f === '' || strtotime($f) === false) return null;
+        return max(0, (int)floor((strtotime($today) - strtotime($f)) / 86400));
+    };
+    $live = array_values(array_filter($jobs, fn($j) => strtoupper((string)($j['stage'] ?? '')) !== 'CANCELLED'));
+    $start = ''; $end = ''; $dates = []; $lastClosed = ''; $endOpenPassed = '';
+    foreach ($live as $j) {
+        $s = (string)(($j['inspection_start_date'] ?? '') ?: ($j['scheduled_date'] ?? ''));
+        $e = (string)(($j['inspection_end_date'] ?? '') ?: ($j['scheduled_date'] ?? ''));
+        if ($s !== '' && ($start === '' || $s < $start)) $start = $s;
+        if ($e !== '' && $e > $end) $end = $e;
+        $jd = function_exists('call_dates_parse') ? call_dates_parse((string)($j['inspection_dates'] ?? '')) : [];
+        if (!$jd && $s !== '') $jd = [$s];
+        foreach ($jd as $d) $dates[$d] = 1;
+        $ca = substr((string)($j['closed_at'] ?? ''), 0, 10);
+        if ((int)($j['closed_flag'] ?? 0) === 1 && $ca > $lastClosed) $lastClosed = $ca;
+        if ((int)($j['closed_flag'] ?? 0) === 0 && $e !== '' && $e < $today && ($endOpenPassed === '' || $e < $endOpenPassed)) $endOpenPassed = $e;
+    }
+    ksort($dates);
+    $n = count($dates); $done = count(array_filter(array_keys($dates), fn($d) => $d <= $today));
+    $exec = (string)(($c['exec_office_name'] ?? '') ?: ($c['ibo_office_name'] ?? ''));
+    $hold = (string)(($c['ibo_office_name'] ?? '') ?: $exec);
+    $with = ''; $since = null; $note = '';
+    if ($k === 'WAIT_CONTRACT') { $with = $hold; $since = $days(($c['call_received_date'] ?? '') ?: ($c['created_at'] ?? '')); }
+    elseif ($k === 'WAIT_EXEC') { $with = $exec; $since = $days(($c['forwarded_at'] ?? '') ?: (($c['call_received_date'] ?? '') ?: ($c['created_at'] ?? '')));
+                                  if (!empty($c['forwarded_at'])) $note = 'forwarded ' . (function_exists('fdate') ? fdate(substr((string)$c['forwarded_at'], 0, 10)) : substr((string)$c['forwarded_at'], 0, 10)); }
+    elseif ($k === 'TO_CLOSE')  { $with = $exec; $since = $days($endOpenPassed); }
+    elseif ($k === 'SIGNOFF')   { $with = $exec; $since = $days($lastClosed); }
+    $next = OPK_STAGES[$k][3] ?? '';
+    if ($k === 'WAIT_CONTRACT' && (int)($c['executing_office_id'] ?? 0) !== 0) $next = 'allocate engineer';
+    $req = (string)($c['inspection_required_date'] ?? '');
+    //  Late = the same reading as the "Overdue" chip (wo_overdue): live, not done, the
+    //  client's required date passed — so an on-hold call can be late, a cancelled one not.
+    $cancelled = ($c['status'] ?? '') === 'CANCELLED' || in_array((string)($c['opk_status'] ?? ''), ['CANCELLED', 'REJECTED', 'CLOSED'], true);
+    $late = (!in_array($k, ['CLOSED', 'SIGNOFF'], true) && !$cancelled && ($c['status'] ?? '') !== 'CLOSED' && $req !== '' && $req < $today) ? $days($req) : null;
+    return [
+        'stage' => $k, 'with' => $with, 'since' => $since, 'note' => $note, 'next' => $next,
+        'start' => $start, 'end' => $end, 'days' => $n, 'day_now' => $k === 'RUNNING' ? $done : null,
+        'completed' => $k === 'CLOSED' ? $lastClosed : '', 'late' => $late,
+    ];
+}
