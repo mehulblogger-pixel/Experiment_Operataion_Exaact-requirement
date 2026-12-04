@@ -264,6 +264,8 @@ function ops_area_def($area) {
             // A quick per-job tracker (invoiced? paid? credit received?) that feeds
             // profitability — kept as its own tile because everyone uses it.
             $t(can('mod.invoicing.view'), '💳', 'Invoice tracker', '/invoicing', 'Tick each job: invoiced, paid, inter-office credit.');
+            //  Owner, 4 Dec 2026: the inter-office credit page, for Finance too (its own gate).
+            $t($fx('credit_page_can') && credit_page_can(), '⇄', 'Inter-office credit', '/inter-office-credit', 'Credit to receive from and give to other offices, and the calls behind each amount.');
             // The five accounts screens are now one tabbed workspace — bill closed
             // work, raise invoices, match money in, watch ageing, export to Tally.
             // Every route still resolves; the tab strip carries you across them.
@@ -632,6 +634,7 @@ function area_bar_order($area) {
     if ($area === 'operations') return [
         ['/operations', 'Operations home'], ['/calls', $T('call', 'Calls')], ['/jobs', $T('job', 'Jobs')],
         ['/schedule', 'Scheduling board'], ['/availability', 'Availability'], ['/recurring', 'Recurring'],
+        ['/inter-office-credit', 'Inter-office credit'],   // owner, 4 Dec 2026: it had no visible way in
         ['/contract-overrides', 'Contract exceptions'], ['/contract-openings', 'Contract openings'],
         ['/attendance-recon', 'Attendance'], ['/timesheet', 'Timesheet'], ['/vouchers', $T('voucher', 'Vouchers')],
         ['/ratings', 'Ratings'], ['/expediting', 'Expediting'], ['/issues', 'NC & CAPA'], ['/analytics', 'TPIA dashboards'],
@@ -648,7 +651,7 @@ function area_bar_order($area) {
 function area_bar_groups($area) {
     if ($area !== 'operations') return [];
     return [
-        'Work'      => ['/calls', '/jobs', '/schedule', '/availability', '/recurring'],
+        'Work'      => ['/calls', '/jobs', '/schedule', '/availability', '/recurring', '/inter-office-credit'],
         'Field'     => ['/attendance-recon', '/timesheet', '/vouchers', '/expediting'],
         'Quality'   => ['/issues', '/ratings', '/analytics'],
         'Contracts' => ['/contract-overrides', '/contract-openings'],
