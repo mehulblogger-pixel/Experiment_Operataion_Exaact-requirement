@@ -89,7 +89,10 @@ t_eq([job_half_day_rate(['day_unit' => 'HALF', 'half_day_rate' => 4500]), job_ha
 $ops = $src('lib/ops.php');
 t_ok(strpos($ops, "\$halfP = function_exists('call_half_day_price') ? call_half_day_price(\$call) : null;") !== false
   && strpos($ops, "Half man-day can be billed only when the ") !== false, 'P · saving a half man-day without a half price is refused, with the way forward');
-t_ok(strpos($ops, "\$b['invoice_value'] = round((float)\$halfP['rate'] * (\$mdQty / 0.5), 2);") !== false, 'P · the deputation value is half days × the half price');
+//  Owner, 4 Dec 2026: the half days are counted at their night / Sunday / holiday multipliers ($mdW = the
+//  plain half days when none is special).
+t_ok(strpos($ops, "\$b['invoice_value'] = round((float)\$halfP['rate'] * (\$mdW / 0.5), 2);") !== false
+  && strpos($ops, "\$mdW  = (!\$mdTyped && \$spCl && \$jdates) ? sp_weighted_days(\$jdates, \$b['shift'] ?? '', \$spOff, \$spCl, \$spF) : \$mdQty;") !== false, 'P · the deputation value is half days × the half price');
 t_ok(strpos($ops, "ensure_column('jobs', 'half_day_rate'") !== false, 'P · the half price is kept on the deputation (a later quotation change never rewrites it)');
 $jf = $src('views/ops/job_form.php');
 t_ok(strpos($jf, "if (\$hp || \$curDu === 'HALF'):") !== false && strpos($jf, 'The hours only book the') !== false,

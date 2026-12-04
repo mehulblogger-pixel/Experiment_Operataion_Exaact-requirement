@@ -46,7 +46,7 @@ try {
     $pdo->prepare("DELETE FROM inspectors WHERE id=?")->execute([$ins]);
 }
 $ops = $src('lib/ops.php');
-t_ok(strpos($ops, "\$why = function_exists('inspector_day_fits') ? inspector_day_fits((int)\$b['inspector_id'], \$d, \$myHrs, (int)(\$job['id'] ?? 0)) : '';") !== false,
+t_ok(strpos($ops, "\$why = function_exists('inspector_day_fits') ? inspector_day_fits((int)\$b['inspector_id'], \$d, \$myHrs, (int)(\$job['id'] ?? 0), (string)(\$b['shift'] ?? '')) : '';") !== false,   // + the shift (owner, 4 Dec 2026)
      'H · allocation saves only when the day still has room (server check)');
 t_ok(strpos($ops, "\$mdQty = max(1, count(\$jdates)) * (function_exists('job_day_factor') ? job_day_factor(\$b) : 1);") !== false, 'H · a half man-day deputation is priced at 0.5 × rate a day');
 t_ok(strpos($src('lib/billunits.php'), "'qty' => \$f, 'unit' => 'man-day', 'rate' => \$rate, 'amount' => round(\$f * \$rate, 2)") !== false, 'H · … and billed at 0.5 a day');

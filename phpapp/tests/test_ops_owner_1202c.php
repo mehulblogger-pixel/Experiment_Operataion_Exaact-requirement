@@ -49,7 +49,7 @@ $jf = $src('views/ops/job_form.php');
 $who = strpos($jf, '<h3 class="tab-sub" style="margin-top:0">Who does it</h3>');
 t_ok($who !== false && strpos($jf, 'id="req_date" name="scheduled_date"') > $who && strpos($jf, 'id="req_date" name="scheduled_date"') < strpos($jf, 'id="insp_pick"'),
      '3 · the scheduled date sits on the same step as the engineers, above them');
-t_ok(strpos($src('lib/schedule.php'), "\$w = inspector_day_fits(\$cid, \$d, \$myHrs, \$exceptJob);") !== false && strpos($jf, "document.addEventListener('sched:preview'") !== false,
+t_ok(strpos($src('lib/schedule.php'), "\$w = inspector_day_fits(\$cid, \$d, \$myHrs, \$exceptJob, (string)(\$b['shift'] ?? ''));") !== false && strpos($jf, "document.addEventListener('sched:preview'") !== false,
      '3 · free / busy for every suggested engineer is worked out by the save\'s own rule and redrawn as the date changes');
 
 // ---- 5 --------------------------------------------------------------------------------
