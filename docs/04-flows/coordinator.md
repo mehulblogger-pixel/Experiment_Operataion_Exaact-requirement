@@ -72,6 +72,28 @@ and may counter it.
   received). Finance ticks "Credit received" on the deputation, as before.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Changing a running deputation (owner, 4 Dec 2026) — the "Plan & changes" card** on the
+  deputation page (the contracting office finds it on the call page, under the deputations):
+  a day-by-day strip coloured by engineer, the working days, the credit, and five buttons:
+  - **Change engineer** (executing office) — from / to, who takes over, why (sick, emergency,
+    leave, client request, other). Works for any length, man-month postings included. The new
+    engineer is checked for every day; the first one shows free on those days. Days, credit and
+    the client's bill do not change. A past day needs a "why entered late".
+  - **Add an engineer** — in addition to the present one, so the client is charged: only on the
+    contracting office's instruction ("Ahmedabad instructs, Mumbai picks the person"). Mumbai may
+    ask first; nothing is added until Ahmedabad agrees. Ahmedabad may untick "Charge the client"
+    with a reason; Mumbai is credited for his days either way. He gets a linked deputation of his own.
+  - **Extend** — by N working days or to a date; Sundays / holidays stepped over; uses the agreed
+    rate; beyond the days sold needs a reason; beyond the contract's validity is refused.
+  - **Suspend / Resume** — the engineer is free during the suspension and those days are not
+    credited; the end date stays (extend to add days back).
+  - **End early** — last working day, what happened (terminated / completed early / demobilised)
+    and why; credit = rate × days worked; the engineer is free from the next day. Works without
+    the Money module.
+  Extend / Suspend / End early are done by the **contracting office**; the executing office sees
+  "Ask to …" buttons and the answer on the card. Requests wait on the other office's Home.
+  Assignment lifecycle, Readiness & confirmation and the Communication log are unchanged, under
+  **More**; the lifecycle's Reassign now points to Change engineer.
 
 **Several calls in one day (owner, 29 Nov 2026):** on allocation, "Hours on site each day" and
 "Counted as" (full / half man-day). One engineer may take up to 3 calls a day whose hours add up

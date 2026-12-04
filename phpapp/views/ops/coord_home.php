@@ -42,6 +42,10 @@ $actions = [
 //  CR-03 (owner, 3 Dec 2026): inter-office credit waiting for this office's answer.
 if (function_exists('credit_waiting_for_me')) { $crWait = 0; try { $crWait = count(credit_waiting_for_me()); } catch (Throwable $e) {}
     $actions[] = ['rupee', 'Inter-office credit to agree or counter', $crWait, 'warn', '/inter-office-credit#waiting']; }
+//  Owner, 4 Dec 2026: a deputation change another office asked for (extend, suspend, end
+//  early, an extra engineer) — or instructed — waiting for this office.
+if (function_exists('dc_waiting_for_me')) { $dcW = []; try { $dcW = dc_waiting_for_me(); } catch (Throwable $e) {}
+    $actions[] = ['swap', 'Deputation changes to answer', count($dcW), 'warn', $dcW ? dc_request_link($dcW[0]) : '/jobs']; }
 $actionList = function ($max = 99) use ($actions) {
     $rows = array_filter($actions, fn($a) => $a[2] > 0); $tot = count($rows);
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';

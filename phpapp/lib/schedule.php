@@ -439,7 +439,9 @@ function sched_resolve($row, $officeId = null, $startOverride = null, $clientId 
             }
             break;
         case 'MULTIPLE':
-            $dates = call_dates_parse((string)($row['inspection_dates'] ?? ''));
+            //  A deputation changed on its Plan & changes card keeps its own planned visit days
+            //  (plan_dates) so a suspension lifted later gives the days back (owner, 4 Dec 2026).
+            $dates = call_dates_parse((string)((trim((string)($row['plan_dates'] ?? '')) !== '' ? $row['plan_dates'] : '') ?: ($row['inspection_dates'] ?? '')));
             $note = count($dates) . ' visit(s) named by the ' . (function_exists('Tl') ? Tl('client') : 'client');
             break;
         case 'PATTERN':
@@ -472,6 +474,10 @@ function sched_resolve($row, $officeId = null, $startOverride = null, $clientId 
             $dates = $start !== '' ? [$start] : [];
             $note = 'One visit';
     }
+
+    //  Deputation changes (owner, 4 Dec 2026): days added by an extension, days dropped
+    //  by an early end or a suspension. Only a deputation row — a call is untouched.
+    if (function_exists('dc_apply_to_dates')) $dates = dc_apply_to_dates((array)$row, $dates, $office, $forced, $extra);
 
     // A Sunday, or a holiday, sitting inside the span. The run steps over them
     // by itself; these are offered so the coordinator can pull one back in when
@@ -628,14 +634,12 @@ function inspector_day_load($inspectorId, $exceptJobId = 0) {
         $out[$d]['hours'] = ($out[$d]['hours'] ?? 0) + $h;
     };
     try {
-        foreach (ops_all("SELECT id, job_code, engagement_type, days_count, months_count, pattern_kind, day_hours,
-                                 pattern_n, schedule_weekdays, schedule_end_date, inspection_dates,
-                                 scheduled_date, inspection_start_date, inspection_end_date, executing_office_id
-                          FROM jobs WHERE inspector_id=? AND id<>? AND COALESCE(closed_flag,0)=0"
+        foreach (ops_all("SELECT * FROM jobs WHERE inspector_id=? AND id<>? AND COALESCE(closed_flag,0)=0"
                           . (function_exists('res_job_holds_sql') ? " AND " . res_job_holds_sql() : ''),
                          [$inspectorId, $exceptJobId]) as $j) {
             $r = sched_resolve($j, $j['executing_office_id'] ?? null);
-            foreach ($r['dates'] as $d) $add($d, $j['job_code'], job_day_hours($j));
+            $handed = sched_days_handed_over((int)$j['id'], $inspectorId);     // days another engineer covers
+            foreach ($r['dates'] as $d) if (!isset($handed[$d])) $add($d, $j['job_code'], job_day_hours($j));
         }
     } catch (Throwable $e) {}
     try {
@@ -643,6 +647,15 @@ function inspector_day_load($inspectorId, $exceptJobId = 0) {
                           WHERE v.inspector_id=? AND j.id<>? AND COALESCE(j.closed_flag,0)=0", [$inspectorId, $exceptJobId]) as $v)
             $add($v['visit_date'], $v['job_code'], job_day_hours($v));
     } catch (Throwable $e) {}
+    return $out;
+}
+//  Days of a deputation whose visit names a DIFFERENT engineer than $inspectorId — the
+//  days "Change engineer" handed to someone else (owner, 4 Dec 2026). The main engineer
+//  is free on those days; the new one is busy through his own visit row.
+function sched_days_handed_over($jobId, $inspectorId) {
+    $out = [];
+    try { foreach (ops_all("SELECT visit_date FROM job_visits WHERE job_id=? AND inspector_id IS NOT NULL AND inspector_id<>?", [(int)$jobId, (int)$inspectorId]) as $v) $out[substr((string)$v['visit_date'], 0, 10)] = true; }
+    catch (Throwable $e) {}
     return $out;
 }
 // Does a new deputation of $hours fit on $date? '' when it does, else why not.
@@ -683,13 +696,11 @@ function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null)
     } catch (Throwable $e) {}
     // A job whose own date list covers this day.
     try {
-        foreach (ops_all("SELECT id, job_code, engagement_type, days_count, months_count, pattern_kind,
-                                 pattern_n, schedule_weekdays, schedule_end_date, inspection_dates,
-                                 scheduled_date, inspection_start_date, inspection_end_date, executing_office_id
-                          FROM jobs WHERE inspector_id=? AND id<>? AND COALESCE(closed_flag,0)=0"
+        foreach (ops_all("SELECT * FROM jobs WHERE inspector_id=? AND id<>? AND COALESCE(closed_flag,0)=0"
                           . (function_exists('res_job_holds_sql') ? " AND " . res_job_holds_sql() : ''),
                          [$inspectorId, (int)$exceptJobId]) as $j) {
             $r = sched_resolve($j, $j['executing_office_id'] ?? null);
+            if (isset(sched_days_handed_over((int)$j['id'], $inspectorId)[$date])) continue;   // another engineer covers that day
             if (in_array($date, $r['dates'], true)) return 'already on ' . $j['job_code'];
         }
     } catch (Throwable $e) {}

@@ -3870,7 +3870,7 @@ function ops_module_family($route) {
 function ops_route_module_map() {
     static $map = [
         'calls'=>'calls','call'=>'calls','call-new'=>'calls','call-edit'=>'calls','call-delete'=>'calls',
-        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
+        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
         'bill-add'=>'jobs','bill-delete'=>'jobs','bill-file'=>'jobs',
         'invoicing'=>'invoicing',
         'tally'=>'invoicing','tally-export'=>'invoicing','tally-settings'=>'invoicing','tally-undo'=>'invoicing',
@@ -4306,6 +4306,12 @@ function ops_dispatch($route, $method) {
         //  CR-03 (owner, 3 Dec 2026): the inter-office credit table — its own gate (credit_page_can()).
         case $route === 'inter-office-credit':
             return ops_inter_office_credit($method);
+        //  Deputation changes (owner, 4 Dec 2026): the Plan & changes card's actions — each
+        //  office acts on its own part (dc_can_contract() / dc_can_exec()).
+        case $route === 'dep-change':
+            return ops_dep_change($method);
+        case $route === 'dep-change-preview':
+            return ops_dep_change_preview();
         case $route === 'calls' || $route === 'call-new' || $route === 'call-edit' || $route === 'call' || $route === 'call-delete' || $route === 'call-credit':
             ops_calls($route, $method); return true;
         case $route === 'jobs' || $route === 'job-new' || $route === 'job-edit' || $route === 'job' || $route === 'job-close' || $route === 'job-invoice' || $route === 'job-bill' || $route === 'job-advance' || $route === 'job-reassign' || $route === 'job-visit-close' || $route === 'job-visit-no-inspection' || $route === 'expense-delete':
@@ -9720,8 +9726,22 @@ function ops_jobs($route, $method) {
             $jExecForDates = ($b['executing_office_id'] ?? '') !== ''
                 ? (int)$b['executing_office_id'] : (int)($call['executing_office_id'] ?? 0);
             $start = ($b['scheduled_date'] ?? '') ?: ($call['inspection_required_date'] ?? '');
+            //  Deputation changes (owner, 4 Dec 2026): an extension, an early end and a suspension
+            //  made on the Plan & changes card stay in force through an ordinary save — the
+            //  dates are worked out with them, never back to the plan before the change.
+            if ($job) {
+                $b['_job_id'] = (int)$job['id'];
+                foreach (['extend_until', 'billing_stop_on', 'billing_charge_suspension'] as $dk) $b[$dk] = $job[$dk] ?? '';
+                //  A visit-days deputation keeps its own planned days unless the list was edited here.
+                $b['plan_dates'] = ($b['engagement_type'] === 'MULTIPLE' && $b['inspection_dates'] === (string)($job['inspection_dates'] ?? '')) ? (string)($job['plan_dates'] ?? '') : '';
+            }
             $jr = sched_resolve($b, $jExecForDates ?: null, $start ?: null, (int)($call['client_id'] ?? 0) ?: null);
             $jdates = $jr['dates'];
+            //  The length of a deputation another office holds the contract for is changed by that
+            //  office (extend / end early); the executing office asks for it on the card.
+            if ($job && function_exists('dc_length_change_block') && ($dcErr = dc_length_change_block($job, $call, $jdates)) !== '') {
+                flash($dcErr, 'error'); redirect('/job?id=' . (int)$job['id']);
+            }
             $b['inspection_dates'] = implode(',', $jdates);
             if ($jdates) {
                 $b['scheduled_date'] = $jdates[0];
@@ -9799,6 +9819,9 @@ function ops_jobs($route, $method) {
             } elseif (($b['invoice_value'] ?? '') === '') {
                 $b['invoice_value'] = (float)($call['billable_value'] ?? 0);
             }
+            //  An engineer added in addition that the contracting office said not to charge the
+            //  client for (owner, 4 Dec 2026, 2 A) stays at no client value, whatever is posted.
+            if ($job && !empty($job['extra_of_job_id']) && empty($job['extra_charged'])) $b['invoice_value'] = 0;
             // The credit is priced per man-day off the same man-days.
             if (($b['credit_rate'] ?? '') === '') $b['credit_rate'] = (float)($call['credit_rate'] ?? 0);
             //  CR-02 — per man-day × the man-days, per man-month × the man-months; a typed-over
@@ -10039,6 +10062,9 @@ function ops_jobs($route, $method) {
                               ['auto' => 1, 'body' => 'Why entered late: ' . $lateReason]); } catch (Throwable $e) {}
             }
             custom_save('job', $jobId, $b);
+            //  A visit-days deputation whose list was edited here: that list is now its plan.
+            if ($job && array_key_exists('plan_dates', $b) && (string)($job['plan_dates'] ?? '') !== (string)$b['plan_dates'])
+                $pdo->prepare("UPDATE jobs SET plan_dates=? WHERE id=?")->execute([(string)$b['plan_dates'], (int)$jobId]);
             // One row per visit, so a multi-date deputation can carry a different
             // engineer on different days and the availability board is real.
             $perDate = [];
@@ -11362,6 +11388,12 @@ function ops_pending_tasks() {
         $crW = 0; try { $crW = count(credit_waiting_for_me()); } catch (Throwable $e) {}
         $add($crW, '⇄', $crW === 1 ? 'credit to agree or counter' : 'credits to agree or counter',
             'another office is waiting for your answer on the inter-office credit', '/inter-office-credit#waiting', 'warn', 'money');
+    }
+    // ---- Owner, 4 Dec 2026: deputation changes another office asked for / instructed ----
+    if (function_exists('dc_waiting_for_me')) {
+        $dcW = []; try { $dcW = dc_waiting_for_me(); } catch (Throwable $e) {}
+        $add(count($dcW), '⇄', count($dcW) === 1 ? 'deputation change to answer' : 'deputation changes to answer',
+            'another office asked to extend, suspend or end a deputation early, or for an extra engineer', $dcW ? dc_request_link($dcW[0]) : '/jobs', 'warn', 'do');
     }
 
     // ---- Nonconformity / customer work assigned to ME ----------------------

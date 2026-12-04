@@ -436,11 +436,21 @@
     <?php $jsk = function_exists('job_stage_key') ? job_stage_key($j) : ''; ?><td><span class="badge <?= $jsk==='CLOSED'?'GREEN':($jsk==='CANCELLED'?'':'AMBER') ?>"><?= e(function_exists('job_stage_label') ? job_stage_label($j) : '') ?></span></td>
     <td><?= fmoney($j['expected_credit']) ?></td>
     <td><?= $j['closed_flag'] ? '<span class="badge GREEN">Closed</span>' : '<span class="badge AMBER">Open</span>' ?></td>
-    <td class="row-actions"><a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a></td>
+    <td class="row-actions"><?php if (scope_allows($j['executing_office_id'] ?? null, $j['sbu'] ?? null)): ?><a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a><?php elseif (function_exists('dc_migrate')): ?><a class="btn small secondary" href="#plan-<?= (int)$j['id'] ?>">Plan &amp; changes</a><?php else: ?><a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a><?php endif; ?></td>
   </tr>
   <?php endforeach; ?>
   <?php if (!$jobs): ?><tr><td colspan="8">No <?= e(Tlp('job')) ?> yet. <?php if (is_coordinator_level()): ?><a href="/job-new?call=<?= (int)$call['id'] ?>">Allocate one</a>.<?php endif; ?></td></tr><?php endif; ?>
 </table>
+<?php // Owner, 4 Dec 2026 — the contracting office extends, suspends or ends a deputation
+      // early and instructs an extra engineer from here: the deputation page itself belongs
+      // to the office doing the work. One "Plan & changes" card per deputation it cannot open.
+      if (function_exists('dc_migrate')):
+        foreach ($jobs as $dj):
+          if (!empty($dj['extra_of_job_id']) || scope_allows($dj['executing_office_id'] ?? null, $dj['sbu'] ?? null)) continue;
+          $job = $dj; $dcBack = 'call'; require __DIR__ . '/_dep_changes.php';
+        endforeach;
+        unset($job);
+      endif; ?>
 </div><!-- /Jobs -->
 <?= function_exists('chain_history_panel') ? chain_history_panel($call, (string)($_GET['hist'] ?? ''), (string)($_GET['po'] ?? '')) : '' ?>
 </div><!-- /data-tabs (work order) -->

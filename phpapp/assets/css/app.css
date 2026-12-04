@@ -2954,3 +2954,56 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 }
 .rc-tbl td.nw{white-space:nowrap}
 @media (max-width:620px){.rc-tbl{font-size:12.5px}.rc-tbl th{font-size:10px;letter-spacing:0}.rc-tbl td,.rc-tbl th{padding:6px 4px}}
+
+/* ---- Plan & changes card (owner, 4 Dec 2026) — deputation changes ---------------------------- */
+.dc-card{border-left:3px solid var(--brand)}
+.dc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.dc-sub{font-size:13px;margin-top:2px}
+.dc-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
+.dc-facts>div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dc-facts .k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.dc-facts b{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.dc-facts .muted{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-tl{display:flex;gap:2px;align-items:stretch;height:26px;margin:4px 0 2px;overflow:hidden}
+.dc-c{flex:1 1 0;min-width:2px;border-radius:3px;display:inline-block;background:var(--soft);border:1px solid var(--line)}
+.dc-c.s-off{background:transparent;border-color:transparent;box-shadow:inset 0 -2px 0 var(--line)}
+.dc-c.s-work.e0,.dc-c.s-ext.e0{background:var(--kpi-blue);border-color:var(--kpi-blue)}
+.dc-c.s-work.e1,.dc-c.s-ext.e1{background:var(--kpi-orange);border-color:var(--kpi-orange)}
+.dc-c.s-work.e2,.dc-c.s-ext.e2{background:var(--kpi-purple);border-color:var(--kpi-purple)}
+.dc-c.s-work.e3,.dc-c.s-ext.e3{background:var(--kpi-teal);border-color:var(--kpi-teal)}
+.dc-c.s-work.e4,.dc-c.s-ext.e4{background:var(--kpi-green);border-color:var(--kpi-green)}
+.dc-c.s-ext{opacity:.5;box-shadow:inset 0 3px 0 var(--ink)}
+.dc-c.s-sus{background:repeating-linear-gradient(45deg,var(--soft) 0 3px,var(--line) 3px 6px)}
+.dc-c.s-cut{background:transparent;border:1px dashed var(--bad)}
+.dc-c.done{opacity:.55}
+.dc-c.today{outline:2px solid var(--ink);outline-offset:1px}
+.dc-tl-x{display:flex;justify-content:space-between;font-size:12px}
+.dc-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin:6px 0 12px;color:var(--muted)}
+.dc-legend span{display:inline-flex;align-items:center;gap:6px}
+.dc-legend i.dc-c{flex:none;width:14px;height:12px}
+.dc-btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.dc-note{font-size:12.5px;margin:6px 0 0}
+.dc-form{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.dc-form h4{margin:0 0 10px;font-size:15px}
+.dc-form h4 .muted{font-weight:400;font-size:13px}
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 12px}
+.dc-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
+.dc-grid .dc-wide{grid-column:1/-1}
+.dc-chk{flex-direction:row !important;align-items:center;gap:8px !important;font-weight:600}
+.dc-chk .form-control{width:auto;flex:1;min-width:0}
+.dc-n{max-width:90px}
+.dc-prev{margin:10px 0 0;font-size:13.5px;min-height:1em}
+.dc-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dc-req{display:flex;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--info-bg)}
+.dc-req.is-mine{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.dc-req-t{min-width:0;flex:1 1 280px;font-size:13.5px}
+.dc-req-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dc-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0}
+.dc-inline .form-control{width:auto;min-width:160px}
+.dc-dec{display:inline-block}
+.dc-dec>summary{list-style:none;cursor:pointer}
+.dc-dec>summary::-webkit-details-marker{display:none}
+.dc-dec[open] .dc-inline{margin-top:6px}
+.dc-h4{margin:14px 0 6px;font-size:14px}
+.dc-hist{margin-top:12px}
+@media (max-width:600px){.dc-facts b{font-size:19px}.dc-tl{height:22px}.dc-inline .form-control{min-width:0;flex:1}}

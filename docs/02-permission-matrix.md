@@ -143,7 +143,17 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   **Master Admin** reopens it, with a reason. `/inter-office-credit` (the credit table and
 >   the calls behind each amount) opens for `data.credit`, `finance.reconcile` or Master
 >   Admin (`credit_page_can()`), each office seeing its own offices' rows; the invoicing
->   screen's **Revenue** column shows only to `can_see_revenue()`. No new permission.**
+>   screen's **Revenue** column shows only to `can_see_revenue()`. No new permission.** **Since 4 Dec 2026 (owner, deputation changes)** the "Plan & changes" card
+>   (`/dep-change`, `lib/depchange.php`): **extend, suspend / resume, end early** and
+>   **instructing an extra engineer** belong to the **contracting office** —
+>   `dc_can_contract()` = the right that closes / coordinates deputations (`ops.job.close` or
+>   coordinator level) in that office's branch scope; **change engineer** and **adding the
+>   instructed engineer** belong to the **executing office** — `dc_can_exec()` =
+>   `job_allocate_role_can()` in its branch scope. The executing office of a call another office
+>   holds **asks** for the contracting office's part (Pending → Done / Declined / Withdrawn); its
+>   ordinary deputation save cannot change the length (`dc_length_change_block()`). The contracting
+>   office reaches the card from the call page, which it already opens; the deputation page stays the
+>   executing office's. Master Admin may do all. No new permission.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

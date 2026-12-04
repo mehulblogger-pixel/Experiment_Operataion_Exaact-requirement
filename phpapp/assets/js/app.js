@@ -2274,7 +2274,10 @@
       // A jump straight to a folded panel opens it (e.g. the Expenses chip).
       if (hashEl && hashEl.tagName === 'DETAILS') hashEl.open = true;
       if (hashEl) setTimeout(function () {
-        try { if (hashEl.tagName === 'DETAILS') hashEl.open = true; hashEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+        try { if (hashEl.tagName === 'DETAILS') hashEl.open = true;
+          //  A section folded inside another fold (e.g. the lifecycle inside "More") opens every fold around it.
+          for (var up = hashEl.parentElement; up; up = up.parentElement) if (up.tagName === 'DETAILS') up.open = true;
+          hashEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
       }, 80);
     });
   }

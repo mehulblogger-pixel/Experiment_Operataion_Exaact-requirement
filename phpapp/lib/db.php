@@ -724,7 +724,8 @@ function run_schema($withSeeds = true) {
     if (function_exists('uvae_migrate')) uvae_migrate();     // UVAE — universal vendor assessment engine (assessment-type master + criteria library)
     if (function_exists('uvaae_migrate')) uvaae_migrate();   // UVAAE — universal vendor audit / MS-audit engine (audit-type master + audit criteria library + conclusion rules)
     if (function_exists('services_migrate')) services_migrate(); // Service Scope engine — service independence, activation & override (catalog + per-scope + optional dependencies)
-    if (function_exists('pdso_migrate')) pdso_migrate();     // PDSO — project deputation & site operations (gap-filler on the existing deputation/job spine: lifecycle, mobilization, manpower, site registers, timesheet, client approval, deputation reports)
+    if (function_exists('pdso_migrate')) pdso_migrate();
+    if (function_exists('dc_migrate')) dc_migrate();         // Deputation changes (owner, 4 Dec 2026): extend / end early / suspend / change or add an engineer     // PDSO — project deputation & site operations (gap-filler on the existing deputation/job spine: lifecycle, mobilization, manpower, site registers, timesheet, client approval, deputation reports)
     if (function_exists('ncdca_migrate')) ncdca_migrate();   // NCDCA — universal issue engine (elevates NCR+CAPA: issue types, deviation/concession/waiver, dispute, due-date extension, issue reports)
     if (function_exists('attend_migrate')) attend_migrate();
     if (function_exists('cvp_migrate')) cvp_migrate();       // CVP Phase 10 — Client & Vendor Portal (confidentiality spine + vendor portal + external issue loop + notifications + governance)

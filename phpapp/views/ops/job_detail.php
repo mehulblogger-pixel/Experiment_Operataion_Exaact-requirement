@@ -262,17 +262,33 @@
   <?php if (function_exists('tosrm_render_playbook')): ?>
     <div data-tab="Overview"><a id="playbook"></a><?php tosrm_render_playbook($job); ?></div>
   <?php endif; ?>
+<?php endif; ?>
+<?php // Owner, 4 Dec 2026 — "Plan & changes": who works which day, and Change engineer ·
+      // Add an engineer · Extend · Suspend / Resume · End early, with requests between the
+      // two offices. Shown to the two offices' coordinators (the card checks who may act).
+      if (function_exists('dc_migrate') && !$fieldInspector): ?>
+  <div data-tab="Overview"><?php $dcBack = 'job'; require __DIR__ . '/_dep_changes.php'; ?></div>
+<?php endif; ?>
+<?php // The lifecycle tools, readiness & confirmation and the communication log — unchanged,
+      // together under one "More" so the Overview stays short (owner, 4 Dec 2026).
+      $dcMoreTosrm = function_exists('tosrm_can_edit') && tosrm_can_edit();
+      $dcMoreComms = function_exists('tosrm_render_comms') && !$fieldInspector;
+      if ($dcMoreTosrm || $dcMoreComms): ?>
+<details class="fold" data-tab="Overview" id="more-ops">
+  <summary>More <span class="sub">assignment lifecycle · readiness &amp; confirmation · communication log</span></summary>
+  <div class="fold-body">
+<?php if ($dcMoreTosrm): ?>
   <?php // Assignment lifecycle: hold, acceptance, reassignment / reschedule /
         // cancel / no-show, all with kept history. Collapsed to keep Overview short.
         if (function_exists('tosrm_render_job_panel')): ?>
-    <details class="fold" data-tab="Overview"><a id="assign"></a>
+    <details class="fold"><a id="assign"></a>
       <summary>Assignment lifecycle <span class="sub">hold, reschedule, reassign, no-show — with history</span></summary>
       <div class="fold-body"><?php tosrm_render_job_panel($job); ?></div>
     </details>
   <?php endif; ?>
   <?php // Readiness, client/vendor confirmation, and competence-at-allocation.
         if (function_exists('tosrm_render_readiness_panel')): ?>
-    <details class="fold" data-tab="Overview"><a id="ready"></a>
+    <details class="fold"><a id="ready"></a>
       <summary>Readiness &amp; confirmation <span class="sub">client / vendor confirmation &amp; the pre-execution checklist</span></summary>
       <div class="fold-body"><?php tosrm_render_readiness_panel($job); ?></div>
     </details>
@@ -280,11 +296,14 @@
 <?php endif; ?>
 <?php // Phase 9 (TOSRM Slice E) — communication log on the job. A management panel
       // (client/coordinator correspondence), not field work — hidden from the inspector.
-      if (function_exists('tosrm_render_comms') && !$fieldInspector): ?>
-  <details class="fold" data-tab="Overview"><a id="comms"></a>
+      if ($dcMoreComms): ?>
+  <details class="fold"><a id="comms"></a>
     <summary>Communication log <span class="sub">calls, e-mails &amp; meetings on this <?= e(Tl('job')) ?></span></summary>
     <div class="fold-body"><?php tosrm_render_comms('JOB', (int)$job['id']); ?></div>
   </details>
+<?php endif; ?>
+  </div>
+</details>
 <?php endif; ?>
 
 <?php // ---- Day-by-day plan & reshuffle -----------------------------------

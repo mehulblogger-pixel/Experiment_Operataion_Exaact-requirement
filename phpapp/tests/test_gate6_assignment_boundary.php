@@ -72,6 +72,14 @@ try {
     t_ok(false, 'AF1-0c · the panel threw: ' . $e->getMessage());
 }
 
+//  Owner, 4 Dec 2026: changing the engineer moved from the lifecycle panel's Reassign to
+//  "Change engineer" on the Plan & changes card. The SAME boundary is asserted on whichever
+//  control a coordinator now picks from — the card is rendered and read as well.
+if (strpos($html, 'name="inspector_id"') === false && is_file(dirname(__DIR__) . '/views/ops/_dep_changes.php')) {
+    try { ob_start(); $dcBack = 'job'; require dirname(__DIR__) . '/views/ops/_dep_changes.php'; $html .= (string) ob_get_clean(); }
+    catch (Throwable $e) { if (ob_get_level() > 0) { ob_end_clean(); } t_ok(false, 'AF1-0d · the Plan & changes card threw: ' . $e->getMessage()); }
+}
+
 //  GUARD AGAINST A VACUOUS PASS. If the dropdown did not render at all then every
 //  "is absent" assertion below would pass for the wrong reason — a green tick for
 //  a control nobody can see. Stop instead.

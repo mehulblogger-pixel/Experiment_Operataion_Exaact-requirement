@@ -1150,6 +1150,13 @@ function tosrm_render_job_panel($job) {
       <details class="fold ta-fold" style="margin-top:12px">
         <summary><b>Something changed?</b> <span class="ta-hint" style="font-weight:400">Reassign, reschedule, record a no-show, cancel, or raise an issue — each is kept in the history.</span></summary>
         <div class="ta-grid" style="margin-top:12px">
+        <?php //  Owner, 4 Dec 2026: changing the engineer — for the whole deputation or some of
+              //  its days, with the reason — is on the Plan & changes card ("Change engineer").
+              //  The old reassign address still works; the form is no longer offered twice.
+              if (function_exists('dc_migrate')): ?>
+        <div class="ta-field"><label>Change the engineer</label>
+          <div class="ta-hint">Use <a href="#plan"><b>Change engineer</b></a> on the <b>Plan &amp; changes</b> card — for the whole <?=$esc(Tl('job'))?> or some of its days, with the reason. The earlier engineer stays in the history.</div></div>
+        <?php else: ?>
         <form method="post" action="/assign-reassign" class="ta-field">
           <input type="hidden" name="_csrf" value="<?=$esc($csrf)?>"><input type="hidden" name="job_id" value="<?=$jid?>">
           <label>Reassign <span class="ta-hint"><?= $curInsp ? 'currently ' . $esc((string)(ops_val("SELECT name FROM inspectors WHERE id=?", [$curInsp]) ?: 'someone')) . ' — the original is kept in history' : 'nobody is assigned yet' ?></span></label>
@@ -1172,6 +1179,7 @@ function tosrm_render_job_panel($job) {
             <button class="btn" type="submit">Reassign</button>
           </div>
         </form>
+        <?php endif; ?>
         <form method="post" action="/assign-reschedule" class="ta-field">
           <input type="hidden" name="_csrf" value="<?=$esc($csrf)?>"><input type="hidden" name="job_id" value="<?=$jid?>">
           <label>Reschedule <span class="ta-hint">(original date kept)</span></label>

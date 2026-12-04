@@ -5,8 +5,16 @@
 t_section('job screen simplified (collapsible Overview)');
 
 $jd = (string)file_get_contents(__DIR__ . '/../views/ops/job_detail.php');
-t_ok(substr_count($jd, 'class="fold" data-tab="Overview"') >= 4,
-    'the heavy Overview sections are collapsed (assignment / readiness / comms / full details)');
+//  Owner, 4 Dec 2026: assignment lifecycle, readiness and the communication log sit together
+//  inside ONE collapsed "More" on the Overview (each still its own fold inside it); the full
+//  details stay their own fold.
+$moreAt = strpos($jd, 'id="more-ops"');
+$moreEnd = $moreAt !== false ? strpos($jd, "  </div>\n</details>", $moreAt) : false;
+$more = ($moreAt !== false && $moreEnd !== false) ? substr($jd, $moreAt, $moreEnd - $moreAt) : '';
+t_ok(substr_count($jd, 'class="fold" data-tab="Overview"') >= 2
+     && strpos($more, 'tosrm_render_job_panel') !== false && strpos($more, 'tosrm_render_readiness_panel') !== false
+     && strpos($more, "tosrm_render_comms('JOB'") !== false && substr_count($more, '<details class="fold">') >= 3,
+    'the heavy Overview sections are collapsed (assignment / readiness / comms inside "More", full details)');
 t_ok(strpos($jd, 'Assignment lifecycle <span class="sub"') !== false, 'assignment lifecycle is collapsible');
 t_ok(strpos($jd, 'Readiness &amp; confirmation <span class="sub"') !== false, 'readiness & confirmation is collapsible');
 t_ok(strpos($jd, 'Communication log <span class="sub"') !== false, 'communication log is collapsible');

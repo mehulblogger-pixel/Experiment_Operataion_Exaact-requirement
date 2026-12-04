@@ -91,6 +91,51 @@ Only on a call whose contracting office and executing office differ. Code: `lib/
 - "Credit received" stays Finance's tick on the deputation (owner answer 2 A); the credit table counts
   **Running** (deputation not closed) apart from **Completed** = Received + Pending.
 
+## Deputation change requests (`dep_changes.status`) — owner, 4 Dec 2026
+
+A deputation can be **extended**, **suspended / resumed**, **ended early**, have its **engineer
+changed** for a date range, or get an **extra engineer**. Code: `lib/depchange.php`; screen: the
+"Plan & changes" card on the deputation page (and on the call page for the contracting office).
+
+| Change | Done by | The executing office (when another office holds the contract) |
+|---|---|---|
+| Extend · Suspend / Resume · End early | contracting office | **asks** — a request to the contracting office |
+| Change engineer (a date range, with a reason) | executing office | does it |
+| Add an engineer (in addition, chargeable) | executing office, **only on the contracting office's instruction** | may ask; nothing is added until the contracting office agrees |
+
+A same-office deputation: that office does everything; there is nothing to request.
+
+| From | To | Who | How |
+|---|---|---|---|
+| — | **PENDING** | the asking office | "Ask to extend / suspend / end early", "Ask for an extra engineer", or (contracting office) the instruction to add one — with a reason |
+| PENDING | **DONE** | the office it is addressed to | "Review & do it" (the change is made), "Agree" (an extra-engineer request becomes an instruction to the executing office), "Add the engineer" (the instruction is carried out) |
+| PENDING | **DECLINED** | the office it is addressed to | "Decline" with a reason the other office reads |
+| PENDING | **WITHDRAWN** | the asking office | "Withdraw" |
+
+A change made directly is written as **DONE**. Every change and request is in History
+(`idems_audit`, `DEP_EXTEND`, `DEP_END_EARLY`, `DEP_SUSPEND`, `DEP_RESUME`, `DEP_CHANGE_ENG`,
+`DEP_ADD_ENG`, `DEP_REQUEST_*`) and in the card's own list. The office a request waits for sees it
+in "Today's priorities" / "Your pending tasks".
+
+What follows by itself (no new job status; the job keeps its own lifecycle below):
+
+- **Extend** (`jobs.extend_until`): working days are added after the end; Sundays / holidays are
+  stepped over. Beyond the days the order sold → allowed with a reason (owner 3 A). Beyond the
+  contract's validity → refused. A deputation ended early is not extended ("allocate a new one").
+- **Suspend** (the existing deputation status history `dep_status_events`, the one client billing
+  reads): suspended days drop out; the engineer is free on them; the credit excludes them; the end
+  date stays — Extend adds days back (owner 1 A).
+- **End early** (the existing `billing_stop_on` / `billunit_end_early()`, now also without the Money
+  module): days after the last working day drop; the engineer is free from the next day.
+- After each: credit = the (agreed) rate × the real days (typed-over credit is left alone);
+  the client value follows its unit where it was the worked-out figure.
+- **Change engineer** changes only who works those days (`job_visits`); days, credit and client
+  value stay. A day already closed keeps whoever worked it. The whole remaining run → the
+  deputation's engineer changes too (the earlier one kept in the assignment history).
+- **Extra engineer** = a linked deputation (`jobs.extra_of_job_id`) of his own: credit = rate × his
+  days; the client is charged unless the contracting office unticked it, with a reason (owner 2 A).
+  A replacement is "Change engineer", never an extra one.
+
 ## Job
 
 The real job lifecycle is driven by **`closed_flag`** (`ops.php:163`) +

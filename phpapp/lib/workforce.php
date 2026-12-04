@@ -610,11 +610,28 @@ function availability_matrix($offices, $from, $to) {
             $busy[$iid][$d] = $j['job_code'];
             $busyId[$iid][$d] = (int)$j['id'];
         };
-        $mark((string)$j['scheduled_date']);
-        foreach (call_dates_parse($j['inspection_dates'] ?? '') as $d) $mark($d);
-        $s = (string)$j['inspection_start_date']; $e = (string)$j['inspection_end_date'];
-        if ($s !== '') foreach (day_span(max($s, $first), min($e !== '' ? $e : $s, $last)) as $d) $mark($d);
+        //  Owner, 4 Dec 2026 (deputation changes): the stored working days are the truth —
+        //  an extension adds days, an early end or a suspension drops them — and a day
+        //  handed to another engineer ("Change engineer") is not this person's. The
+        //  start..end span is read only for an older deputation that has no day list.
+        $handed = function_exists('sched_days_handed_over') ? sched_days_handed_over((int)$j['id'], $iid) : [];
+        $list = call_dates_parse($j['inspection_dates'] ?? '');
+        if (!$list) {
+            $mark((string)$j['scheduled_date']);
+            $s = (string)$j['inspection_start_date']; $e = (string)$j['inspection_end_date'];
+            if ($s !== '') foreach (day_span(max($s, $first), min($e !== '' ? $e : $s, $last)) as $d) $mark($d);
+        }
+        foreach ($list as $d) if (!isset($handed[$d])) $mark($d);
     }
+    //  Days another engineer covers on someone else's deputation (a visit names him).
+    try {
+        foreach (ops_all("SELECT v.visit_date, v.inspector_id, j.id, j.job_code FROM job_visits v JOIN jobs j ON j.id=v.job_id
+                          WHERE v.inspector_id IN ($inIds) AND COALESCE(j.inspector_id,0)<>v.inspector_id AND j.closed_flag=0 AND " . res_job_holds_sql('j.') . "
+                            AND substr(v.visit_date,1,10)>=? AND substr(v.visit_date,1,10)<=?", [$first, $last]) as $v) {
+            $d = substr((string)$v['visit_date'], 0, 10); $iid = (int)$v['inspector_id'];
+            $busy[$iid][$d] = $v['job_code']; $busyId[$iid][$d] = (int)$v['id'];
+        }
+    } catch (Throwable $e) {}
 
     $matrix = [];
     foreach ($people as $p) {
