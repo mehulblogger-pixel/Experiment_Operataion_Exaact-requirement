@@ -3025,6 +3025,7 @@ function ops_crm_quotes($route, $method) {
                 // Sites first — line items point at them by id.
                 crm_save_locations($q['id'], $b);
                 crm_save_lines($q['id'], $b); crm_quote_recalc($q['id']); crm_quote_fill_unit_from_lines($q['id']);
+                if (function_exists('sp_quote_save')) sp_quote_save((int)$q['id'], $b);   // owner, 4 Dec 2026 — special-day rates
                 // D-07 — any change to the commercial terms or the terms &
                 // conditions cancels an approval, given or in progress. What
                 // was approved is no longer what would be sent.
@@ -3067,6 +3068,7 @@ function ops_crm_quotes($route, $method) {
                 if (function_exists('custid_quote_set_location')) custid_quote_set_location((int) $id, $b);
                 crm_save_locations($id, $b);
                 crm_save_lines($id, $b); crm_quote_recalc($id); crm_quote_fill_unit_from_lines($id);
+                if (function_exists('sp_quote_save')) sp_quote_save((int)$id, $b);   // owner, 4 Dec 2026 — special-day rates
                 try { $leadRef = $leadId ? (string) ops_val("SELECT ref FROM leads WHERE id=?", [$leadId]) : ''; } catch (Throwable $e) { $leadRef = ''; }
                 crm_log_created((int)$id, $inqRow ? 'from ' . Tl('inquiry') . ' ' . $inqRow['inquiry_no'] : ($leadId ? 'from lead ' . ($leadRef !== '' ? $leadRef : '#' . $leadId) : 'as a new ' . Tl('quote')));
                 if ($inqId) crm_inquiry_sync((int)$inqId);

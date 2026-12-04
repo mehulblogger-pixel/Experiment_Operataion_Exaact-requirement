@@ -183,7 +183,7 @@
 </div>
 <?php endif; ?>
 
-<form method="post" id="jobform" action="<?= $job ? '/job-edit?id=' . (int)$job['id'] : '/job-new?call=' . (int)$call['id'] ?>" class="panel">
+<form method="post" id="jobform" data-call="<?= (int)($call['id'] ?? 0) ?>" action="<?= $job ? '/job-edit?id=' . (int)$job['id'] : '/job-new?call=' . (int)$call['id'] ?>" class="panel">
 <?php // R9 — optimistic-lock baseline: refuse a save if the job changed since it was opened. ?>
 <input type="hidden" name="row_version" value="<?= e($job['updated_at'] ?? '') ?>">
 <div data-tabs data-tabs-key="jobform" data-tabs-style="stepper"<?= $job ? ' data-tabs-save="always" data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">
@@ -207,6 +207,15 @@
       <input class="form-control" type="number" step="0.5" min="0.5" max="<?= e((string)$dayMax) ?>" id="day_hours" name="day_hours"
              value="<?= e((string)$curDh) ?>" placeholder="e.g. 3" data-half="<?= e((string)$halfH) ?>" data-max="<?= e((string)$dayMax) ?>">
       <small class="muted">Up to <?= (int)(function_exists('day_book_calls_max') ? day_book_calls_max() : 3) ?> <?= e(Tlp('call')) ?> a day for one <?= e(Tl('engineer')) ?>, together at most <?= e(hrs_txt($dayMax)) ?>.</small></div>
+    <?php // Owner, 4 Dec 2026 — the shift, three buttons on the same row as the hours, Full day by
+          // default. Night: never the same engineer on the day shift of that date or the morning after. ?>
+    <?php if (function_exists('sp_shift')): $curSh = sp_shift(['shift' => $_POST['shift'] ?? ($job['shift'] ?? '')]); ?>
+    <div class="ff"><span class="lab-like" id="shift_lab">Shift</span>
+      <div class="sp-seg" role="radiogroup" aria-labelledby="shift_lab">
+        <?php foreach (SP_SHIFTS as $k => $v): ?><label><input type="radio" name="shift" value="<?= e($k) ?>" <?= $curSh === $k ? 'checked' : '' ?>><span><?= $k === 'NIGHT' ? '🌙 ' : '' ?><?= e($v) ?></span></label><?php endforeach; ?>
+      </div>
+      <small class="muted">Night is charged at the <?= e(Tl('call')) ?>'s night rate; one <?= e(Tl('engineer')) ?> is never on day and night together.</small></div>
+    <?php endif; ?>
     <?php // Owner, 2 Dec 2026 (answer "B"): a date before today is allowed with the reason it is
           // entered late; the reason goes into History. Shown the moment such a date is typed. ?>
     <?php $lateVal = (string)($_POST['late_reason'] ?? ''); $lateShow = !empty($lateDates) || $lateVal !== ''; ?>

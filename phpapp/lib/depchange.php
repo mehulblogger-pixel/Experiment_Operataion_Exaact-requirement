@@ -205,8 +205,10 @@ function dc_client_value($job, $call, array $r, array $dates) {
            : round($n / max(1, (int)manmonth_rule($job, (int)($call['client_id'] ?? 0) ?: null)['min_days']), 4);
         return round($rate * $u, 2);
     }
-    if (function_exists('job_half_day_rate') && ($h = job_half_day_rate($job)) > 0) return round($h * $n, 2);
-    return round($rate * $n * (function_exists('job_day_factor') ? job_day_factor($job) : 1), 2);
+    //  Owner, 4 Dec 2026: each night / Sunday / holiday at its multiplier (the higher when two apply).
+    $w = (function_exists('sp_weighted_days') && $dates) ? sp_weighted_days($dates, sp_shift($job), dc_exec_office($job, $call) ?: null, sp_job_mults($job, 'client', $call), 1.0) : $n;
+    if (function_exists('job_half_day_rate') && ($h = job_half_day_rate($job)) > 0) return round($h * $w, 2);
+    return round($rate * $w * (function_exists('job_day_factor') ? job_day_factor($job) : 1), 2);
 }
 
 // ---- History ---------------------------------------------------------------------------------------
@@ -225,11 +227,11 @@ function dc_fd($d) { return function_exists('fdate') ? fdate($d) : $d; }
 
 // ---- checks shared by the actions ---------------------------------------------------------------------
 //  Days the engineer is not free on (another deputation, leave) — '' when free on all.
-function dc_busy_on($inspectorId, array $dates, $exceptJobId, $hours = 0) {
+function dc_busy_on($inspectorId, array $dates, $exceptJobId, $hours = 0, $shift = '') {
     $busy = [];
     if (!$inspectorId || !function_exists('inspector_day_fits')) return $busy;
     $h = $hours > 0 ? $hours : (function_exists('day_book_hours_max') ? day_book_hours_max() : 8);
-    foreach ($dates as $d) { $w = inspector_day_fits((int)$inspectorId, $d, $h, (int)$exceptJobId); if ($w !== '') $busy[$d] = $w; }
+    foreach ($dates as $d) { $w = inspector_day_fits((int)$inspectorId, $d, $h, (int)$exceptJobId, (string)$shift); if ($w !== '') $busy[$d] = $w; }
     return $busy;
 }
 function dc_late_reason_needed($date) { return substr((string)$date, 0, 10) < date('Y-m-d'); }
@@ -261,7 +263,7 @@ function dc_extend_plan($job, $mode, $n, $toDate) {
     //  The engineers of those days must be free (the last day's engineer carries on).
     $who = (int)$job['inspector_id'];
     try { $lv = ops_one("SELECT inspector_id FROM job_visits WHERE job_id=? AND substr(visit_date,1,10)=?", [(int)$job['id'], $last]); if ($lv && (int)$lv['inspector_id']) $who = (int)$lv['inspector_id']; } catch (Throwable $e) {}
-    $busy = dc_busy_on($who, $add, (int)$job['id'], (float)($job['day_hours'] ?? 0));
+    $busy = dc_busy_on($who, $add, (int)$job['id'], (float)($job['day_hours'] ?? 0), (string)($job['shift'] ?? ''));
     $out['engineer'] = $who; $out['busy'] = $busy;
     if ($busy) $out['error'] = (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$who]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_slice(array_keys($busy), 0, 6))) . (count($busy) > 6 ? ' …' : '')
         . '. Pick another end date, or ask the executing ' . Tl('office') . ' to put another engineer on those days.';
@@ -378,8 +380,8 @@ function dc_change_engineer($job, $from, $to, $inspectorId, $reasonCode, $note, 
     $closed = []; foreach (job_visits((int)$job['id']) as $v) if (in_array(strtoupper((string)$v['status']), ['DONE', 'NO_INSPECTION'], true)) $closed[substr((string)$v['visit_date'], 0, 10)] = true;
     $dates = array_values(array_filter($dates, fn($d) => !isset($closed[$d])));
     if (!$dates) return 'Every day in that range is already closed — the engineer who worked it stays on record.';
-    $busy = dc_busy_on($inspectorId, $dates, (int)$job['id'], (float)($job['day_hours'] ?? 0));
-    if ($busy) return (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$inspectorId]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_slice(array_keys($busy), 0, 6))) . '. Pick someone else, or other dates.';
+    $busy = dc_busy_on($inspectorId, $dates, (int)$job['id'], (float)($job['day_hours'] ?? 0), (string)($job['shift'] ?? ''));
+    if ($busy) return (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$inspectorId]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_slice(array_keys($busy), 0, 6))) . ' — ' . reset($busy) . '. Pick someone else, or other dates.';
     $per = array_fill_keys($dates, $inspectorId);
     //  The whole deputation (every day not yet closed) → the deputation's engineer changes too.
     $open = array_values(array_filter($allDates, fn($d) => !isset($closed[$d])));
@@ -398,7 +400,8 @@ function dc_change_engineer($job, $from, $to, $inspectorId, $reasonCode, $note, 
 //  Only on the contracting office's instruction (owner). Charged to the client unless the
 //  contracting office said otherwise, with a reason; the executing office gets the credit
 //  for the man-day either way (owner, 4 Dec: 2 A).
-function dc_add_engineer($job, array $dates, $inspectorId, $charged, $reason, $instructionId = 0) {
+function dc_add_engineer($job, array $dates, $inspectorId, $charged, $reason, $instructionId = 0, $shift = null) {
+    $shift = function_exists('sp_shift') ? sp_shift(['shift' => $shift ?? ($job['shift'] ?? '')]) : '';
     dc_migrate();
     $dates = array_values(array_unique(array_filter(array_map(fn($d) => substr(trim((string)$d), 0, 10), $dates), fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d))));
     sort($dates);
@@ -408,20 +411,21 @@ function dc_add_engineer($job, array $dates, $inspectorId, $charged, $reason, $i
     if (!dc_engineer_allowed($inspectorId, $job, $call0)) return ['', 'That person cannot be sent on this ' . Tl('job') . ' (another office\'s engineer, or never sent to site).'];
     if ($inspectorId === (int)$job['inspector_id']) return ['', 'That engineer is already on this ' . Tl('job') . ' — pick another person.'];
     if (trim((string)$reason) === '') return ['', 'Say why an extra engineer is needed.'];
-    $busy = dc_busy_on($inspectorId, $dates, 0, (float)($job['day_hours'] ?? 0));
-    if ($busy) return ['', (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$inspectorId]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_keys($busy))) . '.'];
+    $busy = dc_busy_on($inspectorId, $dates, 0, (float)($job['day_hours'] ?? 0), $shift);
+    if ($busy) return ['', (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$inspectorId]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_keys($busy))) . ' — ' . reset($busy) . '.'];
     $copy = ['call_id', 'executing_office_id', 'contracting_office_id', 'inspection_type', 'service_code', 'activity_id', 'sbu', 'credit_type', 'credit_rate', 'credit_direction',
-             'reporting_frequency', 'report_custom_days', 'deliverables', 'quotation_id', 'contract_number', 'folder_link', 'day_unit', 'day_hours', 'is_outstation', 'chargeable_heads', 'boss_id'];
+             'reporting_frequency', 'report_custom_days', 'deliverables', 'quotation_id', 'contract_number', 'folder_link', 'day_unit', 'day_hours', 'is_outstation', 'chargeable_heads', 'boss_id',
+             'half_day_rate', 'sp_night', 'sp_weekoff', 'sp_holiday', 'cr_sp_night', 'cr_sp_weekoff', 'cr_sp_holiday'];
     $have = function_exists('existing_columns_only') ? existing_columns_only('jobs', $copy) : $copy;
-    $cols = ['job_code', 'inspector_id', 'engagement_type', 'inspection_dates', 'scheduled_date', 'inspection_start_date', 'inspection_end_date', 'stage', 'closed_flag', 'extra_of_job_id', 'extra_charged', 'extra_reason', 'created_by', 'created_at'];
-    $vals = [ops_next_code('jobs', 'job_code', 'JOB'), $inspectorId, 'MULTIPLE', implode(',', $dates), $dates[0], $dates[0], end($dates), 'ALLOCATED', 0, (int)$job['id'], $charged ? 1 : 0, mb_substr($reason, 0, 400), dc_who(), date('c')];
+    $cols = ['job_code', 'inspector_id', 'engagement_type', 'inspection_dates', 'scheduled_date', 'inspection_start_date', 'inspection_end_date', 'stage', 'closed_flag', 'extra_of_job_id', 'extra_charged', 'extra_reason', 'created_by', 'created_at', 'shift'];
+    $vals = [ops_next_code('jobs', 'job_code', 'JOB'), $inspectorId, 'MULTIPLE', implode(',', $dates), $dates[0], $dates[0], end($dates), 'ALLOCATED', 0, (int)$job['id'], $charged ? 1 : 0, mb_substr($reason, 0, 400), dc_who(), date('c'), $shift];
     foreach ($have as $c) { $cols[] = $c; $vals[] = $job[$c] ?? null; }
     db()->prepare("INSERT INTO jobs (" . implode(',', $cols) . ") VALUES (" . implode(',', array_fill(0, count($cols), '?')) . ")")->execute($vals);
     $newId = (int)db()->lastInsertId();
     dc_refresh($newId);                                                        // its value and credit, by the same rule
     $new = ops_one("SELECT * FROM jobs WHERE id=?", [$newId]);
     $name = (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$inspectorId]);
-    dc_record($job, 'ADD_ENG', $name . ' in addition · ' . implode(', ', array_map('dc_fd', $dates)) . ' · ' . ($charged ? 'client charged' : 'not charged to the client')
+    dc_record($job, 'ADD_ENG', $name . ' in addition · ' . ($shift === 'NIGHT' ? 'night shift · ' : ($shift === 'DAY' ? 'day shift · ' : '')) . implode(', ', array_map('dc_fd', $dates)) . ' · ' . ($charged ? 'client charged' : 'not charged to the client')
         . ((float)$new['expected_credit'] > 0 ? ' · credit +' . dc_money($new['expected_credit']) : '') . ' · ' . $new['job_code'], $reason,
         ['dates' => $dates, 'inspector_id' => $inspectorId, 'charged' => $charged ? 1 : 0, 'instruction' => (int)$instructionId], 'DONE', 0, null, null, $newId);
     if (function_exists('send_assignment_email')) { try { send_assignment_email($newId); } catch (Throwable $e) {} }
@@ -457,7 +461,7 @@ function dc_request_words($kind, $p) {
         case 'END_EARLY': return 'End early — last working day ' . dc_fd($p['date'] ?? '');
         case 'SUSPEND':   return 'Suspend from ' . dc_fd($p['from'] ?? '') . (($p['resume'] ?? '') !== '' ? ', resume ' . dc_fd($p['resume']) : '');
         case 'RESUME':    return 'Resume on ' . dc_fd($p['date'] ?? '');
-        case 'ADD_ENG':   return 'An extra engineer on ' . implode(', ', array_map('dc_fd', (array)($p['dates'] ?? [])))
+        case 'ADD_ENG':   return 'An extra engineer' . (($p['shift'] ?? '') === 'NIGHT' ? ' (night shift)' : (($p['shift'] ?? '') === 'DAY' ? ' (day shift)' : '')) . ' on ' . implode(', ', array_map('dc_fd', (array)($p['dates'] ?? [])))
                                . (!empty($p['ask']) ? '' : (empty($p['charged']) ? ' (not charged to the client)' : ' (charged to the client)'));
     }
     return DC_KINDS[$kind] ?? $kind;
@@ -575,7 +579,7 @@ function ops_dep_change($method) {
             if (!$params['dates']) { $err = 'Give the date(s) for the extra engineer.'; break; }
             if (empty($params['charged']) && trim((string)($P['nocharge_reason'] ?? '')) === '' && $C) { $err = 'Say why the client is not charged for the extra engineer.'; break; }
             if ($C && $X && !$cross) {
-                [$code, $err] = dc_add_engineer($job, $params['dates'], (int)($P['inspector_id'] ?? 0), !empty($params['charged']), $reason . (empty($params['charged']) ? ' · not charged: ' . trim((string)$P['nocharge_reason']) : ''));
+                [$code, $err] = dc_add_engineer($job, $params['dates'], (int)($P['inspector_id'] ?? 0), !empty($params['charged']), $reason . (empty($params['charged']) ? ' · not charged: ' . trim((string)$P['nocharge_reason']) : ''), 0, $params['shift'] ?? '');
                 $ok = 'Extra engineer added (' . $code . ').'; break;
             }
             //  The executing office asks; whether the client is charged is the contracting office's say.
@@ -586,7 +590,7 @@ function ops_dep_change($method) {
             $req = ops_one("SELECT * FROM dep_changes WHERE id=? AND job_id=? AND status='PENDING' AND is_request=1 AND kind='ADD_ENG'", [(int)($P['request_id'] ?? 0), (int)$job['id']]);
             if (!$req || (int)$req['to_office_id'] !== dc_exec_office($job, $call) || !$X) { $err = 'That instruction is not waiting for you.'; break; }
             $rp = json_decode((string)$req['params'], true) ?: [];
-            [$code, $err] = dc_add_engineer($job, (array)($rp['dates'] ?? []), (int)($P['inspector_id'] ?? 0), !empty($rp['charged']), (string)$req['reason'] . (empty($rp['charged']) ? ' · not charged: ' . ($rp['nocharge_reason'] ?? '') : ''), (int)$req['id']);
+            [$code, $err] = dc_add_engineer($job, (array)($rp['dates'] ?? []), (int)($P['inspector_id'] ?? 0), !empty($rp['charged']), (string)$req['reason'] . (empty($rp['charged']) ? ' · not charged: ' . ($rp['nocharge_reason'] ?? '') : ''), (int)$req['id'], $rp['shift'] ?? '');
             if ($err === '') { dc_request_close((int)$req['id'], 'DONE'); $ok = 'Extra engineer added (' . $code . ') as ' . dc_office_name((int)$req['from_office_id']) . ' instructed.'; }
             break;
         case 'agree_add':
@@ -632,7 +636,8 @@ function dc_params_from_post($kind, array $P, $office = null) {
                 }
             }
             $d = array_values(array_unique(array_filter($d, fn($x) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $x)))); sort($d);
-            return ['dates' => $d, 'charged' => !empty($P['charged']) ? 1 : 0, 'nocharge_reason' => trim((string)($P['nocharge_reason'] ?? ''))];
+            return ['dates' => $d, 'charged' => !empty($P['charged']) ? 1 : 0, 'nocharge_reason' => trim((string)($P['nocharge_reason'] ?? '')),
+                    'shift' => function_exists('sp_shift') ? sp_shift(['shift' => $P['shift'] ?? '']) : ''];
     }
     return [];
 }
@@ -677,6 +682,8 @@ function dc_timeline($job) {
             if (!isset($people[$pid])) $people[$pid] = ['name' => $name ?: (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$pid]), 'n' => 0, 'idx' => count($people)];
             $people[$pid]['n']++;
             $c = ['d' => $d, 'state' => $d > $planEnd ? 'ext' : 'work', 'who' => $people[$pid]['name'], 'pid' => $pid, 'idx' => $people[$pid]['idx'], 'done' => (($who[$d][2] ?? '') === 'DONE')];
+            //  Owner, 4 Dec 2026: a Sunday or holiday worked (the run pulled it in) is marked.
+            if (function_exists('sp_day_kinds')) { $kk = sp_day_kinds($d, '', $job['executing_office_id'] ?? null); $c['hol'] = (bool)$kk; }
         } elseif (isset($sus[$d]) && in_array($d, $plan, true)) $c['state'] = 'sus';
         elseif ($stop !== '' && $d > $stop && in_array($d, $plan, true)) $c['state'] = 'cut';
         $cells[] = $c;

@@ -138,6 +138,10 @@ function credit_job_units($job, $call) {
     $sr = function_exists('sched_resolve') ? sched_resolve($row, ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null), null, (int)($call['client_id'] ?? 0) ?: null) : ['dates' => []];
     $md = (float)($job['mandays'] ?? 0);
     $days = $md > 0 ? $md : max(1, count($sr['dates'] ?? [])) * (function_exists('job_day_factor') ? job_day_factor($job) : 1);
+    //  Owner, 4 Dec 2026: per man-day, each night / Sunday / holiday at the credit's multiplier.
+    if ($md <= 0 && !empty($sr['dates']) && function_exists('sp_weighted_days') && !empty($job['id']))
+        $days = sp_weighted_days($sr['dates'], sp_shift($job), ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null),
+                                 sp_job_mults($job, 'credit', $call), function_exists('job_day_factor') ? job_day_factor($job) : 1);
     if (strtoupper((string)($call['credit_type'] ?? '')) === 'MANMONTH')
         return $md > 0 ? round($md / max(1, (int)manmonth_rule($row, (int)($call['client_id'] ?? 0) ?: null)['min_days']), 4) : sched_manmonth_units($sr, $row, (int)($call['client_id'] ?? 0) ?: null);
     return $days;

@@ -6621,6 +6621,7 @@ function ops_calls($route, $method) {
                 custom_save('call', $call['id'], $b);
                 credit_override_log('call', (int)$call['id'], $b, $call);   // CR-02 — a typed-over credit, with its reason, in History
                 if (function_exists('credit_after_call_save')) credit_after_call_save((int)$call['id'], $call);   // CR-03 — a new / changed credit is a proposal
+                if (function_exists('sp_call_save')) sp_call_save((int)$call['id'], $b, $call);   // owner, 4 Dec 2026 — special-day rates
                 if ($dupAck !== '') call_client_ref_dup_log((int)$call['id'], $b['client_call_ref'], $dupAck);
                 // Order chain — other POs (owner, 25 Nov 2026). Saving the call replaces its lines.
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$call['id'], pochain_from_post($b));
@@ -6656,6 +6657,7 @@ function ops_calls($route, $method) {
                 custom_save('call', $id, $b);
                 credit_override_log('call', (int)$id, $b);   // CR-02
                 if (function_exists('credit_after_call_save')) credit_after_call_save((int)$id);   // CR-03 — waiting for the executing office
+                if (function_exists('sp_call_save')) sp_call_save((int)$id, $b);   // owner, 4 Dec 2026 — special-day rates
                 if ($dupAck !== '') call_client_ref_dup_log((int)$id, $b['client_call_ref'], $dupAck);
                 if (function_exists('pochain_save') && isset($b['pc_present'])) pochain_save((int)$id, pochain_from_post($b));
                 //  Where it is billed (owner, 29 Nov 2026) — chosen once here; the invoice reads it.
@@ -7037,7 +7039,7 @@ function job_save_fields() {
         'engagement_type','days_count','months_count','pattern_kind','pattern_n',
         'schedule_weekdays','schedule_end_date','force_dates','manmonth_basis','manmonth_min_days',
         'invoice_value','contracting_office_id','expected_credit','credit_rate','credit_type','credit_direction','credit_override_reason',
-        'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays','day_hours','day_unit','half_day_rate',
+        'reporting_frequency','report_custom_days','inspection_type','service_code','activity_id','req_trade_id','sbu','mandays','day_hours','day_unit','half_day_rate','shift',
         'subcon_cost','other_cost','other_cost_note','quotation_id','is_outstation','chargeable_heads',
         'cert_override_note','cert_override_by',
         'sitedoc_override_note','sitedoc_override_by',
@@ -9798,9 +9800,22 @@ function ops_jobs($route, $method) {
                 }
             }
             $b['half_day_rate'] = $halfP ? (float)$halfP['rate'] : 0;
+            //  Owner, 4 Dec 2026: Full day / Day / Night.
+            if (function_exists('sp_shift')) $b['shift'] = sp_shift($b);
             $mdQty = (float)($b['mandays'] ?? 0);
+            $mdTyped = $mdQty > 0;
             //  A half man-day deputation counts each visit day as 0.5 man-day (owner, 29 Nov 2026).
             if ($mdQty <= 0) $mdQty = max(1, count($jdates)) * (function_exists('job_day_factor') ? job_day_factor($b) : 1);
+            //  Special-day rates (owner, 4 Dec 2026): on a per-day price each night / Sunday / holiday
+            //  counts at its multiplier (the higher one when two apply). $mdQty stays the real days.
+            $spRow = $job ? array_merge($job, $b) : $b;
+            $spOff = (int)($jExecForDates ?? 0) ?: null;
+            $spCl = function_exists('sp_job_mults') ? sp_job_mults($job ? $spRow : [], 'client', $call) : null;
+            $spCr = function_exists('sp_job_mults') ? sp_job_mults($job ? $spRow : [], 'credit', $call) : null;
+            if (!$job && function_exists('sp_call_mults')) { $spCl = sp_call_mults($call, 'client'); $spCr = sp_call_mults($call, 'credit'); }
+            $spF = function_exists('job_day_factor') ? job_day_factor($b) : 1;
+            $mdW  = (!$mdTyped && $spCl && $jdates) ? sp_weighted_days($jdates, $b['shift'] ?? '', $spOff, $spCl, $spF) : $mdQty;
+            $mdWc = (!$mdTyped && $spCr && $jdates) ? sp_weighted_days($jdates, $b['shift'] ?? '', $spOff, $spCr, $spF) : $mdQty;
             //  CR-02 (owner, 3 Dec 2026): the client price is counted in its own unit. Per man-day →
             //  the man-days; per man-month → the man-months (claimable on a posting, else the
             //  man-days ÷ the days of a man-month in force — answer 2 B). Never "3 months = 3 days".
@@ -9810,10 +9825,10 @@ function ops_jobs($route, $method) {
                 if ((float)($b['mandays'] ?? 0) > 0) return round($mdQty / max(1, (int)manmonth_rule($b, $jClient)['min_days']), 4);
                 return sched_manmonth_units($jr, $b, $jClient);
             };
-            $jUnits = $jBasis === 'MANMONTH' ? $jMmUnits() : $mdQty;
+            $jUnits = $jBasis === 'MANMONTH' ? $jMmUnits() : $mdW;
             if ($invAuto && $halfP) {
                 //  Half days × the half man-day price (2 half days = 2 × ₹4,500, not 1 × ₹8,000).
-                $b['invoice_value'] = round((float)$halfP['rate'] * ($mdQty / 0.5), 2);
+                $b['invoice_value'] = round((float)$halfP['rate'] * ($mdW / 0.5), 2);
             } elseif ($invAuto && $unitRate > 0) {
                 $b['invoice_value'] = round($unitRate * $jUnits, 2);
             } elseif (($b['invoice_value'] ?? '') === '') {
@@ -9834,7 +9849,7 @@ function ops_jobs($route, $method) {
             }
             if ($jCross) {
                 $jCt = strtoupper(trim((string)($b['credit_type'] ?? '')));
-                $jCrUnits = $jCt === 'MANMONTH' ? ($jBasis === 'MANMONTH' ? $jUnits : $jMmUnits()) : $mdQty;
+                $jCrUnits = $jCt === 'MANMONTH' ? ($jBasis === 'MANMONTH' ? $jUnits : $jMmUnits()) : $mdWc;
                 $jCrErr = credit_work_out($b, $jCrUnits);
                 if ($jCrErr !== '') {
                     view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => $jCrErr, 'errorFields' => ['credit_override_reason']]));
@@ -9979,7 +9994,7 @@ function ops_jobs($route, $method) {
                 $myHrs = function_exists('job_day_hours') ? job_day_hours($b) : 8;
                 $clash = []; $clashWhy = [];
                 foreach ($jdates as $d) {
-                    $why = function_exists('inspector_day_fits') ? inspector_day_fits((int)$b['inspector_id'], $d, $myHrs, (int)($job['id'] ?? 0)) : '';
+                    $why = function_exists('inspector_day_fits') ? inspector_day_fits((int)$b['inspector_id'], $d, $myHrs, (int)($job['id'] ?? 0), (string)($b['shift'] ?? '')) : '';
                     if ($why !== '') { $clash[] = $d; $clashWhy[] = $d . ': ' . $why; }
                 }
                 if ($clash) {
@@ -10062,6 +10077,8 @@ function ops_jobs($route, $method) {
                               ['auto' => 1, 'body' => 'Why entered late: ' . $lateReason]); } catch (Throwable $e) {}
             }
             custom_save('job', $jobId, $b);
+            //  Owner, 4 Dec 2026: the call's special-day figures are copied on to the deputation.
+            if (function_exists('sp_stamp_job')) sp_stamp_job((int)$jobId, $call);
             //  A visit-days deputation whose list was edited here: that list is now its plan.
             if ($job && array_key_exists('plan_dates', $b) && (string)($job['plan_dates'] ?? '') !== (string)$b['plan_dates'])
                 $pdo->prepare("UPDATE jobs SET plan_dates=? WHERE id=?")->execute([(string)$b['plan_dates'], (int)$jobId]);
@@ -12570,6 +12587,19 @@ function ops_settings($method) {
                 setting_set('availability_lookahead_days', (string) $ah);
                 if (function_exists('idems_log')) { try { idems_log('setting', 0, 'AVAILABILITY_LOOKAHEAD', ['field' => 'availability_lookahead_days', 'old' => $oldAh, 'new' => $ah]); } catch (Throwable $e) {} }
             }
+        }
+        // Special-day rates — starting values (owner, 4 Dec 2026; lib/specialdays.php). Above 0, at most 10;
+        // every change in History.
+        if (isset($_POST['sp_night']) && function_exists('sp_defaults')) {
+            $spOld = sp_defaults(); $spBad = [];
+            foreach (array_keys(SP_KINDS) as $k) {
+                $v = sp_clean($_POST['sp_' . $k] ?? '');
+                if ($v === null) { $spBad[] = SP_KINDS[$k]; continue; }
+                if ($v != $spOld[$k]) setting_set('sp_' . $k, (string) $v);
+            }
+            if ($spBad) flash('Special-day rates not changed for ' . implode(', ', $spBad) . ': type a number above 0 and at most 10 (1 = the normal rate).', 'warning');
+            $spNew = sp_defaults();
+            if ($spNew != $spOld && function_exists('idems_log')) { try { idems_log('setting', 0, 'SPECIAL_DAY_RATES', ['field' => 'special-day rates', 'old' => sp_summary($spOld), 'new' => sp_summary($spNew)]); } catch (Throwable $e) {} }
         }
         // Phone bottom bar per area (owner, 22 Nov 2026 — Operations answer 2: "admin can set that").
         // Only when the section was on the form; only screens each bar offers are kept (lib/areas.php).

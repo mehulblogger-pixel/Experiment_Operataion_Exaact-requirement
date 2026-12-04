@@ -3007,3 +3007,25 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .dc-h4{margin:14px 0 6px;font-size:14px}
 .dc-hist{margin-top:12px}
 @media (max-width:600px){.dc-facts b{font-size:19px}.dc-tl{height:22px}.dc-inline .form-control{min-width:0;flex:1}}
+
+/* ---- Shift buttons and special-day line (owner, 4 Dec 2026) --------------------------------------- */
+.lab-like{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+.sp-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);max-width:100%}
+.sp-seg label{margin:0;cursor:pointer;display:flex}
+.sp-seg input{position:absolute;opacity:0;width:1px;height:1px}
+.sp-seg span{padding:7px 12px;font-size:13.5px;font-weight:600;color:var(--muted);border-right:1px solid var(--line);white-space:nowrap}
+.sp-seg label:last-child span{border-right:0}
+.sp-seg input:checked + span{background:var(--brand);color:var(--on-brand)}
+.sp-seg input:focus-visible + span{outline:2px solid var(--focus);outline-offset:-2px}
+.sp-line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13.5px;margin:6px 0}
+.sp-line summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.sp-line summary::-webkit-details-marker{display:none}
+.sp-line .sp-ch{color:var(--brand-ink);font-weight:600;text-decoration:underline}
+.sp-grid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:6px 10px;align-items:center;margin-top:8px;max-width:520px}
+.sp-grid .h{font-size:12px;color:var(--muted);font-weight:600}
+.sp-grid input{width:100%;text-align:center;font-weight:700}
+.sp-grid input.sp-diff{border-color:var(--warn);background:var(--warn-bg)}
+.sp-warn{grid-column:1/-1;font-size:12.5px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:5px 9px}
+.sp-grid.no-cr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.dc-c.s-work.night{box-shadow:inset 0 -5px 0 var(--ink)}
+.dc-c.hol{outline:2px solid var(--warn);outline-offset:-2px}

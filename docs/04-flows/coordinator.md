@@ -94,6 +94,16 @@ and may counter it.
   "Ask to …" buttons and the answer on the card. Requests wait on the other office's Home.
   Assignment lifecycle, Readiness & confirmation and the Communication log are unchanged, under
   **More**; the lifecycle's Reassign now points to Change engineer.
+- **Shifts and special-day rates (owner, 4 Dec 2026).** Allocating: three buttons beside the
+  hours — Full day (already chosen) · Day · 🌙 Night. The same engineer is never put on the day
+  and the night shift of one date, nor on a day shift the morning after a night; the screen says
+  why. A day engineer and a night engineer on one job = the deputation on Day and one extra
+  engineer on Night (still only on the contracting office's instruction). The call and the
+  quotation each carry one folded line — "Special days: night 1.5× · Sunday 1.5× · holiday 2.0×
+  (from the quotation) — Change"; open it only to change a figure (a figure different from the
+  quotation turns yellow and shows both). Settings → Display & terms holds the starting values
+  (1.0 until changed). The Plan & changes card shows the shift and, when a day is special, a
+  small table of days × kind × client value / credit.
 
 **Several calls in one day (owner, 29 Nov 2026):** on allocation, "Hours on site each day" and
 "Counted as" (full / half man-day). One engineer may take up to 3 calls a day whose hours add up

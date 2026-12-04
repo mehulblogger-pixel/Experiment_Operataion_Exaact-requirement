@@ -540,6 +540,15 @@ document.addEventListener('DOMContentLoaded', function () {
           //  unit. Man-day: type the credit per man-day; the total is worked out and cannot
           //  be typed over. Man-month (or lump sum / other): type the credit itself.
           //  Working a man-month out from attendance comes later, as agreed. ?>
+    <?php // Owner, 4 Dec 2026 — special-day rates: one folded line, from the quotation, every figure
+          // changeable; a figure different from the quotation shows in yellow with both. The credit
+          // column only on a call between two offices (and locked with an agreed credit). ?>
+    <?php if (function_exists('sp_render_line')):
+          $spQ = (int)($call['quotation_id'] ?? 0);
+          $spRef = sp_quote_mults($spQ);
+          $spCross = !empty($call['id']) && (int)($call['executing_office_id'] ?? 0) && (int)(($call['contracting_office_id'] ?? 0) ?: ($call['ibo_office_id'] ?? 0)) && (int)$call['executing_office_id'] !== (int)(($call['contracting_office_id'] ?? 0) ?: ($call['ibo_office_id'] ?? 0));
+          echo sp_render_line((array)$call, $spRef, $spQ ? 'from the ' . Tl('quote') : 'company starting values', $spCross, $spCross && function_exists('credit_is_agreed') && credit_is_agreed($call));
+          endif; ?>
     <?php $crType = (string)($call['credit_type'] ?? ''); if ($crType === '' && in_array((string)($call['billable_basis'] ?? ''), ['MANDAY', 'MANMONTH'], true)) $crType = (string)$call['billable_basis']; ?>
     <div class="form-grid" id="crossbox" style="display:none">
       <div class="ff"><label>Credit basis <span class="muted">— follows the <?= e(Tl('quote')) ?></span></label>

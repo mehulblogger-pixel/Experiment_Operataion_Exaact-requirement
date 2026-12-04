@@ -373,6 +373,14 @@ function billunit_generate_for_job($jobId, $asOf = null) {
             $mdRow = ($f < 1 && $hr > 0)
                 ? ['qty' => 1, 'unit' => 'half man-day', 'rate' => $hr, 'amount' => $hr, 'calc_rule' => '1 half man-day × half man-day price']
                 : ['qty' => $f, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($f * $rate, 2), 'calc_rule' => ($f < 1 ? '½' : '1') . ' man-day × work-order rate'];
+            //  Owner, 4 Dec 2026: a night / Sunday / holiday at the deputation's multiplier (the higher when two apply).
+            if (function_exists('sp_day_mult')) {
+                [$spm, $spWhy] = sp_day_mult($d, sp_shift($job), ($job['executing_office_id'] ?? null) ?: null, sp_job_mults($job, 'client'));
+                if (abs($spm - 1.0) > 0.0001) {
+                    $mdRow['rate'] = round($mdRow['rate'] * $spm, 2); $mdRow['amount'] = round($mdRow['amount'] * $spm, 2);
+                    $mdRow['calc_rule'] .= ' × ' . sp_fmt($spm) . ' (' . ['night' => 'night shift', 'weekoff' => 'weekly off', 'holiday' => 'public holiday'][$spWhy] . ')';
+                }
+            }
             billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + $mdRow + [
                 'inspector_id' => $ins,
                 'period_from' => $d, 'period_to' => $d,
@@ -390,6 +398,12 @@ function billunit_generate_for_job($jobId, $asOf = null) {
             $mdRow = $hr > 0
                 ? ['qty' => round($md / 0.5, 2), 'unit' => 'half man-day', 'rate' => $hr, 'amount' => round($md / 0.5 * $hr, 2)]
                 : ['qty' => $md, 'unit' => 'man-day', 'rate' => $rate, 'amount' => round($md * $rate, 2)];
+            //  Owner, 4 Dec 2026: the days counted at their night / Sunday / holiday multipliers.
+            $spDates = array_values(array_filter(explode(',', (string)($job['inspection_dates'] ?? ''))));
+            if (function_exists('sp_weighted_days') && $spDates && count($spDates) * (function_exists('job_day_factor') ? job_day_factor($job) : 1) == $md) {
+                $spW = sp_weighted_days($spDates, sp_shift($job), ($job['executing_office_id'] ?? null) ?: null, sp_job_mults($job, 'client'), 1.0);
+                if (abs($spW - count($spDates)) > 0.0001) $mdRow['amount'] = round($mdRow['amount'] * $spW / count($spDates), 2);
+            }
             billunit_upsert('MANDAY', "MD|{$job['id']}|$ins|$d", $c + $mdRow + [
                 'inspector_id' => $ins,
                 'period_from' => $d, 'period_to' => substr((string)(($job['inspection_end_date'] ?? '') ?: $d), 0, 10),

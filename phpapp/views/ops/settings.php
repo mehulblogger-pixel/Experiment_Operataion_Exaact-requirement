@@ -251,6 +251,16 @@
       <span style="display:flex;gap:6px;align-items:center"><input id="av-ahead" class="form-control" type="number" name="availability_lookahead_days" min="1" max="365" required value="<?= (int) rc_lookahead_days() ?>" style="max-width:90px"> <span class="muted">days</span></span>
       <small class="muted">How far ahead each <?= e(Tl('engineer')) ?>'s calendar is read: "Free for the next <?= (int) rc_lookahead_days() ?> days" on Availability, and "Who is free on a date". 1 to 365.</small></div>
     <?php endif; ?>
+    <?php // Owner, 4 Dec 2026 — special-day rates: the starting values every new quotation takes
+          // (1 = the normal rate). Each quotation and each call can change them. ?>
+    <?php if (function_exists('sp_defaults')): $spD = sp_defaults(); ?>
+    <div class="ff ff-wide"><label>Special-day rates — starting values <span class="muted">(× the man-day rate; 1 = the normal rate)</span></label>
+      <span style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <?php foreach (['night' => '🌙 Night shift', 'weekoff' => 'Weekly off (Sunday)', 'holiday' => 'Public holiday'] as $k => $v): ?>
+          <label style="display:flex;gap:6px;align-items:center;font-weight:500"><?= e($v) ?> <input class="form-control" type="number" step="0.05" min="0.05" max="10" name="sp_<?= e($k) ?>" value="<?= e(rtrim(rtrim(number_format($spD[$k], 2, '.', ''), '0'), '.')) ?>" style="max-width:80px" required> ×</label>
+        <?php endforeach; ?></span>
+      <small class="muted">Every new <?= e(Tl('quote')) ?> starts with these; each <?= e(Tl('quote')) ?> and each <?= e(Tl('call')) ?> can change them. Changing them here never alters a <?= e(Tl('quote')) ?>, <?= e(Tl('call')) ?> or <?= e(Tl('job')) ?> already made.</small></div>
+    <?php endif; ?>
   </div>
 
   <?php // Phone bottom bar (owner, 22 Nov 2026 — Operations answer 2: "make it configurable,

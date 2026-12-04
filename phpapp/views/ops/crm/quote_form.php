@@ -224,6 +224,10 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
         <?php if ($pt !== '' && !$known): ?><option value="<?= e($pt) ?>" selected><?= e($pt) ?> (existing)</option><?php endif; ?>
       </select>
       <small class="muted">Edit the list under Masters → Sales → Payment term.</small></div>
+    <?php // Owner, 4 Dec 2026 — special-day rates for this client, one folded line (1 = the normal rate). ?>
+    <?php if (function_exists('sp_render_line')): ?>
+    <div class="ff ff-wide"><?= sp_render_line((array)($q ?? []), sp_defaults(), 'company starting values') ?></div>
+    <?php endif; ?>
     <div class="ff"><label>Advance %</label><input class="form-control" type="number" step="0.01" name="advance_pct" value="<?= e($g('advance_pct','0')) ?>"></div>
     <div class="ff" style="align-self:end">
       <label class="chk"><input type="checkbox" name="advance_required" value="1" <?= $g('advance_required')?'checked':'' ?>> Advance required <span class="muted">before scheduling</span></label>

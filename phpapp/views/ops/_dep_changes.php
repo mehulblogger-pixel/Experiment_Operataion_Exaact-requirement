@@ -30,11 +30,16 @@ $dcHid = function () use ($dcBack) { return '<input type="hidden" name="back" va
 $dcToday = date('Y-m-d');
 $dcSusN = count(array_filter($dcTl['cells'], fn($c) => $c['state'] === 'sus'));
 $dcPeople = $dcTl['people'];
+//  Owner, 4 Dec 2026 — the shift and what each kind of day comes to.
+$dcShift = function_exists('sp_shift') ? sp_shift($dcJob) : '';
+$dcNight = $dcShift === 'NIGHT';
+$dcSp = function_exists('sp_breakdown') ? sp_breakdown($dcJob, $dcCall) : [];
+$dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] != 1.0) $dcSpAny = true;
 ?>
 <div class="panel dc-card" id="<?= $dcBack === 'call' ? 'plan-' . $dcId : 'plan' ?>" data-dc-job="<?= $dcId ?>">
   <div class="dc-head">
     <div><h3 style="margin:0">Plan &amp; changes <?php if ($dcBack === 'call'): ?><span class="muted">· <?= e($dcJob['job_code']) ?></span><?php endif; ?></h3>
-      <div class="muted dc-sub"><?= $dcCross ? e($dcExeN) . ' does the work · ' . e($dcHoldN) . ' holds the contract' : e($dcExeN ?: $dcHoldN) . ' does the work and holds the contract' ?></div></div>
+      <div class="muted dc-sub"><?php if (function_exists('sp_shift')): ?><span class="pill <?= $dcNight ? 'p-info' : 'p-mut' ?>"><?= $dcNight ? '🌙 Night shift' : ($dcShift === 'DAY' ? 'Day shift' : 'Full day') ?></span> · <?php endif; ?><?= $dcCross ? e($dcExeN) . ' does the work · ' . e($dcHoldN) . ' holds the contract' : e($dcExeN ?: $dcHoldN) . ' does the work and holds the contract' ?></div></div>
     <span class="pill <?= e($dcTone) ?>"><?= e($dcState) ?></span>
   </div>
 
@@ -86,7 +91,7 @@ $dcPeople = $dcTl['people'];
   <div class="dc-tl" role="img" aria-label="Day-by-day plan from <?= e(dc_fd($dcTl['first'])) ?> to <?= e(dc_fd($dcTl['last'])) ?>">
     <?php foreach ($dcTl['cells'] as $c):
       $t = dc_fd($c['d']) . ': ' . ['work' => $c['who'], 'ext' => $c['who'] . ' (extended)', 'sus' => 'suspended', 'cut' => 'after the early end', 'off' => 'not a working day'][$c['state']]; ?>
-      <span class="dc-c s-<?= e($c['state']) ?><?= isset($c['idx']) ? ' e' . ((int)$c['idx'] % 5) : '' ?><?= $c['d'] === $dcToday ? ' today' : '' ?><?= !empty($c['done']) ? ' done' : '' ?>" title="<?= e($t) ?>"></span>
+      <span class="dc-c s-<?= e($c['state']) ?><?= isset($c['idx']) ? ' e' . ((int)$c['idx'] % 5) : '' ?><?= $c['d'] === $dcToday ? ' today' : '' ?><?= !empty($c['done']) ? ' done' : '' ?><?= ($dcNight && in_array($c['state'], ['work', 'ext'], true)) ? ' night' : '' ?><?= !empty($c['hol']) ? ' hol' : '' ?>" title="<?= e($t . ($dcNight && in_array($c['state'], ['work', 'ext'], true) ? ' · night' : '') . (!empty($c['hol']) ? ' · Sunday / holiday worked' : '')) ?>"></span>
     <?php endforeach; ?>
   </div>
   <div class="dc-tl-x muted"><span><?= e(dc_fd($dcTl['first'])) ?></span><span><?= e(dc_fd($dcTl['last'])) ?></span></div>
@@ -95,8 +100,24 @@ $dcPeople = $dcTl['people'];
     <?php if (array_filter($dcTl['cells'], fn($c) => $c['state'] === 'ext')): ?><span><i class="dc-c s-ext e0"></i>extended</span><?php endif; ?>
     <?php if ($dcSusN): ?><span><i class="dc-c s-sus"></i>suspended</span><?php endif; ?>
     <?php if (array_filter($dcTl['cells'], fn($c) => $c['state'] === 'cut')): ?><span><i class="dc-c s-cut"></i>dropped (ended early)</span><?php endif; ?>
+    <?php if ($dcNight): ?><span><i class="dc-c s-work e0 night"></i>night shift</span><?php endif; ?>
+    <?php if (array_filter($dcTl['cells'], fn($c) => !empty($c['hol']))): ?><span><i class="dc-c s-work e0 hol"></i>Sunday / holiday worked</span><?php endif; ?>
     <span><i class="dc-c s-off"></i>Sunday / holiday</span>
   </div>
+  <?php endif; ?>
+  <?php // Owner, 4 Dec 2026 — what each kind of day comes to, only when some day is special. The
+        // executing office sees the credit column only; the client column is the contracting office's. ?>
+  <?php if ($dcSpAny): ?>
+  <details class="fold dc-sp" open><summary>Special days <span class="sub">nights, Sundays and holidays at their rates</span></summary>
+    <div class="fold-body"><div class="dt-scroll"><table class="dt"><thead><tr><th>Days</th><th>Kind</th><?php if ($dcC): ?><th class="num"><?= e(T('client')) ?></th><?php endif; ?><?php if ($dcCross): ?><th class="num">Credit to <?= e($dcExeN) ?></th><?php endif; ?></tr></thead><tbody>
+    <?php $tC = 0; $tR = 0; $tD = 0; foreach ($dcSp as $r): $tC += $r['client']; $tR += $r['credit']; $tD += $r['days']; ?>
+      <tr><td><?= (int)$r['days'] ?></td><td><?= e($r['label']) ?> · <?= e(sp_fmt($r['mult'])) ?><?= $dcCross && $r['cr_mult'] != $r['mult'] ? ' <span class="muted">(credit ' . e(sp_fmt($r['cr_mult'])) . ')</span>' : '' ?><?= $r['higher'] ? ' <span class="muted">— the higher of the two</span>' : '' ?></td>
+        <?php if ($dcC): ?><td class="num"><?= e(dc_money($r['client'])) ?></td><?php endif; ?><?php if ($dcCross): ?><td class="num"><?= e(dc_money($r['credit'])) ?></td><?php endif; ?></tr>
+    <?php endforeach; ?>
+      <tr><th><?= (int)$tD ?></th><th></th><?php if ($dcC): ?><th class="num"><?= e(dc_money($tC)) ?></th><?php endif; ?><?php if ($dcCross): ?><th class="num"><?= e(dc_money($tR)) ?></th><?php endif; ?></tr>
+    </tbody></table></div>
+    <small class="muted">The <?= e(Tl('call')) ?>'s figures: <?= e(sp_summary(sp_job_mults($dcJob, 'client', $dcCall))) ?><?= $dcCross && sp_job_mults($dcJob, 'credit', $dcCall) != sp_job_mults($dcJob, 'client', $dcCall) ? ' · credit ' . e(sp_summary(sp_job_mults($dcJob, 'credit', $dcCall))) : '' ?>. A night that is also a Sunday or holiday takes the higher one.</small></div>
+  </details>
   <?php endif; ?>
 
   <?php // ---- The five buttons ------------------------------------------------------------------- ?>
@@ -135,6 +156,11 @@ $dcPeople = $dcTl['people'];
     <div class="dc-grid">
       <label>From<input class="form-control" type="date" name="date_from" required value="<?= e(max($dcToday, $dcDates[0] ?? $dcToday)) ?>"></label>
       <label>To<input class="form-control" type="date" name="date_to" value=""></label>
+      <?php if (function_exists('sp_shift')): ?>
+      <div><span class="lab-like">Shift</span><div class="sp-seg" role="radiogroup" aria-label="Shift of the extra engineer">
+        <?php foreach (SP_SHIFTS as $k => $v): ?><label><input type="radio" name="shift" value="<?= e($k) ?>" <?= $dcShift === $k ? 'checked' : '' ?>><span><?= $k === 'NIGHT' ? '🌙 ' : '' ?><?= e($v) ?></span></label><?php endforeach; ?>
+      </div></div>
+      <?php endif; ?>
       <?php if (!$dcCross && $dcX): ?>
       <label>Who<select class="form-control" name="inspector_id" required><option value="">Pick…</option>
         <?php foreach ($dcEng as $i): if ((int)$i['id'] === (int)$dcJob['inspector_id']) continue; ?><option value="<?= (int)$i['id'] ?>"><?= e($i['name']) ?></option><?php endforeach; ?></select></label>

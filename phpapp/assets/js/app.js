@@ -1037,9 +1037,14 @@
       });
       var jobId = (document.querySelector('[name=_job_id]') || {}).value;
       if (jobId) body.set('job', jobId);
+      var jf = document.getElementById('jobform');
+      if (jf && jf.getAttribute('data-call')) body.set('call', jf.getAttribute('data-call'));
       // Owner, 29 Nov 2026 — the hours a day this deputation takes (blank = the whole day).
       var dh = document.getElementById('day_hours');
       if (dh && dh.value) body.set('day_hours', dh.value);
+      // Owner, 4 Dec 2026 — the shift: never day and night on one date, never a day after a night.
+      var shf = document.querySelector('input[name=shift]:checked');
+      if (shf) body.set('shift', shf.value);
       // AL-10 (a): free / busy for every suggested engineer on these dates.
       Array.prototype.forEach.call(document.querySelectorAll('.sugg-chip[data-insp]'), function (c) { body.append('cands[]', c.getAttribute('data-insp')); });
       // Every POST carries the one-per-session ticket; without it the request is
@@ -1128,6 +1133,8 @@
       //  CR-02 (owner, 3 Dec 2026): both counts, so each price takes its own unit — the
       //  working days for a man-day price, the man-months for a man-month price.
       window.__schedDays = d.count || 0;
+      // Owner, 4 Dec 2026 — the days at their night / Sunday / holiday multipliers (0 = none special).
+      window.__spW = Number(d.spW) || 0; window.__spWc = Number(d.spWc) || 0;
       window.__schedMM = Number(d.mmUnits) || 0;
       window.__schedMMDays = Number(d.mmDays) || 0;
       window.__schedType = d.type || '';
@@ -1262,7 +1269,13 @@
     }
     function basisCode() { return rate ? (rate.getAttribute('data-basis-code') || '') : ''; }
     //  The client price is counted in its own unit: per man-month × man-months, else × man-days.
-    function units() { return basisCode() === 'MANMONTH' ? months() : days(); }
+    //  Owner, 4 Dec 2026: on a per-day price each night / Sunday / holiday counts at its multiplier.
+    function wDays(side) {
+      if (parseFloat(md.value || '0') > 0) return days();
+      var w = side === 'credit' ? window.__spWc : window.__spW;
+      return (typeof w === 'number' && w > 0) ? Math.round(w * factor() * 10000) / 10000 : days();
+    }
+    function units() { return basisCode() === 'MANMONTH' ? months() : wDays('client'); }
     if (dUnit) dUnit.addEventListener('change', function () { unitTouched = true; recalc(); creditRecalc(); });
     // Owner, 2 Dec 2026: hours only plan the engineer's day (several calls in one day) —
     // they never change full / half man-day billing. That is chosen, not worked out.
@@ -1279,7 +1292,7 @@
       }
       var hr = halfRate();
       if (factor() < 1 && hr > 0) {
-        var hd = Math.round(d / 0.5 * 100) / 100;
+        var hd = Math.round(wDays('client') / 0.5 * 100) / 100;
         inv.value = (Math.round(hr * hd * 100) / 100).toFixed(2);
         if (note) note.textContent = hr.toLocaleString() + ' per half man-day × ' + hd + ' = ' + inv.value
                                    + '. Type over it if this one is billed differently.';
@@ -1289,6 +1302,7 @@
       inv.value = (Math.round(r * u * 100) / 100).toFixed(2);
       var basis = (rate.getAttribute('data-basis') || 'unit').toLowerCase();
       if (note) note.textContent = r.toLocaleString() + ' per ' + basis + ' × ' + u + ' = ' + inv.value
+                                 + (basisCode() !== 'MANMONTH' && window.__spW > 0 ? ' (nights / Sundays / holidays at their rates)' : '')
                                  + '. Type over it if this one is billed differently.';
     }
     // ---- the credit, priced the same way, and then the revenue -------------
@@ -1307,7 +1321,7 @@
     var labBase = cLab ? cLab.textContent.replace(/^Credit per man-day/, '') : '';
     function cKind() { var t = cType ? cType.value : ''; return t === '' ? 'MANDAY' : t; }
     function cPerUnit() { var k = cKind(); return k === 'MANDAY' || k === 'MANMONTH'; }
-    function cUnits() { return cKind() === 'MANMONTH' ? months() : days(); }
+    function cUnits() { return cKind() === 'MANMONTH' ? months() : wDays('credit'); }
     var cLast = cKind();
     //  CR-03 — a credit agreed on the call is locked: always the agreed rate × the days.
     if (cTot && cTot.dataset.locked === '1') { cTouched = false; if (cAuto) cAuto.value = '1'; }

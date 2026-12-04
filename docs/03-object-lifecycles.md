@@ -136,6 +136,30 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   days; the client is charged unless the contracting office unticked it, with a reason (owner 2 A).
   A replacement is "Change engineer", never an extra one.
 
+## Shifts and special-day rates — owner, 4 Dec 2026
+
+No new status. Code: `lib/specialdays.php`.
+
+- **Shift** on every deputation and every added engineer: Full day (default) · Day · Night
+  (`jobs.shift`). Full day counts as a day shift.
+- **One engineer, one shift a date** (answer 2 A): never Day and Night on the same date; never a
+  Day shift the morning after a Night shift (`sp_rest_clash()` inside `inspector_day_fits()`, so
+  allocation, change engineer, extend and add an engineer all refuse it, saying why).
+- **Special-day multipliers** — night shift, weekly off (Sunday), public holiday (the office's
+  holiday list): Settings (starting values, 1.0 = the same rate) → the quotation (`quotations.sp_*`)
+  → the call (`calls.sp_*`, changed only by the office that raises the call). Every figure can be
+  typed over; a figure on the call that differs from its quotation shows in yellow with both
+  figures (owner: many TPI agencies quote 1.5× and do not charge it).
+- **Credit** uses the same figures unless the issuing office changes them (`calls.cr_sp_*`,
+  answer 1); they lock with the agreed credit (CR-03).
+- A day that is both night and a holiday / Sunday takes the **higher** multiplier, never both
+  (answer 3 A). Only prices per man-day / half man-day are multiplied; a man-month or lump-sum
+  price already covers every day.
+- A deputation keeps the figures copied on to it at allocation (`jobs.sp_*`, `jobs.cr_sp_*`).
+  A change on the call flows to its **open** deputations; a closed one never changes; changing
+  Settings or the quotation later never alters a call or deputation already made. Every change is
+  in History (`SPECIAL_DAY_RATES`).
+
 ## Job
 
 The real job lifecycle is driven by **`closed_flag`** (`ops.php:163`) +

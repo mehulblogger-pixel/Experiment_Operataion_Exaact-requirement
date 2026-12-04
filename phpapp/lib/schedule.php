@@ -627,10 +627,12 @@ function inspector_day_load($inspectorId, $exceptJobId = 0) {
     $inspectorId = (int) $inspectorId; $exceptJobId = (int) $exceptJobId;
     if (!$inspectorId) return [];
     $out = [];
-    $add = function ($d, $code, $h) use (&$out) {
+    //  Each booking's shift (owner, 4 Dec 2026): 'N' night, 'D' day / full day.
+    $add = function ($d, $code, $h, $shift = '') use (&$out) {
         $d = substr(trim((string) $d), 0, 10); if ($d === '') return;
         if (isset($out[$d]['jobs'][$code])) return;            // one deputation counts once a day
         $out[$d]['jobs'][$code] = $h;
+        $out[$d]['shifts'][$code] = strtoupper((string) $shift) === 'NIGHT' ? 'N' : 'D';
         $out[$d]['hours'] = ($out[$d]['hours'] ?? 0) + $h;
     };
     try {
@@ -639,13 +641,13 @@ function inspector_day_load($inspectorId, $exceptJobId = 0) {
                          [$inspectorId, $exceptJobId]) as $j) {
             $r = sched_resolve($j, $j['executing_office_id'] ?? null);
             $handed = sched_days_handed_over((int)$j['id'], $inspectorId);     // days another engineer covers
-            foreach ($r['dates'] as $d) if (!isset($handed[$d])) $add($d, $j['job_code'], job_day_hours($j));
+            foreach ($r['dates'] as $d) if (!isset($handed[$d])) $add($d, $j['job_code'], job_day_hours($j), $j['shift'] ?? '');
         }
     } catch (Throwable $e) {}
     try {
-        foreach (ops_all("SELECT v.visit_date, j.job_code, j.day_hours FROM job_visits v JOIN jobs j ON j.id=v.job_id
+        foreach (ops_all("SELECT v.visit_date, j.job_code, j.day_hours, j.shift FROM job_visits v JOIN jobs j ON j.id=v.job_id
                           WHERE v.inspector_id=? AND j.id<>? AND COALESCE(j.closed_flag,0)=0", [$inspectorId, $exceptJobId]) as $v)
-            $add($v['visit_date'], $v['job_code'], job_day_hours($v));
+            $add($v['visit_date'], $v['job_code'], job_day_hours($v), $v['shift'] ?? '');
     } catch (Throwable $e) {}
     return $out;
 }
@@ -659,8 +661,12 @@ function sched_days_handed_over($jobId, $inspectorId) {
     return $out;
 }
 // Does a new deputation of $hours fit on $date? '' when it does, else why not.
-function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0) {
-    $L = inspector_day_load($inspectorId, $exceptJobId)[substr((string) $date, 0, 10)] ?? null;
+//  $shift (owner, 4 Dec 2026): Full day '' / 'DAY' / 'NIGHT' — never Day and Night on one date,
+//  never a Day shift the morning after a Night shift (sp_rest_clash()).
+function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0, $shift = '') {
+    $all = inspector_day_load($inspectorId, $exceptJobId);
+    if (function_exists('sp_rest_clash') && ($rest = sp_rest_clash($all, $date, $shift)) !== '') return $rest;
+    $L = $all[substr((string) $date, 0, 10)] ?? null;
     if (!$L) return '';
     $max = day_book_hours_max(); $n = day_book_calls_max();
     $list = implode(', ', array_map(fn($c, $h) => $c . ' ' . hrs_txt($h), array_keys($L['jobs']), $L['jobs']));
@@ -676,7 +682,7 @@ function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0) {
 // off. Returns '' when the day is free. With $hours (the new deputation's hours
 // a day) a part-booked day that still has room counts as free (owner, 29 Nov 2026);
 // without it, any booking is busy — as before, for every older caller.
-function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null) {
+function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null, $shift = '') {
     $inspectorId = (int)$inspectorId; $date = substr((string)$date, 0, 10);
     if (!$inspectorId || $date === '') return '';
     // A day the coordinator has marked — leave, training, anything not available.
@@ -686,7 +692,7 @@ function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null)
         if ($st && strtoupper((string)$st['status']) !== 'AVAILABLE')
             return trim((string)($st['note'] ?: $st['status']));
     } catch (Throwable $e) {}
-    if ($hours !== null) return inspector_day_fits($inspectorId, $date, (float) $hours, $exceptJobId);
+    if ($hours !== null) return inspector_day_fits($inspectorId, $date, (float) $hours, $exceptJobId, $shift);
     // A visit already booked on another job.
     try {
         $v = ops_one("SELECT j.job_code FROM job_visits v JOIN jobs j ON j.id=v.job_id
@@ -709,10 +715,10 @@ function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null)
 
 // Every date of an engagement, with whoever is proposed for it and whether
 // they can actually be there. This is what the allocate screen draws.
-function sched_availability($dates, $inspectorId, $exceptJobId = 0, $officeId = null, $hours = null) {
+function sched_availability($dates, $inspectorId, $exceptJobId = 0, $officeId = null, $hours = null, $shift = '') {
     $out = [];
     foreach ((array)$dates as $d) {
-        $busy = inspector_busy_on($inspectorId, $d, $exceptJobId, $hours);
+        $busy = inspector_busy_on($inspectorId, $d, $exceptJobId, $hours, $shift);
         $L = ($hours !== null && $inspectorId) ? (inspector_day_load($inspectorId, $exceptJobId)[$d] ?? null) : null;
         $out[] = [
             'date'    => $d,
@@ -999,7 +1005,7 @@ function ops_sched_preview() {
     $exceptJob = (int)($b['job'] ?? 0);
     //  The deputation's hours a day (blank = the whole day) — a part-booked day fits when they do.
     $hrs = (float) ($b['day_hours'] ?? 0);
-    $days = sched_availability($r['dates'], $inspector, $exceptJob, $office, $hrs > 0 ? $hrs : day_book_hours_max());
+    $days = sched_availability($r['dates'], $inspector, $exceptJob, $office, $hrs > 0 ? $hrs : day_book_hours_max(), (string)($b['shift'] ?? ''));
     // Only look for stand-ins where there is a clash — this walks every job.
     if ($inspector) {
         foreach ($days as $i => $d) {
@@ -1017,7 +1023,7 @@ function ops_sched_preview() {
         $myHrs = $hrs > 0 ? $hrs : day_book_hours_max();
         foreach ($cands as $cid) {
             $busy = []; $why = [];
-            foreach ($r['dates'] as $d) { $w = inspector_day_fits($cid, $d, $myHrs, $exceptJob); if ($w !== '') { $busy[] = fdate($d); $why[] = fdate($d) . ': ' . $w; } }
+            foreach ($r['dates'] as $d) { $w = inspector_day_fits($cid, $d, $myHrs, $exceptJob, (string)($b['shift'] ?? '')); if ($w !== '') { $busy[] = fdate($d); $why[] = fdate($d) . ': ' . $w; } }
             $who[$cid] = ['free' => !$busy, 'busy' => $busy, 'why' => implode('; ', $why)];
         }
     }
@@ -1039,6 +1045,10 @@ function ops_sched_preview() {
         //  posting; working days ÷ the days of a man-month on any other shape).
         'mmUnits'   => $r['count'] ? sched_manmonth_units($r, $row, $client) : 0,
         'mmDays'    => (int) manmonth_rule($row, $client)['min_days'],
+        //  Owner, 4 Dec 2026: the days counted at their special-day multipliers (night / Sunday /
+        //  holiday), for the deputation's value and credit — same rule as the save.
+        'spW'  => sched_preview_sp($b, $r, $office, 'client'),
+        'spWc' => sched_preview_sp($b, $r, $office, 'credit'),
         'basis'     => $r['basis'] ?? '',
         'minDays'   => $r['min_days'] ?? 0,
         'basisFrom' => ($r['type'] === 'MONTHLY') ? manmonth_source($row, $client) : '',
@@ -1304,4 +1314,15 @@ function ops_report_progress_line(array $job, $today = null) {
         return $s;
     }
     return $o['met'] ? 'Report: written' : 'Report: still to write';
+}
+
+//  The deputation form's preview: the dates counted at the call's special-day multipliers
+//  (0 when there is no call or nothing special — the plain count stands).
+function sched_preview_sp($b, $r, $office, $side) {
+    if (!function_exists('sp_weighted_days') || !(int)($b['call'] ?? 0) || empty($r['dates'])) return 0;
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$b['call']]); if (!$call) return 0;
+    $job = (int)($b['job'] ?? 0) ? ops_one("SELECT * FROM jobs WHERE id=?", [(int)$b['job']]) : null;
+    $m = $job ? sp_job_mults($job, $side, $call) : sp_call_mults($call, $side);
+    $w = sp_weighted_days($r['dates'], (string)($b['shift'] ?? ''), $office, $m, 1.0);
+    return abs($w - count($r['dates'])) < 0.0001 ? 0 : $w;
 }
