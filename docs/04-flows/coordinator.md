@@ -114,6 +114,14 @@ and may counter it.
   quotation turns yellow and shows both). Settings → Display & terms holds the starting values
   (1.0 until changed). The Plan & changes card shows the shift and, when a day is special, a
   small table of days × kind × client value / credit.
+- **Sundays & holidays in a run (owner, 4 Dec 2026).** Under the dates, "Sundays & holidays in
+  this run" lists every Sunday / public holiday inside the run with a tick box: tick any day the
+  engineer will work anyway (the end date moves back, and the Sunday / holiday rate applies);
+  untick it to step over it again. A ticked day stays listed and ticked through every change on
+  the screen, is saved exactly as shown, and is still ticked when the record is opened again.
+  (Before this fix a ticked day vanished from the list, could not be unticked, and was dropped
+  by the next change or the Save.) On a cross-office deputation the length — and so these
+  ticks — still changes only through the Plan & changes card.
 
 **Several calls in one day (owner, 29 Nov 2026):** on allocation, "Hours on site each day" and
 "Counted as" (full / half man-day). One engineer may take up to 3 calls a day whose hours add up

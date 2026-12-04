@@ -232,9 +232,13 @@ function sched_skipped($from, $to, $officeId = null, $forced = []) {
     $out = [];
     for ($t = $a; $t <= $b; $t += 86400) {
         $d = date('Y-m-d', $t);
-        if (is_working_day($d, $officeId, $forced)) continue;
+        //  Owner, 4 Dec 2026: a Sunday or holiday the coordinator TICKED stays in this list,
+        //  ticked, so it can be unticked again. Leaving it out made the box vanish, and the
+        //  next refresh or the Save quietly dropped the day.
+        if (is_working_day($d, $officeId)) continue;
         $out[] = ['date' => $d, 'pretty' => fdate($d), 'weekday' => date('D', $t),
-                  'why' => non_working_reason($d, $officeId)];
+                  'why' => non_working_reason($d, $officeId),
+                  'forced' => in_array($d, (array)$forced, true)];
     }
     return $out;
 }
@@ -434,8 +438,10 @@ function sched_resolve($row, $officeId = null, $startOverride = null, $clientId 
             if ($dates) {
                 $span = (int)round((strtotime(end($dates)) - strtotime($dates[0])) / 86400) + 1;
                 $skipped = $span - count($dates);
+                $worked = $dates ? count(array_filter((array)$forced, function ($f) use ($dates) { return $f >= $dates[0] && $f <= end($dates); })) : 0;
                 $note = $n . ' working day(s)'
-                      . ($skipped > 0 ? ', stepping over ' . $skipped . ' non-working day(s)' : '');
+                      . ($skipped > 0 ? ', stepping over ' . $skipped . ' non-working day(s)' : '')
+                      . ($worked > 0 ? ', including ' . $worked . ' Sunday / holiday you ticked' : '');
             }
             break;
         case 'MULTIPLE':

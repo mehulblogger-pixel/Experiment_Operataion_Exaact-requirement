@@ -6443,6 +6443,9 @@ function ops_calls($route, $method) {
             $b['inspection_dates']  = implode(',', call_dates_parse(implode(',', (array)($b['inspection_dates'] ?? []))));
             // Days the coordinator has decided will be worked despite falling on
             // a Sunday or a holiday. Recorded, because it is a decision.
+            //  Owner, 4 Dec 2026: only the drawn date panel posts these (force_dates_seen);
+            //  a Save before it loaded keeps what was saved rather than wiping the ticks.
+            if (empty($b['force_dates_seen']) && $call) $b['force_dates'] = call_dates_parse((string)($call['force_dates'] ?? ''));
             $b['force_dates'] = implode(',', call_dates_parse(implode(',', (array)($b['force_dates'] ?? []))));
             if (!isset(MANMONTH_BASES[(string)($b['manmonth_basis'] ?? '')])) $b['manmonth_basis'] = '';
             $sr = sched_resolve($b, $execOffice ?: ($b['ibo_office_id'] ?? null),
@@ -9721,6 +9724,10 @@ function ops_jobs($route, $method) {
                 ?: (string)($call['schedule_weekdays'] ?? '');
             $b['inspection_dates'] = implode(',', call_dates_parse(implode(',', (array)($b['inspection_dates'] ?? []))));
             if ($b['inspection_dates'] === '') $b['inspection_dates'] = (string)($call['inspection_dates'] ?? '');
+            //  Owner, 4 Dec 2026: the Sundays / holidays ticked to be worked come from the drawn
+            //  date panel (force_dates_seen). A Save before it loaded keeps the saved ticks —
+            //  the deputation's own, or on a new allocation the call's.
+            if (empty($b['force_dates_seen'])) $b['force_dates'] = call_dates_parse((string)(($job['force_dates'] ?? '') ?: ($job ? '' : ($call['force_dates'] ?? ''))));
             $b['force_dates'] = implode(',', call_dates_parse(implode(',', (array)($b['force_dates'] ?? []))));
             if (!isset(MANMONTH_BASES[(string)($b['manmonth_basis'] ?? '')]))
                 $b['manmonth_basis'] = (string)($call['manmonth_basis'] ?? '');

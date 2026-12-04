@@ -1003,6 +1003,10 @@
     }
 
     var timer = null;
+    //  Owner, 4 Dec 2026: the Sundays / holidays ticked to be worked. Kept here (seeded from
+    //  the saved record) so a tick survives every refresh of the panel, and can be unticked.
+    var forcedSet = {};
+    ((out && out.getAttribute('data-forced')) || '').split(',').forEach(function (f) { f = f.trim(); if (f) forcedSet[f] = 1; });
     function preview() {
       if (!out) return;
       var t = sel.value || 'SINGLE';
@@ -1032,9 +1036,10 @@
       var md = document.querySelector('[name=manmonth_min_days]');
       if (md && md.value) body.set('manmonth_min_days', md.value);
       // Days the coordinator has decided to work despite the calendar.
-      Array.prototype.forEach.call(document.querySelectorAll('.forceday:checked'), function (c) {
-        body.append('force_dates[]', c.value);
+      Array.prototype.forEach.call(document.querySelectorAll('.forceday'), function (c) {
+        if (c.checked) forcedSet[c.value] = 1; else delete forcedSet[c.value];
       });
+      Object.keys(forcedSet).forEach(function (f) { body.append('force_dates[]', f); });
       var jobId = (document.querySelector('[name=_job_id]') || {}).value;
       if (jobId) body.set('job', jobId);
       var jf = document.getElementById('jobform');
@@ -1114,17 +1119,20 @@
       // its own; ticking one puts it back, which is the coordinator's call and
       // nobody else's.
       if (d.skipped && d.skipped.length) {
-        var sk = ['<div style="margin-top:8px"><strong>Stepped over</strong> '
+        var sk = ['<div style="margin-top:8px"><strong>Sundays &amp; holidays in this run</strong> '
           + '<span class="muted">— tick any day the ' + (window.__engineerWord || 'engineer')
-          + ' will work anyway, and the end date moves back.</span>'
+          + ' will work anyway (the end date moves back); untick it to step over it again.</span>'
           + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">'];
         d.skipped.forEach(function (x) {
           sk.push('<label class="ff-check"><input type="checkbox" class="forceday" name="force_dates[]" value="'
-            + x.date + '"> ' + x.weekday + ' ' + x.pretty + ' <span class="muted">(' + x.why + ')</span></label>');
+            + x.date + '"' + (x.forced ? ' checked' : '') + '> ' + x.weekday + ' ' + x.pretty + ' <span class="muted">(' + x.why
+            + (x.forced ? ' — will work' : '') + ')</span></label>');
         });
         sk.push('</div></div>');
         bits.push(sk.join(''));
       }
+      // The panel is drawn, so its tick boxes now speak for the Sundays / holidays to work.
+      bits.push('<input type="hidden" name="force_dates_seen" value="1">');
       out.innerHTML = bits.join('');
       // What this engagement comes to in billable units, published for the
       // pricing box. A run of six days is six man-days; a posting is however

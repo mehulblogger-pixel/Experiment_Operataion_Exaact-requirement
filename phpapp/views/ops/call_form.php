@@ -415,7 +415,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   <?php // Whatever shape it is, this is what it comes to. Worked out by the
         // server as the boxes are filled, so nobody presses Save wondering. ?>
-  <div class="msg" id="sched_out" style="display:none;margin:8px 0"></div>
+  <div class="msg" id="sched_out" style="display:none;margin:8px 0" data-forced="<?= e(implode(',', call_dates_parse((string)($call['force_dates'] ?? '')))) ?>"></div>
 
 </section>
 <section class="fs-pane" data-tab="Offices &amp; money">

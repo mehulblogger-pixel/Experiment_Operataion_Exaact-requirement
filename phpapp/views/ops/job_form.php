@@ -629,7 +629,7 @@
           // against what they are already booked on and against days marked off
           // — and where there is a clash, who else in the branch is free. ?>
     <div class="ff ff-wide">
-      <div class="msg" id="sched_out" style="display:none;margin:0"></div>
+      <div class="msg" id="sched_out" style="display:none;margin:0" data-forced="<?= e(implode(',', call_dates_parse((string)(($job['force_dates'] ?? '') ?: ($job ? '' : ($call['force_dates'] ?? '')))))) ?>"></div>
     </div>
     <?php // A run of named dates may need more than one engineer. Drawn only
           // when the shape has several visits, so a single-day allocation is not
