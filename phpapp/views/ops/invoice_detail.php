@@ -118,7 +118,7 @@
     <?php // The one blocker you can clear right here: the billing branch, which
           // gives the invoice its numbering series. Pre-set to the branch the work
           // (or you) belongs to — pick a different one if it should bill elsewhere.
-      if (empty($inv['office_id']) && !empty($offices) && !empty($canIssue)): ?>
+      if ((empty($inv['office_id']) || !empty($c4Wrong)) && !empty($offices) && !empty($canIssue)): ?>
       <form method="post" action="/invoice-set-branch?id=<?= (int)$inv['id'] ?>" class="inline-add" style="margin-top:10px;align-items:flex-end">
         <div class="ff"><label>Bill from branch</label>
           <select class="form-control searchable" name="office_id" required>

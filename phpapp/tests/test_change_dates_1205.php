@@ -138,6 +138,7 @@ try {
     t_ok(strpos($why, "CDJ6-$tag was contracted by") !== false && strpos($why, 'so only') !== false, 'C4 · an invoice from the executing office for another office\'s contract is refused, naming the deputation and the office');
     $pdo->prepare("UPDATE invoices SET office_id=? WHERE id=?")->execute([$AHM, $I]);
     t_ok(strpos(implode(' ', books_issue_missing(books_invoice($I))), 'was contracted by') === false, 'C4 · from the contracting office it is not');
+    t_ok(strpos($src('lib/booksui.php'), "' was contracted by ') !== false;") !== false && strpos($src('views/ops/invoice_detail.php'), "empty(\$inv['office_id']) || !empty(\$c4Wrong)") !== false, 'C4 · the "Not ready to issue" box offers the branch picker, pre-set to the office that holds the contract');
 
     $doc = $src('../docs/03-object-lifecycles.md') . $src('../docs/02-permission-matrix.md');
     t_ok(strpos($doc, 'to re-date') !== false && strpos($doc, 'never include GST in revenue') !== false && strpos($doc, 'only the office that holds the contract raises') !== false, 'Docs and code agree');

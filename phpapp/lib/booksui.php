@@ -198,7 +198,10 @@ function ops_books($route, $method) {
         // When a draft has no branch, offer the picker pre-set to the sensible
         // guess: the branch the work resolves to, else the one the user is in.
         $suggestOffice = 0;
-        if ($inv['status'] === 'DRAFT' && empty($inv['office_id'])) {
+        //  C4 (owner, 5 Dec 2026): a draft sitting in a branch that does not hold the contract of a
+        //  deputation on it is offered the same picker, pre-set to the office that does.
+        $c4Wrong = $inv['status'] === 'DRAFT' && !empty($inv['office_id']) && strpos(implode(' ', books_issue_missing($inv)), ' was contracted by ') !== false;
+        if ($inv['status'] === 'DRAFT' && (empty($inv['office_id']) || $c4Wrong)) {
             $ln = books_try(fn() => ops_one(
                 "SELECT job_id FROM invoice_lines WHERE invoice_id=? AND job_id IS NOT NULL ORDER BY id LIMIT 1", [(int)$inv['id']]), null);
             if ($ln && function_exists('invoice_office_for')) {
@@ -220,9 +223,9 @@ function ops_books($route, $method) {
             'unitOpts' => function_exists('lk_options_or') && defined('CHARGE_UNITS') ? lk_options_or('charge_unit', CHARGE_UNITS) : [],
             'reasons' => CN_REASONS, 'today' => date('Y-m-d'),
             // For the "set branch" fixer on a draft with no branch.
-            'offices' => ($inv['status'] === 'DRAFT' && empty($inv['office_id']))
+            'offices' => ($inv['status'] === 'DRAFT' && (empty($inv['office_id']) || $c4Wrong))
                 ? ops_all("SELECT id, name FROM offices WHERE is_active=1 ORDER BY name") : [],
-            'suggestOffice' => $suggestOffice,
+            'suggestOffice' => $suggestOffice, 'c4Wrong' => $c4Wrong,
             // The Books view, when this invoice has been sent there.
             'booksConnected' => function_exists('books_connected') && books_connected(),
             'booksStatus' => function_exists('books_invoice_status') ? books_invoice_status((int)$inv['id']) : null,
