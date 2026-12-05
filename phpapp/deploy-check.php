@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.41 · 8d708af6 · 2026-12-05 16:38 UTC · 776 files';
+$RELEASE = 'v2026.11.41 · 9e88616a · 2026-12-05 16:38 UTC · 776 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
