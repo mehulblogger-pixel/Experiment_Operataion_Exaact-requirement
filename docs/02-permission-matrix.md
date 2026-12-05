@@ -200,13 +200,17 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   item still shows only when the person may open that screen. Admin changes each set in Settings.
   **(5) ← Back · ⌂ Home on every page (G2, Q4)**, ↑ Top (G1) and the pinned sideways scrollbar (G3) are
   navigation only.
-  **Owner's answers of 5 Dec 2026, second message (B1 Yes · B2 Yes · B3 · C6 Yes). One right is
-  NARROWED, one read is aligned with who already raises the invoice.** **(1) Other offices' engineers
-  (B3).** "Inspectors of other offices cannot be accessed by the coordinator in any way … only some of
-  the managers as the admin decides." The right `ops.engineer.all_offices` never works for a
-  **Coordinator** — even if ticked for the role or the person (`cross_office_right_barred()` inside
-  `can_see_other_office_engineers()`); for a manager the admin ticks it for, the resource screens open
-  on their own office and another office is a choice in the Office filter (`res_office_default()`).
+  **Owner's answers of 5 Dec 2026, second message (B1 Yes · B2 Yes · B3 · C6 Yes), with B3 CORRECTED by
+  the owner the same day. No right is added, widened or narrowed; one read is aligned with who already
+  raises the invoice.** **(1) Other offices' engineers (B3, corrected).** The owner first wrote "Inspectors
+  of other offices cannot be accessed by the coordinator in any way", then corrected it: **"Every one can
+  be given the access including coordinator duly configurable by the admin."** So the existing right
+  `ops.engineer.all_offices` alone decides (`can_see_other_office_engineers()`), for a Coordinator exactly
+  as for a manager: no role has it by default; the admin ticks it for a role or a person. Without it a
+  person sees and deputes only their own office's engineers, on every screen and list. With it, the
+  resource screens still open on the person's own office and another office is a choice in the Office
+  filter (`res_office_default()`). (A bar that refused the right to Coordinators was built for a few
+  hours on 5 Dec and removed before any zip.)
   **(2) Who is a resource (B1, B2).** Availability, Capacity, Weekly bookings and the Board list
   **Field** people only; a tick adds office staff who can be deputed (Coordinator / office-based, Back
   office); "never sent to site" is never listed (`res_resource_sql()`). A person whose kind nobody chose

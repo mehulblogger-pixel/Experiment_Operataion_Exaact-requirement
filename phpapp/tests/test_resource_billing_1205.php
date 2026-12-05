@@ -4,7 +4,7 @@
 //  offices cannot be accessed by the coordinator in any way" · C6 Yes.
 //  RC-03 / RC-05 / RC-06 — the resource screens; XC-07 — the contracting office sees what it must invoice.
 // ============================================================================
-t_section('Resource screens: kind by role, Field only + tick, Coordinator never cross-office · Billing lists for the contracting office');
+t_section('Resource screens: kind by role, Field only + tick, other offices only by the admin’s tick (a Coordinator too) · Billing lists for the contracting office');
 $root = dirname(__DIR__);
 $src = fn($rel) => (string) file_get_contents($root . '/' . $rel);
 $pdo = db(); $tag = 'rb' . getmypid(); $prev = $_SESSION ?? []; $prevGet = $_GET;
@@ -42,18 +42,23 @@ try {
     $_GET['staff'] = 'field'; res_show_office_staff(); unset($_GET['staff']);
     t_ok(strpos($src('lib/rescap.php'), "rc_staff_toggle(\$tabs[\$active][2] ?? '')") !== false, 'B2 · the tick sits under the tabs of Availability · Capacity · Weekly bookings · Board');
 
-    // ---- B3: a Coordinator never sees other offices; a manager only when the admin ticks it ---
+    // ---- B3 (corrected by the owner, 5 Dec 2026): "Every one can be given the access including
+    //      coordinator duly configurable by the admin" — the right alone decides, off by default.
+    $uCoN = $mkU("con_$tag", 'COORDINATOR', $OA);
     $uCoT = $mkU("cot_$tag", 'COORDINATOR', $OA, null, 'ops.engineer.all_offices');
     $uMgT = $mkU("mgt_$tag", 'OPERATION_MANAGER', $OA, null, 'ops.engineer.all_offices');
-    $as($uCoT);
-    t_ok(!can_see_other_office_engineers() && availability_scope_offices() !== 'ALL', 'B3 · a Coordinator with the box ticked still sees only their own office');
-    $as($uMgT);
-    if (can('ops.engineer.all_offices')) {
-        t_ok(can_see_other_office_engineers(), 'B3 · a manager the admin ticked may see other offices');
-        unset($_GET['office']); res_office_default();
-        t_eq((int) ($_GET['office'] ?? 0), $OA, 'B3 · … and starts on their own office (another office is a choice in the Office filter)');
-        unset($_GET['office']);
-    } else t_ok(true, 'this build stores rights elsewhere — the manager case is covered by test_cross_office_1202');
+    $as($uCoN);
+    t_ok(!can_see_other_office_engineers() && availability_scope_offices() !== 'ALL', 'B3 · a Coordinator the admin did NOT tick sees only their own office');
+    foreach ([[$uCoT, 'a Coordinator'], [$uMgT, 'a manager']] as [$uT, $whoT]) {
+        $as($uT);
+        if (can('ops.engineer.all_offices')) {
+            t_ok(can_see_other_office_engineers(), "B3 · $whoT the admin ticked may see other offices");
+            unset($_GET['office']); res_office_default();
+            t_eq((int) ($_GET['office'] ?? 0), $OA, 'B3 · … and starts on their own office (another office is a choice in the Office filter)');
+            unset($_GET['office']);
+        } else t_ok(true, 'this build stores rights elsewhere — the ticked case is covered by test_cross_office_1202');
+    }
+    t_ok(!function_exists('cross_office_right_barred'), 'B3 · no role is barred in code — the admin decides');
     t_ok(strpos($src('views/ops/schedule_board.php'), 'name="office"') !== false, 'B3 · the Board has the Office filter');
     t_ok(strpos($src('views/ops/availability.php'), 'class="rc-day-l">Day</label>') !== false, 'RC-05 · the day picker is named "Day"');
 
@@ -75,7 +80,7 @@ try {
     t_ok(strpos($src('lib/ops.php'), "'/invoicing?f=pending', 'warn', 'money'") !== false && strpos($src('views/ops/coord_home.php'), '/invoicing?f=credit') !== false,
          'XC-07 · "closed deputations to invoice" on Home / pending tasks; the credit tile opens its own list');
     t_ok(strpos($src('views/ops/invoicing.php'), 'executed by <?= e($r[\'office_name\']') !== false, 'XC-07 · each row says who executed and who invoices, with links to the deputation and the call');
-    t_ok(strpos($src('../docs/02-permission-matrix.md'), 'billing_scope_clause') !== false && strpos($src('../docs/02-permission-matrix.md'), 'cross_office_right_barred') !== false, 'Docs and code agree');
+    t_ok(strpos($src('../docs/02-permission-matrix.md'), 'billing_scope_clause') !== false && strpos($src('../docs/02-permission-matrix.md'), 'duly configurable by the admin') !== false, 'Docs and code agree');
 } finally {
     setting_set('team_role_by_role_1205', $oldFlag === '' ? '1' : $oldFlag);
     $_SESSION = $prev; $_GET = $prevGet; if (function_exists('current_user')) current_user(true); if (function_exists('ua')) ua(true);

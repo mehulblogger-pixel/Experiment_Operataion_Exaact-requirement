@@ -10705,16 +10705,10 @@ function ops_jobs($route, $method) {
 //  The person already on a deputation always stays visible, so a form never hides who it is.
 function can_see_other_office_engineers() {
     if (function_exists('is_master') && is_master()) return true;
-    //  Owner, 5 Dec 2026 (B3): "Inspectors of other offices cannot be accessed by the
-    //  coordinator in any way or manner … only some of the managers as the admin decides."
-    //  A Coordinator never has this — even if the box was ticked for the role or the person.
-    if (cross_office_right_barred()) return false;
+    //  Owner, 5 Dec 2026 (third message): "Every one can be given the access including
+    //  coordinator duly configurable by the admin." So the right alone decides — for a
+    //  Coordinator exactly as for a manager. Nobody has it until the admin ticks it.
     return function_exists('can') && can('ops.engineer.all_offices');
-}
-function cross_office_right_barred($role = null) {
-    $role = strtoupper((string) ($role ?? (function_exists('user_role') ? user_role() : '')));
-    if (function_exists('role_effective_key')) $role = (string) role_effective_key($role);
-    return $role === 'COORDINATOR';
 }
 // The office carrying out this deputation: the job's own, else the call's executing office,
 // else the contracting office (call_exec_office()).

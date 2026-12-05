@@ -82,8 +82,10 @@ and may counter it.
   answer 3 A). The every-pair table and "Waiting for your answer" stay below. Read-only.
 - **Resource screens and billing (owner, 5 Dec 2026, second message).** Availability, Capacity,
   Weekly bookings and the Board show **field engineers of your own office only**; the tick "Also show
-  office staff who can be deputed" adds coordinators and back-office people who can be sent. A
-  Coordinator never sees or deputes another office's engineers, on any screen or list. The day
+  office staff who can be deputed" adds coordinators and back-office people who can be sent. You
+  see and depute another office's engineers only if the admin has given you the right "other
+  offices' engineers" (off for everyone until the admin ticks it; owner, 5 Dec 2026) — and even
+  then every resource screen opens on your own office first. The day
   picker on Availability is named "Day". Billing: a closed deputation that **another office carried
   out for one of your calls** is now on your Billing snapshot, Invoice tracker and "To bill" (marked
   "executed by … · invoiced by …", with how long it has been closed), and counted under "closed
