@@ -80,6 +80,16 @@ and may counter it.
   any card, month or amount opens the **full list, one row per inspection** (or per call) with
   status / search filters and **Download Excel** (with the engineer and the invoice number,
   answer 3 A). The every-pair table and "Waiting for your answer" stay below. Read-only.
+- **Sheet 10 results (owner, 5 Dec 2026).** The Home boxes open exactly what they count:
+  **Open inspection calls** → Call register showing open calls only (`/calls?f=open`);
+  **Deputations closed this month** (was "Completed this month") → the deputations closed this
+  calendar month (`/jobs?f=closed_month`). On a phone the bottom bar (Home · Call register ·
+  Deputations · Schedule · My work) is on every screen, Billing and Money included. Every page has
+  **← Back** (the screen you came from) and **⌂ Home** in place of the breadcrumb, a **↑** button once
+  you scroll down, and a wide list keeps its sideways scrollbar at the bottom of the window. A closed
+  deputation not yet invoiced shows its last circle red, **Invoice pending** (a draft invoice still
+  counts as pending), then green **Invoiced**. On a report, "Reviewed by" / "Approved by" list only
+  people of the deputation's executing office.
 - **Call register (owner, 4 Dec 2026 — picture 2m223KMK v2).** Operations home → **Call register**
   button (also Work ▾ → Call register, the Operations tile and the phone bar). Each call has one
   colour, worked out from what is already recorded — **Waiting – contracting office** (nobody on it,

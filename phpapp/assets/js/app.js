@@ -2918,3 +2918,114 @@
   var cut=false,parts=[];c.querySelectorAll('.k,.k-lab,.l,.v,.k-val,.d,.k-sub,.dd').forEach(function(e){var t=(e.textContent||'').trim();if(t)parts.push(t);
   if(e.scrollHeight-e.clientHeight>3||e.scrollWidth-e.clientWidth>1)cut=true;});if(cut)c.setAttribute('title',parts.join(' — '));});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fill);else fill();window.addEventListener('resize',function(){clearTimeout(fill.t);fill.t=setTimeout(fill,300);});})();
+
+/* ============================================================================
+   G2 (owner, 5 Dec 2026, Q4): "← Back" takes ONE step back — to the exact screen you came
+   from — and "⌂ Home" sits beside it on every page (views/layout_top.php draws both).
+   The steps are remembered per browser tab (sessionStorage), so two tabs never mix.
+   · A form you just saved is not a step: after Save, Back goes to the screen before the form.
+   · Changing a filter on the same list replaces the step instead of adding one.
+   · Opened directly (nothing remembered), Back goes to the screen's parent (data-parent).
+   ============================================================================ */
+(function () {
+  var K = 'exTrail', P = 'exPosted', here = location.pathname + location.search, t = [];
+  function load() { try { t = JSON.parse(sessionStorage.getItem(K) || '[]'); if (!Array.isArray(t)) t = []; } catch (e) { t = []; } }
+  function save() { try { sessionStorage.setItem(K, JSON.stringify(t.slice(-40))); } catch (e) {} }
+  function path(u) { return String(u).split('?')[0]; }
+  function hasId(u) { return /[?&](id|call|job|q)=/.test(String(u)); }
+  load();
+  try { if (/\/login(\?|$)/.test(document.referrer || '')) t = []; } catch (e) {}
+  var posted = null; try { posted = sessionStorage.getItem(P); sessionStorage.removeItem(P); } catch (e) {}
+  if (posted && posted !== here && t.length && t[t.length - 1] === posted) t.pop();
+  var top = t[t.length - 1];
+  if (top !== here) {
+    if (t.length > 1 && t[t.length - 2] === here) t.pop();                         // came back with the browser's own Back
+    else if (top && path(top) === path(here) && !hasId(top) && !hasId(here)) t[t.length - 1] = here;   // same list, other filter
+    else t.push(here);
+  }
+  save();
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (f && String(f.method || '').toLowerCase() === 'post') { try { sessionStorage.setItem(P, here); } catch (x) {} }
+  }, true);
+  var b = document.getElementById('pgBack');
+  if (b) b.addEventListener('click', function (ev) {
+    load();
+    if (t.length > 1 && t[t.length - 1] === here) { ev.preventDefault(); t.pop(); var prev = t[t.length - 1]; save(); location.href = prev; }
+  });
+})();
+
+/* ============================================================================
+   G1 (owner, 5 Dec 2026): "↑ Top" — once you have scrolled down a long page a small round
+   button at the bottom-right takes you back to the top; it sits above the + New button and
+   the phone bottom bar, on phone, tablet and laptop.
+   G3 (owner, 5 Dec 2026): a list wider than the screen gets a sideways scrollbar pinned to
+   the bottom of the window while the list is in view — no need to scroll to the end of a
+   long list to move sideways. One shared fix for every wide list.
+   ============================================================================ */
+(function () {
+  function barH() {
+    var h = 0; document.querySelectorAll('.sxw-bn, .botnav').forEach(function (n) {
+      if (getComputedStyle(n).display === 'none' || getComputedStyle(n).position !== 'fixed') return;
+      var r = n.getBoundingClientRect(); if (r.height && r.bottom >= window.innerHeight - 2) h = Math.max(h, r.height);
+    }); return h;
+  }
+  // ---- G1 ↑ Top
+  var up = document.createElement('button');
+  up.type = 'button'; up.className = 'to-top'; up.id = 'toTop'; up.hidden = true;
+  up.setAttribute('aria-label', 'Go to the top of the page'); up.title = 'Go to the top';
+  up.innerHTML = '<span aria-hidden="true">↑</span>';
+  up.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); var m = document.querySelector('main'); if (m) { m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true }); } });
+  document.body.appendChild(up);
+  // ---- G3 floating sideways scrollbar
+  var fl = document.createElement('div'); fl.className = 'hs-float'; fl.hidden = true; fl.setAttribute('aria-hidden', 'true');
+  var inner = document.createElement('div'); fl.appendChild(inner); document.body.appendChild(fl);
+  var cur = null, lock = false;
+  function wrappers() {
+    var out = [];
+    document.querySelectorAll('main table').forEach(function (tb) {
+      var p = tb.parentElement;
+      while (p && p.tagName !== 'MAIN') {
+        var ox = getComputedStyle(p).overflowX;
+        if (ox === 'auto' || ox === 'scroll') { if (out.indexOf(p) < 0) out.push(p); break; }
+        p = p.parentElement;
+      }
+    });
+    return out;
+  }
+  var list = [];
+  function place() {
+    var vh = window.innerHeight, b = barH(), pick = null;
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i]; if (w.scrollWidth - w.clientWidth < 8) continue;
+      var r = w.getBoundingClientRect();
+      if (r.top < vh - b - 40 && r.bottom > vh - b) { pick = w; break; }   // its own scrollbar is below the fold
+    }
+    if (pick !== cur) { if (cur) cur.removeEventListener('scroll', fromWrap); cur = pick; if (cur) cur.addEventListener('scroll', fromWrap, { passive: true }); }
+    if (!cur) { fl.hidden = true; } else {
+      var rr = cur.getBoundingClientRect();
+      fl.hidden = false; fl.style.left = Math.max(0, rr.left) + 'px'; fl.style.width = Math.min(rr.width, window.innerWidth - Math.max(0, rr.left)) + 'px';
+      fl.style.bottom = b + 'px'; inner.style.width = cur.scrollWidth + 'px'; inner.style.height = '1px';
+      if (!lock) fl.scrollLeft = cur.scrollLeft;
+    }
+    // ↑ Top: shown after one screen of scrolling; above the bar, the floating scrollbar and a + New button
+    var show = window.scrollY > Math.max(500, vh * 0.8); up.hidden = !show;
+    if (show) {
+      var off = b + (fl.hidden ? 0 : fl.offsetHeight) + 16;
+      document.querySelectorAll('.fab-new').forEach(function (f) {
+        var cs = getComputedStyle(f); if (cs.position !== 'fixed' || cs.display === 'none') return;
+        var r2 = f.getBoundingClientRect(); if (r2.right > window.innerWidth - 90) off = Math.max(off, window.innerHeight - r2.top + 12);
+      });
+      up.style.bottom = off + 'px';
+    }
+  }
+  function fromWrap() { if (lock || !cur) return; lock = true; fl.scrollLeft = cur.scrollLeft; requestAnimationFrame(function () { lock = false; }); }
+  fl.addEventListener('scroll', function () { if (lock || !cur) return; lock = true; cur.scrollLeft = fl.scrollLeft; requestAnimationFrame(function () { lock = false; }); }, { passive: true });
+  var tick = false; function sched() { if (tick) return; tick = true; requestAnimationFrame(function () { tick = false; place(); }); }
+  function init() { list = wrappers(); place(); }
+  window.addEventListener('scroll', sched, { passive: true });
+  window.addEventListener('resize', function () { list = wrappers(); sched(); });
+  document.addEventListener('toggle', function () { list = wrappers(); sched(); }, true);   // <details> opened
+  document.addEventListener('click', function () { setTimeout(function () { list = wrappers(); sched(); }, 60); });   // tabs switched
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  window.addEventListener('load', init);
+})();

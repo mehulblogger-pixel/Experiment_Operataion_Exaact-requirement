@@ -25,9 +25,23 @@
     <div class="k-sub"><?= !empty($mine) ? 'showing these — clear filter' : 'submitted to me — click to act' ?></div>
   </a>
   <?php endif; ?>
+  <?php // UD-08 (owner, 5 Dec 2026): issued reports whose Release Note is still to be raised. ?>
+  <?php if ((int)($rnN ?? 0) > 0 || !empty($rnPend)): ?>
+  <a class="kpi" href="/documents<?= empty($rnPend) ? '?rn=pending' : '' ?>" style="text-decoration:none;<?= !empty($rnPend) ? 'outline:2px solid var(--warn);' : '' ?>border-color:var(--warn)">
+    <div class="k-lab" style="color:var(--warn)">Release Note pending</div>
+    <div class="k-val" style="color:var(--warn)"><?= (int)($rnN ?? 0) ?></div>
+    <div class="k-sub"><?= !empty($rnPend) ? 'showing these — clear filter' : 'issued, marked for a Release Note, none raised yet' ?></div>
+  </a>
+  <?php endif; ?>
 </div>
 <?php if (!empty($mine)): ?>
   <p class="sub" style="margin:8px 2px"><a href="/documents">← All reports</a> · showing only reports waiting on you to approve.</p>
+<?php endif; ?>
+<?php if (!empty($issMonth)): ?>
+  <p class="sub" style="margin:8px 2px"><a href="/documents">← All reports</a> · showing only reports issued in <?= e(date('F Y')) ?>.</p>
+<?php endif; ?>
+<?php if (!empty($rnPend)): ?>
+  <p class="sub" style="margin:8px 2px"><a href="/documents">← All reports</a> · showing only issued reports whose Release Note is still to be raised. Open one and use “Create Release Note”.</p>
 <?php endif; ?>
 
 <form method="get" action="/documents" class="chip-row" style="margin:10px 0;gap:6px">
@@ -55,7 +69,7 @@
         <td><?= e($r['client_disp'] ?: $r['client_name'] ?: '—') ?></td>
         <td><?= e($r['inspector_name'] ?: '—') ?></td>
         <td><?= e($r['inspection_date'] ?: '—') ?></td>
-        <td><span class="pill <?= idems_status_pill($r['status']) ?>"><?= e(lk_options_or('report_status', IDEMS_STATUS)[$r['status']] ?? $r['status']) ?></span><?= $r['finalized'] ? ' 🔒' : '' ?></td>
+        <td><span class="pill <?= idems_status_pill($r['status']) ?>"><?= e(lk_options_or('report_status', IDEMS_STATUS)[$r['status']] ?? $r['status']) ?></span><?= $r['finalized'] ? ' 🔒' : '' ?><?php if (!empty($r['rn_pending'])): ?> <span class="pill p-warn">Release Note pending</span><?php endif; ?></td>
       </tr>
       <?php endforeach; ?>
     </tbody>

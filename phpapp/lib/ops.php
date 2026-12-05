@@ -11463,9 +11463,10 @@ function ops_pending_tasks() {
             '📄', 'reports awaiting issue', 'approved reports to finalise', '/documents?status=APPROVED', 'ok');
     // To release — issued reports marked for a Release Note that have none yet.
     if (can('mod.idems.edit') || is_master_of('idems'))
-        $add($cnt("SELECT COUNT(*) $base AND COALESCE(d.finalized,0)=1 AND COALESCE(d.rn_to_issue,0)=1 AND d.type_code NOT IN ('RN','IRN')
-                   AND NOT EXISTS (SELECT 1 FROM report_docs r WHERE r.type_code='RN' AND r.deleted=0 AND r.release_of_id=d.id)", $scopeArgs),
-            '📋', 'to release', 'issued reports needing a Release Note', '/documents', 'info');
+        //  UD-08: counted under the register's own office rule (idems_doc_scope_sql), so the
+        //  number equals the rows /documents?rn=pending lists.
+        $add((function () use ($cnt) { [$dw, $da] = idems_doc_scope_sql(); return $cnt("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND $dw AND " . idems_rn_pending_sql('d'), $da); })(),
+            '📋', 'to release', 'issued reports needing a Release Note', '/documents?rn=pending', 'info');
 
     // ---- CR-03 (owner, 3 Dec 2026): inter-office credit waiting for MY office's answer ----
     if (function_exists('credit_waiting_for_me')) {

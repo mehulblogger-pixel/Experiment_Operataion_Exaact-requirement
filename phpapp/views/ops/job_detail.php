@@ -68,15 +68,22 @@
   $sbIdx = ['ALLOCATED' => 0, 'IN_PROGRESS' => 1, 'REPORT_PENDING' => 2, 'SUBMITTED' => 2, 'CLOSED' => 3][$sbKey] ?? 0;
   $sbInvoiced = !empty($job['invoice_raised']);
   if ($sbKey === 'CLOSED' && $sbInvoiced) $sbIdx = 5;
-  $sbSteps = ['Allocated', 'On site', T('report'), 'Closed', 'Invoiced'];
+  //  PH-15 (owner, 5 Dec 2026): a closed deputation not yet invoiced shows the last circle
+  //  red, "Invoice pending" (a draft invoice still counts as pending, named under it);
+  //  green "Invoiced" once an invoice is issued. A read of invoice_raised — no new status.
+  $sbInvPending = $sbKey === 'CLOSED' && !$sbInvoiced;
+  $sbDraftInv = '';
+  if ($sbInvPending) { try { $sbDraftInv = (string) ops_val("SELECT i.invoice_no FROM invoice_lines l JOIN invoices i ON i.id=l.invoice_id WHERE l.job_id=? AND i.status='DRAFT' ORDER BY i.id DESC LIMIT 1", [(int)$job['id']]); } catch (Throwable $e) {} }
+  $sbSteps = ['Allocated', 'On site', T('report'), 'Closed', $sbInvPending ? 'Invoice pending' : 'Invoiced'];
 ?>
 <div class="panel nextcard">
-  <div class="tabbar stepper stage-bar" role="img" aria-label="Stage: <?= e($sbKey === 'CLOSED' ? ($sbInvoiced ? 'Invoiced' : 'Closed') : $sbSteps[$sbIdx]) ?>"
+  <div class="tabbar stepper stage-bar" role="img" aria-label="Stage: <?= e($sbKey === 'CLOSED' ? ($sbInvoiced ? 'Invoiced' : 'Closed, invoice pending') : $sbSteps[$sbIdx]) ?>"
        style="--st-pct:<?= (int)min(100, ($sbIdx + 1) * 20) ?>%" data-step="Stage: <?= e(function_exists('job_stage_label') ? job_stage_label($job) : $sbSteps[$sbIdx]) ?>">
     <?php foreach ($sbSteps as $si => $sl):
           $done = $sbKey === 'CLOSED' ? ($si <= 3 || $sbInvoiced) : $si < $sbIdx;
-          $on   = !$done && ($sbKey === 'CLOSED' ? $si === 4 : $si === $sbIdx); ?>
-      <span class="tabbtn<?= $done ? ' done' : '' ?><?= $on ? ' on' : '' ?>"><span class="st-num"><?= $si + 1 ?></span><span class="st-lab"><?= e($sl) ?></span></span>
+          $on   = !$done && ($sbKey === 'CLOSED' ? $si === 4 : $si === $sbIdx);
+          $red  = $on && $sbInvPending && $si === 4; ?>
+      <span class="tabbtn<?= $done ? ' done' : '' ?><?= $on && !$red ? ' on' : '' ?><?= $red ? ' blocked' : '' ?>"><span class="st-num"><?= $si + 1 ?></span><span class="st-lab"><?= e($sl) ?><?php if ($red && $sbDraftInv !== ''): ?><small class="st-sub">Draft <?= e($sbDraftInv) ?></small><?php endif; ?></span></span>
     <?php endforeach; ?>
   </div>
   <?php if (in_array($sbKey, ['CANCELLED', 'ON_HOLD'], true)): ?>

@@ -121,7 +121,33 @@ These should always appear on inspector cards.
 Maximum **five** bottom navigation tabs. Recommended: **Home · Jobs · Messages ·
 Notifications · Profile.** Everything else goes under "More".
 
-#### Back means UP. Always. (ratified 2026-10-15)
+#### ← Back · ⌂ Home on every page (owner, 5 Dec 2026 — Q4; replaces the two rules below)
+
+The owner, after testing: "We must have a Back button which will take one step back — to the
+screen from which we came to that screen — instead of the Breadcrumb … with a Home button on all
+pages." So, binding from 5 Dec 2026:
+
+- Every screen shows **one row: ← Back and ⌂ Home** (`views/layout_top.php`). The breadcrumb
+  trail is **no longer drawn** (it confused more than it helped); the side menu still shows which
+  area you are in, and `nav_trail()` still decides each screen's parent.
+- **← Back goes to the exact screen you came from**, remembered per browser tab
+  (`assets/js/app.js`). A form you have just saved is not a step (Back goes to the screen before
+  the form); changing a filter on the same list replaces the step instead of adding one.
+- **Opened directly** (an e-mail link, a typed address, a new tab — nothing to go back to), ← Back
+  goes to the screen's parent (`nav_back_info()`, the earlier one-step-up rule), so it is never a
+  dead end.
+- **⌂ Home** goes to the person's own Home (`nav_home_url()`: Sales staff → Sales home; everyone
+  else → `/`, which is their role's Home).
+- **↑ Top (G1):** after one screen of scrolling a round ↑ button appears bottom-right on phone,
+  tablet and laptop, above the bottom bar and the + New button.
+- **Wide lists (G3):** a list wider than the screen shows its sideways scrollbar pinned to the
+  bottom of the window while the list is in view — one shared script for every wide list.
+- **Phone bottom bar on every screen (CD-05/06, Q2):** the set follows the role — Operations
+  (Home · Call register · Deputations · Schedule · My work), Finance (Home · To bill · Invoices ·
+  Receipts · My work), Managers & Director (Home · Approvals · Call register · Money · My work),
+  Sales (as before); the field engineer keeps theirs. An item shows only when the person may open it.
+
+#### Back means UP. Always. (ratified 2026-10-15 — SUPERSEDED by the owner on 5 Dec 2026, above; kept for the record)
 
 Every screen carries one back control, and it goes **one step up the breadcrumb
 trail** — to the screen this one sits inside. It never goes to the screen you

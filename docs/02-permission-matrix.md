@@ -184,6 +184,22 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   it. A deputation billed as a whole must also be closed; period billing (`billunit`) and the existing
   finance / admin override may bill an open one. Advance billing (quotation milestones) and receipts on
   account are not affected. No new permission.
+  **Owner's Sheet 10 results of 5 Dec 2026 (answers Q1–Q4, "Ok please proceed"). No permission is
+  added or widened; two lists are NARROWED.** **(1) Report sign-off people (PH-15 a).** The "Reviewed
+  by" / "Approved by" lists (`idems_signoff_people()`) now hold only people whose branch / business-unit
+  scope covers the report's **executing office** (`user_scope_covers()` on `idems_doc_exec_office()`) —
+  "we need review from the executing office only". **(2) "Finish setting up" (SL-01 / SL-04).** The
+  dashboard panel shows only to whoever can finish the set-up (`cockpit_can()`: settings.manage), the
+  same rule sign-in uses — no longer every manager. The administrator now lands on the Dashboard; the
+  panel there carries "Continue set-up" (SL-03, Q3). **(3) Read-only counts and filters.** The
+  coordinator's "Open inspection calls" and "Deputations closed this month" boxes open exactly what
+  they count (`opk_call_defs()['open']`, `opk_job_defs()['closed_month']`); "Release Note pending"
+  (`idems_rn_pending_sql()`) and the Reporting KPI cards (`idems_reporting_kpis()`) count under the
+  report register's own office rule. **(4) Phone bottom bar on every screen (CD-05/06, Q2).** The set
+  follows the role (`area_bn_role_area()`: Operations · Finance · Managers & Director · Sales); every
+  item still shows only when the person may open that screen. Admin changes each set in Settings.
+  **(5) ← Back · ⌂ Home on every page (G2, Q4)**, ↑ Top (G1) and the pinned sideways scrollbar (G3) are
+  navigation only.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

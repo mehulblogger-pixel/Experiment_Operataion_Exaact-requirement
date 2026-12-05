@@ -37,6 +37,14 @@ $multi = count($d['sections']) > 1 || ($d['sections'] && $d['sections'][0]['labe
     <p class="sub" style="margin:2px 0 0"><?= e($d['sub']) ?></p>
   </div>
 </div>
+<?php //  UD-01 (owner, 5 Dec 2026): the Reporting home opens with the app's standard KPI cards;
+      //  each card opens the report register filtered to exactly what it counts.
+  if (($d['key'] ?? '') === 'reporting' && function_exists('idems_reporting_kpis') && can('mod.idems.view')):
+    require_once __DIR__ . '/_sxw_ui.php'; ?>
+<div class="sxw-kp rp-kpis" style="--n:5;margin:4px 0 6px">
+  <?php foreach (idems_reporting_kpis() as $k => [$lab, $n, $hint, $href, $tone, $ic]) echo sxw_kpi_html($tone, $ic, 'rp-' . $k, $lab, (string)(int)$n, $hint, $href); ?>
+</div>
+<?php endif; ?>
 
 <?php include __DIR__ . '/_glance_strip.php'; ?>
 <?= function_exists('ops_render_pending_tasks') ? ops_render_pending_tasks() : '' ?>

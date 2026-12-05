@@ -592,6 +592,14 @@ function ops_area_home($area, $method) {
 //     geofence, same server time. Nobody who could not punch before can now.
 // ============================================================================
 
+// Would the dispatcher's module gate let this person through this address? (ops_route_module_map)
+function area_route_open($route) {
+    $base = ltrim((string) strtok((string) $route, '?#'), '/');
+    if ($base === '') return true;
+    $mod = function_exists('ops_route_module_map') ? (ops_route_module_map()[$base] ?? null) : null;
+    if ($mod === null && function_exists('ops_module_family')) $mod = ops_module_family($base);
+    return !$mod || can("mod.$mod.view");
+}
 // The screens of one area this person may open, keyed by route:
 // route => ['label','route','section','count'?]. Cached per request and person.
 function area_screen_tiles($area) {
@@ -602,13 +610,7 @@ function area_screen_tiles($area) {
     //  Test-book findings F-01 / F-02 (21 Nov 2026): a tile whose screen would refuse this person
     //  at the door is left out — the dispatcher's own first question, the route's module gate
     //  (ops_route_module_map).
-    $modOk = function ($route) {
-        $base = ltrim((string) strtok((string) $route, '?#'), '/');
-        if ($base === '') return true;
-        $mod = function_exists('ops_route_module_map') ? (ops_route_module_map()[$base] ?? null) : null;
-        if ($mod === null && function_exists('ops_module_family')) $mod = ops_module_family($base);
-        return !$mod || can("mod.$mod.view");
-    };
+    $modOk = 'area_route_open';
     $t = [];
     if ($area === 'operations') {
         foreach ((function_exists('ops_nav_index') ? ops_nav_index() : []) as $e)
@@ -666,9 +668,14 @@ function area_bar_all($area, $current = '') {
 // ---- Phone bottom bar: the setting -----------------------------------------
 //  Sets per area. "field" is the field engineer's bar (the one that replaced the
 //  drawer on a phone — layout_bottom.php); everyone else gets "office".
+//  CD-05 / CD-06 (owner, 5 Dec 2026, Q2 "Yes in all the user screens appropriate to their
+//  role"): the bar is on EVERY screen of a signed-in office person, and which set they get
+//  follows their role (area_bn_role_area) — Operations, Finance, Managers & Director, Sales.
 const AREA_BN_SETS = [
-    'sales'      => ['office' => 'Everyone who opens Sales'],
-    'operations' => ['office' => 'Office staff (Operations screens)', 'field' => 'Field staff (inspectors) — on every screen'],
+    'sales'      => ['office' => 'Sales staff — on every screen'],
+    'operations' => ['office' => 'Operations staff (Coordinator, Asst. Manager, Operation Manager) — on every screen', 'field' => 'Field staff (inspectors) — on every screen'],
+    'money'      => ['office' => 'Finance — on every screen'],
+    'managers'   => ['office' => 'Managers and Director (Branch Manager, Business Unit Head, Director, Quality / Technical Head, Admin) — on every screen'],
 ];
 //  Today's items as the starting point (the Operations ones as approved in the
 //  Batch 1 design, 22 Nov 2026). An administrator changes them on Settings.
@@ -676,7 +683,24 @@ const AREA_BN_DEFAULTS = [
     'sales'      => ['office' => ['/sales-home', '/leads', '/sales-board', '/sales-today', '/sales-dashboard']],
     'operations' => ['office' => ['/operations', '/calls', '/jobs', '/schedule', '/my-work'],
                      'field'  => ['/', '/my-jobs', '/vouchers', '/my-work']],
+    'money'      => ['office' => ['/', '/to-bill', '/invoices', '/receipts', '/my-work']],
+    'managers'   => ['office' => ['/', '/approvals', '/calls', '/money', '/my-work']],
 ];
+
+//  Which office set a person gets (CD-05/06). A role the list does not name (a custom role
+//  is first read as the built-in role it is based on) gets the Operations set. Field
+//  engineers keep their own bar (layout_bottom.php). Grants nothing: each item still shows
+//  only when the person may open that screen.
+function area_bn_role_area($u = null) {
+    $u = $u ?: (function_exists('current_user') ? current_user() : null);
+    if (!$u) return '';
+    $role = !empty($u['is_superuser']) ? 'MASTER_ADMIN' : strtoupper((string) ($u['role'] ?? ''));
+    if (function_exists('role_effective_key')) $role = role_effective_key($role);
+    if (defined('SALES_ROLES') && in_array($role, SALES_ROLES, true)) return 'sales';
+    if ($role === 'FINANCE') return 'money';
+    if (in_array($role, ['MASTER_ADMIN', 'ADMIN', 'BUSINESS_DIRECTOR', 'SBU_HEAD', 'BRANCH_MANAGER', 'BRANCH_APP_MANAGER', 'QUALITY_HEAD', 'TECHNICAL_HEAD'], true)) return 'managers';
+    return 'operations';
+}
 const AREA_BN_MAX = 5;
 
 // The screens a set may offer: [route => label]. For an office set, the area's
@@ -688,6 +712,23 @@ function area_bn_candidates($area, $set) {
         '/' => 'Home', '/my-jobs' => 'My ' . $T('job', 'Jobs'), '/vouchers' => $T('voucher', 'Vouchers'), '/my-work' => 'My Work',
         '/documents' => 'My ' . $T('report', 'Reports'), '/endorsements' => $T('endorsement', 'Endorsements'),
     ];
+    //  CD-05/06: Finance and the Managers' sets. Home ('/') is everyone's own Home.
+    if ($area === 'money' || $area === 'managers') {
+        $out = ['/' => 'Home'];
+        if ($area === 'managers') {
+            if (function_exists('approvals_hub_can_view') && approvals_hub_can_view()) $out['/approvals'] = 'Approvals';
+            foreach (area_screen_tiles('operations') as $r => $tile) $out[$r] = $tile['label'];
+            if (function_exists('call_register_label') && isset($out['/calls'])) $out['/calls'] = call_register_label();
+            if (function_exists('ops_area_has') && ops_area_has('money')) $out['/money'] = 'Money';
+        }
+        foreach (area_screen_tiles('money') as $r => $tile) $out[$r] = $out[$r] ?? $tile['label'];
+        if (function_exists('ops_area_has') && ops_area_has('money')) {
+            foreach (['/to-bill' => 'To bill', '/invoices' => 'Invoices', '/receipts' => 'Receipts'] as $r => $l)
+                if (!isset($out[$r]) && area_route_open($r)) $out[$r] = $l;
+        }
+        $out['/my-work'] = 'My Work';
+        return $out;
+    }
     $out = [];
     $names = [];
     foreach (area_bar_order($area) as [$r, $l]) $names[$r] = $l;
@@ -749,7 +790,10 @@ function area_bn_look($route, $label) {
           '/schedule' => ['Schedule', 'cal'], '/my-work' => ['My work', 'task'], '/vouchers' => [$T('voucher', 'Vouchers'), 'rupee'],
           '/availability' => ['Availability', 'users'], '/timesheet' => ['Timesheet', 'clock'], '/analytics' => ['Dashboards', 'chart'],
           //  Owner, 3 Dec 2026 (answer 7) — the resource screens, with the icons of their tab strip.
-          '/capacity-outlook' => ['Capacity', 'chart'], '/schedule-register' => ['Weekly bookings', 'list']];
+          '/capacity-outlook' => ['Capacity', 'chart'], '/schedule-register' => ['Weekly bookings', 'list'],
+          //  CD-05/06 — Finance and Managers' items.
+          '/' => ['Home', 'home'], '/approvals' => ['Approvals', 'checkc'], '/money' => ['Money', 'rupee'],
+          '/to-bill' => ['To bill', 'rupee'], '/invoices' => ['Invoices', 'file'], '/receipts' => ['Receipts', 'check']];
     return $m[$route] ?? [$label, 'file'];
 }
 
@@ -760,7 +804,8 @@ function area_bn_items($area, $set = 'office') {
     $names = area_bn_candidates($area, $set);
     $out = [];
     foreach (area_bn_routes($area, $set) as $r) {
-        if ($r !== '/my-work' && !isset($tiles[$r])) continue;
+        //  Only a screen this person may open: the candidates are built from their own tiles.
+        if ($r !== '/my-work' && !isset($tiles[$r]) && !(($area === 'money' || $area === 'managers') && isset($names[$r]))) continue;
         [$lab, $ic] = area_bn_look($r, $names[$r] ?? ($tiles[$r]['label'] ?? $r));
         $out[] = [$r, $ic, $lab];
     }

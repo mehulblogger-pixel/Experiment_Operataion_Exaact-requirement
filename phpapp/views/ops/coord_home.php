@@ -19,13 +19,13 @@ $tile = function ($n, $label, $icon, $tone, $href, $sub = '') {
     return sxw_kpi_html($tone, $icon, 'cd-' . $icon, $label, (string)(int)$n, $sub, $href);
 };
 $tiles8 = [
-    [$k['open'] ?? 0, 'Open ' . Tlp('call'), 'file', 'info', '/calls'],
+    [$k['open'] ?? 0, 'Open ' . Tlp('call'), 'file', 'info', '/calls?f=open'],
     [$k['no_engineer'] ?? 0, 'Waiting for ' . Tl('engineer'), 'users', 'warn', '/calls?f=no_engineer'],
     [$k['today'] ?? 0, 'Due today', 'cal', 'ok', '/jobs?f=today'],
     [$k['wo_overdue'] ?? 0, 'Overdue', 'alert', 'bad', '/calls?f=wo_overdue', ($k['jobs_overdue'] ?? 0) ? '+' . (int)$k['jobs_overdue'] . ' ' . Tlp('job') . ' past end' : ''],
     [$k['to_write'] ?? 0, 'Reports to write', 'pen', 'purple', '/jobs?f=to_write'],
     [$k['signoff'] ?? 0, 'Reports to sign off', 'checkc', 'purple', '/jobs?f=signoff'],
-    [$k['done_month'] ?? 0, 'Completed this month', 'check', 'ok', '/jobs?f=closed'],
+    [$k['done_month'] ?? 0, TP('job') . ' closed this month', 'check', 'ok', '/jobs?f=closed_month'],
 ];
 if (!empty($d['money'])) $tiles8[] = [$d['money']['pending'] ?? 0, 'Ready to bill', 'rupee', 'info', '/invoicing'];
 $tiles6 = [$tiles8[1], $tiles8[2], $tiles8[3], $tiles8[6], $tiles8[4], [$k['clar'] ?? 0, 'Clarifications', 'msg', 'info', '/calls?f=clarification']];

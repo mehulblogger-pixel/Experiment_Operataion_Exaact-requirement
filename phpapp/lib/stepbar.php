@@ -56,16 +56,19 @@ function stepbar(array $steps, array $opts = []) {
     $hasBody = false; foreach ($steps as $s) if (trim((string)($s['body'] ?? '')) !== '') $hasBody = true;
     $esc = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
 
-    //  More than six circles do not fit a phone side by side: the row then scrolls sideways
-    //  (each circle keeps a readable width) instead of squeezing the names.
+    //  More than six circles do not fit a phone side by side: the row then wraps onto two
+    //  rows (SL-03, owner 5 Dec 2026 — it used to scroll sideways).
     $h  = '<div class="sbar' . ($n > 6 ? ' sbar-many' : '') . (!empty($opts['class']) ? ' ' . $esc($opts['class']) : '') . '" data-sbar id="' . $id . '">';
-    $h .= '<div class="sbar-track" style="--n:' . $n . '"' . ($hasBody ? ' role="tablist"' : ' role="list"')
+    //  SL-03 (owner, 5 Dec 2026): a long bar wraps onto two rows on a phone instead of
+    //  sliding sideways — --half is the number of circles on the first row.
+    $h .= '<div class="sbar-track" style="--n:' . $n . ';--half:' . (int) ceil($n / 2) . '"' . ($hasBody ? ' role="tablist"' : ' role="list"')
         . ' aria-label="' . $esc($opts['aria'] ?? 'Steps') . '">';
     foreach ($steps as $i => $s) {
         $st   = (string)($s['state'] ?? 'todo');
         if (!isset(STEPBAR_WORDS[$st])) $st = 'todo';
         $prev = $i > 0 ? (string)($steps[$i - 1]['state'] ?? '') : '';
-        $cls  = 'sbar-step st-' . $st . ($prev === 'done' ? ' prev-done' : '') . ($i === $sel && $hasBody ? ' sel' : '');
+        $cls  = 'sbar-step st-' . $st . ($prev === 'done' ? ' prev-done' : '') . ($i === $sel && $hasBody ? ' sel' : '')
+              . ($n > 6 && $i === (int) ceil($n / 2) ? ' sbar-row2' : '');
         $dot  = $st === 'done' ? '✓' : ($st === 'blocked' ? '!' : (string)($i + 1));
         $cap  = trim((string)($s['short'] ?? '')) !== '' ? $s['short'] : ($s['label'] ?? '');
         $word = $s['word'] ?? STEPBAR_WORDS[$st];

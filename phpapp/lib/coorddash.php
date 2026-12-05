@@ -47,7 +47,7 @@ function cd_data() {
     $num = function ($sql, $a = []) { try { return (int) ops_val($sql, $a); } catch (Throwable $e) { return 0; } };
 
     $k = [
-        'open'       => $num("SELECT COUNT(*) FROM calls c WHERE $cScope AND " . opk_call_live_sql('c')),
+        'open'       => opk_count_calls('open', $off),
         'no_engineer'=> opk_count_calls('no_engineer', $off),
         'ready'      => opk_count_calls('ready', $off),
         'clar'       => opk_count_calls('clarification', $off),
@@ -57,7 +57,7 @@ function cd_data() {
         'jobs_overdue' => opk_count_jobs('jobs_overdue'),
         'to_write'   => opk_count_jobs('to_write'),
         'signoff'    => opk_count_jobs('signoff'),
-        'done_month' => $num("SELECT COUNT(*) FROM jobs j WHERE $jw AND COALESCE(j.closed_flag,0)=1 AND SUBSTR(COALESCE(j.closed_at,''),1,10) BETWEEN ? AND ?", array_merge($ja, [$m0, $m1])),
+        'done_month' => opk_count_jobs('closed_month'),
         //  Client confirmation asked for and not yet given, on an open deputation (data: jobs.client_confirm_*).
         'confirm'    => $num("SELECT COUNT(*) FROM jobs j WHERE $jw AND " . opk_job_live_sql('j') . " AND COALESCE(j.closed_flag,0)=0 AND COALESCE(j.client_confirm_required,0)=1 AND COALESCE(j.client_confirmed,0)=0", $ja),
     ];

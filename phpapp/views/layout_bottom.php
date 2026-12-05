@@ -28,7 +28,12 @@
     <a class="bn" href="<?= e($bnPunch['href']) ?>" data-punch="<?= e($bnPunch['next']) ?>"><?= rec_icon('pin') ?><em><?= e($bnPunch['label']) ?></em></a>
     <?php endif; ?>
   </nav>
-<?php endif; ?>
+<?php else:
+  //  CD-05/06 (owner, 5 Dec 2026): every other signed-in office person has the phone bottom
+  //  bar on EVERY screen, with the set for their role. A view that already drew it is left alone.
+  require_once __DIR__ . '/ops/_rec_ui.php'; require_once __DIR__ . '/ops/_sxw_ui.php';
+  if (function_exists('sxw_bottom')) sxw_bottom('/' . ($cur ?? trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/')));
+endif; ?>
 <?php endif; ?>
 <?php
   // DEF-SAL-036 — what was typed before a session time-out (or a stale-page refusal) is put back

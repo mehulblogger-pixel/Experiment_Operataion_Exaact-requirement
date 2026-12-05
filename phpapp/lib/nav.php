@@ -673,6 +673,16 @@ function nav_sales_home_button($cur, $back = null, array $get = null) {
 }
 //  The Back button's words. Back to the Sales menu page reads "All Sales screens"
 //  (it read "← Sales", which looked like a twin of the Sales home button).
+//  G2 (owner, 5 Dec 2026): where ⌂ Home goes — the person's own Home. Sales staff land on
+//  Sales home (when they may open it); everyone else on / (which already serves each role's
+//  Home: the coordinator dashboard, the engineer's Home, the dashboard).
+function nav_home_url() {
+    $u = function_exists('current_user') ? current_user() : null;
+    $role = $u ? strtoupper((string) ($u['role'] ?? '')) : '';
+    if (function_exists('role_effective_key')) $role = role_effective_key($role);
+    if (defined('SALES_ROLES') && in_array($role, SALES_ROLES, true) && function_exists('sx_can') && sx_can()) return '/sales-home';
+    return '/';
+}
 function nav_back_words($back) {
     $u = trim((string) ($back['url'] ?? ''), '/');
     return $u === 'sales' ? 'All Sales screens' : (string) ($back['label'] ?? '');

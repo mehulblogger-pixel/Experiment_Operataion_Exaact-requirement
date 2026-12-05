@@ -150,9 +150,13 @@ function ops_landing_decide($user, $onboardingSeen = false, $roleLandingUsed = f
     //    coordinator or finance person was sent to the admin's "Invite your team ·
     //    Raise your first work order" list at every sign-in). Everyone else goes
     //    straight to their own Home. /welcome itself still opens for anyone.
+    //    SL-03 (owner, 5 Dec 2026, Q3 "Yes, but if it is first time or something is pending
+    //    the setup link shall be easily accessible"): the administrator now lands on the
+    //    Dashboard too; while set-up is unfinished the Dashboard's "Finish setting up"
+    //    panel sits at the top with a "Continue set-up" button. No redirect.
     if (!$onboardingSeen && function_exists('onboarding_incomplete') && function_exists('cockpit_can') && cockpit_can() && onboarding_incomplete()) {
-        return ['route' => '/workspace/setup', 'mode' => 'cockpit',
-                'why' => 'setup incomplete and this person can complete it'];
+        return ['route' => '', 'mode' => 'dashboard',
+                'why' => 'setup incomplete — the Dashboard shows the Finish setting up panel with its link'];
     }
 
     // 2. A configured personal or role landing — once per session, and only ever

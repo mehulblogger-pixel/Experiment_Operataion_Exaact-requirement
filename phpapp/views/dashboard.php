@@ -25,8 +25,11 @@
   //  that level, so this advertises nothing a viewer could not already open,
   //  and it grants nothing. Once every step is done it stops taking up room and
   //  becomes a single line that can be opened again.
+  //  SL-01 / SL-04 (owner, 5 Dec 2026): only the person who can finish the set-up sees
+  //  this panel — the same rule the sign-in uses (cockpit_can: settings.manage), not every
+  //  manager. A Branch Manager or Director without that right no longer sees it.
   $sjShow = function_exists('setup_journey')
-            && (function_exists('is_admin_level') ? is_admin_level() : false);
+            && (function_exists('cockpit_can') ? cockpit_can() : false);
   if ($sjShow):
       $sjSteps = setup_journey();
       $sjLeft  = array_values(array_filter($sjSteps, fn($x) => !$x['done']));
@@ -59,6 +62,7 @@
       <span class="pill p-info"><?= (int)$sjDone ?> of <?= count($sjSteps) ?> done</span></div>
     <p class="muted" style="margin:0 0 10px;font-size:13.5px">The order matters — each one is needed by the next.
       You can stop at any point and come back; this panel remembers where you are.</p>
+    <p style="margin:0 0 10px"><a class="btn" href="/workspace/setup">Continue set-up →</a></p>
     <?= ops_setup_bar($sjSteps, 'sj') ?>
   </div>
   <?php else: ?>

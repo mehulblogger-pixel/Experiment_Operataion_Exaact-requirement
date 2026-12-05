@@ -513,6 +513,8 @@
             //  module → record), one click at a time, back to where you started. Hidden
             //  when there is nothing to go back to (a fresh tab / deep link, or the home
             //  screen), so it never dead-ends. Absolute position stays on the breadcrumbs. ?>
+      <?php // G2 (owner, 5 Dec 2026): the page's own ← Back (below) is the one back control; this
+            //  top-bar arrow (history.back()) is kept only for a screen without that row. ?>
       <button class="nav-toggle tb-back" id="tbBack" type="button" aria-label="Back one step" title="Back one step" onclick="history.back()" hidden style="font-weight:700">←</button>
       <a class="tb-brand" href="/"><?= e(app_name()) ?></a>
       <?php // Records, not screens. The box in the rail below filters the MENU;
@@ -550,7 +552,7 @@
     </header>
     <script>(function(){var b=document.getElementById('tbBack');if(!b)return;
       // Show it once we're at least one step into the app (not a fresh tab), and not on home.
-      try{ if(history.length>1 && location.pathname!=='/' && location.pathname!=='') b.hidden=false; }catch(e){}
+      document.addEventListener('DOMContentLoaded',function(){ try{ if(history.length>1 && location.pathname!=='/' && location.pathname!=='' && !document.getElementById('pgBack')) b.hidden=false; }catch(e){} });
     })();</script>
     <?php // Web-first punch bar: a field engineer punches in/out for today from
           // the very top of the app on any device — no Android app, no job screen.
@@ -613,8 +615,6 @@
       //  $nav_leaf is the record's own name when the handler knows it
       //  ("INQ-2026-014"), passed through view(); $nav_crumbs = false turns the
       //  trail off for a screen that genuinely has no parent (sign-in, setup).
-      $__trail = (function_exists('nav_trail') && ($nav_crumbs ?? true) && $cur !== '')
-                 ? nav_trail($cur, $nav_leaf ?? null) : [];
       //  ---- UAT 1.3.5 / 1.5.5 / 1.6.1 / 1.6.4 / 1.7.1 — ONE STEP BACK --------
       //
       //  Reported eight separate times in one session, in the owner's words:
@@ -632,29 +632,32 @@
       //  their own button from it. The other 129 screens had nothing. Drawing it
       //  here gives every screen the same control, in the same place, and a new
       //  screen gets one without anybody remembering to add it.
+      //  ---- G2 (owner, 5 Dec 2026, Q4): "a Back button which will take one step back — to
+      //  the screen from which we came — instead of the Breadcrumb … with a Home button on all
+      //  pages." ONE row on every screen: ← Back and ⌂ Home. The breadcrumb trail is no longer
+      //  drawn (nav_trail() still decides each screen's parent, used below).
+      //  Back = the exact screen you came from, remembered per browser tab by app.js
+      //  (a form you just saved is skipped). Opened directly, with nothing to go back to, it
+      //  goes to the screen's parent — nav_back_info(), the old one-step-up rule.
       $__back = (function_exists('nav_back_info') && ($nav_crumbs ?? true) && $cur !== '')
                 ? nav_back_info($cur) : null;
-      if ($__back && !empty($__back['url']) && trim($__back['url'], '/') !== $cur):
-          $__bw = function_exists('nav_back_words') ? nav_back_words($__back) : $__back['label'];
-?>      <div class="crumbrow"><a class="crumb-back" href="<?= e($__back['url']) ?>"
-         title="Back to <?= e($__bw) ?>">&larr; <?= e($__bw) ?></a>
-<?php endif;
+      if ($__back !== null):
+          $__bUrl = (!empty($__back['url']) && trim($__back['url'], '/') !== $cur) ? $__back['url'] : '/';
+          $__bw = function_exists('nav_back_words') ? nav_back_words($__back) : ($__back['label'] ?? 'Home');
+          $__home = function_exists('nav_home_url') ? nav_home_url() : '/';
+?>      <div class="crumbrow navrow"><a class="crumb-back" id="pgBack" href="<?= e($__bUrl) ?>" data-parent="<?= e($__bUrl) ?>"
+         title="Back to the screen you came from" aria-label="Back to the screen you came from">&larr; Back</a>
+        <a class="crumb-back crumb-home" href="<?= e($__home) ?>" title="Home" aria-label="Home">&#8962; Home</a>
+<?php
       //  Owner, 22 Nov 2026 (design request 7a): on every Sales screen a "Sales home"
       //  button sits beside Back, in the same place, for anyone who may open Sales home.
       //  OS22-02 (owner, 26 Nov 2026): also the customer register's Sales view and a client
       //  page / 360 opened from Sales — one rule, lib/nav.php nav_sales_home_button().
-      if (($nav_crumbs ?? true) && function_exists('nav_sales_home_button') && nav_sales_home_button($cur, $__back)): ?>
-      <a class="crumb-back crumb-sales-home" href="/sales-home" title="Sales home">&#8962; Sales home</a>
-<?php endif;
-      if (count($__trail) > 1): ?>
-      <nav class="crumbs" aria-label="Breadcrumb"><?php
-        foreach ($__trail as $__i => $__c):
-          if ($__i) echo ' › ';
-          if (!empty($__c['url'])) { ?><a href="<?= e($__c['url']) ?>"><?= e($__c['label']) ?></a><?php }
-          else { ?><span aria-current="page"><?= e($__c['label']) ?></span><?php }
-        endforeach; ?></nav>
-<?php endif;
-      if (isset($__bw)) echo '</div>'; ?>
+      if (($nav_crumbs ?? true) && $__home !== '/sales-home' && function_exists('nav_sales_home_button') && nav_sales_home_button($cur, $__back)): ?>
+        <a class="crumb-back crumb-sales-home" href="/sales-home" title="Sales home">&#8962; Sales home</a>
+<?php endif; ?>
+      </div>
+<?php endif; ?>
 <?php else: ?>
 <main class="container">
 <?php endif; ?>

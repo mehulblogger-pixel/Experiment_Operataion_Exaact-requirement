@@ -111,6 +111,9 @@ function opk_call_defs() {
         //  filters like the others — the same reading as opk_progress_label()'s "Closed".
         'closed'        => ['Closed', 'every ' . $jL . ' closed, or the ' . (function_exists('Tl') ? Tl('call') : 'inspection call') . ' closed',
                             "(COALESCE(c.status,'')='CLOSED' OR $st='CLOSED' OR $done) AND COALESCE(c.status,'') NOT IN ('CANCELLED','REJECTED') AND $st NOT IN ('CANCELLED','REJECTED')"],
+        //  CD-02 (owner, 5 Dec 2026): the coordinator's "Open inspection calls" box opens exactly
+        //  what it counts — every call not closed, cancelled or rejected.
+        'open'          => ['Open ' . $cP, 'not closed, cancelled or rejected', $live],
         'critical'      => ['Critical', 'flagged priority, still open',
                             "$live AND NOT $done AND c.priority='CRITICAL'"],
     ];
@@ -131,6 +134,10 @@ function opk_job_defs() {
         'jobs_overdue' => [$jPU . ' overdue', 'planned end passed, still open',
                            "$live AND COALESCE(j.closed_flag,0)=0 AND COALESCE(NULLIF(j.inspection_end_date,''), j.scheduled_date,'')<>''"
                            . " AND COALESCE(NULLIF(j.inspection_end_date,''), j.scheduled_date)<'" . $today . "'"],
+        //  CD-02 (owner, 5 Dec 2026): the "Deputations closed this month" box and the list it
+        //  opens read the same rule — closed on a date in this calendar month.
+        'closed_month' => [$jPU . ' closed this month', 'closed between ' . date('j M', strtotime(date('Y-m-01'))) . ' and ' . date('j M', strtotime(date('Y-m-t'))),
+                           "COALESCE(j.closed_flag,0)=1 AND SUBSTR(COALESCE(j.closed_at,''),1,10) BETWEEN '" . date('Y-m-01') . "' AND '" . date('Y-m-t') . "'"],
         'signoff'      => ['Reports awaiting sign-off', 'closed ' . $jP . ', report not yet signed off',
                            "COALESCE(j.closed_flag,0)=1 AND j.report_approval='PENDING'"],
         // The predicate is built by opk_to_write_sql() only when it is asked for

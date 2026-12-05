@@ -69,12 +69,20 @@ function sxw_nav($current, $area = 'sales') {
 //  starting from today's set. An item shows only when the person may open it.
 //  Punch in / out is added for anyone who may punch today (existing rules, lib/trust.php).
 //  Drawn OUTSIDE the page's container so position:fixed is the screen's, not the container's.
+//  CD-05/06 (owner, 5 Dec 2026): the set follows the PERSON's role (area_bn_role_area), on
+//  every screen — a coordinator keeps Home · Call register · Deputations · Schedule · My work
+//  whether they are on a call, on Billing or on Money. Drawn once per page; layout_bottom.php
+//  draws it on every screen whose view did not.
 function sxw_bottom($current, $due = null, $area = 'sales') {
+    if (!empty($GLOBALS['__sxw_bn_drawn'])) return;
+    if (function_exists('area_bn_role_area') && ($ra = area_bn_role_area()) !== '') $area = $ra;
     $items = function_exists('area_bn_items') ? area_bn_items($area, 'office') : [];
     $punch = function_exists('area_bn_punch') ? area_bn_punch() : null;
     if (!$items && !$punch) return;
+    $GLOBALS['__sxw_bn_drawn'] = true;
     $n = count($items) + ($punch ? 1 : 0);
-    echo '<nav class="sxw-bn" aria-label="' . e($area === 'operations' ? 'Operations' : 'Sales') . ' — quick switch" style="--n:' . $n . '">';
+    $aria = ['operations' => 'Operations', 'sales' => 'Sales', 'money' => 'Finance', 'managers' => 'Managers'][$area] ?? 'Office';
+    echo '<nav class="sxw-bn" aria-label="' . e($aria) . ' — quick switch" style="--n:' . $n . '">';
     //  Owner, 2 Dec 2026: for a Coordinator / Assistant Manager the Operations bar's
     //  "Home" is their own Home (the coordinator dashboard at /), not a second one.
     $coordHome = $area === 'operations' && function_exists('coord_home_for') && coord_home_for();

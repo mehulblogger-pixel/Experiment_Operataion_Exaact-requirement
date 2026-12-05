@@ -61,11 +61,12 @@ t_eq($d['route'], '',           'B · rendered in place, not redirected — unch
 $ceiling('operations,reporting'); $login($masterId);
 $d = ops_landing_decide(current_user(), true, true);
 t_eq($d['mode'], 'dashboard', 'B · a company with Operations keeps the dashboard');
-// Setup incomplete + can complete it -> the cockpit; otherwise the welcome page.
+// Setup incomplete + can complete it -> owner, 5 Dec 2026 (SL-03 Q3): the Dashboard, whose
+// "Finish setting up" panel carries the set-up link; no redirect to the Admin set-up page.
 if (function_exists('onboarding_incomplete') && onboarding_incomplete()) {
     $d = ops_landing_decide(current_user(), false, true);
-    t_ok(in_array($d['mode'], ['cockpit', 'welcome'], true), 'B · unfinished setup orients the user first');
-    t_ok($d['route'] !== '', 'B · and names the screen to go to');
+    t_eq($d['mode'], 'dashboard', 'B · unfinished setup: the administrator lands on the Dashboard (SL-03)');
+    t_ok($d['route'] === '' && strpos((string)$d['why'], 'Finish setting up') !== false, 'B · and the set-up link is on the Dashboard panel');
 } else {
     t_ok(true, 'B · this workspace reports setup complete — the orientation branch is covered by A/C');
 }

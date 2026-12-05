@@ -5087,6 +5087,28 @@ function ops_idems_vendors($route, $method) {
     return true;
 }
 
+//  UD-08 (owner, 5 Dec 2026): "Release Note pending" — an issued report marked for a Release
+//  Note that has none yet. ONE rule for the My Work count, the Reporting card and the register
+//  filter (/documents?rn=pending), so the number and the list always agree.
+function idems_rn_pending_sql($d = 'd') {
+    return "(COALESCE($d.finalized,0)=1 AND COALESCE($d.rn_to_issue,0)=1 AND $d.type_code NOT IN ('RN','IRN')"
+         . " AND NOT EXISTS (SELECT 1 FROM report_docs rnp WHERE rnp.type_code='RN' AND rnp.deleted=0 AND rnp.release_of_id=$d.id))";
+}
+//  UD-01 (owner, 5 Dec 2026): the Reporting home's KPI cards. Each card's number is the
+//  register filter it opens, under the register's own office rule. [key => [label, n, hint, href, tone, icon]]
+function idems_reporting_kpis() {
+    [$w, $a] = idems_doc_scope_sql();
+    $n = function ($cond, $extra = []) use ($w, $a) { try { return (int) ops_val("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND $w AND $cond", array_merge($a, $extra)); } catch (Throwable $e) { return 0; } };
+    $m0 = date('Y-m-01'); $m1 = date('Y-m-t');
+    $out = [
+        'draft'  => ['In draft', $n("d.status='DRAFT'"), 'being written or sent back', '/documents?status=DRAFT', 'info', 'pen'],
+        'mine'   => ['Waiting for my approval', function_exists('idems_awaiting_my_approval_count') ? (int) idems_awaiting_my_approval_count() : 0, 'submitted to you', '/documents?mine=approve', 'warn', 'checkc'],
+        'appr'   => ['Approved, not issued', $n("d.status='APPROVED' AND COALESCE(d.finalized,0)=0"), 'ready to finalise and issue', '/documents?status=APPROVED', 'ok', 'file'],
+        'issued' => ['Issued this month', $n("COALESCE(d.finalized,0)=1 AND SUBSTR(COALESCE(d.finalized_at,''),1,10) BETWEEN ? AND ?", [$m0, $m1]), date('M Y'), '/documents?issued=month', 'ok', 'check'],
+        'rn'     => ['Release Note pending', $n(idems_rn_pending_sql('d')), 'issued, Release Note not raised', '/documents?rn=pending', 'bad', 'alert'],
+    ];
+    return $out;
+}
 function ops_idems_documents($route, $method) {
     $pdo = db();
     if ($route === 'documents') {
@@ -5116,7 +5138,12 @@ function ops_idems_documents($route, $method) {
         // has just submitted to them.
         [$aw, $aa] = idems_awaiting_my_approval_clause();
         if ($mine) { $where .= " AND $aw"; $args = array_merge($args, $aa); }
-        $rows = ops_all("SELECT d.*, bp.display_name client_disp, bp.legal_name client_name, i.name inspector_name
+        $rnPend = ($_GET['rn'] ?? '') === 'pending';
+        if ($rnPend) $where .= ' AND ' . idems_rn_pending_sql('d');
+        //  UD-01: "Issued this month" card → the reports finalised in this calendar month.
+        $issMonth = ($_GET['issued'] ?? '') === 'month';
+        if ($issMonth) { $where .= " AND COALESCE(d.finalized,0)=1 AND SUBSTR(COALESCE(d.finalized_at,''),1,10) BETWEEN ? AND ?"; array_push($args, date('Y-m-01'), date('Y-m-t')); }
+        $rows = ops_all("SELECT d.*, (CASE WHEN " . idems_rn_pending_sql('d') . " THEN 1 ELSE 0 END) rn_pending, bp.display_name client_disp, bp.legal_name client_name, i.name inspector_name
             FROM report_docs d LEFT JOIN business_partners bp ON bp.id=d.client_id LEFT JOIN inspectors i ON i.id=d.inspector_id
             WHERE $where ORDER BY d.id DESC", $args);
         $counts = ops_one("SELECT COUNT(*) total,
@@ -5125,8 +5152,9 @@ function ops_idems_documents($route, $method) {
             FROM report_docs d WHERE d.deleted=0 AND $w", $a) ?: [];
         // How many are waiting on ME right now, for the queue chip.
         $mineN = (int) ops_val("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND $w AND $aw", array_merge($a, $aa));
+        $rnN = (int) ops_val("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND $w AND " . idems_rn_pending_sql('d'), $a);
         view('ops/idems/register', ['rows'=>$rows, 'q'=>$q, 'types'=>idems_types(false), 'ft'=>$ft, 'fs'=>$fs,
-            'counts'=>$counts, 'mine'=>$mine, 'mineN'=>$mineN]);
+            'counts'=>$counts, 'mine'=>$mine, 'mineN'=>$mineN, 'rnPend'=>$rnPend, 'rnN'=>$rnN, 'issMonth'=>$issMonth]);
         return true;
     }
     // Release Note register — Release Notes only, each showing the inspection
@@ -6547,9 +6575,12 @@ function idems_signoff_kind($role) {
 //  The people who may sign a role of that kind on this report: everyone who holds the
 //  report review right (idems.finalize — the same right the Technical review step uses),
 //  plus, for approval, the engineer's mapped report approver. [name => designation].
+//  PH-15 (owner, 5 Dec 2026: "We need review from the executing office only") — only
+//  people whose branch / business-unit scope covers the report's executing office.
 function idems_signoff_people($kind, $doc = null) {
     static $cache = [];
-    $key = $kind . '|' . (int) ($doc['inspector_id'] ?? 0);
+    $exOff = $doc ? (int) idems_doc_exec_office($doc) : 0; $exSbu = (string) ($doc['sbu'] ?? '');
+    $key = $kind . '|' . (int) ($doc['inspector_id'] ?? 0) . '|' . $exOff . '|' . $exSbu;
     if (isset($cache[$key])) return $cache[$key];
     $out = []; $ids = [];
     try {
@@ -6562,6 +6593,8 @@ function idems_signoff_people($kind, $doc = null) {
             if ($u) $ids[(int) $u['id']] = $u;
         }
     } catch (Throwable $e) {}
+    if ($exOff && function_exists('user_scope_covers'))
+        $ids = array_filter($ids, fn($u) => user_scope_covers($u, $exOff, $exSbu));
     foreach ($ids as $u) {
         $nm = trim(function_exists('user_name') ? (string) user_name($u) : trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? '')));
         if ($nm === '') continue;
