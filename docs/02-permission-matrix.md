@@ -221,6 +221,20 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
   and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
   office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
+  **Inter-office credit booked at invoicing (owner, 5 Dec 2026 — XC-05, answers C1–C5). No permission is
+  added; one thing a role could do is REMOVED and one is NARROWED to the Master Admin.** **(1) Nobody
+  ticks "Inter-office credit received" any more** (it was Finance's tick, `job_invoice_record_can()`):
+  the credit is booked by the invoice actions themselves — `books_issue()` books, `books_cancel()`
+  takes back (`lib/ioc.php`, table `ioc_entries`). Who may issue or cancel an invoice is unchanged
+  (`books_can_issue()` / `books_can_cancel()`). **(2) Changing a booked credit: Master Admin only, with
+  a reason** (`POST /credit-adjust` → `ops_credit_adjust()` / `ioc_adjust()`; route module `invoicing`).
+  **(3) Who sees what — existing gates only.** The credit line on the invoice page: whoever may already
+  open the invoice (`books_can()`); it is internal and never on the printed invoice. "Booked · invoice"
+  on the Inter-office credit page: the page's own gate (`credit_page_can()`), branch scope unchanged.
+  **"Revenue by office — by invoice date"** on the same page: only someone who already sees revenue
+  (`can_see_revenue()`), for the offices in their scope. The trail **Closed → Invoiced → Credit → Paid**
+  on the deputation, the call and the invoice only reads what that person already sees there; an
+  invoice number is a link only for someone who may open invoices.
   **Report approval from the sign-off block (owner, 5 Dec 2026 — PH-15 b / PH-17, picture "Ok"). No
   permission is added.** Who may be picked is unchanged (`idems_signoff_people()`: the report review
   right `idems.finalize`, or the engineer's mapped approver, within the executing office). The picked

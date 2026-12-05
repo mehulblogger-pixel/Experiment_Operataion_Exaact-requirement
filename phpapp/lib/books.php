@@ -929,6 +929,9 @@ function books_issue($invoiceId) {
     // The invoice decides BILLED for every billing unit on it, at once (not on
     // the next manual sync).
     if (function_exists('billunit_after_invoice_change')) try { billunit_after_invoice_change((int)$invoiceId); } catch (Throwable $e) {}
+    //  XC-05 (owner, 5 Dec 2026): the inter-office credit of every cross-office deputation on
+    //  this invoice is booked now, by itself, on the invoice date (lib/ioc.php).
+    if (function_exists('ioc_book_invoice')) try { ioc_book_invoice((int)$invoiceId); } catch (Throwable $e) {}
     // If the customer has connected MGH Books, the issued invoice is the billable
     // event that flows across. A no-op when not connected — the ERP keeps its own.
     if (function_exists('books_bridge_on_invoice_issued')) try { books_bridge_on_invoice_issued((int)$invoiceId); } catch (Throwable $e) {}
@@ -955,6 +958,8 @@ function books_cancel($invoiceId, $reason) {
     // Controlled reversal: what this invoice billed goes back to be billed, so a
     // cancelled invoice never makes earned work disappear.
     if (function_exists('billunit_after_invoice_change')) try { billunit_after_invoice_change((int)$invoiceId); } catch (Throwable $e) {}
+    //  XC-05: whatever inter-office credit this invoice booked is taken back with it.
+    if (function_exists('ioc_reverse_invoice')) try { ioc_reverse_invoice((int)$invoiceId, $reason); } catch (Throwable $e) {}
     if (function_exists('act_log')) act_log('INVOICE', (int)$invoiceId, 'CANCELLED', 'Cancelled: ' . $reason);
     return '';
 }

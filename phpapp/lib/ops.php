@@ -3930,7 +3930,7 @@ function ops_module_family($route) {
 function ops_route_module_map() {
     static $map = [
         'calls'=>'calls','call'=>'calls','call-new'=>'calls','call-edit'=>'calls','call-delete'=>'calls',
-        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
+        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','credit-adjust'=>'invoicing','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
         'bill-add'=>'jobs','bill-delete'=>'jobs','bill-file'=>'jobs',
         'invoicing'=>'invoicing',
         'tally'=>'invoicing','tally-export'=>'invoicing','tally-settings'=>'invoicing','tally-undo'=>'invoicing',
@@ -4372,6 +4372,9 @@ function ops_dispatch($route, $method) {
             return ops_dep_change($method);
         case $route === 'dep-change-preview':
             return ops_dep_change_preview();
+        //  XC-05 / C4 (owner, 5 Dec 2026): a booked inter-office credit is changed only by a Master Admin, with a reason.
+        case $route === 'credit-adjust':
+            return ops_credit_adjust($method);
         //  Missed punch (owner, 5 Dec 2026): the engineer asks, a manager decides (lib/missedpunch.php).
         case $route === 'missed-punch' || $route === 'missed-punches':
             return ops_missed_punch($route, $method);
@@ -10255,12 +10258,15 @@ function ops_jobs($route, $method) {
         job_scope_require($job, 'record an invoice or payment on');
         if ($method === 'POST') {
             $b = $_POST;
+            //  XC-05 / C2 (owner, 5 Dec 2026): "credit received" is no longer ticked by hand — the
+            //  credit books by itself with the invoice (here: with the hand-recorded one).
             $pdo->prepare("UPDATE jobs SET invoice_raised=?, invoice_number=?, invoice_date=?, invoice_due_date=?, invoice_amount=?,
-                payment_received=?, payment_date=?, payment_amount=?, credit_received=? WHERE id=?")
+                payment_received=?, payment_date=?, payment_amount=? WHERE id=?")
                 ->execute([
                     !empty($b['invoice_raised']) ? 1 : 0, $b['invoice_number'] ?? '', $b['invoice_date'] ?? '', $b['invoice_due_date'] ?? '',
                     num($b['invoice_amount'] ?? ''), !empty($b['payment_received']) ? 1 : 0, $b['payment_date'] ?? '', num($b['payment_amount'] ?? ''),
-                    !empty($b['credit_received']) ? 1 : 0, $job['id']]);
+                    $job['id']]);
+            if (function_exists('ioc_sync_hand')) { try { ioc_sync_hand((int)$job['id']); } catch (Throwable $e) {} }
             flash('Invoice / payment updated.');
             redirect('/job?id=' . $job['id']);
         }

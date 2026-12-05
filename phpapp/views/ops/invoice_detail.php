@@ -154,6 +154,44 @@
   <?php endif; ?>
 </div>
 
+<?php //  XC-05 (owner, 5 Dec 2026): "when Invoice is raised it will show that against this client or
+      //  inspection call this much credit is to be given to the executing office" — booked by itself
+      //  on issue, taken back on cancel, changed only by a Master Admin with a reason. INTERNAL: this
+      //  panel is on the screen only; the printed invoice never carries it.
+  $iocLines = function_exists('ioc_invoice_lines') ? ioc_invoice_lines((int)$inv['id']) : [];
+  if ($iocLines): ?>
+<div class="panel" style="margin-top:14px" id="ioc">
+  <h3 style="margin-top:0">Inter-office credit <span class="pill p-mut" style="font-weight:500">internal — never printed for the client</span></h3>
+  <div class="dt-scroll"><table class="dt">
+    <thead><tr><th><?= e(T('job')) ?></th><th>Gives → receives</th><th class="num">Agreed credit</th><th>On this invoice</th><th class="num">Booked so far</th></tr></thead>
+    <tbody>
+    <?php foreach ($iocLines as $x): $xj = $x['job']; $xs = $x['status']; ?>
+      <tr><td><a href="/job?id=<?= (int)$xj['id'] ?>#invoice"><b><?= e($xj['job_code']) ?></b></a></td>
+        <td><?= e(ioc_office($x['from'])) ?> → <?= e(ioc_office($x['to'])) ?></td>
+        <td class="num"><?= e(fmoney($xs['total'])) ?></td>
+        <td><?php if ($inv['status'] === 'CANCELLED'): ?><span class="pill p-mut">Taken back — invoice cancelled</span>
+            <?php elseif ($x['self']): ?><span class="pill p-mut">Nothing moves</span> <span class="muted" style="font-size:12.5px"><?= e(ioc_office($x['to'])) ?> did the work and is raising this invoice itself.</span>
+            <?php elseif ($x['has']): ?><span class="pill p-ok">Booked <?= e(fmoney($x['here'])) ?></span> <span class="muted" style="font-size:12.5px">on <?= e(fdate($inv['invoice_date'])) ?> — <?= e(ioc_office($x['to'])) ?> + <?= e(fmoney($x['here'])) ?>, <?= e(ioc_office($x['from'])) ?> − <?= e(fmoney($x['here'])) ?></span>
+            <?php elseif ($x['open']): ?><span class="pill p-warn">Being agreed</span> <span class="muted" style="font-size:12.5px">The two <?= e(Tlp('office')) ?> have not agreed the credit yet. It books by itself the moment they agree.</span>
+            <?php elseif ($isDraft): ?><span class="pill p-info">Will book <?= e(fmoney($x['preview'])) ?></span> <span class="muted" style="font-size:12.5px">by itself, when this invoice is issued.</span>
+            <?php else: ?><span class="muted">Nothing left to book on this invoice.</span><?php endif; ?></td>
+        <td class="num"><?= e(fmoney($xs['booked'])) ?> <span class="muted">of <?= e(fmoney($xs['total'])) ?></span></td></tr>
+      <?php if ($x['has'] && $inv['status'] !== 'CANCELLED' && is_master()): ?>
+      <tr><td colspan="5" style="border-top:0;padding-top:0">
+        <details><summary class="muted" style="cursor:pointer;font-size:12.5px">Master Admin only — change the booked amount (with a reason)</summary>
+          <form method="post" action="/credit-adjust" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px">
+            <input type="hidden" name="job_id" value="<?= (int)$xj['id'] ?>"><input type="hidden" name="invoice_id" value="<?= (int)$inv['id'] ?>">
+            <label style="font-size:12.5px">Booked on this invoice should be (<?= e(cur_sym()) ?>)<br><input class="form-control" type="number" step="0.01" min="0" name="amount" value="<?= e($x['here']) ?>" required style="width:160px"></label>
+            <label style="font-size:12.5px;flex:1;min-width:220px">Why (kept in History)<br><input class="form-control" name="reason" maxlength="400" required></label>
+            <button class="btn small" type="submit">Change booked credit</button>
+          </form></details></td></tr>
+      <?php endif; ?>
+    <?php endforeach; ?>
+    </tbody></table></div>
+  <?php if (count($iocLines) === 1): ?><div style="margin-top:12px"><?= ioc_trail($iocLines[0]['job'], 'mtraili') ?></div><?php endif; ?>
+</div>
+<?php endif; ?>
+
 <div class="panel-split" style="margin-top:16px">
   <div class="panel">
     <h3 style="margin-top:0">Money</h3>

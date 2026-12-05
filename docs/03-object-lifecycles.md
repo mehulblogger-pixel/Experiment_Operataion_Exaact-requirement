@@ -118,8 +118,45 @@ Only on a call whose contracting office and executing office differ. Code: `lib/
 - Every step (proposed, countered, agreed, reopened) is written to History (`idems_audit`,
   `CREDIT_PROPOSED / CREDIT_COUNTERED / CREDIT_AGREED / CREDIT_REOPENED`) and listed on the call page.
 - An older call with a credit and an empty status reads as PROPOSED, waiting for the executing office.
-- "Credit received" stays Finance's tick on the deputation (owner answer 2 A); the credit table counts
-  **Running** (deputation not closed) apart from **Completed** = Received + Pending.
+- ~~"Credit received" stays Finance's tick on the deputation (owner answer 2 A)~~ — **superseded by the
+  owner on 5 Dec 2026 (XC-05, answer C2): nobody ticks it; see "Booking the credit" below.** The credit
+  table counts **Running** (deputation not closed) apart from **Completed** = Booked + Not booked yet.
+
+### Booking the credit — by itself, when the invoice is issued (owner, 5 Dec 2026: XC-05, C1–C5)
+
+**No status is added.** The agreement status above is unchanged. What is added is a dated record,
+`ioc_entries` (`lib/ioc.php`), one line per invoice and deputation — `BOOK`, `REVERSE`, `ADJUST` are
+the kinds of line, not statuses of anything.
+
+- **C1 — booked at issue.** Issuing an invoice (`books_issue()`) books, for every cross-office
+  deputation on it, the agreed credit **from the office that issued the invoice to the office that did
+  the work**, dated the **invoice date** (C5). Example: Ahmedabad invoices ₹50,000 for a call Mumbai
+  carried out, agreed credit ₹30,000 → Mumbai + ₹30,000, Ahmedabad ₹50,000 − ₹30,000 = ₹20,000.
+- **C2 — no tick.** `jobs.credit_received` is no longer typed by anyone; it is the mirror of the
+  booking (1 = the whole agreed credit is booked) so every list that read it keeps working. A tick
+  Finance made before this rule is left as it is.
+- **C3 — cancel and month-by-month.** Cancelling the invoice (`books_cancel()`) adds a `REVERSE` line
+  for what it booked, on the same date. A posting billed by several invoices books invoice by
+  invoice: a bill in between books the same share of the credit as that bill is of the deputation's
+  agreed client value; the bill that completes a closed deputation books everything still unbooked.
+- **C4 — change.** After booking, only a **Master Admin** changes the amount, with a reason
+  (`POST /credit-adjust`, `ioc_adjust()`); it is written as its own `ADJUST` line — the first booking
+  is never overwritten — and to History (`CREDIT_BOOK / CREDIT_REVERSE / CREDIT_ADJUST`).
+- **Not booked, on purpose:** a credit still **Proposed / Countered** (it books the moment the two
+  offices agree, against the invoices already issued — `ioc_book_for_call()`); a deputation one office
+  holds and does itself; an invoice the **executing office raised itself** (nothing moves between
+  offices); a draft invoice (its page says what issuing it will book).
+- **Invoice raised outside EXAACT** and recorded by hand on the deputation: the credit follows that
+  record the same way (`ioc_sync_hand()`) — booked on the typed invoice date when "Invoice raised" is
+  saved, taken back when the tick is removed.
+- **Once, at the update:** every live invoice issued before this rule that carries a cross-office
+  deputation is booked on its own invoice date (`ioc_backfill_once()`).
+- **Open questions recorded, not guessed:** (a) a **credit note** against an invoice does not reduce
+  the booked credit by itself — a Master Admin adjusts it if the two offices agree; (b) when the
+  executing office raises the invoice itself, what the contracting office should receive is not
+  defined; (c) the management P&L (MIS) and the month-end cost run still count a deputation in the
+  month its inspection finished — only the new "Revenue by office — by invoice date" table counts by
+  invoice month.
 
 ## Deputation change requests (`dep_changes.status`) — owner, 4 Dec 2026
 

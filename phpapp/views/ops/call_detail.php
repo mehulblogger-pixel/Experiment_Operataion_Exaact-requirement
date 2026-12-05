@@ -441,6 +441,17 @@
   <?php endforeach; ?>
   <?php if (!$jobs): ?><tr><td colspan="8">No <?= e(Tlp('job')) ?> yet. <?php if (is_coordinator_level()): ?><a href="/job-new?call=<?= (int)$call['id'] ?>">Allocate one</a>.<?php endif; ?></td></tr><?php endif; ?>
 </table>
+<?php //  XC-07 / XC-05 (owner, 5 Dec 2026): for every closed deputation of this call, one clickable
+      //  trail — Closed → Invoiced → Credit → Paid — so the office that raised the call sees at a
+      //  glance what is still to be billed, without opening the other office's deputation.
+      if (function_exists('ioc_trail') && !(function_exists('is_field_inspector') && is_field_inspector())):
+        foreach ($jobs as $tj): if (empty($tj['closed_flag']) || !empty($tj['extra_of_job_id'])) continue; ?>
+  <div class="panel" style="margin-top:10px;padding:12px 16px" id="trail-<?= (int)$tj['id'] ?>">
+    <div class="muted" style="font-size:12.5px;margin-bottom:6px"><b style="color:inherit"><?= e($tj['job_code']) ?></b> — closed, invoiced, credit, paid</div>
+    <?= ioc_trail($tj, 'mtrailc') ?>
+  </div>
+<?php   endforeach;
+      endif; ?>
 <?php // Owner, 4 Dec 2026 — the contracting office extends, suspends or ends a deputation
       // early and instructs an extra engineer from here: the deputation page itself belongs
       // to the office doing the work. One "Plan & changes" card per deputation it cannot open.

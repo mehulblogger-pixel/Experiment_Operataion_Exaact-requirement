@@ -113,7 +113,7 @@
   <div class="kpi tone-ok"><span class="k">Payment received</span><span class="v"><?= fmoney($fin['paid']) ?></span></div>
   <div class="kpi <?= ($fin['invoiced']-$fin['paid'])>0?'tone-warn':'tone-ok' ?>"><span class="k">Outstanding</span><span class="v"><?= fmoney($fin['invoiced']-$fin['paid']) ?></span></div>
   <div class="kpi <?= $fin['overdue']?'tone-bad':'tone-ok' ?>"><span class="k">Invoices overdue</span><span class="v"><?= (int)$fin['overdue'] ?></span></div>
-  <div class="kpi"><span class="k">Inter-office credit received</span><span class="v"><?= (int)$fin['creditRecvCnt'] ?>/<?= (int)($fin['creditRecvCnt']+$fin['creditPendCnt']) ?></span></div>
+  <div class="kpi"><span class="k">Inter-office credit booked</span><span class="v"><?= (int)$fin['creditRecvCnt'] ?>/<?= (int)($fin['creditRecvCnt']+$fin['creditPendCnt']) ?></span></div>
 </div>
 <div class="panel"><h3 class="tab-sub">Credit received vs actual (reconciliation)</h3>
   <table class="grid"><tr><th>Direction</th><th>Expected</th><th>Actual</th><th>Difference</th></tr>

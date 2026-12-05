@@ -84,7 +84,7 @@ try {
     $as($uD); t_ok($pair() === null, 'Delhi sees nothing of Ahmedabad ↔ Mumbai');
     $as($uA); t_eq(array_column(settlement_ledger_jobs($AHM, $MUM), 'job_code'), ["CAJ-$tag"], 'tapping an amount lists the deputation behind it');
     $v = $src('views/ops/inter_office_credit.php');
-    foreach (['Inspection call' => "e(T('call'))", 'vendor / site' => "/ site</th>", 'dates' => '<th>Dates</th>', 'days' => '>Days</th>', 'agreed credit' => '>Agreed credit</th>', 'received' => '>Received</th>'] as $what => $needle)
+    foreach (['Inspection call' => "e(T('call'))", 'vendor / site' => "/ site</th>", 'dates' => '<th>Dates</th>', 'days' => '>Days</th>', 'agreed credit' => '>Agreed credit</th>', 'booked · invoice (owner 5 Dec 2026: it was "Received", ticked by hand)' => '<th>Booked · invoice</th>'] as $what => $needle)
         t_ok(strpos($v, $needle) !== false, "the list shows $what");
 
     // ---- invoicing; who sees -------------------------------------------------------------------------

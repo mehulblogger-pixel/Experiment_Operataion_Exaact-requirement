@@ -19,7 +19,7 @@ flowchart TD
 ```
 
 **Landing:** `/` → `views/dashboard.php` money-first order (`dashboard.php:394`): Money
-desk (invoice pending / awaiting payment / overdue / credit not received, `:156-163`) →
+desk (invoice pending / awaiting payment / overdue / credit not booked yet, `:156-163`) →
 Charts → … The pending-tasks panel shows "contracts to register" (`ops.php:6306`).
 
 **Walkthrough:** the five accounts screens are one tabbed **Billing workspace**
@@ -33,6 +33,7 @@ Charts → … The pending-tasks panel shows "contracts to register" (`ops.php:6
    - **Group companies (one rate quote → many contracts):** a rate quotation stays **one primary contract** by default, but Accounts can register **additional contracts for related group companies** under the same quote (POST `/quote-add-contract`, `crm.php` `crm_add_group_contract`), each a normal PENDING→endorse→approve→OPEN contract at the same rates, for a subsidiary billing on its own number. The eligible companies are the client's group tree (`partner_group_ids`); the primary `contract_id` is untouched, and each group contract points back via `partner_contracts.quotation_id`. Quotes are **not** mandatory per order — the invariant is *order → contract → rate-basis*.
 3. **To bill:** `/to-bill` (`booksui.php:123-151`) pools closed, un-invoiced jobs by customer → contract/project, filterable by closed month.
 4. **Raise & issue an invoice:** tick jobs → "Draft this project" carries the work onto the draft (`booksui.php:207-216`) → review lines on `/invoice?id=` → **Issue** (`/invoice-issue`, `ops_require($canIssue)`, `booksui.php:256-262`) — enters the ledger and ageing, taking the branch's next number.
+   - **Inter-office credit books by itself (owner, 5 Dec 2026 — XC-05).** When the invoice carries a deputation another office carried out, **Issue** books the agreed credit to that office on the invoice date, and **Cancel** takes it back (`lib/ioc.php`). The invoice page shows it in an "Inter-office credit — internal, never printed for the client" panel: who gives, who receives, the agreed amount, what this invoice books (a draft says what issuing it will book). Finance does **not** tick "credit received" any more. Only a Master Admin can change a booked amount, with a reason. The Inter-office credit page shows each booking with its invoice number and, for people who see revenue, "Revenue by office — by invoice date".
 5. **Receipts (money in):** `/receipts` → `/receipt-new` records a receipt (`booksui.php:303-318`) → `/receipt-allocate` spreads it across open invoices (`:320-331`).
 6. **Ageing & export:** `/receivables` (`ops.php:2526`), credit reconciliation (`finance.reconcile`), Tally export `/tally` (`ops.php:2528`).
 

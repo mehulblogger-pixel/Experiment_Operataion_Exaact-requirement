@@ -67,13 +67,17 @@ and may counter it.
   total follows the real days. Only a Master Admin can reopen it, with a reason. The office whose
   turn it is sees it in "Today's priorities" / "Your pending tasks".
 - **Inter-office credit page** (`/inter-office-credit`, Operations menu): "Credit you will
-  receive" and "Credit you must give" per office — Running · Completed · Received · Pending; tap
-  an amount for its calls (call, deputation, client, vendor / site, dates, days, agreed credit,
-  received). Finance ticks "Credit received" on the deputation, as before.
+  receive" and "Credit you must give" per office — Running · Completed · Booked · Not booked yet;
+  tap an amount for its calls (call, deputation, client, vendor / site, dates, days, agreed credit,
+  booked · invoice). **Nobody ticks "Credit received" any more (owner, 5 Dec 2026):** the credit is
+  booked by itself, on the invoice date, the moment the invoice is issued, and taken back if the
+  invoice is cancelled. Each call and deputation carries one clickable trail —
+  **Closed → Invoiced → Credit → Paid** — so the office that raised a call sees what is still to
+  be billed without opening the other office's deputation.
 - **Inter-office credit dashboard (owner, 4 Dec 2026)** — Operations → Work → Inter-office credit
   (Finance: Money home). A period (this month · last month · this financial year, the default ·
-  custom) and five cards — To receive · To give · Running · Pending settlement · Not agreed yet
-  (whole company for someone who sees every office: Total · Running · Pending · Settled · Not
+  custom) and five cards — To receive · To give · Running · Not booked yet · Not agreed yet
+  (whole company for someone who sees every office: Total · Running · Not booked yet · Booked · Not
   agreed). Each credit is shared over its inspection dates, so a deputation running into the next
   month counts in both (answer 1 A). Calls with a credit and no deputation yet show as
   **Expected** (answer 2 A). Month bars and a by-office table (we receive · we give · net). Tapping

@@ -4,7 +4,7 @@
     'pending'  => ['n'=>$c['pending'],  'l'=>'Invoice pending',   'ic'=>'▦', 'tone'=>'tone-info'],
     'awaiting' => ['n'=>$c['awaiting'], 'l'=>'Awaiting payment',  'ic'=>'◷', 'tone'=>'tone-warn'],
     'overdue'  => ['n'=>$c['overdue'],  'l'=>'Overdue',            'ic'=>'!', 'tone'=>'tone-bad'],
-    'credit'   => ['n'=>$c['credit'],   'l'=>'Credit not received','ic'=>'⇄', 'tone'=>'tone-ok'],
+    'credit'   => ['n'=>$c['credit'],   'l'=>'Credit not booked yet','ic'=>'⇄', 'tone'=>'tone-ok'],
   ];
 ?>
 <div class="master-head">
@@ -76,8 +76,9 @@
         <td><?php
           if (!$xOff) echo '<span class="muted">—</span>';   // a same-office deputation has no inter-office credit
           elseif ($isGiven) echo '<span class="pill p-mut">Given</span>';
-          elseif (!empty($r['credit_received'])) echo '<span class="pill p-ok">Received</span>';
-          else echo '<span class="pill p-warn">Pending</span>';
+          //  XC-05 (owner, 5 Dec 2026): booked by itself with the invoice — nobody ticks it.
+          elseif (!empty($r['credit_received'])) echo '<span class="pill p-ok">Booked</span>';
+          else echo '<span class="pill p-warn">' . ($raised ? 'Booked in part / being agreed' : 'Books at invoicing') . '</span>';
         ?></td>
         <td><a class="btn small" href="/job?id=<?= (int)$r['id'] ?>#invoice">Confirm →</a></td>
       </tr>

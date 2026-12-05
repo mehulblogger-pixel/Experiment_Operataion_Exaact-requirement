@@ -1436,6 +1436,10 @@ if (function_exists('hwp_for_job')):
 
 <div class="panel" id="invoice" data-tab="Money">
   <h3 class="tab-sub">Invoice &amp; payment / credit</h3>
+  <?php //  XC-05 / XC-07 (owner, 5 Dec 2026): one clickable trail — Closed → Invoiced → Credit → Paid —
+        //  and the inter-office credit booked by itself with the invoice (lib/ioc.php). ?>
+  <?= function_exists('ioc_trail') ? ioc_trail($job) : '' ?>
+  <?php $iocSt = function_exists('ioc_status') ? ioc_status($job) : ['cross' => false]; ?>
   <?php //  CR-03 (owner, 3 Dec 2026): at invoicing, the invoice value, the credit to the executing office and
         //  the revenue left — the revenue only for someone who already sees revenue. ?>
   <?php if (!empty($jMoney['cross']) && (float)($jMoney['credit'] ?? 0) > 0 && (can('data.credit') || (function_exists('can_see_revenue') && can_see_revenue()) || is_master())): ?>
@@ -1486,8 +1490,8 @@ if (function_exists('hwp_for_job')):
   <?php if (function_exists('job_invoice_record_can') && !job_invoice_record_can()): ?>
     <p class="muted" style="margin:4px 2px">Invoice raised: <b><?= !empty($job['invoice_raised']) ? 'yes' . (trim((string)($job['invoice_number'] ?? '')) !== '' ? ' — ' . e($job['invoice_number']) : '') : 'no' ?></b> ·
       Payment received: <b><?= !empty($job['payment_received']) ? 'yes' : 'no' ?></b> ·
-      Inter-office credit received: <b><?= !empty($job['credit_received']) ? 'yes' : 'no' ?></b>.
-      Finance records these.</p>
+      <?php if (!empty($iocSt['cross'])): ?>Inter-office credit: <b><?= e(ioc_state_words($iocSt['state'])) ?></b> (<?= e(fmoney($iocSt['booked'])) ?> of <?= e(fmoney($iocSt['total'])) ?>) — it books by itself with the invoice.<?php endif; ?>
+      Finance records the invoice and the payment.</p>
   <?php else: ?>
   <?php // Owner, 27 Nov 2026 (BL-09: "a tick box of invoice generated followed by the form … what is
         // this for"): always folded, and named for the one case it is for. ?>
@@ -1504,9 +1508,9 @@ if (function_exists('hwp_for_job')):
       <div class="ff ff-check"><input type="checkbox" name="payment_received" <?= !empty($job['payment_received'])?'checked':'' ?>><label>Payment received</label></div>
       <div class="ff"><label>Payment date</label><input class="form-control" type="date" name="payment_date" value="<?= e($job['payment_date'] ?? '') ?>"></div>
       <div class="ff"><label>Payment amount (<?= e(cur_sym()) ?>)</label><input class="form-control" type="number" step="0.01" name="payment_amount" value="<?= e($job['payment_amount'] ?? '') ?>"></div>
-      <div class="ff ff-check"><input type="checkbox" name="credit_received" <?= !empty($job['credit_received'])?'checked':'' ?>><label>Inter-office credit received<?= $isInter?' (this job is credit-given)':'' ?></label></div>
     </div>
-    <p class="muted" style="margin:4px 2px">For a local client (same contracting &amp; executing office) use invoice + payment. When the executing branch is different, use the inter-office credit received flag.</p>
+    <?php //  C2 (owner, 5 Dec 2026): no "credit received" tick any more. ?>
+    <?php if (!empty($iocSt['cross'])): ?><p class="muted" style="margin:4px 2px">The inter-office credit (<?= e(fmoney($iocSt['total'])) ?> to <?= e(ioc_office($iocSt['exe'])) ?>) is booked by itself, on the invoice date, when “Invoice raised” is saved — and taken back if the tick is removed. Nobody ticks the credit.</p><?php endif; ?>
     <div style="margin-top:8px"><button class="btn small" type="submit">Save invoice / payment</button></div>
   </form>
   </details>
@@ -1525,7 +1529,16 @@ if (function_exists('hwp_for_job')):
       <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Client invoice</div>
       <span class="pill <?= !empty($job['invoice_raised']) ? 'p-ok' : 'p-warn' ?>" style="font-size:12px"><?= !empty($job['invoice_raised']) ? 'Invoiced' : 'Not invoiced' ?></span>
     </div>
+    <?php //  XC-05 (owner, 5 Dec 2026): what is booked to this office so far — by itself, with the invoice.
+          $iocX = function_exists('ioc_status') ? ioc_status($job) : ['cross' => false];
+          if (!empty($iocX['cross'])): ?>
+    <div>
+      <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Booked to your <?= e(Tl('office')) ?></div>
+      <span class="pill <?= in_array($iocX['state'], ['full', 'over'], true) ? 'p-ok' : 'p-warn' ?>" style="font-size:12px"><?= e(ioc_state_words($iocX['state'])) ?><?= $iocX['booked'] > 0 ? ' · ' . e(fmoney($iocX['booked'])) : '' ?></span>
+    </div>
+    <?php endif; ?>
   </div>
+  <div style="margin-top:12px"><?= function_exists('ioc_trail') ? ioc_trail($job, 'mtrailx') : '' ?></div>
 </div>
 <?php endif; ?>
 <?php endif; ?>

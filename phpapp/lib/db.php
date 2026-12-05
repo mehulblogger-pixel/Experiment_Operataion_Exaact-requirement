@@ -839,6 +839,7 @@ function run_schema($withSeeds = true) {
     if (function_exists('trust_migrate')) trust_migrate();             // evidence bound to place and time
     if (function_exists('mp_migrate')) mp_migrate();                   // Missed arrival / departure requests (owner, 5 Dec 2026) — after site_visits exists
     if (function_exists('team_role_backfill_by_role')) team_role_backfill_by_role();   // RC-03 (owner, 5 Dec 2026, B1) — once: unmarked people take their kind from their login role
+    if (function_exists('ioc_backfill_once')) ioc_backfill_once();     // XC-05 (owner, 5 Dec 2026) — once: live invoices issued before the rule get their credit booking
     if (function_exists('portal_migrate')) portal_migrate();
     if (function_exists('rcr_migrate')) rcr_migrate();                   // the client's answer to an issued report           // the client's own sign-in, its own table
     if (function_exists('sched_migrate')) sched_migrate();           // engagement shapes, holidays by office, visits

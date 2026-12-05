@@ -116,7 +116,7 @@ $moneyCard = function () use ($d) {
         . '<a class="cd-moc t-ok" href="/invoicing?f=pending"><b>' . (int)$m['pending'] . '</b><span>' . e(Tlp('job')) . ' ready to bill</span><i>' . $inr($m['unbilled']) . ' to invoice</i></a>'
         . '<a class="cd-moc t-warn" href="/invoicing?f=awaiting"><b>' . (int)$m['awaiting'] . '</b><span>invoices awaiting payment</span><i>' . $inr($m['outstanding']) . ' outstanding</i></a>'
         . '<a class="cd-moc t-bad" href="/invoicing?f=overdue"><b>' . (int)$m['overdue'] . '</b><span>past due date</span></a>'
-        . '<a class="cd-moc t-purple" href="/invoicing?f=credit"><b>' . (int)$m['credit'] . '</b><span>inter-office credit not received</span></a>'
+        . '<a class="cd-moc t-purple" href="/invoicing?f=credit"><b>' . (int)$m['credit'] . '</b><span>inter-office credit not booked yet</span></a>'
         . '</div></div>';
 };
 $trendCard = function () use ($d) {

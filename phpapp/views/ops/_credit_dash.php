@@ -29,10 +29,10 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
 
 <?php if ($dlist === null): ?>
   <?php
-    $cards = $me === null ? ['all' => ['info', 'Total credit', 'between all offices'], 'running' => ['info', 'Running', 'deputations still on'], 'pending' => ['bad', 'Pending settlement', 'completed, not yet settled'],
-                             'received' => ['ok', 'Settled', 'received by the doing office'], 'notagreed' => ['warn', 'Not agreed yet', 'proposed / countered']]
+    $cards = $me === null ? ['all' => ['info', 'Total credit', 'between all offices'], 'running' => ['info', 'Running', 'deputations still on'], 'pending' => ['bad', 'Not booked yet', 'completed, invoice not issued yet'],
+                             'received' => ['ok', 'Booked', 'by itself, when the invoice was issued'], 'notagreed' => ['warn', 'Not agreed yet', 'proposed / countered']]
                           : ['receive' => ['ok', 'To receive', 'from other offices'], 'give' => ['bad', 'To give', 'to other offices'], 'running' => ['info', 'Running', 'deputations still on'],
-                             'pending' => ['warn', 'Pending settlement', 'completed, not yet received / given'], 'notagreed' => ['warn', 'Not agreed yet', 'proposed / countered']];
+                             'pending' => ['warn', 'Not booked yet', 'completed, invoice not issued yet'], 'notagreed' => ['warn', 'Not agreed yet', 'proposed / countered']];
   ?>
   <div class="kpi-row cd-kpis">
     <?php foreach ($cards as $k => [$tone, $lab, $hint]): $sm = credit_dash_sum($drows, $k, $me); ?>
@@ -55,7 +55,7 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
             </span><em><?= e(date('M', strtotime($ym . '-01'))) ?></em></a>
         <?php endforeach; ?>
       </div>
-      <div class="cd-lgd"><span><i class="b-received"></i>settled</span><span><i class="b-pending"></i>pending</span><span><i class="b-running"></i>running</span><span><i class="b-expected"></i>expected</span></div>
+      <div class="cd-lgd"><span><i class="b-received"></i>booked</span><span><i class="b-pending"></i>not booked yet</span><span><i class="b-running"></i>running</span><span><i class="b-expected"></i>expected</span></div>
       <p class="muted cd-note">Tap a month to open its list.</p>
       <?php endif; ?></div>
     <div><h3 class="tab-sub">By office</h3>
@@ -83,7 +83,7 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
   <form method="get" action="/inter-office-credit" class="cd-filters">
     <?php foreach (array_merge($cdBase, ['view' => 'list', 'card' => $card, 'month' => $_GET['month'] ?? '', 'other' => $other ?: '']) as $k => $v) if ($v !== '' && $v !== null): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e((string)$v) ?>"><?php endif; ?>
     <select class="form-control" name="st" onchange="this.form.submit()" aria-label="Status"><option value="">Status: all</option>
-      <?php foreach (['running' => 'Running', 'pending' => 'Pending', 'received' => 'Settled', 'expected' => 'Expected'] as $k => $v): ?><option value="<?= e($k) ?>" <?= ($_GET['st'] ?? '') === $k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
+      <?php foreach (['running' => 'Running', 'pending' => 'Not booked yet', 'received' => 'Booked', 'expected' => 'Expected'] as $k => $v): ?><option value="<?= e($k) ?>" <?= ($_GET['st'] ?? '') === $k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
     <input class="form-control" type="search" name="q" value="<?= e($_GET['q'] ?? '') ?>" placeholder="Search <?= e(Tl('call')) ?>, <?= e(Tl('client')) ?>, <?= e(Tl('vendor')) ?>, <?= e(Tl('engineer')) ?>" aria-label="Search">
     <div class="sp-seg" role="radiogroup" aria-label="Rows"><label><input type="radio" name="by" value="" <?= ($_GET['by'] ?? '') !== 'call' ? 'checked' : '' ?> onchange="this.form.submit()"><span>One row per <?= e(Tl('job')) ?></span></label><label><input type="radio" name="by" value="call" <?= ($_GET['by'] ?? '') === 'call' ? 'checked' : '' ?> onchange="this.form.submit()"><span>One row per <?= e(Tl('call')) ?></span></label></div>
     <button class="btn small" type="submit">Search</button>
@@ -103,7 +103,7 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
     }
   ?>
   <?php if (!$shown): ?><p class="muted">Nothing here for this period.</p><?php else: ?>
-  <div class="dt-scroll"><table class="dt cd-list"><thead><tr><th><?= e(T('call')) ?></th><th><?= e(T('job')) ?></th><th><?= e(T('client')) ?> · <?= e(Tl('vendor')) ?> / site</th><th>Gives → receives</th><th>Dates</th><th class="num">Days</th><th class="num">Rate</th><th class="num">Credit</th><th>Agreement</th><th>Status</th></tr></thead><tbody>
+  <div class="dt-scroll"><table class="dt cd-list"><thead><tr><th><?= e(T('call')) ?></th><th><?= e(T('job')) ?></th><th><?= e(T('client')) ?> · <?= e(Tl('vendor')) ?> / site</th><th>Gives → receives</th><th>Dates</th><th class="num">Days</th><th class="num">Rate</th><th class="num">Credit</th><th>Agreement</th><th>Status</th><th>Booked · invoice</th></tr></thead><tbody>
   <?php foreach ($shown as $r): $canJob = $r['kind'] === 'job' && scope_allows($r['exe']); ?>
     <tr><td><a href="/call?id=<?= (int)$r['call_id'] ?>#credit"><?= e($r['call_code']) ?></a></td>
       <td><?= isset($r['n_jobs']) ? ((int)$r['n_jobs'] . ' ' . e(Tlp('job'))) : ($r['kind'] === 'job' ? ($canJob ? '<a href="/job?id=' . (int)$r['id'] . '">' . e($r['job_code']) . '</a>' : e($r['job_code'])) : '<span class="muted">not allocated yet</span>') ?>
@@ -115,10 +115,11 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
       <td class="num"><?= $r['rate'] > 0 ? e(fmoney($r['rate'])) : '<span class="muted">—</span>' ?></td>
       <td class="num"><b><?= e(fmoney($r['credit_in'])) ?></b><?= abs($r['credit_in'] - $r['credit_total']) > 0.5 ? '<br><span class="muted">of ' . e(fmoney($r['credit_total'])) . '</span>' : '' ?></td>
       <td><span class="pill <?= $r['agreed'] ? 'p-ok' : 'p-warn' ?>"><?= $r['agreed'] ? 'Agreed' : e(ucfirst(strtolower((string)($r['credit_status'] ?: 'Proposed')))) ?></span></td>
-      <td><span class="pill <?= ['running' => 'p-info', 'pending' => 'p-warn', 'received' => 'p-ok', 'expected' => 'p-mut', 'mixed' => 'p-mut'][$r['bucket']] ?? 'p-mut' ?>"><?= e($r['bucket'] === 'mixed' ? 'Mixed' : credit_dash_status_word($r['bucket'])) ?></span></td></tr>
+      <td><span class="pill <?= ['running' => 'p-info', 'pending' => 'p-warn', 'received' => 'p-ok', 'expected' => 'p-mut', 'mixed' => 'p-mut'][$r['bucket']] ?? 'p-mut' ?>"><?= e($r['bucket'] === 'mixed' ? 'Mixed' : credit_dash_status_word($r['bucket'])) ?></span></td>
+      <td><?= isset($r['n_jobs']) ? '<span class="muted">open the ' . e(Tl('call')) . '</span>' : (function_exists('ioc_booked_cell') ? ioc_booked_cell($r['booked'] ?? null) : '') ?></td></tr>
   <?php endforeach; ?></tbody>
-  <tfoot><tr><th colspan="5">Total · <?= count($shown) ?></th><th class="num"><?= (int)$days ?></th><th></th><th class="num"><?= e(fmoney($tot)) ?></th><th colspan="2"></th></tr></tfoot></table></div>
-  <p class="muted cd-note">Credit in the period = the deputation's credit shared over its inspection dates; "of …" is its whole credit. The Excel has the same rows plus the <?= e(Tl('engineer')) ?> and the invoice number.</p>
+  <tfoot><tr><th colspan="5">Total · <?= count($shown) ?></th><th class="num"><?= (int)$days ?></th><th></th><th class="num"><?= e(fmoney($tot)) ?></th><th colspan="3"></th></tr></tfoot></table></div>
+  <p class="muted cd-note">Credit in the period = the deputation's credit shared over its inspection dates; "of …" is its whole credit. “Booked · invoice” is what was booked by itself when that invoice was issued (on the invoice date). The Excel has the same rows plus the <?= e(Tl('engineer')) ?> and the invoice number.</p>
   <?php endif; ?>
 <?php endif; ?>
 </div>

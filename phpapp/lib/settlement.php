@@ -66,7 +66,7 @@ function settlement_render($title = 'Inter-office settlement') {
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     echo '<div class="panel" id="iocredit"><h3 class="tab-sub" style="margin-top:0">' . $e($title) . '</h3>'
        . '<p class="muted" style="margin:0 0 8px;font-size:12.5px">The office that holds the contract gives the credit to the office that does the work. '
-       . '<b>Running</b> = deputations still in progress · <b>Completed</b> = finished ones, split into <b>Received</b> (Finance ticked "Credit received") and <b>Pending</b>. Tap an amount for its ' . $e(Tlp('call')) . '.</p>';
+       . '<b>Running</b> = deputations still in progress · <b>Completed</b> = finished ones, split into <b>Booked</b> (the invoice is issued — the credit booked by itself on the invoice date) and <b>Not booked yet</b> (not invoiced yet, or the credit is still being agreed). Tap an amount for its ' . $e(Tlp('call')) . '.</p>';
     if (!$pairs) { echo '<p class="muted" style="margin:0">No inter-office credit yet.</p></div>'; return; }
     $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
     if ($offs === 'ALL') { echo settlement_ledger_table($pairs, 'all'); echo '</div>'; return; }
@@ -183,6 +183,8 @@ function credit_act($callId, $action, $amount = 0.0) {
         $pdo->prepare("UPDATE calls SET " . key($set) . "=?, credit_offer=?, credit_status='AGREED', credit_turn_office_id=NULL, credit_agreed_at=?, credit_agreed_by=? WHERE id=?")
             ->execute([current($set), $offer, date('c'), $who . ' (' . credit_office_name($turn) . ')', $call['id']]);
         credit_apply_agreed($call['id']);
+        //  XC-05: an invoice that went out while the credit was still being agreed books it now.
+        if (function_exists('ioc_book_for_call')) { try { ioc_book_for_call((int)$call['id']); } catch (Throwable $e) {} }
         credit_log($call['id'], 'CREDIT_AGREED', '', nf($offer, 2) . ' ' . credit_unit_word($call), 'Agreed by ' . credit_office_name($turn));
         return '';
     }
@@ -249,7 +251,8 @@ function credit_waiting_for_me() {
 
 // ---- The credit table: what each office will receive and must give ---------------------------
 //  Per deputation (any shape) across two offices with a credit: Running = not yet closed;
-//  Completed = closed, split into Received (Finance ticked "Credit received") and Pending.
+//  Completed = closed, split into Booked (credit_received = 1, the mirror of lib/ioc.php: the whole
+//  agreed credit is booked against issued invoices) and Not booked yet.
 //  A deputation is in exactly one of Running / Completed (owner: "different calculation").
 function settlement_ledger_jobs($from = 0, $to = 0) {
     $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
@@ -270,6 +273,9 @@ function settlement_ledger_jobs($from = 0, $to = 0) {
         $r['bucket'] = empty($r['closed_flag']) ? 'running' : (!empty($r['credit_received']) ? 'received' : 'pending');
         $out[] = $r;
     }
+    $bm = function_exists('ioc_booked_map') ? ioc_booked_map() : [];
+    foreach ($out as &$o) $o['booked'] = $bm[(int)$o['id']] ?? null;
+    unset($o);
     return $out;
 }
 //  Pairs (giving office → receiving office) with Running / Completed / Received / Pending.
@@ -299,7 +305,7 @@ function settlement_ledger_table($pairs, $mode) {
     };
     $h = '<div class="dt-scroll"><table class="dt"><thead><tr>'
        . ($mode === 'all' ? '<th>Gives (holds the contract)</th><th>Receives (does the work)</th>' : '<th>' . ($mode === 'receive' ? 'From office' : 'To office') . '</th>')
-       . '<th class="num">Running</th><th class="num">Completed</th><th class="num">Received</th><th class="num">Pending</th></tr></thead><tbody>';
+       . '<th class="num">Running</th><th class="num">Completed</th><th class="num">Booked</th><th class="num">Not booked yet</th></tr></thead><tbody>';
     $t = ['running' => 0, 'completed' => 0, 'received' => 0, 'pending' => 0];
     foreach ($pairs as $x) {
         $h .= '<tr>' . ($mode === 'all' ? '<td>' . $e($x['from_name']) . '</td><td>' . $e($x['to_name']) . '</td>' : '<td><strong>' . $e($mode === 'receive' ? $x['from_name'] : $x['to_name']) . '</strong></td>');
@@ -362,7 +368,9 @@ function ops_inter_office_credit($method) {
     }
     view('ops/inter_office_credit', ['pairs' => settlement_ledger(), 'waiting' => credit_waiting_for_me(), 'list' => $list,
         'from' => $from, 'to' => $to, 'k' => $k, 'fromName' => credit_office_name($from), 'toName' => credit_office_name($to),
-        'period' => $period, 'me' => $me, 'drows' => $rows, 'card' => $card, 'other' => $other, 'dlist' => $dlist]);
+        'period' => $period, 'me' => $me, 'drows' => $rows, 'card' => $card, 'other' => $other, 'dlist' => $dlist,
+        //  XC-05 / C5 (owner, 5 Dec 2026): revenue by office in the month of the invoice — only for someone who already sees revenue.
+        'officeRev' => (function_exists('ioc_office_revenue') && function_exists('can_see_revenue') && can_see_revenue()) ? ioc_office_revenue($period['from'], $period['to']) : null]);
     return true;   // handled — the dispatcher shows "Not found" for a falsy answer
 }
 
@@ -450,6 +458,10 @@ function credit_dash_rows($from, $to) {
               'rate' => (float)$c['credit_rate'], 'credit_type' => (string)$c['credit_type'], 'credit_status' => (string)$c['credit_status'],
               'bucket' => 'expected', 'engineer' => '', 'invoice_no' => ''], $dates, $total);
     }
+    //  XC-05 (owner, 5 Dec 2026): what is booked against each deputation, and on which invoice.
+    $bm = function_exists('ioc_booked_map') ? ioc_booked_map() : [];
+    foreach ($out as &$o) { $o['booked'] = $o['kind'] === 'job' ? ($bm[$o['id']] ?? null) : null; }
+    unset($o);
     usort($out, fn($a, $b) => [$a['first'], $a['call_code']] <=> [$b['first'], $b['call_code']]);
     return $out;
 }
@@ -506,12 +518,14 @@ function credit_dash_offices(array $rows, $me) {
 //  The list, as the Excel / CSV rows (answer 3 A: with the engineer and the invoice number).
 function credit_dash_export_rows(array $rows) {
     $out = [[T('call'), T('job'), T('client'), T('vendor') . ' / site', 'Gives (holds the contract)', 'Receives (does the work)', 'First date', 'Last date',
-             'Days in period', 'Rate', 'Credit in period', 'Credit in all', 'Agreement', 'Status', ucfirst(Tl('engineer')), 'Invoice no.']];
+             'Days in period', 'Rate', 'Credit in period', 'Credit in all', 'Agreement', 'Status', ucfirst(Tl('engineer')), 'Invoice no.', 'Credit booked', 'Booked on (invoice date)']];
     foreach ($rows as $r) $out[] = [$r['call_code'], $r['job_code'] ?: 'not allocated yet', $r['client'], $r['vendor'], $r['hold_name'], $r['exe_name'],
         $r['first'], $r['last'], $r['days_in'], $r['rate'], $r['credit_in'], $r['credit_total'],
-        $r['agreed'] ? 'Agreed' : ucfirst(strtolower((string)($r['credit_status'] ?: 'Proposed'))), credit_dash_status_word($r['bucket']), $r['engineer'], $r['invoice_no']];
+        $r['agreed'] ? 'Agreed' : ucfirst(strtolower((string)($r['credit_status'] ?: 'Proposed'))), credit_dash_status_word($r['bucket']), $r['engineer'], $r['invoice_no'],
+        !empty($r['booked']) ? $r['booked']['booked'] : 0, !empty($r['booked']['invs']) ? implode(', ', array_map(fn($i) => $i['date'], $r['booked']['invs'])) : ''];
     return $out;
 }
-function credit_dash_status_word($b) { return ['running' => 'Running', 'pending' => 'Pending', 'received' => 'Settled', 'expected' => 'Expected'][$b] ?? $b; }
-const CREDIT_DASH_CARDS = ['receive' => 'To receive', 'give' => 'To give', 'running' => 'Running', 'pending' => 'Pending settlement', 'received' => 'Settled',
+//  XC-05 (owner, 5 Dec 2026): nobody ticks "received" any more — a credit is Booked when its invoice is issued.
+function credit_dash_status_word($b) { return ['running' => 'Running', 'pending' => 'Not booked yet', 'received' => 'Booked', 'expected' => 'Expected'][$b] ?? $b; }
+const CREDIT_DASH_CARDS = ['receive' => 'To receive', 'give' => 'To give', 'running' => 'Running', 'pending' => 'Not booked yet', 'received' => 'Booked',
                            'expected' => 'Expected', 'notagreed' => 'Not agreed yet', 'all' => 'All credit'];
