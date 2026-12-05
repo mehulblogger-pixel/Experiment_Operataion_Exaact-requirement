@@ -52,8 +52,16 @@
       $isGiven = ($r['credit_direction'] ?? '') === 'GIVEN';
     ?>
       <tr>
-        <td><b><?= e($r['job_code']) ?></b><?php if ($r['boss_number']): ?><br><span class="muted"><?= e(T('boss')) ?> <?= e($r['boss_number']) ?></span><?php endif; ?></td>
-        <td><?= e($r['display_name'] ?: $r['legal_name'] ?: '—') ?><?php if ($r['office_name']): ?><br><span class="muted" style="font-size:12px"><?= e($r['office_name']) ?></span><?php endif; ?></td>
+        <?php //  XC-07 (owner, 5 Dec 2026): every number is traceable — the deputation and its call are
+              //  links; a deputation one office carried out for another says who executed it and who
+              //  invoices it; one not yet invoiced says how long it has been closed.
+          $xOff = !empty($r['hold_office_id']) && !empty($r['executing_office_id']) && (int)$r['hold_office_id'] !== (int)$r['executing_office_id'];
+          $closedDays = (!$raised && !empty($r['closed_flag']) && !empty($r['closed_at'])) ? max(0, (int)floor((strtotime($today) - strtotime(substr((string)$r['closed_at'], 0, 10))) / 86400)) : null; ?>
+        <td><a href="/job?id=<?= (int)$r['id'] ?>"><b><?= e($r['job_code']) ?></b></a><?php if (!empty($r['call_code'])): ?><br><a class="muted" style="font-size:12px" href="/call?id=<?= (int)$r['call_id'] ?>"><?= e($r['call_code']) ?></a><?php endif; ?><?php if ($r['boss_number']): ?><br><span class="muted"><?= e(T('boss')) ?> <?= e($r['boss_number']) ?></span><?php endif; ?></td>
+        <td><?= e($r['display_name'] ?: $r['legal_name'] ?: '—') ?>
+          <?php if ($xOff): ?><br><span class="pill p-info" style="font-size:11px">executed by <?= e($r['office_name'] ?: '—') ?> · invoiced by <?= e($r['hold_office_name'] ?: '—') ?></span>
+          <?php elseif ($r['office_name']): ?><br><span class="muted" style="font-size:12px"><?= e($r['office_name']) ?></span><?php endif; ?>
+          <?php if ($closedDays !== null): ?><br><span class="muted" style="font-size:12px">closed <?= $closedDays === 0 ? 'today' : $closedDays . ' day' . ($closedDays === 1 ? '' : 's') . ' ago' ?></span><?php endif; ?></td>
         <?php $jm = function_exists('job_money') ? job_money($r) : null; ?>
         <td class="num"><?= $jm && $jm['invoice'] > 0 ? fmoney($jm['invoice']) : ($amount ? fmoney($amount) : '—') ?></td>
         <td class="num"><?= $jm && $jm['cross'] && $jm['credit'] > 0 ? '− ' . fmoney($jm['credit']) : '<span class="muted">—</span>' ?></td>
@@ -66,7 +74,8 @@
           else echo '<span class="pill p-warn">Awaiting</span>';
         ?></td>
         <td><?php
-          if ($isGiven) echo '<span class="pill p-mut">Given</span>';
+          if (!$xOff) echo '<span class="muted">—</span>';   // a same-office deputation has no inter-office credit
+          elseif ($isGiven) echo '<span class="pill p-mut">Given</span>';
           elseif (!empty($r['credit_received'])) echo '<span class="pill p-ok">Received</span>';
           else echo '<span class="pill p-warn">Pending</span>';
         ?></td>

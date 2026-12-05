@@ -16,6 +16,17 @@
   $spanDays = max(1, (strtotime($to) - strtotime($from)) / 86400 + 1);
 ?>
 <?php if (function_exists('sched_tabs')) sched_tabs('schedule'); ?>
+<?php //  RC-06 (owner, 5 Dec 2026 — B3): the Office filter the other three resource screens have,
+      //  for someone whose scope holds more than one office. ?>
+<?php if (count($officeList ?? []) > 1): ?>
+<form method="get" action="/schedule" class="rc-f" style="margin:0 0 12px">
+  <input type="hidden" name="from" value="<?= e($from) ?>"><input type="hidden" name="to" value="<?= e($to) ?>">
+  <label><?= e(T('office')) ?><select name="office" onchange="this.form.submit()">
+    <option value="">All my <?= e(Tlp('office')) ?></option>
+    <?php foreach ($officeList as $o): ?><option value="<?= (int)$o['id'] ?>" <?= (int)($fOffice ?? 0) === (int)$o['id'] ? 'selected' : '' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
+  </select></label>
+</form>
+<?php endif; ?>
 <div class="master-head">
   <div><h1>Scheduling board</h1>
     <p class="sub" style="margin:2px 0 0">Who is where, who is free, and what still needs a person — for the fortnight.

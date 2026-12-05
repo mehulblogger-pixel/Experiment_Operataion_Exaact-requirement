@@ -10,7 +10,8 @@ t_eq(res_class(['staff_kind' => 'ASSET', 'roll_type' => 'AGENCY'])['group'], 'AG
 t_ok(res_class(['staff_kind' => 'ASSET', 'roll_type' => 'AGENCY'])['company'], '… and still company-controlled');
 t_eq(res_class(['staff_kind' => 'SUBCON'])['group'], 'EXTERNAL', 'a sub-contractor is external');
 t_eq(res_class(['staff_kind' => 'FREELANCER'])['group'], 'EXTERNAL', 'a freelancer is external');
-t_ok(res_class(['team_role' => 'COORD'])['resource'] && !res_class(['team_role' => 'OFFICE'])['resource'], 'resources = field team + coordinators, not office staff');
+//  Owner, 5 Dec 2026 (B2): a resource is a FIELD person; coordinators / back office only with the tick; never-sent never.
+t_ok(res_class(['team_role' => 'FIELD'])['resource'] && !res_class(['team_role' => 'COORD'])['resource'] && !res_class(['team_role' => 'NOSITE'])['resource'], 'resources = the field team (office staff only with the tick; never-sent never)');
 
 $own = !db()->inTransaction();
 if ($own) db()->beginTransaction();
@@ -31,8 +32,14 @@ try {
     $declined = $person('B4 Declined', 'ASSET', 'FIELD');
 
     $ids = array_map(fn($r) => (int)$r['id'], inspector_availability([$off], $today));
-    t_ok(in_array($field, $ids, true) && in_array($coord, $ids, true) && in_array($agencyPay, $ids, true), 'availability lists field, coordinator and agency-payroll people');
-    t_ok(!in_array($office, $ids, true), 'availability leaves out office staff (not a field resource)');
+    //  Owner, 5 Dec 2026 (RC-03 / RC-06, B2 "Yes"): Field people only by default; the tick
+    //  "Also show office staff who can be deputed" adds coordinators and back-office staff.
+    t_ok(in_array($field, $ids, true) && in_array($agencyPay, $ids, true) && !in_array($coord, $ids, true) && !in_array($office, $ids, true),
+         'availability lists field and agency-payroll people only — no coordinator, no office staff — by default');
+    $_GET['staff'] = 'all';
+    $idsAll = array_map(fn($r) => (int)$r['id'], inspector_availability([$off], $today));
+    $_GET['staff'] = 'field'; res_show_office_staff(); unset($_GET['staff']);
+    t_ok(in_array($coord, $idsAll, true) && in_array($office, $idsAll, true), 'with the tick, the coordinator and the back-office person who can be deputed are listed too');
     t_ok(!in_array($free, $ids, true), 'an external freelancer is never shown as free capacity');
     t_ok(in_array($free, array_map(fn($r) => (int)$r['id'], availability_external([$off])), true), '… they are listed in the "External — confirm with agency" group');
 

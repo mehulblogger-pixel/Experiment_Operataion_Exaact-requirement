@@ -329,6 +329,19 @@ function rc_tabs($active) {
         echo '<a href="' . e($href) . '"' . ($on ? ' class="on" aria-current="page"' : '') . '>' . rec_icon($ic, 's') . e($label) . '</a>';
     }
     echo '</nav>';
+    rc_staff_toggle($tabs[$active][2] ?? '');
+}
+//  RC-03 / RC-06 (B2): one tick under the tabs of all four screens — Field people only, or
+//  also the office staff who can be deputed. Keeps the rest of the address (day, office, dates).
+function rc_staff_toggle($href) {
+    if ($href === '' || !function_exists('res_show_office_staff')) return;
+    $on = res_show_office_staff();
+    $q = $_GET; unset($q['staff']); $q['staff'] = $on ? 'field' : 'all';
+    $eng = function_exists('Tlp') ? Tlp('engineer') : 'engineers';
+    echo '<p class="rc-staff"><a class="rc-tick' . ($on ? ' on' : '') . '" role="checkbox" aria-checked="' . ($on ? 'true' : 'false') . '" href="' . e($href . '?' . http_build_query($q)) . '">'
+       . '<span aria-hidden="true">' . ($on ? '☑' : '☐') . '</span> Also show office staff who can be deputed</a>'
+       . '<span class="muted"> — ' . ($on ? 'showing field ' . e($eng) . ', coordinators and back-office staff who can be sent to site.' : 'showing field ' . e($eng) . ' only.')
+       . ' People marked “never sent to site” are never listed.</span></p>';
 }
 
 // ---- The Register page (answer 8) -----------------------------------------
@@ -336,6 +349,7 @@ function rc_tabs($active) {
 //  handler and gate. Also carries the Schedule register list that used to sit inside
 //  the Operations home ("Backlog & registers"), so that list lives in one place.
 function ops_rescap_register() {
+    if (function_exists('res_office_default')) res_office_default();   // B3
     $scope = function_exists('availability_scope_offices') ? availability_scope_offices() : 'ALL';
     $fOffice = (int)($_GET['office'] ?? 0);
     $offices = rc_office_scope($scope, $fOffice);

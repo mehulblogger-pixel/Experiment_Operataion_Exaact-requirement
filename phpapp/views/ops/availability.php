@@ -75,9 +75,11 @@
 <?php sxw_nav('/availability', 'operations'); ?>
 <?php
   //  The day picker (‹ date › Today), as before.
+  //  RC-05 (owner, 5 Dec 2026: "There is no day picker") — it was here without a name; it now says "Day".
   $dayForm = '<form method="get" action="/availability" class="rc-day" aria-label="Day">'
+    . '<label for="rcDay" class="rc-day-l">Day</label>'
     . '<a class="sxw-bt" href="/availability?day=' . e(date('Y-m-d', strtotime($day.' -1 day'))) . '" aria-label="Day before">‹</a>'
-    . '<input type="date" name="day" value="' . e($day) . '" onchange="this.form.submit()" aria-label="Day">'
+    . '<input type="date" id="rcDay" name="day" value="' . e($day) . '" onchange="this.form.submit()" aria-label="Day">'
     . '<a class="sxw-bt" href="/availability?day=' . e(date('Y-m-d', strtotime($day.' +1 day'))) . '" aria-label="Day after">›</a>'
     . (!$isToday ? '<a class="sxw-bt p" href="/availability">Today</a>' : '') . '</form>';
   sxw_head(TH('engineer') . ' availability', ($isToday ? 'Today' : date('l, d M Y', strtotime($day))) . ' · ' . (int)$sum['total'] . ' ' . Tlp('engineer') . ' shown — who is free, from when to when.', 'users', $dayForm);

@@ -554,7 +554,7 @@ function perm_help($key) {
             // --- Operations ---
             'ops.call.create'  => 'Create and edit ' . $callP . ' — raise the work and forward it to the executing office. Who: coordinators and operations.',
             'ops.job.allocate' => 'Allocate a ' . $job . ' to an ' . $eng . ' and edit it. Who: coordinators.',
-            'ops.engineer.all_offices' => 'See every office\'s ' . $eng . 's on the availability board (who is free, with what discipline) and depute one from another office, with the inter-office credit. Without it an office sees and deputes only its own. Given by the admin only — no role has it by default.',
+            'ops.engineer.all_offices' => 'See every office\'s ' . $eng . 's on the availability board (who is free, with what discipline) and depute one from another office, with the inter-office credit. Without it an office sees and deputes only its own. Given by the admin only — no role has it by default. For managers only: it never works for a Coordinator, even if ticked (owner, 5 Dec 2026).',
             'ops.job.close'    => 'Close a ' . $job . ' — record days & expenses and lock it. Who: coordinators (and the assigned ' . $eng . ' for their own ' . $job . ').',
             'ops.call.delete'  => 'Delete a ' . $call . '. Destructive — managers only.',
             'workforce.availability'   => 'Manage the ' . $eng . ' availability board (who is free when). Who: coordinators and resourcing.',

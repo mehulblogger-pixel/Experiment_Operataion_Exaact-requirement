@@ -171,6 +171,7 @@
     <?php if (!function_exists('licence_enabled') || licence_enabled('operations')): ?>
     <div class="ff" id="u_team_role" style="<?= $curLink ? 'display:none' : '' ?>"><label>Which team <span class="muted">— sets where they sit for site work</span></label>
       <select class="form-control" name="team_member_role">
+        <option value="">Decide from their role — Inspector: goes to site · Coordinator / Asst. Manager: office-based, can be deputed · others: never sent to site</option>
         <option value="FIELD">Field <?= e(Tl('engineer')) ?> — goes to site (top of the allocate list)</option>
         <option value="COORD">Coordinator / office-based — can still be deputed, listed below field <?= e(Tlp('engineer')) ?></option>
         <option value="OFFICE">Back office — can still be deputed, listed last</option>

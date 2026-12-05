@@ -1855,6 +1855,41 @@ const TEAM_ROLES = [
     'OFFICE' => 'Back office — can be deputed',
     'NOSITE' => 'Back office — never sent to site',
 ];
+//  RC-03 (owner, 5 Dec 2026 — B1 "Yes"): a person whose kind nobody chose takes it from their
+//  login's role — Inspector / Senior Inspector go to site; a Coordinator or Assistant Manager
+//  is office-based but can be deputed; everyone else (managers, finance, sales, admin) is
+//  never sent to site. The admin can still set any person's kind by hand afterwards.
+function team_role_for_login_role($role) {
+    $role = strtoupper(trim((string)$role));
+    if (function_exists('role_effective_key')) $role = (string) role_effective_key($role);
+    if (in_array($role, ['INSPECTOR', 'SR_INSPECTOR'], true)) return 'FIELD';
+    if (in_array($role, ['COORDINATOR', 'ASST_MANAGER'], true)) return 'COORD';
+    return 'NOSITE';
+}
+//  The one-time correction of people already on file (B1): the column's default made every
+//  login's team record read "Field — goes to site", so managers showed as engineers on
+//  Availability. Runs ONCE per company (setting team_role_by_role_1205). Only touches a
+//  person still on the default "Field" whose login role is not an inspector's AND who has
+//  never been deputed (a manager who really goes to site keeps Field). Each change is in History.
+function team_role_backfill_by_role() {
+    if (!function_exists('setting_get') || (string) setting_get('team_role_by_role_1205', '') === '1') return 0;
+    $n = 0;
+    try {
+        $rows = ops_all("SELECT i.id, i.name, u.role, u.is_superuser FROM inspectors i JOIN users u ON u.inspector_id=i.id
+                         WHERE COALESCE(u.is_active,1)=1 AND COALESCE(NULLIF(i.team_role,''),'FIELD')='FIELD'
+                           AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.inspector_id=i.id)") ?: [];
+        foreach ($rows as $r) {
+            $want = team_role_for_login_role(!empty($r['is_superuser']) ? 'MASTER_ADMIN' : $r['role']);
+            if ($want === 'FIELD') continue;
+            db()->prepare("UPDATE inspectors SET team_role=? WHERE id=?")->execute([$want, (int)$r['id']]);
+            if (function_exists('idems_log')) { try { idems_log('inspector', (int)$r['id'], 'TEAM_KIND_BY_ROLE', ['field' => 'team_role', 'old' => 'FIELD', 'new' => $want,
+                'reason' => 'Kind taken from the login role (' . $r['role'] . ') — owner, 5 Dec 2026']); } catch (Throwable $e) {} }
+            $n++;
+        }
+        setting_set('team_role_by_role_1205', '1');
+    } catch (Throwable $e) {}
+    return $n;
+}
 function team_role_valid($v) { $v = strtoupper(trim((string)$v)); return isset(TEAM_ROLES[$v]) ? $v : ''; }
 function team_role_deputable($v) { return strtoupper(trim((string)$v)) !== 'NOSITE'; }
 function team_role_short($v) { return ['FIELD' => 'Field', 'COORD' => 'Coordinator', 'OFFICE' => 'Back office', 'NOSITE' => 'Back office (never on site)'][strtoupper((string)$v)] ?? 'Field'; }
@@ -2488,8 +2523,30 @@ function wants_csv() { return ($_GET['export'] ?? '') === 'csv'; }
 // ---- Accountant "money desk": counts + worklist of jobs needing action ------
 // Uses the invoice / payment / inter-office-credit fields already on `jobs`.
 // Scoped to the user's offices/Business Units so a branch accountant sees only their own.
+//  XC-07 (owner, 5 Dec 2026 — C6 "Yes"): the office that CONTRACTED a call raises its invoice,
+//  yet every billing list showed a deputation only to the office that EXECUTED it — Ahmedabad
+//  never saw the Mumbai-executed deputation waiting for its invoice. One scope for the billing
+//  counts and lists: the executing office (as before) OR the contracting office.
+function billing_hold_office_sql($j = 'j') {
+    return "COALESCE(NULLIF($j.contracting_office_id,0), (SELECT COALESCE(NULLIF(cbh.contracting_office_id,0), cbh.ibo_office_id) FROM calls cbh WHERE cbh.id=$j.call_id))";
+}
+function billing_scope_clause($j = 'j') {
+    [$w, $a] = scope_clause("$j.executing_office_id", "$j.sbu");
+    $off = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($off === 'ALL' || !is_array($off) || !$off) return [$w, $a];
+    $ids = implode(',', array_map('intval', $off));
+    $w2 = preg_replace('/COALESCE\(' . preg_quote("$j.executing_office_id", '/') . ', \d+\) IN \([\d,]+\)/',
+                       '($0 OR ' . billing_hold_office_sql($j) . " IN ($ids))", $w, 1);
+    return [$w2 ?: $w, $a];
+}
+//  A deputation carried out by an office other than the one that contracted it (the only
+//  kind that has an inter-office credit at all).
+function billing_cross_office_sql($j = 'j') {
+    $h = billing_hold_office_sql($j);
+    return "($j.executing_office_id IS NOT NULL AND $h IS NOT NULL AND $h <> $j.executing_office_id)";
+}
 function ops_invoicing_counts() {
-    [$jw, $ja] = scope_clause('j.executing_office_id', 'j.sbu');
+    [$jw, $ja] = billing_scope_clause('j');
     $today = date('Y-m-d');
     $q = function($extra, $args = []) use ($jw, $ja) {
         return (int)ops_val("SELECT COUNT(*) FROM jobs j WHERE $jw AND $extra", array_merge($ja, $args));
@@ -2498,7 +2555,8 @@ function ops_invoicing_counts() {
         'pending'    => $q("j.closed_flag=1 AND j.invoice_raised=0 AND j.credit_direction<>'GIVEN'"),
         'awaiting'   => $q("j.invoice_raised=1 AND j.payment_received=0"),
         'overdue'    => $q("j.invoice_raised=1 AND j.payment_received=0 AND j.invoice_due_date<>'' AND j.invoice_due_date<?", [$today]),
-        'credit'     => $q("j.closed_flag=1 AND j.credit_direction<>'GIVEN' AND j.executing_office_id IS NOT NULL AND j.credit_received=0"),
+        //  Only a cross-office deputation has a credit: a same-office one was counted here too.
+        'credit'     => $q("j.closed_flag=1 AND j.credit_direction<>'GIVEN' AND " . billing_cross_office_sql('j') . " AND j.credit_received=0"),
         // What is waiting to be billed is the invoice value, not the inter-office
         // credit — on a same-office job there is no credit and this read zero.
         'unbilled'   => (float)ops_val("SELECT COALESCE(SUM(COALESCE(NULLIF(j.invoice_value,0), j.expected_credit)),0) FROM jobs j WHERE $jw AND j.closed_flag=1 AND j.invoice_raised=0", $ja),
@@ -2511,7 +2569,7 @@ function invoicing_filter_sql($f, $today) {
     switch ($f) {
         case 'awaiting': return ["j.invoice_raised=1 AND j.payment_received=0", []];
         case 'overdue':  return ["j.invoice_raised=1 AND j.payment_received=0 AND j.invoice_due_date<>'' AND j.invoice_due_date<?", [$today]];
-        case 'credit':   return ["j.closed_flag=1 AND j.credit_direction<>'GIVEN' AND j.executing_office_id IS NOT NULL AND j.credit_received=0", []];
+        case 'credit':   return ["j.closed_flag=1 AND j.credit_direction<>'GIVEN' AND " . billing_cross_office_sql('j') . " AND j.credit_received=0", []];
         case 'pending':  return ["j.closed_flag=1 AND j.invoice_raised=0 AND j.credit_direction<>'GIVEN'", []];
         default:         return ["j.closed_flag=1 AND (j.invoice_raised=0 OR j.payment_received=0)", []]; // 'all' open money items
     }
@@ -2521,12 +2579,14 @@ function ops_invoicing() {
     ops_require(can('data.credit') || can('finance.reconcile'), 'You cannot open Invoicing.');
     $f = $_GET['f'] ?? 'all';
     $today = date('Y-m-d');
-    [$jw, $ja] = scope_clause('j.executing_office_id', 'j.sbu');
+    [$jw, $ja] = billing_scope_clause('j');   // XC-07: the executing OR the contracting office
     [$fw, $fa] = invoicing_filter_sql($f, $today);
     $rows = ops_all(
         "SELECT j.id, j.job_code, j.invoice_raised, j.invoice_number, j.invoice_amount, j.invoice_date, j.invoice_due_date,
                 j.payment_received, j.payment_amount, j.invoice_value, j.expected_credit, j.credit_direction, j.credit_received,
-                j.call_id, j.executing_office_id, j.contracting_office_id,
+                j.call_id, j.executing_office_id, j.contracting_office_id, j.closed_at, j.closed_flag,
+                c.call_code, " . billing_hold_office_sql('j') . " hold_office_id,
+                (SELECT ho.name FROM offices ho WHERE ho.id=" . billing_hold_office_sql('j') . ") hold_office_name,
                 bp.display_name, bp.legal_name, bn.boss_number, o.name office_name
          FROM jobs j
          LEFT JOIN calls c ON c.id = j.call_id
@@ -10644,7 +10704,17 @@ function ops_jobs($route, $method) {
 //      'ops.engineer.all_offices', which the admin gives or withholds (Master Admin always).
 //  The person already on a deputation always stays visible, so a form never hides who it is.
 function can_see_other_office_engineers() {
-    return (function_exists('is_master') && is_master()) || (function_exists('can') && can('ops.engineer.all_offices'));
+    if (function_exists('is_master') && is_master()) return true;
+    //  Owner, 5 Dec 2026 (B3): "Inspectors of other offices cannot be accessed by the
+    //  coordinator in any way or manner … only some of the managers as the admin decides."
+    //  A Coordinator never has this — even if the box was ticked for the role or the person.
+    if (cross_office_right_barred()) return false;
+    return function_exists('can') && can('ops.engineer.all_offices');
+}
+function cross_office_right_barred($role = null) {
+    $role = strtoupper((string) ($role ?? (function_exists('user_role') ? user_role() : '')));
+    if (function_exists('role_effective_key')) $role = (string) role_effective_key($role);
+    return $role === 'COORDINATOR';
 }
 // The office carrying out this deputation: the job's own, else the call's executing office,
 // else the contracting office (call_exec_office()).
@@ -11467,6 +11537,17 @@ function ops_pending_tasks() {
         //  number equals the rows /documents?rn=pending lists.
         $add((function () use ($cnt) { [$dw, $da] = idems_doc_scope_sql(); return $cnt("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND $dw AND " . idems_rn_pending_sql('d'), $da); })(),
             '📋', 'to release', 'issued reports needing a Release Note', '/documents?rn=pending', 'info');
+
+    // ---- XC-07 (owner, 5 Dec 2026): closed deputations my office still has to invoice — its own,
+    //      and the ones another office carried out for it. One number, opens exactly that list. ----
+    if (can('data.credit') || can('finance.reconcile')) {
+        $toInv = 0;
+        try { [$bw, $ba] = billing_scope_clause('j'); $off9 = function_exists('scope_offices') ? scope_offices() : 'ALL';
+              $mine = ($off9 === 'ALL' || !is_array($off9) || !$off9) ? '1=1' : billing_hold_office_sql('j') . ' IN (' . implode(',', array_map('intval', $off9)) . ')';
+              $toInv = (int) ops_val("SELECT COUNT(*) FROM jobs j WHERE $bw AND $mine AND j.closed_flag=1 AND j.invoice_raised=0 AND j.credit_direction<>'GIVEN'", $ba); } catch (Throwable $e) {}
+        $add($toInv, '🧾', $toInv === 1 ? 'closed ' . Tl('job') . ' to invoice' : 'closed ' . Tlp('job') . ' to invoice',
+            'closed, not yet invoiced — including those another office carried out for your office', '/invoicing?f=pending', 'warn', 'money');
+    }
 
     // ---- CR-03 (owner, 3 Dec 2026): inter-office credit waiting for MY office's answer ----
     if (function_exists('credit_waiting_for_me')) {
@@ -12332,7 +12413,8 @@ function ops_users($route, $method) {
                 if ($insRaw === '__new__' || ($requireTeam && !$insId)) {
                     $pname = trim(($b['first_name'] ?? '') . ' ' . ($b['last_name'] ?? ''));
                     if ($pname === '') $pname = trim((string)($b['username'] ?? ''));
-                    $teamRole = team_role_valid($b['team_member_role'] ?? '') ?: 'FIELD';
+                    //  RC-03 (B1): no kind chosen → from the login's role, not always "Field".
+                    $teamRole = team_role_valid($b['team_member_role'] ?? '') ?: team_role_for_login_role($isSuper ? 'MASTER_ADMIN' : $role);
                     if ($pname !== '') $insId = team_member_create($pname, $teamRole, $homeOffice ?: null, $b['email'] ?? '') ?: null;
                 }
             }

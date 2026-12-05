@@ -480,11 +480,31 @@ function res_class($p) {
     elseif ($roll === 'AGENCY') $grp = ['AGENCY_PAYROLL', 'Agency payroll'];
     else $grp = ['INHOUSE', 'In-house'];
     return ['group' => $grp[0], 'label' => $grp[1], 'company' => $grp[0] !== 'EXTERNAL',
-            'resource' => in_array($role, ['FIELD', 'COORD'], true)];
+            'resource' => $role === 'FIELD' || (in_array($role, ['COORD', 'OFFICE'], true) && res_show_office_staff())];
 }
 // SQL twins (alias '' or 'i.'): company-controlled, and field team + coordinators.
 function res_company_sql($a = '')  { return "COALESCE({$a}staff_kind,'ASSET') NOT IN ('FREELANCER','SUBCON')"; }
-function res_resource_sql($a = '') { return "COALESCE(NULLIF({$a}team_role,''),'FIELD') IN ('FIELD','COORD')"; }
+//  RC-03 / RC-06 (owner, 5 Dec 2026 — B2 "Yes"): Availability, Capacity, Weekly bookings and
+//  the Board show FIELD people only; the tick "Also show office staff who can be deputed"
+//  adds the coordinators and back-office people who can be sent. "Never sent to site" never.
+function res_resource_sql($a = '') {
+    $k = res_show_office_staff() ? "'FIELD','COORD','OFFICE'" : "'FIELD'";
+    return "COALESCE(NULLIF({$a}team_role,''),'FIELD') IN ($k)";
+}
+//  The tick, remembered for the person while they are signed in (?staff=all / ?staff=field).
+function res_show_office_staff() {
+    if (isset($_GET['staff'])) $_SESSION['res_staff'] = $_GET['staff'] === 'all' ? 'all' : 'field';
+    return ($_SESSION['res_staff'] ?? 'field') === 'all';
+}
+//  B3: a manager who holds "See and depute other offices' engineers" starts on their OWN
+//  office; another office is a choice in the Office filter (blank = all offices). Called at
+//  the top of the four resource screens, which all read ?office=.
+function res_office_default() {
+    if (isset($_GET['office'])) return;
+    if (!function_exists('availability_scope_offices') || availability_scope_offices() !== 'ALL') return;
+    $home = (int) (function_exists('current_user') ? (current_user()['home_office_id'] ?? 0) : 0);
+    if ($home) $_GET['office'] = (string) $home;
+}
 // A job that really occupies its person: not cancelled, hold not released, not declined
 // (Stage 0 S1-10 — a declined / released engineer still showed ON JOB).
 function res_job_holds_sql($j = '') {
@@ -736,6 +756,7 @@ function ops_inspector_availability($method) {
         flash('Availability updated.');
         redirect('/availability?day=' . urlencode($day));
     }
+    res_office_default();   // B3 — own office first for a manager with the other-offices right
     $offices = availability_scope_offices();
     $rows = inspector_availability($offices, $day);
 

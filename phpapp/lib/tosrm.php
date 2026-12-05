@@ -1998,6 +1998,7 @@ function ops_tosrm_admin($route, $method) {
         return true;
     }
     if ($route === 'capacity-outlook') {
+        if (function_exists('res_office_default')) res_office_default();   // B3
         $offices = function_exists('availability_scope_offices') ? availability_scope_offices() : 'ALL';
         //  Owner, 3 Dec 2026 (answers 2 and 4): an Office filter inside the viewer's own scope,
         //  and each week also carries Demand days and Gap days (lib/rescap.php rc_capacity).

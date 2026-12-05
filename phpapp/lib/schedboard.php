@@ -171,7 +171,11 @@ function sched_tabs($active) {
 
 function ops_schedule_board($method) {
     ops_require(sched_board_can(), 'You do not have access to the scheduling board.');
-    $offices = sched_offices();
+    //  RC-06 (owner, 5 Dec 2026 — B3): the Board has the Office filter the other three have.
+    if (function_exists('res_office_default')) res_office_default();
+    $scopeAll = sched_offices();
+    $fOffice = (int)($_GET['office'] ?? 0);
+    $offices = function_exists('rc_office_scope') ? rc_office_scope($scopeAll, $fOffice) : $scopeAll;
     // Default window: today → +13 days (a fortnight). Clamped by day_span's cap.
     $from = trim((string)($_GET['from'] ?? '')) ?: date('Y-m-d');
     $to   = trim((string)($_GET['to'] ?? '')) ?: date('Y-m-d', strtotime($from . ' +13 days'));
@@ -196,6 +200,7 @@ function ops_schedule_board($method) {
         'from' => $from, 'to' => $to, 'board' => $board, 'capacity' => $capacity,
         'unalloc' => $unalloc, 'suggest' => $suggest, 'suggestSpan' => $suggestSpan,
         's_from' => $sFrom, 's_to' => $sTo, 's_sbu' => $sSbu, 's_call' => $sCall, 'sbus' => $sbus,
+        'fOffice' => $fOffice, 'officeList' => function_exists('rc_office_options') ? rc_office_options($scopeAll) : [],
         'canAllocate' => function_exists('can') ? (can('ops.job.allocate') || (function_exists('job_allocate_role_can') ? job_allocate_role_can() : is_coordinator_level())) : true,
     ]);
     return true;

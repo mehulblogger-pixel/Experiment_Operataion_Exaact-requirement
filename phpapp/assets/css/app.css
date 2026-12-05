@@ -3155,3 +3155,10 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .dec-h .muted{font-size:12.5px;font-weight:500}
 .dec-del{margin-top:10px;font-size:12.5px}
 .dec-del summary{cursor:pointer;color:var(--brand-ink)}
+
+/* RC-03 / RC-06 (owner, 5 Dec 2026): "Also show office staff who can be deputed" under the resource tabs; RC-05 day label */
+.rc-staff{margin:-4px 0 12px;font-size:13px}
+.rc-tick{display:inline-flex;gap:6px;align-items:center;font-weight:600;color:var(--ink);text-decoration:none;min-height:32px}
+.rc-tick:hover{color:var(--brand-ink)}
+.rc-tick.on{color:var(--brand-ink)}
+.rc-day-l{font-size:12px;font-weight:600;color:var(--muted);align-self:center;margin-right:2px}

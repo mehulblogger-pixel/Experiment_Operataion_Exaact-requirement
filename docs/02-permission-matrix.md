@@ -200,6 +200,23 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   item still shows only when the person may open that screen. Admin changes each set in Settings.
   **(5) ← Back · ⌂ Home on every page (G2, Q4)**, ↑ Top (G1) and the pinned sideways scrollbar (G3) are
   navigation only.
+  **Owner's answers of 5 Dec 2026, second message (B1 Yes · B2 Yes · B3 · C6 Yes). One right is
+  NARROWED, one read is aligned with who already raises the invoice.** **(1) Other offices' engineers
+  (B3).** "Inspectors of other offices cannot be accessed by the coordinator in any way … only some of
+  the managers as the admin decides." The right `ops.engineer.all_offices` never works for a
+  **Coordinator** — even if ticked for the role or the person (`cross_office_right_barred()` inside
+  `can_see_other_office_engineers()`); for a manager the admin ticks it for, the resource screens open
+  on their own office and another office is a choice in the Office filter (`res_office_default()`).
+  **(2) Who is a resource (B1, B2).** Availability, Capacity, Weekly bookings and the Board list
+  **Field** people only; a tick adds office staff who can be deputed (Coordinator / office-based, Back
+  office); "never sent to site" is never listed (`res_resource_sql()`). A person whose kind nobody chose
+  takes it from their login role (`team_role_for_login_role()`; one-time correction
+  `team_role_backfill_by_role()`, skipped for anyone ever deputed; the admin can still set any person).
+  **(3) Billing lists for the contracting office (XC-07, C6).** The office that contracted a call raises
+  its invoice (`job_scope_require()`, `invoice_office_for()` — unchanged), and now also SEES the closed
+  deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
+  and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
+  office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
   **Report approval from the sign-off block (owner, 5 Dec 2026 — PH-15 b / PH-17, picture "Ok"). No
   permission is added.** Who may be picked is unchanged (`idems_signoff_people()`: the report review
   right `idems.finalize`, or the engineer's mapped approver, within the executing office). The picked

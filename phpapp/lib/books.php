@@ -1494,7 +1494,9 @@ function books_open_invoices($partnerId) {
 // handover, and the list nobody could produce before.
 function books_billable_jobs($partnerId = 0, $limit = 300) {
     books_migrate();
-    [$w, $a] = scope_clause('j.executing_office_id', 'j.sbu');
+    //  XC-07 (owner, 5 Dec 2026): the contracting office raises the invoice, so it must see the
+    //  deputation another office carried out for it (billing_scope_clause, lib/ops.php).
+    [$w, $a] = function_exists('billing_scope_clause') ? billing_scope_clause('j') : scope_clause('j.executing_office_id', 'j.sbu');
     $extra = '';
     if ($partnerId) { $extra = ' AND c.client_id = ?'; $a[] = (int)$partnerId; }
     return books_try(fn() => ops_all(
