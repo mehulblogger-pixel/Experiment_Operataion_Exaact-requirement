@@ -171,6 +171,12 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   on that deputation**, even when that person also holds one of those roles
   (`attendance_is_own_job()`). The approval is shown on the deputation and written to History.
   No new permission; a narrowing of an existing one.
+  **Missed punch (owner, 5 Dec 2026).** Asking: only the engineer who worked that inspection day
+  (`site_checkin_is_assigned()`). Deciding (accept / reject): `mp_can_decide()` — the same people as
+  above (`can_close_attendance_missing()`), within the deputation's office scope or as the engineer's
+  reporting manager, and **never the engineer who asked**. The count "Missed punches to approve" and
+  `/missed-punches` show only what the person may decide. Changing the days allowed: administrator
+  (Evidence review → Arriving and leaving). No new permission.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

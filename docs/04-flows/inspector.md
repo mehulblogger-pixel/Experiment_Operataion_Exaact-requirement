@@ -89,3 +89,9 @@ and body pre-populated from the job).
 - **Screens:** Home (attendance, four boxes, your pending tasks, my jobs, my schedule, quick links), My Jobs (My Schedule · To Do · Completed), My Work and My Voucher on one aligned grid. On a phone the initials button (top right) opens Signature, Change password, Two-step sign-in and Logout.
 - The deputation and report pages open with four aligned boxes; sales links fold into "Linked records"; Back leads to My deputations / My reports.
 
+- **Forgot to punch in or out (owner, 5 Dec 2026).** On the deputation → Schedule & site, a past
+  inspection day with no arrival or no departure shows "… missing" and **Add missed arrival /
+  departure**: enter the actual time and why, Send for approval. Your manager accepts or rejects (with
+  a reason you see); after a rejection you may ask once more. Allowed up to the number of days your
+  company set after the inspection day. You cannot approve your own; the deputation waits for the
+  answer before it can be closed.

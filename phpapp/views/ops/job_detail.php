@@ -496,7 +496,8 @@
       <thead><tr><th>What / when</th><th>Where</th><th>Accuracy</th><th>Photo</th><th>Who</th><th>Note</th></tr></thead>
       <tbody>
       <?php foreach ($visits as $v): ?>
-        <tr><td class="muted"><strong><?= e(VISIT_KINDS[$v['kind'] ?? 'ENTRY'] ?? $v['kind']) ?></strong><br><?= e(fdate(substr((string)$v['at'], 0, 10)) . ', ' . substr((string)$v['at'], 11, 5)) ?></td>
+        <?php $mpLbl = function_exists('mp_visit_label') ? mp_visit_label($v) : ''; ?>
+        <tr<?= $mpLbl !== '' ? ' class="mp-late"' : '' ?>><td class="muted"><strong><?= e(VISIT_KINDS[$v['kind'] ?? 'ENTRY'] ?? $v['kind']) ?><?= $mpLbl !== '' ? ' — entered later' : '' ?></strong><br><?= e(fdate(substr((string)$v['at'], 0, 10)) . ', ' . substr((string)$v['at'], 11, 5)) ?></td>
           <td><?php if ($v['lat'] !== null): ?>
                 <a href="<?= e(geo_map_url($v['lat'], $v['lon'])) ?>" target="_blank" rel="noopener"><?= e(geo_pretty($v['lat'], $v['lon'])) ?></a>
               <?php else: ?>—<?php endif; ?></td>
@@ -505,8 +506,8 @@
                 ? '<a href="/checkin-photo?id=' . (int)$v['id'] . '" target="_blank" rel="noopener">photo</a>'
                 : '<span class="muted">—</span>' ?></td>
           <td><?= e($v['by_user']) ?></td>
-          <td class="muted"><?= e($v['note']) ?>
-            <?php foreach (array_filter(explode(',', (string)$v['flags'])) as $fl): ?>
+          <td class="muted"><?php if ($mpLbl !== ''): ?><span class="pill p-warn"><?= e($mpLbl) ?></span><br><?php endif; ?><?= e($v['note']) ?>
+            <?php foreach (array_filter(explode(',', (string)$v['flags']), fn($x) => $x !== '' && !($mpLbl !== '' && $x === 'LATE_ENTRY')) as $fl): ?>
               <span class="pill p-warn"><?= e(EV_FLAGS[$fl] ?? $fl) ?></span><?php endforeach; ?></td></tr>
       <?php endforeach; ?>
       </tbody>
@@ -514,6 +515,51 @@
   <?php else: ?>
     <p class="sub" style="margin-top:0">Nothing recorded on site yet.</p>
   <?php endif; ?>
+  <?php //  Owner, 5 Dec 2026 — missed arrival / departure: the engineer asks here, a manager decides
+        //  (here or from "Missed punches to approve"). Every step is in History.
+        if (function_exists('mp_requests_for')):
+          $mpMe = (int)(current_user()['inspector_id'] ?? 0);
+          $mpAsk = ($mpMe && function_exists('mp_askable') && function_exists('site_checkin_is_assigned') && site_checkin_is_assigned((int)$job['id'], $mpMe)) ? mp_askable($job, $mpMe) : [];
+          $mpAll = mp_requests_for((int)$job['id']);
+          $mpShow = array_values(array_filter($mpAll, fn($r) => $r['status'] !== 'ACCEPTED'));
+          if ($mpAsk || $mpShow): ?>
+  <div class="mp-box">
+    <?php foreach ($mpAsk as $a): $lastR = $a['last']; if ($lastR && $lastR['status'] === 'PENDING') continue;
+          $mx = $a['asks'] >= MP_MAX_ASKS; ?>
+      <div class="mp-miss"><b><?= e(ucfirst(mp_kind_word($a['kind']))) ?> missing — <?= e(date('D', strtotime($a['date'])) . ' ' . fdate($a['date'])) ?></b>
+        <div class="muted" style="font-size:12.5px"><?= isset($a['have']['ENTRY']) ? 'Arrived ' . e($a['have']['ENTRY']) . ' (on site). ' : '' ?><?= isset($a['have']['EXIT']) ? 'Left ' . e($a['have']['EXIT']) . ' (on site). ' : '' ?>No <?= e(mp_kind_word($a['kind'])) ?> was recorded.
+          <?php if ($lastR && $lastR['status'] === 'REJECTED'): ?><br><span style="color:var(--bad)">Rejected by <?= e($lastR['decided_by']) ?>: “<?= e($lastR['decide_reason']) ?>”</span><?= $mx ? '' : ' — you may ask once more.' ?><?php endif; ?></div>
+        <?php if (!$mx): ?>
+        <details class="mp-ask"><summary class="btn small">Add missed <?= e(mp_kind_word($a['kind'])) ?></summary>
+          <form method="post" action="/missed-punch" class="mp-form">
+            <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="do" value="ask">
+            <input type="hidden" name="job_id" value="<?= (int)$job['id'] ?>"><input type="hidden" name="date" value="<?= e($a['date']) ?>"><input type="hidden" name="kind" value="<?= e($a['kind']) ?>">
+            <label>Actual time you <?= $a['kind'] === 'EXIT' ? 'left' : 'arrived' ?> <input class="form-control" type="time" name="time" required></label>
+            <label>Why it was missed (required) <textarea class="form-control" name="reason" rows="2" minlength="<?= (int)MP_REASON_MIN ?>" required placeholder="e.g. Phone battery died before leaving the plant gate."></textarea></label>
+            <button class="btn" type="submit">Send for approval</button>
+          </form>
+        </details>
+        <?php else: ?><div class="muted" style="font-size:12.5px">Rejected twice — ask your manager to close the <?= e(Tl('job')) ?> with a reason.</div><?php endif; ?>
+      </div>
+    <?php endforeach; ?>
+    <?php foreach ($mpShow as $r): $canDec = $r['status'] === 'PENDING' && function_exists('mp_can_decide') && mp_can_decide($r, $job); ?>
+      <div class="mp-req"><span class="pill <?= $r['status'] === 'PENDING' ? 'p-warn' : 'p-bad' ?>"><?= e(MP_STATUS[$r['status']] ?? $r['status']) ?></span>
+        Missed <?= e(mp_kind_word($r['kind'])) ?> of <?= e(fdate($r['visit_date'])) ?> — <b><?= e($r['at_time']) ?></b>, asked by <?= e($r['asked_by']) ?> on <?= e(fdate(substr((string)$r['asked_at'], 0, 10))) ?>:
+        <span class="muted">“<?= e($r['reason']) ?>”</span>
+        <?php if ($r['status'] === 'REJECTED'): ?><span class="muted"> · rejected by <?= e($r['decided_by']) ?>: “<?= e($r['decide_reason']) ?>”</span><?php endif; ?>
+        <?php if ($canDec): ?>
+          <form method="post" action="/missed-punch" class="mp-dec">
+            <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+            <input type="hidden" name="back" value="job"><input type="hidden" name="job_id" value="<?= (int)$job['id'] ?>">
+            <button class="btn small" type="submit" name="do" value="accept">Accept</button>
+            <input class="form-control" name="why" placeholder="Reason, if rejecting" aria-label="Reason for rejecting">
+            <button class="btn small secondary" type="submit" name="do" value="reject">Reject</button>
+          </form>
+        <?php endif; ?>
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; endif; ?>
   <?php $win = function_exists('site_visit_window') ? site_visit_window((int)$job['id']) : ['minutes'=>null];
         if ($win['minutes'] !== null): ?>
     <p class="pill p-ok" style="display:inline-block;margin:0 0 8px">On site

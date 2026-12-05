@@ -3089,3 +3089,19 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   #calltbl.rtable td.reg-empty{display:none}
   .reg-pager{justify-content:center;text-align:center}
 }
+/* ---- Missed punch (owner, 5 Dec 2026 — picture RE946kS9): the ask on the deputation, the decision,
+        and an "entered later" punch that never looks like a GPS one ---- */
+.mp-box{display:grid;gap:8px;margin:10px 0}
+.mp-miss{border:1px dashed var(--warn);background:var(--warn-bg);border-radius:10px;padding:10px 12px}
+.mp-miss b{color:var(--warn-ink)}
+.mp-ask{margin-top:8px}.mp-ask>summary{list-style:none;cursor:pointer;display:inline-flex}
+.mp-ask>summary::-webkit-details-marker{display:none}
+.mp-form{display:grid;gap:8px;margin-top:8px;max-width:460px}
+.mp-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.mp-req{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;background:var(--card)}
+.mp-dec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.mp-dec .form-control{flex:1 1 160px;min-width:0;max-width:260px}
+#checkin tr.mp-late td{background:color-mix(in srgb,var(--warn) 7%,transparent)}
+#checkin tr.mp-late td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.mp-list .mp-dec{min-width:260px}
+@media (max-width:700px){.mp-dec .btn{min-height:40px}.mp-list .mp-dec{min-width:0}}

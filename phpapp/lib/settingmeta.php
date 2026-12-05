@@ -37,6 +37,7 @@ function setting_meta_all() {
         'vendor_requal_months'       => ['Vendor requalification (months)', 'How often an approved vendor must be requalified.', ['Vendors (Module 04)'], 'forward', 'medium'],
         // --- Field / check-in controls -------------------------------------------
         'geofence_on'                => ['Geofence check-in', 'Whether punch in/out is only allowed within range of the site.', ['Check-in / evidence (Module 21)'], 'forward', 'high'],
+        'missed_punch_days'          => ['Missed punch — days allowed', 'How many days after the inspection day an engineer may ask to add a missed arrival or departure (a manager accepts or rejects).', ['Jobs (Module 05)', 'Check-in'], 'live', 'medium'],
         'checkin_entry_exit_required'=> ['Arrival & departure required', 'Whether a job cannot be closed until arrival and departure are recorded.', ['Jobs (Module 05)', 'Check-in'], 'forward', 'high'],
         'checkin_photo_required'     => ['Check-in photo required', 'Whether a check-in must carry a photo.', ['Check-in / evidence (Module 21)'], 'forward', 'medium'],
         // --- Platform -------------------------------------------------------------
@@ -62,7 +63,7 @@ function setting_meta_module_map() {
         'idems_sod_issue' => 'operations',
         'report_escalate_days' => 'operations', 'tat_threshold_days' => 'operations',
         'vendor_requal_months' => 'operations', 'geofence_on' => 'operations',
-        'checkin_entry_exit_required' => 'operations', 'checkin_photo_required' => 'operations',
+        'checkin_entry_exit_required' => 'operations', 'checkin_photo_required' => 'operations', 'missed_punch_days' => 'operations',
         'invoice_gate_strict' => 'money', 'finance_truth_unified' => 'money',
         'revenue_reader_mode' => 'money', 'reimbursable_dedupe' => 'money', 'cost_reader_mode' => 'money',
         'fy_start_month' => 'money', 'fy_current' => 'money', 'manmonth_basis' => 'money',

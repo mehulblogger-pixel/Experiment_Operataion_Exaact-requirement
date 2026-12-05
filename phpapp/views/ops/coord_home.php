@@ -46,6 +46,9 @@ if (function_exists('credit_waiting_for_me')) { $crWait = 0; try { $crWait = cou
 //  early, an extra engineer) — or instructed — waiting for this office.
 if (function_exists('dc_waiting_for_me')) { $dcW = []; try { $dcW = dc_waiting_for_me(); } catch (Throwable $e) {}
     $actions[] = ['swap', 'Deputation changes to answer', count($dcW), 'warn', $dcW ? dc_request_link($dcW[0]) : '/jobs']; }
+//  Owner, 5 Dec 2026: missed arrivals / departures an engineer asked to add, waiting for this person.
+if (function_exists('mp_waiting_for_me')) { $mpW = 0; try { $mpW = count(mp_waiting_for_me()); } catch (Throwable $e) {}
+    $actions[] = ['clock', 'Missed punches to approve', $mpW, 'warn', '/missed-punches']; }
 $actionList = function ($max = 99) use ($actions) {
     $rows = array_filter($actions, fn($a) => $a[2] > 0); $tot = count($rows);
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';

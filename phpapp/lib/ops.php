@@ -4312,6 +4312,9 @@ function ops_dispatch($route, $method) {
             return ops_dep_change($method);
         case $route === 'dep-change-preview':
             return ops_dep_change_preview();
+        //  Missed punch (owner, 5 Dec 2026): the engineer asks, a manager decides (lib/missedpunch.php).
+        case $route === 'missed-punch' || $route === 'missed-punches':
+            return ops_missed_punch($route, $method);
         case $route === 'calls' || $route === 'call-new' || $route === 'call-edit' || $route === 'call' || $route === 'call-delete' || $route === 'call-credit':
             ops_calls($route, $method); return true;
         case $route === 'jobs' || $route === 'job-new' || $route === 'job-edit' || $route === 'job' || $route === 'job-close' || $route === 'job-invoice' || $route === 'job-bill' || $route === 'job-advance' || $route === 'job-reassign' || $route === 'job-visit-close' || $route === 'job-visit-no-inspection' || $route === 'expense-delete':
@@ -10360,6 +10363,8 @@ function ops_jobs($route, $method) {
             // departure) is missing. The inspector/coordinator is stopped; only a
             // manager may approve the close, must say why, and the lapse dents the
             // inspector's rating.
+            //  Owner, 5 Dec 2026: a missed arrival / departure waiting for a manager holds the close — decided first, before any manager override.
+            if (function_exists('mp_close_block') && ($mpw = mp_close_block($job)) !== '') { view('ops/job_close', ['job' => $job, 'error' => $mpw]); return; }
             $attMiss = function_exists('site_visit_close_missing') ? site_visit_close_missing($job) : [];
             if ($attMiss) {
                 if (!can_close_attendance_missing($job)) {
@@ -11473,6 +11478,13 @@ function ops_pending_tasks() {
         $dcW = []; try { $dcW = dc_waiting_for_me(); } catch (Throwable $e) {}
         $add(count($dcW), '⇄', count($dcW) === 1 ? 'deputation change to answer' : 'deputation changes to answer',
             'another office asked to extend, suspend or end a deputation early, or for an extra engineer', $dcW ? dc_request_link($dcW[0]) : '/jobs', 'warn', 'do');
+    }
+
+    // ---- Owner, 5 Dec 2026: missed arrivals / departures waiting for MY decision ----
+    if (function_exists('mp_waiting_for_me')) {
+        $mpW = 0; try { $mpW = count(mp_waiting_for_me()); } catch (Throwable $e) {}
+        $add($mpW, '⏱', $mpW === 1 ? 'missed punch to approve' : 'missed punches to approve',
+            'an engineer asked to add a forgotten arrival or departure', '/missed-punches', 'warn', 'do');
     }
 
     // ---- Nonconformity / customer work assigned to ME ----------------------

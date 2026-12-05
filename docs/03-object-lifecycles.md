@@ -82,6 +82,24 @@ executing office set and different from the contracting office = executing) → 
 deputation's end date passed) → SCHEDULED (no open deputation has started) → RUNNING.
 "Overdue" (`wo_overdue`) is an independent tag, not one of these.
 
+## Missed punch request (`punch_requests.status`) — owner, 5 Dec 2026
+
+An engineer who forgot to punch IN or OUT on an inspection day of their own deputation asks to add
+it (day, arrival or departure, the actual time, why), up to `missed_punch_days` days after that day
+(a setting, starting value 3 — an example the company changes). `lib/missedpunch.php`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING : missed-punch do=ask · the engineer on that day (site_checkin_is_assigned) · mp_ask_block()
+  PENDING --> ACCEPTED : do=accept · mp_can_decide() — never the engineer · writes a site_visits row flag LATE_ENTRY
+  PENDING --> REJECTED : do=reject · mp_can_decide() · reason required
+  REJECTED --> [*] : the engineer may ask once more (owner: "Yes") — at most 2 asks per day and kind
+  ACCEPTED --> [*]
+```
+
+While a request is PENDING the deputation cannot be closed (`mp_close_block()`, checked before any
+manager override). Every ask and decision is a History line on the deputation.
+
 ## Inter-office credit agreement (`calls.credit_status`) — owner, 3 Dec 2026 (CR-03)
 
 Only on a call whose contracting office and executing office differ. Code: `lib/settlement.php`.

@@ -329,3 +329,13 @@ The three resource screens are in the Operations-home look, with one tab strip: 
 - The admin may put **Availability, Capacity and Register** on the phone bottom bar (Settings → Display & terms → Phone bottom bar), e.g. Home · Availability · Capacity · Register · My work.
 - **How far ahead** (owner, 3 Dec 2026, answer 4 A — "30 days is ok"): the cards' "Free for the next N days" and **Who is free on a date** read each person's calendar the same number of days ahead — a company setting, **Settings → Display & terms → Availability looks ahead [ 30 ] days** (1–365; refused otherwise; each change kept in History, old → new). A check asked for more days than that still checks every day asked for.
 - **Owner's answers of 3 Dec 2026 to the open questions:** 1 A — OK / Partial / Shortage stay as they are, no percentage rule; 2 A — Qualification counts a skill **or** a valid certificate; 3 A — Capacity has no Discipline filter (a call does not record a discipline); 4 A — the look-ahead is the setting above.
+
+- **Missed punches to approve (owner, 5 Dec 2026).** When an engineer forgot to punch in or out,
+  they ask from the deputation (Schedule & site): the day, arrival or departure, the actual time and
+  why. Operation managers, branch managers, admins and the engineer's reporting manager see the
+  count "Missed punches to approve" on the Operations / Coordinator home; it opens the list (engineer,
+  deputation · call, client · site, day, missed, time asked, reason, asked) with Accept / Reject
+  (reject needs a reason the engineer sees). Accepted, the punch is added marked "entered later —
+  approved by …"; it counts in the timesheet, marked. The deputation cannot be closed while one is
+  waiting. Nobody approves their own. Coordinators see the requests on the deputation but do not
+  decide them.

@@ -34,7 +34,7 @@ function timesheet_hhmm($mins) {
 // Returns ['rows'=>[...], 'total_minutes','total_jobs','days_on_site','days_att'].
 function timesheet_build($inspectorId, $from, $to) {
     $inspectorId = (int)$inspectorId;
-    $visits = ops_all("SELECT sv.kind, sv.at, sv.job_id, j.job_code
+    $visits = ops_all("SELECT sv.kind, sv.at, sv.job_id, sv.flags, j.job_code
                        FROM site_visits sv LEFT JOIN jobs j ON j.id=sv.job_id
                        WHERE sv.inspector_id=? ORDER BY sv.at", [$inspectorId]) ?: [];
     $byDay = [];
@@ -42,7 +42,9 @@ function timesheet_build($inspectorId, $from, $to) {
         $d = substr((string)$v['at'], 0, 10);
         if ($d === '' || $d < $from || $d > $to) continue;
         $j = (int)$v['job_id']; $k = $v['kind'] ?? 'ENTRY';
-        if (!isset($byDay[$d][$j])) $byDay[$d][$j] = ['code' => $v['job_code'] ?: ('#' . $j), 'in' => null, 'out' => null];
+        if (!isset($byDay[$d][$j])) $byDay[$d][$j] = ['code' => $v['job_code'] ?: ('#' . $j), 'in' => null, 'out' => null, 'late' => false];
+        //  Owner, 5 Dec 2026: a missed punch added later (accepted by a manager) — the day says so.
+        if (strpos((string)($v['flags'] ?? ''), 'LATE_ENTRY') !== false) $byDay[$d][$j]['late'] = true;
         if ($k === 'ENTRY' && ($byDay[$d][$j]['in'] === null || $v['at'] < $byDay[$d][$j]['in'])) $byDay[$d][$j]['in'] = $v['at'];
         if ($k === 'EXIT'  && ($byDay[$d][$j]['out'] === null || $v['at'] > $byDay[$d][$j]['out'])) $byDay[$d][$j]['out'] = $v['at'];
     }
@@ -55,15 +57,15 @@ function timesheet_build($inspectorId, $from, $to) {
     sort($days);
     $rows = []; $totMin = 0; $totJobs = 0; $onSite = 0;
     foreach ($days as $d) {
-        $jobs = $byDay[$d] ?? []; $mins = 0; $firstIn = null; $lastOut = null; $codes = [];
+        $jobs = $byDay[$d] ?? []; $mins = 0; $firstIn = null; $lastOut = null; $codes = []; $late = false;
         foreach ($jobs as $j) {
-            $codes[] = $j['code'];
+            $codes[] = $j['code']; if (!empty($j['late'])) $late = true;
             if ($j['in'] && $j['out']) { $m = (int)round((strtotime($j['out']) - strtotime($j['in'])) / 60); if ($m > 0) $mins += $m; }
             if ($j['in'] && ($firstIn === null || $j['in'] < $firstIn)) $firstIn = $j['in'];
             if ($j['out'] && ($lastOut === null || $j['out'] > $lastOut)) $lastOut = $j['out'];
         }
         $rows[] = ['date' => $d, 'jobs' => $codes, 'in' => $firstIn, 'out' => $lastOut, 'minutes' => $mins,
-                   'status' => $att[$d] ?? ($jobs ? 'ONSITE' : ''), 'incomplete' => ($jobs && $mins === 0)];
+                   'status' => $att[$d] ?? ($jobs ? 'ONSITE' : ''), 'incomplete' => ($jobs && $mins === 0), 'late' => $late];
         $totMin += $mins; $totJobs += count($jobs); if ($mins > 0) $onSite++;
     }
     return ['rows' => $rows, 'total_minutes' => $totMin, 'total_jobs' => $totJobs,

@@ -80,6 +80,10 @@
         An arrival <strong>and</strong> a departure check-in before a <?= e(Tl('job')) ?> can be closed</label>
       <label class="chk"><input type="checkbox" name="photo" value="1" <?= checkin_photo_required()?'checked':'' ?>>
         A photograph with every check-in</label>
+      <?php //  Owner, 5 Dec 2026: "Configurable" — a missed arrival / departure may be asked up to N days after. ?>
+      <label style="display:block;margin-top:6px">A missed arrival or departure may be asked for up to
+        <input class="form-control" type="number" name="missed_punch_days" min="0" max="60" value="<?= function_exists('mp_days_allowed') ? (int)mp_days_allowed() : 3 ?>" style="display:inline-block;width:80px">
+        day(s) after the inspection day <span class="muted">(0 = only on the day itself; then a manager approves it)</span></label>
       <?php if (function_exists('checkin_date_guard')): ?>
       <label class="chk"><input type="checkbox" name="date_guard" value="1" <?= checkin_date_guard()?'checked':'' ?>>
         <strong>Site check-in only on an inspection day</strong> — a site check-in / check-out is refused unless today is one of the <?= e(Tl('job')) ?>’s inspection days (never in advance, never afterwards). On by default (owner, 2 Dec 2026). A day marked On leave never allows a site check-in.</label>

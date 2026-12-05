@@ -52,7 +52,7 @@
         <td class="muted" style="font-size:12.5px"><?= e(implode(', ', $r['jobs'])) ?: '—' ?></td>
         <td class="muted"><?= $r['in'] ? e(substr($r['in'],11,5)) : '—' ?></td>
         <td class="muted"><?= $r['out'] ? e(substr($r['out'],11,5)) : '—' ?></td>
-        <td class="num"><?php if ($r['minutes']>0): ?><b><?= e(timesheet_hhmm($r['minutes'])) ?></b><?php elseif ($r['incomplete']): ?><span class="pill p-warn" title="Arrived but no departure punch">open</span><?php else: ?>—<?php endif; ?></td>
+        <td class="num"><?php if ($r['minutes']>0): ?><b><?= e(timesheet_hhmm($r['minutes'])) ?></b><?php if (!empty($r['late'])): ?> <span class="pill p-warn" title="A missed arrival or departure was added later and accepted by a manager">entered later</span><?php endif; ?><?php elseif ($r['incomplete']): ?><span class="pill p-warn" title="Arrived but no departure punch">open</span><?php else: ?>—<?php endif; ?></td>
         <td><?= $r['status']==='ONSITE' ? '<span class="pill p-ok">On site</span>' : ($r['status'] ? '<span class="pill p-mut">'.e($attStatus[$r['status']] ?? $r['status']).'</span>' : '—') ?></td>
       </tr>
     <?php endforeach; ?>

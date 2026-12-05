@@ -64,6 +64,8 @@ const EV_FLAGS = [
     'PERFECT_ACC'   => 'Accuracy suspiciously exact — the signature of a fake-GPS app',
     'ROUND_COORDS'  => 'Coordinates too round to have come from a real fix',
     'CLOCK_SKEW'    => 'The device clock disagrees with ours',
+    //  Owner, 5 Dec 2026: a missed arrival / departure added later and accepted by a manager.
+    'LATE_ENTRY'    => 'Entered later — not recorded on site',
 ];
 // Flags that ought to stop a report being issued without somebody looking.
 const EV_SERIOUS = ['FAR_FROM_SITE', 'IMPOSSIBLE', 'PERFECT_ACC', 'ROUND_COORDS'];
@@ -1021,6 +1023,12 @@ function ops_trust($route, $method) {
         if (isset($_POST['geofence_radius_m'])) setting_set('geofence_radius_m', (string)max(20, min(20000, (int)$_POST['geofence_radius_m'])));
         // Field #23 — attendance only on the job's scheduled date.
         setting_set('checkin_date_guard', !empty($_POST['date_guard']) ? '1' : '0');
+        //  Owner, 5 Dec 2026: how many days after the inspection day a missed punch may still be asked.
+        if (isset($_POST['missed_punch_days'])) {
+            $old = setting_get('missed_punch_days', '3'); $new = (string)max(0, min(60, (int)$_POST['missed_punch_days']));
+            if ($new !== $old) { setting_set('missed_punch_days', $new);
+                if (function_exists('idems_log')) { try { idems_log('setting', 0, 'SETTING_CHANGED', ['field' => 'missed_punch_days', 'old' => $old, 'new' => $new]); } catch (Throwable $e) {} } }
+        }
         flash(checkin_entry_exit_required()
             ? 'Arrival and departure are now required before a ' . Tl('job') . ' can be closed.'
             : 'Arrival and departure are no longer required.');

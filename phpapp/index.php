@@ -328,6 +328,7 @@ require __DIR__ . '/lib/sales_more.php';   // plan 42 step C — Sales home, Tod
     require __DIR__ . '/lib/billunits.php';         // Universal man-day / man-month billing units (owner spec, 31 Oct 2026)
     require __DIR__ . '/lib/depchange.php';         // Deputation changes (owner, 4 Dec 2026)
     require __DIR__ . '/lib/specialdays.php';       // Shifts and special-day rates (owner, 4 Dec 2026)
+    require __DIR__ . '/lib/missedpunch.php';       // Missed arrival / departure, asked and approved (owner, 5 Dec 2026)
     require __DIR__ . '/lib/milestones.php';        // Billing by milestones on a quotation / contract (owner, 12 Nov 2026)
     require __DIR__ . '/lib/attendreview.php';     // Phase 3 §35 — attendance review (anomaly + send-back)
     require __DIR__ . '/lib/connect_taxonomy.php'; // Connect K0 — manpower-marketplace industry taxonomy (additive masters)
