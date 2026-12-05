@@ -131,7 +131,11 @@ try {
         if (!$can) continue;
         $n = s1_draw($uid, 'sales-home', []);
         t_eq(array_values(array_diff($n['nav'], array_merge($routes, ['/sales']))), [], "$label — the Sales section bar lists only Sales screens they may open");
-        t_eq(array_values(array_diff($n['bn'], $routes)), [], "$label — the phone bottom bar lists only screens they may open");
+        //  CD-05/06 (owner, 5 Dec 2026, Q2): the phone bar follows the PERSON's role on every screen —
+        //  a manager on Sales home gets the Managers' set; each item is still a screen they may open.
+        $bnOk = (function_exists('area_bn_role_area') && ($ra = area_bn_role_area()) !== 'sales')
+              ? array_merge(array_keys(area_bn_candidates($ra, 'office')), ['/my-work']) : $routes;
+        t_eq(array_values(array_diff($n['bn'], $bnOk)), [], "$label — the phone bottom bar lists only screens they may open");
         t_ok(in_array('/sales', $n['nav'], true), "$label — \"All Sales screens\" (/sales) is one tap away");
     }
     $old = s1_draw($f['kiran'], 'sales', []);

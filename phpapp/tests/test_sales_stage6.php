@@ -172,7 +172,8 @@ try {
     t_section('Sales Stage 6 — the Sales look on every screen');
     foreach (['sales-settings[]', 'sales-setup[]', 'pipelines[]', 'stage-gates[]', 'ads-roi[]', 'crm-dashboard[]'] as $k) {
         $n = $draws['Master admin'][$k][1];
-        t_ok(in_array('/sales-home', $n['nav'], true) && in_array('/sales-home', $n['bn'], true), "$k — the Sales bar and the phone bottom bar (Master admin)");
+        //  CD-05/06 (owner, 5 Dec 2026, Q2): a Master admin's phone bar is the Managers' set, on every screen.
+        t_ok(in_array('/sales-home', $n['nav'], true) && in_array('/my-work', $n['bn'], true), "$k — the Sales bar and the phone bottom bar (Master admin — the Managers' set)");
     }
     $pe = $draws['Master admin']['pipeline' . json_encode(['id' => (int) $pipe['id']])][1];
     t_ok(in_array('/pipelines', $pe['hrefs'], true) && strpos($pe['text'], 'All pipelines') !== false, 'Pipelines: the edit screen has a way back to the list');

@@ -152,7 +152,9 @@ try {
     $listSrc = s2_draw($f['bd'], 'leads', ['v' => 'list', 'fy' => 'all', 'q' => 'S2 Open'], false);
     t_ok($src !== '' && lead_source_label('REFERRAL') === $src, 'a source code reads as its words ("' . $src . '")');
     $newBits = $draws['Business Director'];
-    t_ok(in_array('/leads', $newBits['leads[]'][1]['nav'], true) && in_array('/leads', $newBits['leads[]'][1]['bn'], true), 'the register carries the Sales bar and the phone bottom bar');
+    //  CD-05/06 (owner, 5 Dec 2026, Q2): the phone bar follows the person's role — a Business
+    //  Director sees the Managers' set (Home · Approvals · Call register · Money · My work) here.
+    t_ok(in_array('/leads', $newBits['leads[]'][1]['nav'], true) && in_array('/my-work', $newBits['leads[]'][1]['bn'], true), 'the register carries the Sales bar and the phone bottom bar (the Director\'s own set)');
     t_ok(in_array('/leads', $newBits['lead' . json_encode(['id' => $lA])][1]['nav'], true), 'the lead page now carries the Sales bar (alignment)');
 
     t_section('Sales Stage 2 — DEF-21: the lead score counts the conversations its History shows');
