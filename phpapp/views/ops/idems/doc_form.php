@@ -118,10 +118,23 @@
       <select class="form-control searchable" id="idr_inspector" name="inspector_id"><option value="">—</option>
         <?php foreach ($inspectors as $i): ?><option value="<?= (int)$i['id'] ?>" <?= ((int)$v('inspector_id')===(int)$i['id'])?'selected':'' ?>><?= e($i['name']) ?></option><?php endforeach; ?>
       </select></div>
+    <?php //  PH-15 b (owner, 5 Dec 2026 — picture "Ok"): ONE place to pick who approves. A form with a
+          //  sign-off block picks "Reviewed by" / "Approved by" there, and those people are the
+          //  approval steps — so this second "Approver" box is not shown for it (its saved value is kept).
+      $sbPicks = ($doc && function_exists('idems_signoff_picks')) ? idems_signoff_picks($doc) : ['has_block' => false, 'review' => null, 'approve' => null];
+      if (!empty($sbPicks['has_block'])): ?>
+    <div class="ff"><label>Reviewer and approver</label>
+      <input type="hidden" name="approver_user_id" value="<?= (int)($doc['approver_user_id'] ?? 0) ?: '' ?>">
+      <div class="form-control" style="height:auto;background:var(--soft)">
+        Reviewed by <b><?= e($sbPicks['review']['name'] ?? 'not picked yet') ?></b> · Approved by <b><?= e($sbPicks['approve']['name'] ?? 'not picked yet') ?></b>
+        <div class="muted" style="font-size:12px">Picked in the sign-off block of the form — <a href="/document-fill?id=<?= (int)$doc['id'] ?>">✍ Fill report</a>. The reviewer approves first, then the approver.</div>
+      </div></div>
+    <?php else: ?>
     <div class="ff"><label>Approver <span class="muted" id="idr_appr_hint"></span></label>
       <select class="form-control searchable" id="idr_approver" name="approver_user_id"><option value="">—</option>
         <?php foreach ($approvers as $u): $nm=trim(($u['first_name']??'').' '.($u['last_name']??'')) ?: $u['username']; ?><option value="<?= (int)$u['id'] ?>" <?= ($doc && (int)$doc['approver_user_id']===(int)$u['id'])?'selected':'' ?>><?= e($nm) ?> · <?= e(ORG_ROLES[$u['role']] ?? $u['role']) ?></option><?php endforeach; ?>
       </select></div>
+    <?php endif; ?>
     <?php // §R5 — fill the Approver box from the inspector→approver mapping the moment
           // an inspector is picked, so a configured approver is visible on the form
           // (and the submit never dead-ends on "no approver"). Manual pick still wins. ?>

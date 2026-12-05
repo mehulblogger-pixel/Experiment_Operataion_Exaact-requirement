@@ -31,14 +31,19 @@ $render = function () use ($doc) {
 $_SESSION['uid'] = $prepId; current_user(true); ua(true);
 t_ok(idems_is_self_review($doc) === true, 'the preparer is recognised as reviewing their own report');
 $html = $render();
-t_ok(strpos($html, 'Approve &amp; move forward') !== false, 'the card offers the preparer the Approve button');
-t_ok(strpos($html, 'name="self_ack"') !== false, 'the card shows the self-review tick box next to it');
-t_ok(strpos($html, 'approving my own work deliberately') !== false, 'the tick box says what it confirms');
+//  PH-17 (owner, 5 Dec 2026 — picture "Ok"): ONE place to decide. The card is a guide that
+//  takes the person whose turn it is to the Approvals tab; the Approve button and the
+//  self-review tick are in the one "Your decision" box there (views/ops/idems/doc_detail.php).
+t_ok(strpos($html, 'data-tab-go="Approvals"') !== false && strpos($html, 'Go to my decision') !== false, 'the card takes the preparer to the one decision box');
+t_ok(strpos($html, 'Approve &amp; move forward') === false && strpos($html, 'name="decision"') === false, 'the card itself has no Approve / Send back / Reject buttons any more');
+$dd = file_get_contents(__DIR__ . '/../views/ops/idems/doc_detail.php');
+t_ok(strpos($dd, 'id="my-decision"') !== false && strpos($dd, 'name="self_ack"') !== false && strpos($dd, 'approving my own work deliberately') !== false,
+     'the decision box shows the self-review tick and says what it confirms');
 
 $_SESSION['uid'] = $otherId; current_user(true); ua(true);
 $html = $render();
-t_ok(strpos($html, 'Approve &amp; move forward') !== false, 'another approver also gets the Approve button');
-t_ok(strpos($html, 'name="self_ack"') === false, 'someone who did not prepare it is not asked to tick it');
+t_ok(strpos($html, 'Go to my decision') !== false, 'another approver is taken to the decision box too');
+t_ok(substr_count($dd, 'action="/document-approve"') === 1, 'there is exactly one approve form on the report page');
 
 // The refusal names the box and where it is.
 $src = file_get_contents(__DIR__ . '/../lib/idems.php');

@@ -492,16 +492,18 @@
 
 <?php // ---- Module 07: provenance strip — Prepared / Vetted / Approved / Issued ---- ?>
 <?php $m7prov = idems_provenance($doc);
-  $m7ico = ['done'=>'✓', 'pending'=>'…', 'returned'=>'↩', 'na'=>'—'];
-  $m7col = ['done'=>'var(--ok)', 'pending'=>'var(--muted)', 'returned'=>'var(--bad)', 'na'=>'var(--muted)']; ?>
+  //  PH-17 (owner, 5 Dec 2026): every box names the person — before, during and after approval.
+  $m7ico = ['done'=>'✓', 'pending'=>'', 'waiting'=>'⏳', 'returned'=>'↩', 'na'=>'—'];
+  $m7col = ['done'=>'var(--ok)', 'pending'=>'var(--ink)', 'waiting'=>'var(--warn)', 'returned'=>'var(--bad)', 'na'=>'var(--muted)']; ?>
 <div class="panel" data-tab="Report">
   <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px">Provenance — who did what</div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch">
     <?php foreach ($m7prov as $p): ?>
       <div style="flex:1 1 150px;min-width:140px;border:1px solid var(--line);border-radius:8px;padding:8px 10px">
         <div style="font-size:11px;color:var(--muted)"><?= e($p['role']) ?></div>
-        <div style="font-weight:700;font-size:13px;color:<?= $m7col[$p['state']] ?? 'var(--ink)' ?>"><?= e(($m7ico[$p['state']] ?? '') . ' ' . $p['name']) ?></div>
-        <?php if ($p['at']): ?><div class="muted" style="font-size:11px"><?= e(date('d M Y', strtotime($p['at']))) ?></div><?php endif; ?>
+        <div style="font-weight:700;font-size:13px;color:<?= $m7col[$p['state']] ?? 'var(--ink)' ?>"><?= e(trim(($m7ico[$p['state']] ?? '') . ' ' . $p['name'])) ?></div>
+        <?php if ($p['at']): ?><div class="muted" style="font-size:11px"><?= e(date('d M Y, H:i', strtotime($p['at']))) ?></div><?php endif; ?>
+        <?php if (!empty($p['note'])): ?><div style="font-size:11px;color:<?= $p['state'] === 'waiting' ? 'var(--warn)' : 'var(--muted)' ?>"><?= e($p['note']) ?></div><?php endif; ?>
       </div>
     <?php endforeach; ?>
   </div>
@@ -652,9 +654,14 @@
 </div>
 <?php endif; ?>
 
-<?php if (!empty($approvals)): ?>
-<div class="panel" data-tab="Approvals">
-  <div class="ctitle" style="margin-top:0"><h3>Approval chain</h3></div>
+<?php if (!empty($approvals)):
+  //  PH-17 (owner, 5 Dec 2026 — picture DSPF8c1b "Ok"): the ONE place to approve, send back or
+  //  reject. The steps name "Reviewed by" / "Approved by" and the person; the person whose
+  //  turn it is gets one "Your decision" box. The tab shows a 1 while it waits for you.
+  $apFlow = function_exists('idems_approval_flow') ? idems_approval_flow($doc, $approvals) : ['n' => 0, 'cur' => 0, 'pos' => ''];
+  $apMine = !empty($canAct) && !empty($curStep); ?>
+<div class="panel" data-tab="Approvals"<?= $apMine ? ' data-count="1"' : '' ?>>
+  <div class="ctitle" style="margin-top:0"><h3>Approval steps</h3></div>
   <?php // Owner, 2 Dec 2026 — the approval chain as numbered circles (lib/stepbar.php):
         // one circle per approver; tap one for who, when and the remarks. The rows,
         // statuses and the action form below are exactly as before.
@@ -669,30 +676,35 @@
       elseif ($a['status'] === 'DELEGATED') { $acSt = 'info'; }
       elseif ($a['status'] === 'PENDING' && !$acNow) { $acSt = 'now'; $acNow = true; }
       else { $acSt = 'todo'; }
-      $acWord = $isReopen ? 'Sent back' : (['PENDING' => $acSt === 'now' ? 'Waiting' : 'Next'][$a['status']] ?? (IDEMS_APPR_STATUS[$a['status']] ?? $a['status']));
+      $acWord = $isReopen ? 'Sent back' : (['PENDING' => $acSt === 'now' ? ($apMine ? 'Waiting — you' : 'Waiting') : 'Next'][$a['status']] ?? (IDEMS_APPR_STATUS[$a['status']] ?? $a['status']));
+      $acRole = function_exists('idems_step_word') ? idems_step_word($a) : 'Approved by';
       ob_start(); ?>
       <div class="appr-step sb-text">
         <?php if ($isReopen): ?>
         <span class="pill p-bad">Sent back to the inspector by the executing office</span>
         <?php else: ?>
-        <span class="pill <?= $sp ?>">L<?= (int)$a['level'] ?> · <?= e(IDEMS_APPR_STATUS[$a['status']] ?? $a['status']) ?></span>
+        <span class="pill <?= $sp ?>">Step <?= (int)$a['level'] ?> · <?= e(IDEMS_APPR_STATUS[$a['status']] ?? $a['status']) ?></span>
         <?php endif; ?>
+        <?php if (!$isReopen): ?><span class="muted"><?= e($acRole) ?></span><?php endif; ?>
         <strong><?= e($target) ?></strong>
         <?php if ($a['acted_by']): ?><span class="muted">— <?= e($a['acted_by']) ?><?= $a['acted_at']?' · '.e(date('d M H:i', strtotime($a['acted_at']))):'' ?></span><?php endif; ?>
         <?php if ($a['remarks']): ?><div class="muted" style="font-size:12px">“<?= e($a['remarks']) ?>”</div><?php endif; ?>
       </div>
-      <?php $acBar[] = ['short' => $isReopen ? 'Sent back' : ('L' . (int)$a['level'] . ' · ' . $target), 'label' => ($isReopen ? 'Sent back to the inspector' : 'Level ' . (int)$a['level'] . ' — ' . $target),
+      <?php $acBar[] = ['short' => $isReopen ? 'Sent back' : ($acRole . ' · ' . $target), 'label' => ($isReopen ? 'Sent back to the inspector' : 'Step ' . (int)$a['level'] . ' — ' . $acRole . ' ' . $target),
                         'state' => $acSt, 'word' => $acWord, 'body' => ob_get_clean()];
     endforeach;
     echo stepbar($acBar, ['id' => 'appr' . (int)$doc['id'], 'aria' => 'Approval chain']); ?>
-  <?php if (!empty($canAct) && !empty($curStep)): ?>
-    <form method="post" action="/document-approve" class="appr-act" style="margin-top:10px">
+  <?php if ($apMine): $apIsRev = (function_exists('idems_step_word') ? idems_step_word($curStep) : '') === 'Reviewed by'; ?>
+    <div class="dec-box" id="my-decision">
+    <h4 class="dec-h">Your decision <span class="muted"><?= e(($apIsRev ? 'review' : 'approval') . ($apFlow['pos'] !== '' ? ' · ' . $apFlow['pos'] : '')) ?></span></h4>
+    <form method="post" action="/document-approve" class="appr-act" style="margin-top:6px">
       <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
-      <input class="form-control" name="remarks" placeholder="Remarks (required to reject / send back)" style="margin-bottom:8px">
+      <label class="sr-only" for="dec-remarks">Remarks</label>
+      <input class="form-control" id="dec-remarks" name="remarks" placeholder="Remarks (needed to send back or reject)" style="margin-bottom:8px">
       <?php // Phase 2 §9 — structured correction detail (used when sending back / rejecting). ?>
-      <div style="display:flex;gap:8px;margin-bottom:8px">
-        <input class="form-control" name="correction_area" placeholder="Which section / field to correct? (optional)" style="flex:2">
-        <input class="form-control" name="correction_deadline" type="date" title="Correct by (optional)" style="flex:1">
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <input class="form-control" name="correction_area" placeholder="Which section / field to correct? (optional)" style="flex:2 1 200px" aria-label="Which section or field to correct">
+        <input class="form-control" name="correction_deadline" type="date" title="Correct by (optional)" style="flex:1 1 140px" aria-label="Correct by">
       </div>
       <?php if (idems_is_self_review($doc)): ?>
         <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;font-size:12.5px;color:var(--bad)">
@@ -702,16 +714,22 @@
       <?php endif; ?>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <button class="btn" type="submit" name="decision" value="approve">✓ Approve</button>
-        <button class="btn secondary" type="submit" name="decision" value="sendback">↩ Send back</button>
-        <button class="btn secondary" type="submit" name="decision" value="reject">✕ Reject</button>
-        <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
-          <select class="form-control" name="delegate_to" style="max-width:200px"><option value="">Delegate to…</option>
+        <button class="btn secondary" type="submit" name="decision" value="sendback">↩ Send back to the inspector</button>
+        <button class="btn danger" type="submit" name="decision" value="reject">✕ Reject</button>
+      </div>
+      <details class="dec-del">
+        <summary>Can’t do it? Delegate to…</summary>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <select class="form-control" name="delegate_to" style="max-width:220px" aria-label="Delegate to"><option value="">Choose a person…</option>
             <?php foreach (($delegateUsers ?? []) as $u): $un=trim(($u['first_name']??'').' '.($u['last_name']??'')) ?: $u['username']; ?><option value="<?= (int)$u['id'] ?>"><?= e($un) ?></option><?php endforeach; ?>
           </select>
           <button class="btn secondary" type="submit" name="decision" value="delegate">Delegate</button>
-        </span>
-      </div>
+        </div>
+      </details>
     </form>
+    </div>
+  <?php elseif ($apFlow['cur'] && strtoupper((string)$doc['status']) === 'UNDER_REVIEW'): ?>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">Waiting with <b><?= e($apFlow['who']) ?></b> (<?= e($apFlow['pos']) ?>). Only that person sees the Approve / Send back / Reject buttons.</p>
   <?php endif; ?>
 </div>
 <?php endif; ?>
@@ -719,8 +737,9 @@
 <?php // 0.3 / C2 (owner, 16 Nov 2026) — a Coordinator (or above) of the executing
       // office, or the person acting for them, sends a submitted / approved report
       // back to its inspector, with a reason. Issued reports get a new revision instead.
+  //  PH-17: whoever has "Your decision" above already has Send back there — one place, not two.
   $reopenActor = function_exists('idems_reopen_actor') ? idems_reopen_actor($doc) : '';
-  if ($reopenActor !== ''): ?>
+  if ($reopenActor !== '' && !(!empty($canAct) && !empty($curStep) && !empty($approvals))): ?>
 <div class="panel" data-tab="Approvals" id="send-back">
   <div class="ctitle" style="margin-top:0"><h3>Send back to the inspector</h3></div>
   <p class="muted" style="margin:0 0 8px;font-size:12.5px">The inspector can change this <?= e(Tl('report')) ?> again only after you send it back. It returns to Draft<?= strtoupper((string)$doc['status']) === 'APPROVED' ? ', the approvals given so far are cleared, and it goes through approval again from the start when they resubmit it' : ' and goes through review again when they resubmit it' ?>. Your name and reason are kept in the History.</p>

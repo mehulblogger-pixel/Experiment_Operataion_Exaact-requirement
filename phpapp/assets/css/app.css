@@ -3148,3 +3148,10 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 /* G2: the top-bar arrow stays hidden whenever the page has its own ← Back (a display:block rule above
    used to override the hidden attribute on a phone, so two back arrows showed) */
 .topbar-slim .tb-back[hidden]{display:none}
+
+/* PH-17 (owner, 5 Dec 2026): the one "Your decision" box on a report's Approvals tab */
+.dec-box{margin-top:12px;border:1px solid var(--brand);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--brand) 5%,var(--card))}
+.dec-h{margin:0;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dec-h .muted{font-size:12.5px;font-weight:500}
+.dec-del{margin-top:10px;font-size:12.5px}
+.dec-del summary{cursor:pointer;color:var(--brand-ink)}

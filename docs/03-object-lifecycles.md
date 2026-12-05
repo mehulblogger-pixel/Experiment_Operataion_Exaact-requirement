@@ -1048,6 +1048,18 @@ stateDiagram-v2
   REJECTED --> DRAFT : editable again (idems_status_allows_edit idems.php:3463)
 ```
 
+> **Approval steps from the sign-off block (owner, 5 Dec 2026 — PH-15 b / PH-17; Q1 "as per your
+> recommendation", picture "Ok"). No status and no transition is added.** When the report's form has a
+> sign-off block and people are picked there, those people ARE the steps stored at submit
+> (`idems_chain_steps()`): level 1 = "Reviewed by" (`approver_kind` `SIGNOFF_REVIEW`), then
+> "Approved by" (`SIGNOFF_APPROVE`). The reviewer approving is the existing
+> `UNDER_REVIEW --> UNDER_REVIEW : approve, more chain levels`; the approver approving is
+> `UNDER_REVIEW --> APPROVED`. With no approver picked there, the approval part is what it always
+> was (approver under Edit details → approval rules → the inspector's mapped approver). The same
+> person in both boxes, or a name not on the executing office's list, is refused at submit with what
+> to do (`idems_signoff_block()`).
+
+
 **Reopening a report — the owner's 0.3 / C2 (16 Nov 2026, `QA-REPORTS/V51/27`).**
 The inspector edits only in Draft / Sent back (unchanged). After submission,
 approval or issue they edit again only when a **Coordinator-or-above of the

@@ -200,6 +200,14 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   item still shows only when the person may open that screen. Admin changes each set in Settings.
   **(5) ← Back · ⌂ Home on every page (G2, Q4)**, ↑ Top (G1) and the pinned sideways scrollbar (G3) are
   navigation only.
+  **Report approval from the sign-off block (owner, 5 Dec 2026 — PH-15 b / PH-17, picture "Ok"). No
+  permission is added.** Who may be picked is unchanged (`idems_signoff_people()`: the report review
+  right `idems.finalize`, or the engineer's mapped approver, within the executing office). The picked
+  people (`idems_signoff_picks()`) become the approval steps — reviewer first, then approver — and each
+  acts under the existing step rule (`idems_can_act_step()`: the named person, their delegate, or a
+  Master Admin). The report page has ONE place to decide (Approvals tab → "Your decision"); the guide on
+  top only points to it; the person deciding does not also get the separate "Send back" panel, which
+  stays for the executing office's Coordinator-or-above who is not in the steps (`idems_reopen_actor()`).
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

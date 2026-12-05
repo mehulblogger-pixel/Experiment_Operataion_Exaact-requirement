@@ -4395,6 +4395,8 @@ function idems_report_playbook($doc, $approvals = [], $hasSchema = true) {
     // instead of hunting for the approve button on a secondary tab.
     $curStep = ($id && function_exists('idems_current_step')) ? idems_current_step($id) : null;
     $canAct  = ($curStep && function_exists('idems_can_act_step')) ? idems_can_act_step($curStep) : false;
+    $flow = idems_approval_flow($doc, (array)$approvals);
+    $esc2 = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
 
     // Completeness only matters while the report is still the author's to submit.
     $comp = ($isDraft && $canEdit && function_exists('idems_completeness_check')) ? idems_completeness_check($doc) : null;
@@ -4488,18 +4490,29 @@ function idems_report_playbook($doc, $approvals = [], $hasSchema = true) {
         $steps[] = ['key'=>'approve', 'label'=>'Approved', 'state'=>'done',
             'line'=>$names ? 'Approved by ' . $b(implode(', ', $names)) : 'Approved.'];
     } elseif ($atApproval && $canAct) {
-        $steps[] = ['key'=>'approve', 'label'=>'Your approval is needed', 'state'=>'now',
-            'line'=>'This report has been submitted to you. Approve it to move it forward, send it back for changes, or reject it.',
-            'approve'=>true];
+        //  PH-17 (owner, 5 Dec 2026 — picture DSPF8c1b "Ok"): ONE place to decide — the
+        //  Approvals tab. This step is a guide: it says whose turn it is and takes you there.
+        $isRev = idems_step_word($curStep) === 'Reviewed by';
+        $steps[] = ['key'=>'approve', 'label'=>$isRev ? 'Your review is needed' : 'Your approval is needed', 'state'=>'now',
+            'line'=>$b(($isRev ? 'Review' : 'Approval') . ' — waiting for you') . ' (' . $esc2($flow['pos']) . '). Read the ' . $esc2(Tl('report')) . ', then decide on the Approvals tab.'
+                  . '<div class="muted" style="font-size:12px;margin-top:4px">A guide only — the Approve / Send back / Reject buttons are on the Approvals tab.</div>',
+            'go'=>['tab'=>'Approvals', 'href'=>'#my-decision', 'label'=>'Go to my decision ↓']];
     } elseif ($atVetting) {
         $steps[] = ['key'=>'approve', 'label'=>'Approval', 'state'=>'todo',
             'line'=>'Once the report is vetted it comes to the approver automatically, who approves, sends back or rejects it.'];
     } elseif ($submitted) {
-        $steps[] = ['key'=>'approve', 'label'=>'Awaiting approval', 'state'=>'info',
-            'line'=>$names ? ('With ' . implode(', ', array_map($b, $names)) . ' — they approve, send back or reject it.') : 'Waiting on the approver.'];
+        $mineLater = false; $meId = (int)(current_user()['id'] ?? 0);
+        foreach ((array)$approvals as $a) if (($a['status'] ?? '') === 'PENDING' && $meId && (int)($a['resolved_user_id'] ?? 0) === $meId) $mineLater = true;
+        $line = $flow['who'] !== ''
+            ? ($mineLater ? 'Waiting for ' . $b($flow['who']) . '’s ' . ($flow['word'] === 'Reviewed by' ? 'review' : 'approval') . ' first (' . $esc2($flow['pos']) . ') — your step comes after it.'
+                          : 'With ' . $b($flow['who']) . ' for ' . ($flow['word'] === 'Reviewed by' ? 'review' : 'approval') . ' (' . $esc2($flow['pos']) . ').')
+            : 'Waiting on the approver.';
+        $steps[] = ['key'=>'approve', 'label'=>'Awaiting approval', 'state'=>'info', 'line'=>$line];
     } else {
+        $pv = array_map(fn($x) => $x['word'] . ' ' . $x['name'], array_filter($flow['steps'], fn($x) => $x['name'] !== ''));
         $steps[] = ['key'=>'approve', 'label'=>'Approval', 'state'=>'todo',
-            'line'=>'When you submit, it is routed to your approver, who approves, sends back or rejects it.'];
+            'line'=>$pv ? 'When you submit it goes to: ' . $b(implode(' → ', $pv)) . '.'
+                        : 'When you submit, it is routed to your approver, who approves, sends back or rejects it. Pick "Reviewed by" and "Approved by" in the sign-off block of the form.'];
     }
 
     // 6 — finalize & issue
@@ -4691,27 +4704,8 @@ function idems_render_report_playbook($doc, $approvals = [], $hasSchema = true) 
                   <?php foreach ($s['links'] as $lk): ?><?php if (!empty($lk['post'])): ?><form method="post" action="<?= $esc($lk['post']) ?>" style="margin:0" onsubmit="return confirm('<?= $esc($lk['confirm'] ?? 'Continue?') ?>')"><?php if (function_exists('csrf_field')) echo csrf_field(); ?><input type="hidden" name="id" value="<?= (int)$lk['id'] ?>"><button class="btn small secondary" type="submit"><?= $esc($lk['label']) ?></button></form><?php else: ?><a class="btn small secondary" href="<?= $esc($lk['href']) ?>"><?= $esc($lk['label']) ?> →</a><?php endif; ?><?php endforeach; ?>
                 </div>
               <?php endif; ?>
-              <?php if (!empty($s['approve'])): ?>
-                <form method="post" action="/document-approve" style="margin-top:9px">
-                  <?php if (function_exists('csrf_field')) echo csrf_field(); ?>
-                  <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
-                  <input class="form-control" name="remarks" placeholder="Remarks (required to send back / reject)" style="margin-bottom:8px;max-width:520px">
-                  <?php // The same self-review tick as the Approvals tab: without it the
-                        // preparer was told to "tick the acknowledgement" that this
-                        // card never showed. ?>
-                  <?php if (idems_is_self_review($doc)): ?>
-                    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;font-size:12.5px;color:var(--bad);max-width:520px">
-                      <input type="checkbox" name="self_ack" value="1" style="margin-top:2px">
-                      <span>I prepared this <?= e(Tl('report')) ?>. I confirm I am approving my own work deliberately — segregation of duties.</span>
-                    </label>
-                  <?php endif; ?>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    <button class="btn small" type="submit" name="decision" value="approve">✓ Approve &amp; move forward</button>
-                    <button class="btn small secondary" type="submit" name="decision" value="sendback">↩ Send back for changes</button>
-                    <button class="btn small secondary" type="submit" name="decision" value="reject">✕ Reject</button>
-                  </div>
-                </form>
-              <?php endif; ?>
+              <?php // PH-17 (owner, 5 Dec 2026): no Approve / Send back / Reject here any more —
+                    //  the one place to decide is the Approvals tab; this button opens it. ?>
             </div>
             <?php if (!empty($s['post']) && ($st === 'now' || $st === 'blocked')): ?>
               <form method="post" action="<?= $esc($s['post']['action']) ?>" class="pb-cta" style="margin:0"
@@ -4720,6 +4714,8 @@ function idems_render_report_playbook($doc, $approvals = [], $hasSchema = true) 
                 <?php if (isset($s['post']['id'])): ?><input type="hidden" name="id" value="<?= (int)$s['post']['id'] ?>"><?php endif; ?>
                 <button class="btn small" type="submit"><?= $s['post']['label'] ?></button>
               </form>
+            <?php elseif (!empty($s['go'])): ?>
+              <a class="btn small pb-cta" data-tab-go="<?= $esc($s['go']['tab']) ?>" href="<?= $esc($s['go']['href']) ?>"><?= $esc($s['go']['label']) ?></a>
             <?php elseif (!empty($s['href']) && !empty($s['cta'])): ?>
               <a class="btn small <?= in_array($st, ['now','blocked'], true) ? '' : 'secondary' ?> pb-cta" href="<?= $esc($s['href']) ?>"><?= $esc($s['cta']) ?></a>
             <?php endif; ?>
@@ -5530,6 +5526,9 @@ function ops_idems_documents($route, $method) {
             if (trim((string)($bodyData[$k] ?? '')) === '') { $bodyData[$k] = $naText; $naChanged = true; }
         }
         if ($naChanged) $pdo->prepare("UPDATE report_docs SET data=? WHERE id=?")->execute([json_encode($bodyData), $doc['id']]);
+        //  PH-15 b — the sign-off picks must be two listed people before it goes anywhere.
+        $doc = ops_one("SELECT * FROM report_docs WHERE id=?", [$doc['id']]) ?: $doc;
+        if (($sbWhy = idems_signoff_block($doc)) !== '') { flash($sbWhy, 'error'); redirect('/document?id=' . $doc['id']); }
         // Vetting gate: when it is on (and this is not a release note), the report
         // goes to the vetting authority FIRST. The approval chain is not built yet —
         // it is built and the approver notified automatically once the report is
@@ -5549,7 +5548,7 @@ function ops_idems_documents($route, $method) {
             $pdo->prepare("DELETE FROM report_approvals WHERE report_doc_id=?")->execute([$doc['id']]);
             $msg = empty($doc['inspector_id'])
                 ? 'This report has no inspector selected, so its approver cannot be worked out. Pick the inspector (and, if needed, the approver) on the report, then submit.'
-                : 'No approver could be resolved for this report. Set this inspector’s approver under Inspection Reports → Approver mapping, or pick an approver directly on the report, then submit.';
+                : 'No approver could be worked out for this report. Open ✍ Fill report and pick "Approved by" in the sign-off block (and save), then submit. (An administrator can also set this inspector’s usual approver under Inspection Reports → Approver mapping.)';
             flash($msg, 'error');
             redirect('/document?id=' . $doc['id']);
         }
@@ -6595,13 +6594,62 @@ function idems_signoff_people($kind, $doc = null) {
     } catch (Throwable $e) {}
     if ($exOff && function_exists('user_scope_covers'))
         $ids = array_filter($ids, fn($u) => user_scope_covers($u, $exOff, $exSbu));
+    $uidOf = [];
     foreach ($ids as $u) {
         $nm = trim(function_exists('user_name') ? (string) user_name($u) : trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? '')));
         if ($nm === '') continue;
         $out[$nm] = trim((string) ($u['position_title'] ?? '')) ?: (string) (ORG_ROLES[$u['role'] ?? ''] ?? '');
+        $uidOf[$nm] = (int) $u['id'];
     }
     ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
+    $GLOBALS['__idems_signoff_uid'][$key] = $uidOf;
     return $cache[$key] = $out;
+}
+//  PH-15 b (owner, 5 Dec 2026 — Q1 "as per your recommendation", picture DSPF8c1b "Ok"):
+//  the people PICKED in the sign-off block are the report's approval steps — the reviewer
+//  acts first, then the approver. The login behind a picked name (0 when the name is not,
+//  or no longer, on the list of people allowed to sign for this report).
+function idems_signoff_uid($kind, $doc, $name) {
+    $name = trim((string) $name); if ($name === '') return 0;
+    idems_signoff_people($kind, $doc);
+    $exOff = $doc ? (int) idems_doc_exec_office($doc) : 0;
+    $key = $kind . '|' . (int) ($doc['inspector_id'] ?? 0) . '|' . $exOff . '|' . (string) ($doc['sbu'] ?? '');
+    return (int) ($GLOBALS['__idems_signoff_uid'][$key][$name] ?? 0);
+}
+//  What the sign-off block of this report says: ['review' => ['name','uid'] | null,
+//  'approve' => […] | null, 'has_block' => bool]. The first role of each kind that has a
+//  name saved. Reads the SAVED form only — an auto-filled, unsaved name is not a pick.
+function idems_signoff_picks($doc) {
+    $out = ['review' => null, 'approve' => null, 'has_block' => false];
+    if (empty($doc['report_type_id'])) return $out;
+    $data = json_decode((string) ($doc['data'] ?? '') ?: '[]', true); if (!is_array($data)) $data = [];
+    try { $fields = idems_fields($doc['report_type_id']); } catch (Throwable $e) { $fields = []; }
+    foreach ($fields as $f) {
+        if (($f['ftype'] ?? '') !== 'sigblock') continue;
+        $stored = is_array($data[$f['fkey']] ?? null) ? $data[$f['fkey']] : [];
+        foreach (idems_sigblock_roles($f) as $role) {
+            $k = idems_signoff_kind($role); if ($k === '') continue;
+            $out['has_block'] = true;
+            $nm = trim((string) ($stored[$role]['name'] ?? ''));
+            if ($nm === '' || $out[$k] !== null) continue;
+            $out[$k] = ['name' => $nm, 'uid' => idems_signoff_uid($k, $doc, $nm), 'role' => $role];
+        }
+    }
+    return $out;
+}
+//  Why this report cannot be sent for approval on its sign-off picks ('' = it can).
+//  The reviewer printed on an inspection report must be a second person, so the same
+//  name in both boxes is refused (recommended; owner to confirm — question 2 of the picture).
+function idems_signoff_block($doc) {
+    $p = idems_signoff_picks($doc);
+    if ($p['review'] && $p['approve'] && $p['review']['uid'] && $p['review']['uid'] === $p['approve']['uid'])
+        return '"Reviewed by" and "Approved by" are the same person (' . $p['approve']['name'] . '). The reviewer and the approver of this ' . Tl('report')
+             . ' must be two people — open ✍ Fill report, pick a different person in one of the two boxes, save, then submit.';
+    foreach (['review' => 'Reviewed by', 'approve' => 'Approved by'] as $k => $lab)
+        if ($p[$k] && !$p[$k]['uid'])
+            return '"' . $lab . '" names ' . $p[$k]['name'] . ', who is not (or no longer) on the list of people who may sign for this ' . Tl('report')
+                 . '\'s executing office. Open ✍ Fill report, pick the person from the list, save, then submit.';
+    return '';
 }
 // Merge the stored per-role values with what the workflow already knows (the
 // inspector for prepared/reviewed-type roles, the approver for approved-type
@@ -7030,6 +7078,36 @@ function idems_resolve_approver($kind, $ruleUserId, $doc) {
 function idems_build_approval_chain($doc) {
     $pdo = db();
     $pdo->prepare("DELETE FROM report_approvals WHERE report_doc_id=?")->execute([$doc['id']]);
+    $steps = idems_chain_steps($doc);
+    $actionable = 0;
+    $ins = $pdo->prepare("INSERT INTO report_approvals (report_doc_id,level,approver_kind,approver_role,approver_user_id,resolved_user_id,status,sla_due,created_at,rule_id) VALUES (?,?,?,?,?,?,'PENDING',?,?,?)");
+    foreach ($steps as $s) {
+        if ($s['user'] || $s['role']) $actionable++;
+        $sla = $s['sla'] > 0 ? date('c', strtotime('+' . $s['sla'] . ' hours')) : '';
+        $ins->execute([$doc['id'], $s['level'], $s['kind'], $s['role'], $s['user'] ?: null, $s['user'] ?: null, $sla, date('c'), (int)($s['rule'] ?? 0)]);
+    }
+    return $actionable;
+}
+//  The steps a report's approval would take, WITHOUT writing anything — the same list
+//  idems_build_approval_chain() stores at submit, so the report page can name the people
+//  before the report is submitted (PH-17: "Who did what" always shows names).
+//  PH-15 b: the sign-off picks come first — "Reviewed by" is step 1 (kind SIGNOFF_REVIEW),
+//  "Approved by" the step after it (SIGNOFF_APPROVE). With no approver picked there, the
+//  approval part falls back to what it always was: the approver chosen under Edit details,
+//  then the approval rules, then the inspector's mapped approver / reporting manager.
+function idems_chain_steps($doc) {
+    $steps = [];
+    $picks = function_exists('idems_signoff_picks') ? idems_signoff_picks($doc) : ['review' => null, 'approve' => null];
+    if (!empty($picks['review']['uid'])) $steps[] = ['level'=>1, 'kind'=>'SIGNOFF_REVIEW', 'role'=>'', 'user'=>(int)$picks['review']['uid'], 'sla'=>24];
+    if (!empty($picks['approve']['uid'])) {
+        $steps[] = ['level'=>count($steps) + 1, 'kind'=>'SIGNOFF_APPROVE', 'role'=>'', 'user'=>(int)$picks['approve']['uid'], 'sla'=>24];
+        return $steps;
+    }
+    $off = count($steps);
+    foreach (idems_chain_steps_classic($doc) as $s) { $s['level'] = (int)$s['level'] + $off; $steps[] = $s; }
+    return $steps;
+}
+function idems_chain_steps_classic($doc) {
     $rules = ops_all("SELECT * FROM idems_approval_rules WHERE active=1
         AND (report_type_code='' OR report_type_code=?)
         AND (office_id IS NULL OR office_id=?)
@@ -7062,15 +7140,44 @@ function idems_build_approval_chain($doc) {
         $fb = idems_inspector_approver($doc['inspector_id'] ?? 0, $doc['inspection_date'] ?? null);
         if ($fb) $steps = [['level'=>1, 'kind'=>'INSPECTOR_MAP', 'role'=>'', 'user'=>(int)$fb, 'sla'=>24]];
     }
-    $actionable = 0;
-    $ins = $pdo->prepare("INSERT INTO report_approvals (report_doc_id,level,approver_kind,approver_role,approver_user_id,resolved_user_id,status,sla_due,created_at,rule_id) VALUES (?,?,?,?,?,?,'PENDING',?,?,?)");
-    foreach ($steps as $s) {
-        if ($s['user'] || $s['role']) $actionable++;
-        $sla = $s['sla'] > 0 ? date('c', strtotime('+' . $s['sla'] . ' hours')) : '';
-        $ins->execute([$doc['id'], $s['level'], $s['kind'], $s['role'], $s['user'] ?: null, $s['user'] ?: null, $sla, date('c'), (int)($s['rule'] ?? 0)]);
-    }
-    return $actionable;
+    return $steps;
 }
+//  PH-17 — the approval steps of a report as the screens tell them: one entry per step
+//  ['word' => 'Reviewed by'|'Approved by', 'name', 'status', 'acted_by', 'acted_at', 'n'],
+//  plus who has it now ('who', 'word') and where that is ('pos' = "step 1 of 2").
+//  Reads the stored steps once the report is submitted; before that, the steps it WOULD
+//  take (idems_chain_steps), so the names are known before, during and after approval.
+function idems_approval_flow($doc, $approvals = null) {
+    $out = ['steps' => [], 'who' => '', 'word' => '', 'pos' => '', 'n' => 0, 'cur' => 0, 'stored' => false];
+    if ($approvals === null) $approvals = !empty($doc['id']) ? idems_report_approvals((int)$doc['id']) : [];
+    $live = array_values(array_filter((array)$approvals, fn($a) => ($a['approver_kind'] ?? '') !== 'REOPEN'));
+    $st = strtoupper((string)($doc['status'] ?? 'DRAFT'));
+    if ($live && in_array($st, ['UNDER_REVIEW', 'APPROVED', 'ISSUED'], true)) {
+        $out['stored'] = true;
+        foreach ($live as $a) {
+            $nm = trim(trim((string)($a['first_name'] ?? '') . ' ' . (string)($a['last_name'] ?? ''))) ?: trim((string)($a['username'] ?? ''));
+            if (!empty($a['delegated_to'])) { $dn = idems_user_display((int)$a['delegated_to']); if ($dn !== '') $nm = $dn . ' (for ' . ($nm ?: 'the approver') . ')'; }
+            if ($nm === '' && !empty($a['approver_role'])) $nm = 'any ' . (string)(ORG_ROLES[$a['approver_role']] ?? $a['approver_role']);
+            if ($nm === '') $nm = 'any authorised approver';
+            $out['steps'][] = ['word' => idems_step_word($a), 'name' => $nm, 'status' => (string)$a['status'], 'acted_by' => (string)($a['acted_by'] ?? ''), 'acted_at' => (string)($a['acted_at'] ?? ''), 'id' => (int)$a['id']];
+        }
+    } elseif (!in_array($st, ['APPROVED', 'ISSUED'], true)) {
+        //  Not yet with the approvers: the steps it WOULD take. (An approved / issued report
+        //  with no stored steps keeps the name recorded on it — approved_by.)
+        try { $pv = idems_chain_steps($doc); } catch (Throwable $e) { $pv = []; }
+        foreach ($pv as $s2) {
+            $nm = !empty($s2['user']) ? idems_user_display((int)$s2['user']) : (!empty($s2['role']) ? 'any ' . (string)(ORG_ROLES[$s2['role']] ?? $s2['role']) : '');
+            $out['steps'][] = ['word' => idems_step_word($s2), 'name' => $nm, 'status' => 'PLANNED', 'acted_by' => '', 'acted_at' => '', 'id' => 0];
+        }
+    }
+    $out['n'] = count($out['steps']);
+    foreach ($out['steps'] as $i => $x) { $out['steps'][$i]['n'] = $i + 1;
+        if ($out['cur'] === 0 && $x['status'] === 'PENDING') { $out['cur'] = $i + 1; $out['who'] = $x['name']; $out['word'] = $x['word']; } }
+    if ($out['cur']) $out['pos'] = 'step ' . $out['cur'] . ' of ' . $out['n'];
+    return $out;
+}
+//  A step's plain name for the screen: "Reviewed by" for the sign-off reviewer, otherwise "Approved by".
+function idems_step_word($step) { return (($step['approver_kind'] ?? $step['kind'] ?? '') === 'SIGNOFF_REVIEW') ? 'Reviewed by' : 'Approved by'; }
 function idems_report_approvals($docId) {
     return ops_all("SELECT a.*, u.first_name, u.last_name, u.username FROM report_approvals a LEFT JOIN users u ON u.id=a.resolved_user_id WHERE a.report_doc_id=? ORDER BY a.level, a.id", [(int)$docId]);
 }
@@ -7274,25 +7381,37 @@ function idems_provenance($doc) {
     } else {
         $out[] = ['role'=>'Vetted', 'name'=>'pending', 'at'=>'', 'state'=>'pending'];
     }
-    // Approved
+    //  Reviewed / Approved — PH-17 (owner, 5 Dec 2026): always a NAME. Before it is submitted:
+    //  who it will go to; while waiting: who has it and which step; after: who did it, when.
+    $flow = idems_approval_flow($doc);
     $apprBy = trim((string)($doc['approved_by'] ?? ''));
-    if (in_array($st, ['APPROVED','ISSUED'], true) && $apprBy !== '') {
-        $out[] = ['role'=>'Approved', 'name'=>$apprBy, 'at'=>(string)($doc['approved_at'] ?? ''), 'state'=>'done'];
-    } elseif ($st === 'UNDER_REVIEW') {
-        $who = '';
-        if (function_exists('idems_current_step')) {
-            $cur = idems_current_step($doc['id']);
-            if ($cur) { $who = idems_user_display((int)($cur['resolved_user_id'] ?? 0)); if ($who === '') $who = (string)($cur['approver_role'] ?? ''); }
+    if ($flow['steps']) {
+        foreach ($flow['steps'] as $x) {
+            $role = $x['word'] === 'Reviewed by' ? 'Reviewed' : 'Approved';
+            $pos = 'step ' . $x['n'] . ' of ' . $flow['n'];
+            if ($x['status'] === 'APPROVED')
+                $out[] = ['role'=>$role, 'name'=>$x['acted_by'] ?: $x['name'], 'at'=>$x['acted_at'], 'state'=>'done', 'note'=>''];
+            elseif (in_array($x['status'], ['SENTBACK', 'REJECTED'], true))
+                $out[] = ['role'=>$role, 'name'=>($x['status'] === 'REJECTED' ? 'rejected by ' : 'sent back by ') . ($x['acted_by'] ?: $x['name']), 'at'=>$x['acted_at'], 'state'=>'returned', 'note'=>''];
+            elseif ($x['status'] === 'PENDING')
+                $out[] = ['role'=>$role, 'name'=>$x['name'], 'at'=>'', 'state'=>$x['n'] === $flow['cur'] ? 'waiting' : 'pending', 'note'=>($x['n'] === $flow['cur'] ? 'waiting · ' : 'next · ') . $pos];
+            else
+                $out[] = ['role'=>$role, 'name'=>$x['name'] !== '' ? $x['name'] : 'not picked yet', 'at'=>'', 'state'=>'pending', 'note'=>$x['name'] !== '' ? 'after you submit · ' . $pos : ''];
         }
-        $out[] = ['role'=>'Approved', 'name'=>$who !== '' ? 'pending — ' . $who : 'pending', 'at'=>'', 'state'=>'pending'];
+    } elseif (in_array($st, ['APPROVED','ISSUED'], true) && $apprBy !== '') {
+        $out[] = ['role'=>'Approved', 'name'=>$apprBy, 'at'=>(string)($doc['approved_at'] ?? ''), 'state'=>'done', 'note'=>''];
     } else {
-        $out[] = ['role'=>'Approved', 'name'=>'pending', 'at'=>'', 'state'=>'pending'];
+        $out[] = ['role'=>'Approved', 'name'=>'not picked yet', 'at'=>'', 'state'=>'pending', 'note'=>'pick "Approved by" in the sign-off block'];
     }
     // Issued
     if (!empty($doc['finalized']))
         $out[] = ['role'=>'Issued', 'name'=>trim((string)($doc['finalized_by'] ?? '')) ?: '—', 'at'=>(string)($doc['finalized_at'] ?? ''), 'state'=>'done'];
-    else
-        $out[] = ['role'=>'Issued', 'name'=>'pending', 'at'=>'', 'state'=>'pending'];
+    else {
+        $sod = function_exists('idems_sod_issue_on') ? idems_sod_issue_on() : true;
+        $last = $flow['steps'] ? end($flow['steps'])['name'] : '';
+        $out[] = ['role'=>'Issued', 'name'=>'—', 'at'=>'', 'state'=>'pending',
+                  'note'=>'after approval' . ($sod && $last !== '' ? ', by someone other than ' . $last : '')];
+    }
     return $out;
 }
 
