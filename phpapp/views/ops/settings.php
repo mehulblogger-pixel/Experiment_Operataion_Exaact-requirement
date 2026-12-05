@@ -227,6 +227,15 @@
     <div class="ff"><label>Employee code prefix <span class="muted">(own staff)</span></label>
       <input class="form-control" name="emp_code_prefix" value="<?= e(setting_get('emp_code_prefix','')) ?>" placeholder="EMP">
       <small class="muted">Sub-contractors stay <code>SC-</code>, freelancers <code>FL-</code>.</small></div>
+    <?php // Owner, 5 Dec 2026 (E1): no invoice for a deputation's work until every report on it is issued.
+          // Advances are not affected: a quotation milestone ("10% advance") or a receipt on account. ?>
+    <?php if (function_exists('invoice_gate_strict')): ?>
+    <div class="ff ff-wide"><label>Invoicing a <?= e(Tl('job')) ?></label>
+      <input type="hidden" name="invoice_gate_form" value="1">
+      <label class="chk" style="font-weight:500"><input type="checkbox" name="invoice_gate_strict" value="1" <?= invoice_gate_strict() ? 'checked' : '' ?>>
+        Raise an invoice for a <?= e(Tl('job')) ?> only when it is closed and <b>every <?= e(Tl('report')) ?> on it is issued</b></label>
+      <small class="muted">On every route — the <?= e(Tl('job')) ?>'s own "Raise invoice" and Money → + New invoice. A posting billed month by month may still be billed while it runs, but not while a <?= e(Tl('report')) ?> on it is unissued. Advance payments are not affected: bill them as a <?= e(Tl('quote')) ?> milestone ("10% advance"), or record the money as a receipt on account and link it to the invoice later.</small></div>
+    <?php endif; ?>
   </div>
   <?php endif; // working norms — operations only ?>
 

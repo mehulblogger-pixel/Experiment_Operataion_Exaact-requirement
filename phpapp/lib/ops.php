@@ -10223,7 +10223,7 @@ function ops_jobs($route, $method) {
         // §33 — when the installation runs a strict invoice gate, a failing readiness
         // check (report not issued, release not accepted, …) blocks billing. Advisory
         // by default: with the gate off this is a no-op and the readiness panel just informs.
-        if (function_exists('invoice_readiness_block') && ($why = invoice_readiness_block($job)) !== '') { flash($why, 'error'); redirect('/job?id=' . $job['id']); }
+        if (function_exists('invoice_readiness_block') && ($why = invoice_readiness_block($job, $byUnits)) !== '') { flash($why, 'error'); redirect('/job?id=' . $job['id']); }
         // Already invoiced? Open THAT invoice instead of raising a second, empty one.
         // Pressing the button again used to create a fresh invoice whose job line was
         // then refused (a job bills once), leaving a blank draft — which read as
@@ -12674,6 +12674,14 @@ function ops_settings($method) {
             if ($spBad) flash('Special-day rates not changed for ' . implode(', ', $spBad) . ': type a number above 0 and at most 10 (1 = the normal rate).', 'warning');
             $spNew = sp_defaults();
             if ($spNew != $spOld && function_exists('idems_log')) { try { idems_log('setting', 0, 'SPECIAL_DAY_RATES', ['field' => 'special-day rates', 'old' => sp_summary($spOld), 'new' => sp_summary($spNew)]); } catch (Throwable $e) {} }
+        }
+        // Owner, 5 Dec 2026 (E1): the strict invoice gate, switched here; the change is in History.
+        if (($_POST['invoice_gate_form'] ?? '') === '1' && function_exists('invoice_gate_strict')) {
+            $igOld = invoice_gate_strict() ? '1' : '0'; $igNew = !empty($_POST['invoice_gate_strict']) ? '1' : '0';
+            if ($igNew !== $igOld) {
+                setting_set('invoice_gate_strict', $igNew);
+                if (function_exists('idems_log')) { try { idems_log('setting', 0, 'SETTING_CHANGED', ['field' => 'invoice_gate_strict', 'old' => $igOld, 'new' => $igNew]); } catch (Throwable $e) {} }
+            }
         }
         // Phone bottom bar per area (owner, 22 Nov 2026 — Operations answer 2: "admin can set that").
         // Only when the section was on the form; only screens each bar offers are kept (lib/areas.php).

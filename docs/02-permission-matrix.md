@@ -177,6 +177,13 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   reporting manager, and **never the engineer who asked**. The count "Missed punches to approve" and
   `/missed-punches` show only what the person may decide. Changing the days allowed: administrator
   (Evidence review → Arriving and leaving). No new permission.
+  **The strict invoice gate (owner, 5 Dec 2026 — E1).** Switched by whoever manages Settings
+  (Financial & norms; change kept in History). When on, nobody — Finance or admin included — can put a
+  deputation's work on an invoice while a report on it is unissued, on the deputation's "Raise
+  invoice" (`job-bill`) and on Money → + New invoice → add line (`books_line_add()`), which used to skip
+  it. A deputation billed as a whole must also be closed; period billing (`billunit`) and the existing
+  finance / admin override may bill an open one. Advance billing (quotation milestones) and receipts on
+  account are not affected. No new permission.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

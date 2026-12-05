@@ -67,7 +67,7 @@ try {
 
 // The strict gate is wired into the billing action, and the panel onto the job screen + governance registry.
 $src = file_get_contents(__DIR__ . '/../lib/ops.php');
-t_ok(strpos($src, 'invoice_readiness_block($job)') !== false, 'the job-bill handler consults the strict gate');
+t_ok(strpos($src, 'invoice_readiness_block($job, $byUnits)') !== false, 'the job-bill handler consults the strict gate (owner, 5 Dec 2026: passing whether it bills by period)');
 $jv = file_get_contents(__DIR__ . '/../views/ops/job_detail.php');
 t_ok(strpos($jv, 'invoice_readiness_render') !== false, 'the job screen shows the readiness panel');
 t_ok(setting_meta('invoice_gate_strict') !== null, 'the strict-gate setting is documented in the §47 governance registry');

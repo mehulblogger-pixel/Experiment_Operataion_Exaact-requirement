@@ -73,11 +73,15 @@ function invoice_readiness($job) {
 
 // A message to hard-block the billing action — only when the installation set invoice_gate_strict AND a
 // blocking check fails. Returns '' when billing may proceed (the default, advisory posture).
-function invoice_readiness_block($job) {
+//  $openAllowed: billing a deputation that may be billed while still open — its man-day / man-month
+//  periods as they fall due (lib/billunits.php), or a finance / admin override — is not stopped by
+//  "close the job first"; every other blocker (reports issued — owner E1, 5 Dec 2026) still applies.
+function invoice_readiness_block($job, $openAllowed = false) {
     if (!invoice_gate_strict()) return '';
     $r = invoice_readiness($job);
-    if ($r['ready']) return '';
-    $first = $r['blockers'][0] ?? null;
+    $blockers = array_values(array_filter($r['blockers'], fn($c) => !($openAllowed && $c['code'] === 'closed')));
+    if (!$blockers) return '';
+    $first = $blockers[0] ?? null;
     return $first ? ('Not ready to invoice: ' . $first['label'] . ' — ' . $first['detail']) : '';
 }
 

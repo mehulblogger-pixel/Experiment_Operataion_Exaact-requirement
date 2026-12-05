@@ -778,10 +778,17 @@ function books_line_add($invoiceId, array $b) {
             $for = (string) ops_val("SELECT COALESCE(NULLIF(display_name,''), legal_name) FROM business_partners WHERE id=?", [(int)$j['call_client_id']]);
             return TH('job') . ' ' . $j['job_code'] . ' was done for ' . ($for ?: 'another ' . Tl('client')) . ' — it cannot go on this ' . Tl('client') . "'s invoice.";
         }
+        //  Owner, 5 Dec 2026 (E1): with the strict invoice gate on, a deputation goes on an invoice
+        //  only when every report on it is issued — on this route too (Money → + New invoice → add
+        //  line), not only from the deputation's own button. Period billing and the finance / admin
+        //  override still bill an open deputation; the report rule applies to them as well.
+        $byU = function_exists('billunit_job') && ($bj = billunit_job($job)) && billunit_basis($bj) !== '' && !billunit_job_billed_whole($job, (int)$invoiceId);
+        $openOk = $byU || (function_exists('is_master') && is_master()) || (function_exists('can') && can('finance.reconcile'));
+        if (function_exists('invoice_readiness_block') && ($why = invoice_readiness_block($j, $openOk)) !== '') return TH('job') . ' ' . $j['job_code'] . ': ' . $why;
         // A job billed by its man-days / man-month periods goes on the invoice as its
         // DUE units, one line each (lib/billunits.php) — so no day or month can ever
         // be billed twice, and an open job can be billed for what is already due.
-        if (function_exists('billunit_job') && ($bj = billunit_job($job)) && billunit_basis($bj) !== '' && !billunit_job_billed_whole($job, (int)$invoiceId)) {
+        if ($byU) {
             $r = billunit_add_job_units((int)$invoiceId, $job);
             return $r['err'];
         }
