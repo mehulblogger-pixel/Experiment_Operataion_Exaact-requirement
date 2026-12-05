@@ -3145,3 +3145,6 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   body:not(.inspector):has(.sxw-bn) .fab-new{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   body:not(.inspector):has(.sxw-bn) main.container:has(.fab-new){padding-bottom:150px}
 }
+/* G2: the top-bar arrow stays hidden whenever the page has its own ← Back (a display:block rule above
+   used to override the hidden attribute on a phone, so two back arrows showed) */
+.topbar-slim .tb-back[hidden]{display:none}
