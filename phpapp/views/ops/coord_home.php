@@ -54,7 +54,9 @@ $actionList = function ($max = 99) use ($actions) {
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';
     foreach (array_slice($actions, 0, $max) as $a)
         $h .= '<li' . ($a[2] ? '' : ' class="zero"') . '><a href="' . e($a[4]) . '">' . rec_icon($a[0]) . '<span>' . e(ucfirst($a[1])) . '</span><b class="cd-n n-' . $a[3] . '">' . (int)$a[2] . '</b><span class="chev" aria-hidden="true"></span></a></li>';
-    return $h . '</ul></div>';
+    //  Owner, 5 Dec 2026 (Q5): changes the OTHER office already made on a deputation we share —
+    //  for information, each a clickable number, "new" until it is opened.
+    return $h . '</ul></div>' . (function_exists('dc_done_card') ? dc_done_card() : '');
 };
 $pipeline = function () use ($d, $cP) {
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Where every open ' . e(Tl('call')) . ' stands</h3><span class="muted">and how many closed in ' . date('M Y') . '</span></div><div class="cd-pipe">';

@@ -203,6 +203,41 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   days; the client is charged unless the contracting office unticked it, with a reason (owner 2 A).
   A replacement is "Change engineer", never an extra one.
 
+
+### Change dates — suspend a day, on hold, resume (owner, 5 Dec 2026: DC-01 / DC-05, answers Q1–Q3)
+
+**No status is added and none is changed.** A suspension is still the two events it always was
+(`dep_status_events`: SUSPENDED, then ACTIVE); the days given back are the same `jobs.extend_until`
+an Extend writes. What changed is what the two actions DO and how the screen names them. The card
+has one **Change dates** button whose drop-down holds **Extend · Suspend · Resume · End early**
+(Q1); each opens its own reason-and-dates box with a "now → after" line before saving.
+
+- **Suspend — a day (or some days) is not possible, and the date work resumes is known.** The days
+  are taken out and, by default (Q2), **done later**: the same number of working days is added after
+  the present last day. Example: 8 · 9 · 10 Dec, 9 Dec not possible → 8 · 10 · 11 Dec, still 3 days.
+  The other choice is **Drop it** → 8 · 10 Dec, 2 days, and the client value and credit follow the
+  days as before. The engineer must be free on the day added and the contract still valid, or it is
+  refused before anything is written.
+- **Suspend — on hold, the client will give the new date.** Every remaining day from that date is
+  taken off the plan and KEPT as "**N days to re-date**" (never "0 days" or "no dates"); the engineer
+  is free at once (Q3). The card, the Call register row and the call page say "On hold · N days to
+  re-date" with the way in to set the dates.
+- **Resume** (only while on hold) asks for the date work resumes and gives every waiting day back from
+  it: planned days on or after that date return by themselves; the others are added as working days
+  after. The same engineer stays if free (Q3); if not, it is refused with the days named ("use Change
+  engineer first").
+- **Refused:** a suspension that touches no working day of the deputation; a day already worked and
+  closed; a second suspension while one is recorded on or after that date; a deputation closed or
+  ended early.
+- **Extend** and **End early** work as before. A deputation called off before any day is worked is a
+  cancellation — More → Assignment lifecycle → Cancel (unchanged).
+- **Done by the other office (Q5).** A change made (not requested) on a deputation two offices share
+  records which office made it (`dep_changes.by_office_id`) and is listed on the OTHER office's Home
+  and pending tasks until somebody there opens the deputation (`seen_at`). Information only.
+- **The site-posting sections (Q4)** — lifecycle, mobilization checklist and readiness, site register,
+  activity timesheet, attendance approval — show only on a **Resident / site posting** (job type or
+  call type). A suspension on an ordinary inspection no longer switches them on.
+
 ## Shifts and special-day rates — owner, 4 Dec 2026
 
 No new status. Code: `lib/specialdays.php`.

@@ -886,6 +886,22 @@ function books_issue_missing(array $inv) {
         if ($cp && !custid_complete($cp)) $why[] = custid_missing_words($cp);
     }
     if (!$inv['office_id']) $why[] = 'No branch is set, so it has no numbering series.';
+    //  Owner, 5 Dec 2026 (answer C4): "Executing office can only raise invoice in case it is
+    //  also contracting office. In no other case executing office can raise invoice." A
+    //  deputation one office carried out for another is invoiced from the branch that holds
+    //  the contract — the invoice's branch must be that office.
+    if ($inv['office_id'] && function_exists('job_money')) {
+        $seen = [];
+        foreach ($lines as $ln) {
+            $jid = (int)($ln['job_id'] ?? 0); if (!$jid || isset($seen[$jid])) continue; $seen[$jid] = 1;
+            $jb = ops_one("SELECT * FROM jobs WHERE id=?", [$jid]); if (!$jb) continue;
+            $m = job_money($jb); $hold = (int)($m['contracting_office_id'] ?? 0);
+            if (!empty($m['cross']) && $hold && (int)$inv['office_id'] !== $hold) {
+                $hn = (string)(ops_val("SELECT name FROM offices WHERE id=?", [$hold]) ?: 'the contracting office');
+                $why[] = $jb['job_code'] . ' was contracted by ' . $hn . ', so only ' . $hn . ' raises its invoice. Change this invoice\'s branch to ' . $hn . ', or take that line off.';
+            }
+        }
+    }
     //  Owner, 27 Nov 2026: with our own state unknown, CGST+SGST against IGST would be a guess — the
     //  comment on books_is_igst() always promised this refusal; now it is made.
     if (books_our_state(!empty($inv['office_id']) ? (int)$inv['office_id'] : null) === '')

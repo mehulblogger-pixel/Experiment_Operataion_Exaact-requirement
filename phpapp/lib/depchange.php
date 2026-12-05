@@ -55,6 +55,9 @@ function dc_migrate() {
         decided_by VARCHAR(150) DEFAULT '', decided_at VARCHAR(30) DEFAULT '', decline_reason VARCHAR(400) DEFAULT '',
         result_job_id INT NULL)");
     ensure_column('jobs', 'extend_until', "VARCHAR(10) DEFAULT ''");          // working days are added up to this date
+    ensure_column('dep_changes', 'by_office_id', 'INT NULL');                  // owner, 5 Dec 2026 (Q5): which of the two offices made the change
+    ensure_column('dep_changes', 'seen_at', "VARCHAR(30) DEFAULT ''");         // … and when the OTHER office opened it ("new" until then)
+    ensure_column('dep_changes', 'seen_by', "VARCHAR(150) DEFAULT ''");
     ensure_column('jobs', 'extra_of_job_id', 'INT NULL');                      // an engineer added in addition to that deputation
     ensure_column('jobs', 'extra_charged', 'INT DEFAULT 1');
     ensure_column('jobs', 'extra_reason', "VARCHAR(400) DEFAULT ''");
@@ -121,7 +124,9 @@ function dc_apply_to_dates(array $row, array $dates, $office, $forced, array &$e
     $stop = substr(trim((string)($row['billing_stop_on'] ?? '')), 0, 10);
     if ($stop !== '') $dates = array_values(array_filter($dates, fn($d) => $d <= $stop));
     $jid = (int)(($row['_job_id'] ?? 0) ?: (isset($row['job_code']) ? ($row['id'] ?? 0) : 0));
-    $sus = dc_suspended_days($jid, (int)($row['billing_charge_suspension'] ?? 0));
+    //  '_nosus' — the plan with its extension and early end but WITHOUT the suspensions (to count
+    //  what a suspension takes out and has to give back).
+    $sus = !empty($row['_nosus']) ? [] : dc_suspended_days($jid, (int)($row['billing_charge_suspension'] ?? 0));
     if ($sus) $dates = array_values(array_filter($dates, fn($d) => !isset($sus[$d])));
     //  A posting whose days changed: its man-months follow the days kept in each month —
     //  a part month pro-rata (min-days basis: days ÷ the minimum, capped at one; calendar
@@ -218,8 +223,60 @@ function dc_record($job, $kind, $summary, $reason, array $params = [], $status =
                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
         ->execute([(int)$job['id'], (int)$job['call_id'], $kind, $status, $isReq, $from, $to, json_encode($params), mb_substr($summary, 0, 400), mb_substr((string)$reason, 0, 500), dc_who(), date('c'), $resultJob]);
     $id = (int)db()->lastInsertId();
+    //  Owner, 5 Dec 2026 (Q5): a change DONE on a deputation two offices share is shown to the
+    //  other office on its Home until somebody there opens it.
+    if (!$isReq && $status === 'DONE') { try { $by = dc_acting_office($job); if ($by) db()->prepare("UPDATE dep_changes SET by_office_id=? WHERE id=?")->execute([$by, $id]); } catch (Throwable $e) {} }
     if (function_exists('idems_log')) { try { idems_log('job', (int)$job['id'], 'DEP_' . $kind . ($isReq ? '_REQUESTED' : ''), ['field' => 'deputation', 'new' => $summary, 'reason' => (string)$reason]); } catch (Throwable $e) {} }
     return $id;
+}
+//  Which of the two offices the signed-in person acted for (0 when one office does it all, or
+//  the person stands above both — a Master Admin with no home office in either).
+function dc_acting_office($job) {
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
+    if (!dc_is_cross($job, $call)) return 0;
+    $h = dc_hold_office($job, $call); $x = dc_exec_office($job, $call);
+    $home = (int)((function_exists('current_user') && current_user()) ? (current_user()['home_office_id'] ?? 0) : 0);
+    if ($home === $h || $home === $x) return $home;
+    $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($offs !== 'ALL') { $o = array_map('intval', (array)$offs); if (in_array($h, $o, true) && !in_array($x, $o, true)) return $h; if (in_array($x, $o, true) && !in_array($h, $o, true)) return $x; }
+    return 0;
+}
+//  Changes the OTHER office made on deputations I share with it, not opened here yet.
+function dc_done_for_me($limit = 50) {
+    dc_migrate();
+    if (!(is_coordinator_level() || job_allocate_role_can() || can('ops.job.close'))) return [];
+    $offs = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($offs === 'ALL') return [];                                              // someone who stands above both offices is not "the other office"
+    $mine = array_map('intval', (array)$offs); $out = [];
+    $rows = ops_all("SELECT d.*, j.job_code, j.sbu, j.executing_office_id, COALESCE(j.contracting_office_id, c.contracting_office_id, c.ibo_office_id) hold_office_id
+                       FROM dep_changes d JOIN jobs j ON j.id=d.job_id LEFT JOIN calls c ON c.id=j.call_id
+                      WHERE d.is_request=0 AND d.status='DONE' AND COALESCE(d.by_office_id,0)>0 AND COALESCE(d.seen_at,'')='' ORDER BY d.id DESC LIMIT 400") ?: [];
+    foreach ($rows as $r) {
+        $h = (int)$r['hold_office_id']; $x = (int)$r['executing_office_id']; $by = (int)$r['by_office_id'];
+        if (!$h || !$x || $h === $x || in_array($by, $mine, true)) continue;
+        $other = $by === $h ? $x : $h;
+        if (!in_array($other, $mine, true) || !scope_allows($other, $r['sbu'] ?? null)) continue;
+        $r['by_office'] = dc_office_name($by); $out[] = $r;
+        if (count($out) >= $limit) break;
+    }
+    return $out;
+}
+//  The other office opened the card: its "new" changes are seen.
+function dc_mark_seen($job, $call) {
+    if (!dc_is_cross($job, $call)) return;
+    $me = dc_acting_office($job); if (!$me) return;
+    try { db()->prepare("UPDATE dep_changes SET seen_at=?, seen_by=? WHERE job_id=? AND is_request=0 AND COALESCE(by_office_id,0)>0 AND by_office_id<>? AND COALESCE(seen_at,'')=''")
+              ->execute([date('c'), dc_who(), (int)$job['id'], $me]); } catch (Throwable $e) {}
+}
+//  One Home line for the "Done by the other office" list.
+function dc_done_card() {
+    $rows = []; try { $rows = dc_done_for_me(6); } catch (Throwable $e) {}
+    if (!$rows) return '';
+    $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
+    $h = '<div class="cd-card dc-done"><div class="cd-hd"><h3>' . $e(ucfirst(Tl('job'))) . ' changes done by the other ' . $e(Tl('office')) . '</h3><span class="cd-badge">' . count($rows) . ' new</span></div><ul class="cd-act">';
+    foreach ($rows as $r) $h .= '<li><a href="' . $e(dc_request_link($r)) . '"><span><b>' . $e($r['job_code']) . '</b> · ' . $e($r['by_office']) . ': ' . $e(DC_KINDS[$r['kind']] ?? $r['kind']) . ' — ' . $e(mb_strimwidth((string)$r['summary'], 0, 110, '…'))
+        . '</span><span class="chev" aria-hidden="true"></span></a></li>';
+    return $h . '</ul><p class="muted" style="font-size:12px;margin:6px 2px 0">For your information — nothing to answer. A line goes away once the ' . $e(Tl('job')) . ' is opened.</p></div>';
 }
 function dc_history($jobId) { dc_migrate(); return ops_all("SELECT * FROM dep_changes WHERE job_id=? ORDER BY id DESC", [(int)$jobId]) ?: []; }
 function dc_money($v) { return function_exists('fmoney') ? fmoney($v) : number_format((float)$v, 2); }
@@ -334,31 +391,136 @@ function dc_status_event($jobId, $new, $date, $reason) {
         ->execute([(int)$jobId, $old, $new, (string)$reason, function_exists('pdso_actor') ? pdso_actor() : dc_who(), $date . 'T00:00:00']);
     if ($date <= date('Y-m-d')) db()->prepare("UPDATE jobs SET dep_status=? WHERE id=?")->execute([$new, (int)$jobId]);
 }
-function dc_suspend($job, $from, $resume, $reason, $asRequestId = 0) {
+//  ---- Owner, 5 Dec 2026 (DC-01 / DC-05, answers Q1–Q3) ---------------------------------------------
+//  "When we suspend the call of 3 days for 01 day it cancels the complete call … It was three and
+//   now it shows no call dates." Three real-life cases, all under Suspend / Resume:
+//    · a day (or some days) is not possible and the date work resumes is known —
+//        "do it later" (the default, Q2): the same number of days, moved to after the end;
+//        "drop it": the call becomes shorter;
+//    · on hold — the client will give the new date: the remaining days are KEPT as "to re-date"
+//        (never "0 days"); the engineer is free at once; Resume sets the new dates and gives
+//        every one of those days back (Q3: the same engineer, if free).
+//  Nothing is stored that was not stored before: the suspension is the same two status events,
+//  the days given back are the same jobs.extend_until an Extend writes.
+//
+//  The plan with its extension and early end, without the suspensions.
+function dc_plan_nosus($job) {
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
+    return sched_resolve(array_merge($job, ['_nosus' => 1]), dc_exec_office($job, $call) ?: null, null, (int)($call['client_id'] ?? 0) ?: null)['dates'];
+}
+//  On hold: how many days wait for a new date (0 when not on hold).
+function dc_redate_count($job) {
+    $since = dc_suspension_open((int)$job['id']); if ($since === '') return 0;
+    return count(array_filter(dc_plan_nosus($job), fn($d) => $d >= $since));
+}
+//  The working days that give $n days back after $after (and after the present end): the
+//  engineer must be free on them and the contract still valid. ['add'=>[…],'to'=>…,'error'=>…].
+function dc_makeup_plan($job, $n, $after) {
+    $n = (int)$n; if ($n <= 0) return ['add' => [], 'to' => '', 'error' => ''];
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
+    $office = dc_exec_office($job, $call) ?: null;
+    $plan = dc_plan_nosus($job); $base = max($plan ? end($plan) : '', (string)$after);
+    if ($base === '') return ['add' => [], 'to' => '', 'error' => 'This ' . Tl('job') . ' has no dates yet.'];
+    $add = []; $t = strtotime($base . ' +1 day'); $guard = 0;
+    while (count($add) < $n && $guard++ < 800) { $d = date('Y-m-d', $t); $t += 86400; if (function_exists('is_working_day') && !is_working_day($d, $office)) continue; $add[] = $d; }
+    $out = ['add' => $add, 'to' => end($add), 'error' => ''];
+    if (function_exists('call_contract_end') && ($end = call_contract_end($call)) !== '' && $out['to'] > $end)
+        return ['error' => 'The contract is valid only up to ' . dc_fd($end) . ' — the days cannot be moved beyond it. Drop them instead, or extend the contract first.'] + $out;
+    $who = (int)$job['inspector_id'];
+    $busy = $who ? dc_busy_on($who, $add, (int)$job['id'], (float)($job['day_hours'] ?? 0), (string)($job['shift'] ?? '')) : [];
+    if ($busy) $out['error'] = (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$who]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_slice(array_keys($busy), 0, 6)))
+        . '. Pick another date, or use Change engineer for those days first.';
+    return $out;
+}
+//  What a suspension would do — nothing is written. $resume '' = on hold (new date awaited).
+//  ['error','now'=>[…],'after'=>[…],'out'=>[days taken out],'add'=>[days given back],'to','redate'=>n].
+function dc_suspend_plan($job, $from, $resume, $later) {
     dc_migrate();
     $from = substr(trim((string)$from), 0, 10); $resume = substr(trim((string)$resume), 0, 10);
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) return 'Give the first day of the suspension.';
-    if ($resume !== '' && $resume <= $from) return 'The work resumes after the suspension starts.';
+    $now = array_values(array_filter(explode(',', (string)$job['inspection_dates'])));
+    $out = ['error' => '', 'now' => $now, 'after' => $now, 'out' => [], 'add' => [], 'to' => '', 'redate' => 0];
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) return ['error' => 'Give the first day that is not possible.'] + $out;
+    if ($resume !== '' && $resume <= $from) return ['error' => 'The work resumes after the suspension starts.'] + $out;
+    if (!empty($job['closed_flag'])) return ['error' => 'This ' . Tl('job') . ' is closed.'] + $out;
+    if (trim((string)($job['billing_stop_on'] ?? '')) !== '') return ['error' => 'This ' . Tl('job') . ' was ended early on ' . dc_fd($job['billing_stop_on']) . '.'] + $out;
+    if (dc_suspension_open((int)$job['id']) !== '') return ['error' => 'It is already on hold — use Resume to set the new dates first.'] + $out;
+    try { $later0 = (string)(ops_val("SELECT MAX(at) FROM dep_status_events WHERE job_id=?", [(int)$job['id']]) ?: ''); } catch (Throwable $e) { $later0 = ''; }
+    if ($later0 !== '' && substr($later0, 0, 10) >= $from) return ['error' => 'A suspension is already recorded up to ' . dc_fd(substr($later0, 0, 10)) . '. Pick a later day.'] + $out;
+    $take = array_values(array_filter($now, fn($d) => $d >= $from && ($resume === '' || $d < $resume)));
+    if (!$take) return ['error' => 'No working day of this ' . Tl('job') . ' falls ' . ($resume === '' ? 'on or after ' . dc_fd($from) : 'between ' . dc_fd($from) . ' and ' . dc_fd(date('Y-m-d', strtotime($resume . ' -1 day')))) . ' — nothing to suspend.'] + $out;
+    $closed = []; foreach (job_visits((int)$job['id']) as $v) if (in_array(strtoupper((string)$v['status']), ['DONE', 'NO_INSPECTION'], true)) $closed[substr((string)$v['visit_date'], 0, 10)] = true;
+    foreach ($take as $d) if (isset($closed[$d])) return ['error' => dc_fd($d) . ' is already worked and closed — it cannot be suspended.'] + $out;
+    $out['out'] = $take; $out['after'] = array_values(array_diff($now, $take));
+    if ($resume === '') { $out['redate'] = count($take); return $out; }                      // on hold: kept "to re-date"
+    if ($later) {
+        $m = dc_makeup_plan($job, count($take), date('Y-m-d', strtotime($resume . ' -1 day')));
+        if ($m['error'] !== '') return ['error' => $m['error']] + $out;
+        $out['add'] = $m['add']; $out['to'] = $m['to']; $out['after'] = array_values(array_merge($out['after'], $m['add']));
+    }
+    return $out;
+}
+function dc_suspend($job, $from, $resume, $reason, $asRequestId = 0, $later = false) {
+    $from = substr(trim((string)$from), 0, 10); $resume = substr(trim((string)$resume), 0, 10);
     if (trim((string)$reason) === '') return 'Say why it is suspended.';
-    if (!empty($job['closed_flag'])) return 'This ' . Tl('job') . ' is closed.';
-    if (dc_suspension_open((int)$job['id']) !== '') return 'It is already suspended — resume it first.';
+    $p = dc_suspend_plan($job, $from, $resume, $later);
+    if ($p['error'] !== '') return $p['error'];
     dc_status_event((int)$job['id'], 'SUSPENDED', $from, $reason);
     if ($resume !== '') dc_status_event((int)$job['id'], 'ACTIVE', $resume, 'Resume as planned');
+    if ($p['to'] !== '') db()->prepare("UPDATE jobs SET extend_until=? WHERE id=?")->execute([$p['to'], (int)$job['id']]);
     $res = dc_refresh((int)$job['id']);
-    dc_record($job, 'SUSPEND', 'From ' . dc_fd($from) . ($resume !== '' ? ', resumes ' . dc_fd($resume) : ' until resumed') . ' · ' . count($res['dates']) . ' days now'
+    $n = count($p['out']);
+    $sum = $resume === '' ? 'On hold from ' . dc_fd($from) . ' — ' . $n . ' day' . ($n === 1 ? '' : 's') . ' to re-date when the new date is known'
+         : $n . ' day' . ($n === 1 ? '' : 's') . ' not possible (' . implode(', ', array_map('dc_fd', array_slice($p['out'], 0, 6))) . ($n > 6 ? ' …' : '') . ') — '
+           . ($p['add'] ? 'done later on ' . implode(', ', array_map('dc_fd', array_slice($p['add'], 0, 6))) . (count($p['add']) > 6 ? ' …' : '') : 'dropped');
+    dc_record($job, 'SUSPEND', $sum . ' · ' . count($res['dates']) . ' days now'
         . ($res['old']['credit'] != $res['new']['credit'] ? ' · credit ' . dc_money($res['old']['credit']) . ' → ' . dc_money($res['new']['credit']) : ''), $reason,
-        ['from' => $from, 'resume' => $resume, 'request' => (int)$asRequestId]);
+        ['from' => $from, 'resume' => $resume, 'later' => $later ? 1 : 0, 'request' => (int)$asRequestId]);
+    if (function_exists('send_assignment_email')) { try { send_assignment_email((int)$job['id']); } catch (Throwable $e) {} }
     return '';
+}
+//  What setting the new date would do — nothing is written. Every day that waited is given back.
+function dc_resume_plan($job, $date) {
+    $date = substr(trim((string)$date), 0, 10);
+    $now = array_values(array_filter(explode(',', (string)$job['inspection_dates'])));
+    $out = ['error' => '', 'now' => $now, 'after' => $now, 'add' => [], 'to' => '', 'redate' => 0];
+    $since = dc_suspension_open((int)$job['id']);
+    if ($since === '') return ['error' => 'It is not on hold.'] + $out;
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date <= $since) return ['error' => 'The work resumes after it was put on hold (' . dc_fd($since) . ').'] + $out;
+    $plan = dc_plan_nosus($job);
+    $wait = array_values(array_filter($plan, fn($d) => $d >= $since)); $out['redate'] = count($wait);
+    $back = array_values(array_filter($wait, fn($d) => $d >= $date));                          // planned days on / after the new date come back by themselves
+    $lost = count($wait) - count($back);
+    $who = (int)$job['inspector_id'];
+    $busy = ($who && $back) ? dc_busy_on($who, $back, (int)$job['id'], (float)($job['day_hours'] ?? 0), (string)($job['shift'] ?? '')) : [];
+    if ($busy) return ['error' => (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$who]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_slice(array_keys($busy), 0, 6))) . '. Pick another date, or use Change engineer first.'] + $out;
+    $m = dc_makeup_plan($job, $lost, date('Y-m-d', strtotime($date . ' -1 day')));
+    if ($m['error'] !== '') return ['error' => $m['error']] + $out;
+    $out['add'] = array_values(array_merge($back, $m['add'])); $out['to'] = $m['to'];
+    $out['after'] = array_values(array_merge($now, $out['add'])); sort($out['after']);
+    return $out;
 }
 function dc_resume($job, $date, $reason, $asRequestId = 0) {
     $date = substr(trim((string)$date), 0, 10);
-    $since = dc_suspension_open((int)$job['id']);
-    if ($since === '') return 'It is not suspended.';
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date <= $since) return 'Resume after the suspension started (' . dc_fd($since) . ').';
+    $p = dc_resume_plan($job, $date);
+    if ($p['error'] !== '') return $p['error'];
     dc_status_event((int)$job['id'], 'ACTIVE', $date, $reason ?: 'Resumed');
+    if ($p['to'] !== '') db()->prepare("UPDATE jobs SET extend_until=? WHERE id=?")->execute([$p['to'], (int)$job['id']]);
     $res = dc_refresh((int)$job['id']);
-    dc_record($job, 'RESUME', 'Work resumes ' . dc_fd($date) . ' · ' . count($res['dates']) . ' days now', $reason, ['date' => $date, 'request' => (int)$asRequestId]);
+    $n = count($p['add']);
+    dc_record($job, 'RESUME', 'New dates set — work resumes ' . dc_fd($date) . ($n ? ' · ' . $n . ' day' . ($n === 1 ? '' : 's') . ' given back (' . dc_fd($p['add'][0]) . ($n > 1 ? ' – ' . dc_fd(end($p['add'])) : '') . ')' : '')
+        . ' · ' . count($res['dates']) . ' days now', $reason, ['date' => $date, 'request' => (int)$asRequestId]);
+    if (function_exists('send_assignment_email')) { try { send_assignment_email((int)$job['id']); } catch (Throwable $e) {} }
     return '';
+}
+//  Deputations on hold, by call — for the Call register and the call page: [call_id => [['job_id','job_code','since','n'], …]].
+function dc_on_hold_map() {
+    dc_migrate(); $out = [];
+    try {
+        $rows = ops_all("SELECT j.* FROM jobs j WHERE COALESCE(j.closed_flag,0)=0 AND COALESCE(j.stage,'')<>'CANCELLED'
+                            AND (SELECT e.new_status FROM dep_status_events e WHERE e.job_id=j.id ORDER BY e.at DESC, e.id DESC LIMIT 1) = 'SUSPENDED'") ?: [];
+    } catch (Throwable $e) { $rows = []; }
+    foreach ($rows as $j) $out[(int)$j['call_id']][] = ['job_id' => (int)$j['id'], 'job_code' => (string)$j['job_code'], 'since' => dc_suspension_open((int)$j['id']), 'n' => dc_redate_count($j)];
+    return $out;
 }
 
 // ---- CHANGE ENGINEER (a date range; the days, billing and credit stay the same) ----------------------
@@ -459,8 +621,9 @@ function dc_request_words($kind, $p) {
     switch ($kind) {
         case 'EXTEND':    return 'Extend by ' . (($p['mode'] ?? 'DAYS') === 'DATE' ? 'to ' . dc_fd($p['to'] ?? '') : (int)($p['n'] ?? 0) . ' working day(s)');
         case 'END_EARLY': return 'End early — last working day ' . dc_fd($p['date'] ?? '');
-        case 'SUSPEND':   return 'Suspend from ' . dc_fd($p['from'] ?? '') . (($p['resume'] ?? '') !== '' ? ', resume ' . dc_fd($p['resume']) : '');
-        case 'RESUME':    return 'Resume on ' . dc_fd($p['date'] ?? '');
+        case 'SUSPEND':   return ($p['resume'] ?? '') === '' ? 'Put on hold from ' . dc_fd($p['from'] ?? '') . ' — the client will give the new date'
+                               : 'Suspend ' . dc_fd($p['from'] ?? '') . ((($p['to'] ?? '') !== '' && $p['to'] !== ($p['from'] ?? '')) ? ' – ' . dc_fd($p['to']) : '') . ', work resumes ' . dc_fd($p['resume']) . ((string)($p['later'] ?? '0') === '1' ? ' · the days done later' : ' · the days dropped');
+        case 'RESUME':    return 'Set the new dates — work resumes ' . dc_fd($p['date'] ?? '');
         case 'ADD_ENG':   return 'An extra engineer' . (($p['shift'] ?? '') === 'NIGHT' ? ' (night shift)' : (($p['shift'] ?? '') === 'DAY' ? ' (day shift)' : '')) . ' on ' . implode(', ', array_map('dc_fd', (array)($p['dates'] ?? [])))
                                . (!empty($p['ask']) ? '' : (empty($p['charged']) ? ' (not charged to the client)' : ' (charged to the client)'));
     }
@@ -526,6 +689,14 @@ function ops_dep_change_preview() {
     $act = (string)($_GET['act'] ?? '');
     if ($act === 'extend') $p = dc_extend_plan($job, (string)($_GET['mode'] ?? 'DAYS'), (int)($_GET['n'] ?? 0), (string)($_GET['to'] ?? ''));
     elseif ($act === 'end') $p = dc_end_plan($job, (string)($_GET['date'] ?? ''));
+    elseif ($act === 'suspend' || $act === 'resume') {
+        if ($act === 'suspend') { $sp = dc_suspend_post($_GET); $p = dc_suspend_plan($job, $sp['from'], $sp['resume'], $sp['later'] === '1'); $p['hold'] = $sp['hold'] === '1'; }
+        else $p = dc_resume_plan($job, (string)($_GET['date'] ?? ''));
+        $fmt = function (array $d) { $n = count($d); if (!$n) return 'no days'; return $n <= 6 ? implode(', ', array_map('dc_fd', $d)) : dc_fd($d[0]) . ' – ' . dc_fd(end($d)); };
+        $p = ['error' => $p['error'], 'hold' => !empty($p['hold']), 'now_n' => count($p['now']), 'after_n' => count($p['after']), 'now_txt' => $fmt($p['now']), 'after_txt' => $fmt($p['after']),
+              'out_n' => count($p['out'] ?? []), 'add_n' => count($p['add']), 'add_txt' => $p['add'] ? $fmt($p['add']) : '', 'redate' => (int)$p['redate']];
+        echo json_encode($p); return true;
+    }
     else $p = ['error' => 'Unknown.'];
     foreach (['from', 'to', 'date', 'free_from'] as $k) if (!empty($p[$k])) $p[$k . '_txt'] = dc_fd($p[$k]);
     foreach (['credit_now', 'credit_new'] as $k) if (isset($p[$k]) && $p[$k] !== null) $p[$k . '_txt'] = dc_money($p[$k]);
@@ -556,7 +727,7 @@ function ops_dep_change($method) {
         switch ($kind) {
             case 'EXTEND':    $e = dc_extend($job, (string)($P['mode'] ?? 'DAYS'), (int)($P['n'] ?? 0), (string)($P['to'] ?? ''), $reason, $reqId); break;
             case 'END_EARLY': $e = dc_end_early($job, (string)($P['date'] ?? ''), (string)($P['kind'] ?? ''), $reason, $reqId); break;
-            case 'SUSPEND':   $e = dc_suspend($job, (string)($P['from'] ?? ''), (string)($P['resume'] ?? ''), $reason, $reqId); break;
+            case 'SUSPEND':   $sp = dc_suspend_post($P); $e = dc_suspend($job, $sp['from'], $sp['resume'], $reason, $reqId, $sp['later'] === '1'); break;
             case 'RESUME':    $e = dc_resume($job, (string)($P['date'] ?? ''), $reason, $reqId); break;
             default: $e = 'Unknown change.';
         }
@@ -566,8 +737,8 @@ function ops_dep_change($method) {
     switch ($act) {
         case 'extend': $err = $contractAct('EXTEND'); $ok = 'Extended.'; break;
         case 'end':    $err = $contractAct('END_EARLY'); $ok = 'Ended early — the engineer is free from the next day.'; break;
-        case 'suspend':$err = $contractAct('SUSPEND'); $ok = 'Suspended — the engineer is free on those days.'; break;
-        case 'resume': $err = $contractAct('RESUME'); $ok = 'Resumed.'; break;
+        case 'suspend':$err = $contractAct('SUSPEND'); $ok = !empty($P['hold']) && (string)$P['hold'] !== '0' ? 'On hold — the engineer is free; the remaining days wait for the new date (Change dates → Resume).' : 'Suspended — the engineer is free on those days.'; break;
+        case 'resume': $err = $contractAct('RESUME'); $ok = 'New dates set — every day that waited is back on the plan.'; break;
         case 'change_eng':
             if (!$X) { $err = 'The engineer is changed by ' . dc_office_name(dc_exec_office($job, $call)) . ', which does the work.'; break; }
             $err = dc_change_engineer($job, (string)($P['from'] ?? ''), (string)($P['to'] ?? ''), (int)($P['inspector_id'] ?? 0), (string)($P['why'] ?? ''), trim((string)($P['note'] ?? '')), trim((string)($P['late_reason'] ?? '')));
@@ -620,11 +791,20 @@ function ops_dep_change($method) {
     redirect(dc_back($job));
     return true;
 }
+//  The Suspend form: "hold" = on hold, new date awaited (no resume date); otherwise the days
+//  from "from" to "to" (the last day not possible) and whether they are done later or dropped.
+function dc_suspend_post(array $P) {
+    $from = substr((string)($P['from'] ?? ''), 0, 10);
+    $hold = !empty($P['hold']) && (string)$P['hold'] !== '0';
+    $to = substr((string)($P['to'] ?? ''), 0, 10); if ($to === '' || $to < $from) $to = $from;
+    $resume = $hold ? '' : (substr((string)($P['resume'] ?? ''), 0, 10) ?: ($from !== '' ? date('Y-m-d', strtotime($to . ' +1 day')) : ''));
+    return ['from' => $from, 'resume' => $resume, 'to' => $hold ? '' : $to, 'hold' => $hold ? '1' : '0', 'later' => (!$hold && (string)($P['later'] ?? '1') !== '0') ? '1' : '0'];
+}
 function dc_params_from_post($kind, array $P, $office = null) {
     switch ($kind) {
         case 'EXTEND':    return ['mode' => ($P['mode'] ?? 'DAYS') === 'DATE' ? 'DATE' : 'DAYS', 'n' => (int)($P['n'] ?? 0), 'to' => substr((string)($P['to'] ?? ''), 0, 10)];
         case 'END_EARLY': return ['date' => substr((string)($P['date'] ?? ''), 0, 10), 'kind' => (string)($P['kind'] ?? '')];
-        case 'SUSPEND':   return ['from' => substr((string)($P['from'] ?? ''), 0, 10), 'resume' => substr((string)($P['resume'] ?? ''), 0, 10)];
+        case 'SUSPEND':   return dc_suspend_post($P);
         case 'RESUME':    return ['date' => substr((string)($P['date'] ?? ''), 0, 10)];
         case 'ADD_ENG':
             $d = preg_split('/[\s,]+/', trim((string)($P['dates'] ?? ''))) ?: [];
@@ -694,7 +874,7 @@ function dc_timeline($job) {
 function dc_state_words($job) {
     if (!empty($job['closed_flag'])) return ['Closed', 'p-mut'];
     if (trim((string)($job['billing_stop_on'] ?? '')) !== '') return ['Ended early · last day ' . dc_fd($job['billing_stop_on']), 'p-warn'];
-    if (($s = dc_suspension_open((int)$job['id'])) !== '') return ['Suspended since ' . dc_fd($s), 'p-bad'];
+    if (($s = dc_suspension_open((int)$job['id'])) !== '') { $n = dc_redate_count($job); return ['On hold since ' . dc_fd($s) . ' · ' . $n . ' day' . ($n === 1 ? '' : 's') . ' to re-date', 'p-bad']; }
     $d = array_values(array_filter(explode(',', (string)$job['inspection_dates'])));
     $t = date('Y-m-d');
     if ($d && $t < $d[0]) return ['Starts ' . dc_fd($d[0]), 'p-info'];

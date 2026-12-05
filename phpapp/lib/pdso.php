@@ -867,9 +867,13 @@ function pdso_job_panel($jobId) {
     ];
 }
 // True when a job should show the deputation panel.
+//  Owner, 5 Dec 2026 (Q4: "we do long site postings but majority is daily inspection"): the
+//  site-operations panel (lifecycle, mobilization checklist and readiness, site register,
+//  activity timesheet, attendance approval) is for a RESIDENT / SITE POSTING only — a job or
+//  a call of that type. A status on the job is no longer enough: pressing Suspend on an
+//  ordinary inspection wrote one (dc_status_event()) and switched the whole panel on.
 function pdso_is_deputation($job, $call = null) {
     if (!$job) return false;
-    if (($job['dep_status'] ?? '') !== '') return true;
     if (strtoupper((string)($job['job_type'] ?? '')) === 'DEPUTATION') return true;
     if ($call && strtoupper((string)($call['inspection_type'] ?? '')) === 'DEPUTATION') return true;
     return false;

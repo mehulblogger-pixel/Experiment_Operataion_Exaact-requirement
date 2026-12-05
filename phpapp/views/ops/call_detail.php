@@ -433,7 +433,10 @@
     <td><?= e($j['inspector_name'] ?: ($j['subcon_agency'] ?: '—')) ?></td>
     <td><?= e($engKind[$j['staff_kind'] ?? 'ASSET'] ?? '—') ?></td>
     <td><?= e($j['scheduled_date'] ?: '—') ?><?php if (function_exists('job_day_hours') && ((float)($j['day_hours'] ?? 0) > 0 || job_day_factor($j) < 1)): ?><br><small class="muted"><?= e(hrs_txt(job_day_hours($j))) ?> · <?= e(job_day_unit_label($j)) ?></small><?php endif; ?></td>
-    <?php $jsk = function_exists('job_stage_key') ? job_stage_key($j) : ''; ?><td><span class="badge <?= $jsk==='CLOSED'?'GREEN':($jsk==='CANCELLED'?'':'AMBER') ?>"><?= e(function_exists('job_stage_label') ? job_stage_label($j) : '') ?></span></td>
+    <?php $jsk = function_exists('job_stage_key') ? job_stage_key($j) : ''; ?><td><span class="badge <?= $jsk==='CLOSED'?'GREEN':($jsk==='CANCELLED'?'':'AMBER') ?>"><?= e(function_exists('job_stage_label') ? job_stage_label($j) : '') ?></span><?php
+        //  DC-05 (owner, 5 Dec 2026): on hold — the days that wait, and where to set the new dates.
+        if (function_exists('dc_suspension_open') && empty($j['closed_flag']) && dc_suspension_open((int)$j['id']) !== ''): $hn = dc_redate_count($j); ?>
+        <br><a class="pill p-bad" style="font-size:11px;text-decoration:none" href="<?= e(dc_request_link(['job_id' => (int)$j['id']])) ?>">On hold · <?= (int)$hn ?> day<?= $hn === 1 ? '' : 's' ?> to re-date — set the new dates →</a><?php endif; ?></td>
     <td><?= fmoney($j['expected_credit']) ?></td>
     <td><?= $j['closed_flag'] ? '<span class="badge GREEN">Closed</span>' : '<span class="badge AMBER">Open</span>' ?></td>
     <td class="row-actions"><?php if (scope_allows($j['executing_office_id'] ?? null, $j['sbu'] ?? null)): ?><a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a><?php elseif (function_exists('dc_migrate')): ?><a class="btn small secondary" href="#plan-<?= (int)$j['id'] ?>">Plan &amp; changes</a><?php else: ?><a class="btn small secondary" href="/job?id=<?= (int)$j['id'] ?>">Open</a><?php endif; ?></td>

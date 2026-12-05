@@ -131,7 +131,16 @@
             <?php if (trim((string)($c['client_call_ref'] ?? '')) !== '' || trim((string)($c['supply_po_ref'] ?? '')) !== ''): ?>
               <br><small class="muted"><?= trim((string)($c['client_call_ref'] ?? '')) !== '' ? 'Client no. ' . e($c['client_call_ref']) : '' ?><?= trim((string)($c['client_call_ref'] ?? '')) !== '' && trim((string)($c['supply_po_ref'] ?? '')) !== '' ? ' · ' : '' ?><?= trim((string)($c['supply_po_ref'] ?? '')) !== '' ? 'PO ' . e($c['supply_po_ref']) : '' ?></small>
             <?php endif; ?>
-            <?php if ($req): ?><br><small class="muted">Required by <?= e(fdate($req)) ?></small><?php endif; ?></td>
+            <?php if ($req): ?><br><small class="muted">Required by <?= e(fdate($req)) ?></small><?php endif; ?>
+            <?php //  DC-01 (owner, 5 Dec 2026): how LONG the call is, in words — "not allocated · 1d" beside the
+                  //  engineer read like the length, and the length was nowhere on the line.
+                  $sr = sched_resolve($c, $c['executing_office_id'] ?? null);
+                  $srN = (int)($sr['count'] ?? 0); $srD = (array)($sr['dates'] ?? []);
+                  if ($srN > 0 && $srD): ?><br><span class="pill p-info" style="font-size:11px"><?= $srN ?> day<?= $srN === 1 ? '' : 's' ?> · <?= e(fdate($srD[0])) ?><?= $srN > 1 ? ' – ' . e(fdate(end($srD))) : '' ?></span><?php endif; ?>
+            <?php //  DC-05 (owner, 5 Dec 2026): a deputation on hold never reads "no dates" — it says how many
+                  //  days wait for the client's new date, and the label opens the place to set them.
+                  static $regHold = null; if ($regHold === null) $regHold = function_exists('dc_on_hold_map') ? dc_on_hold_map() : [];
+                  foreach (($regHold[(int)$c['id']] ?? []) as $hh): ?><br><a class="pill p-bad" style="font-size:11px;text-decoration:none" href="<?= e(dc_request_link($hh)) ?>">On hold · <?= (int)$hh['n'] ?> day<?= (int)$hh['n'] === 1 ? '' : 's' ?> to re-date — set the new dates →</a><?php endforeach; ?></td>
         <td data-col="client"><?= e($c['client_disp'] ?: $c['client_name'] ?: '—') ?>
             <?php if (!empty($c['vendor_name'])): ?><div class="muted reg-vendor" style="font-size:12px">→ <?= e($c['vendor_name']) ?></div><?php endif; ?>
             <?php //  Read the RESOLVED number, falling back to the row's own copy
@@ -176,7 +185,8 @@
               //  call never reads "not allocated". ?>
         <td data-col="engineer"><?php $who = $c['inspector_name'] ?: ($c['report_inspector'] ?? '');
              echo $who !== '' ? e($who)
-                 : '<span class="pill p-warn">not allocated' . (isset($L['unallocated_days']) && $L['unallocated_days'] !== null ? ' · ' . (int)$L['unallocated_days'] . 'd' : '') . '</span>'; ?></td>
+                 : '<span class="pill p-warn">' . e(ucfirst(Tl('engineer'))) . ' not allocated' . (isset($L['unallocated_days']) && $L['unallocated_days'] !== null
+                       ? ' · waiting ' . ((int)$L['unallocated_days'] === 0 ? 'since today' : (int)$L['unallocated_days'] . ' day' . ((int)$L['unallocated_days'] === 1 ? '' : 's')) : '') . '</span>'; ?></td>
         <?php //  Owner, 4 Dec 2026 — whose desk it is on, for how long, and the next step (worked out, never typed). ?>
         <td data-col="waiting"<?= ($G['with'] ?? '') === '' ? ' class="reg-empty"' : '' ?>><?php if (($G['with'] ?? '') !== ''): ?>
             <b class="stg-ink"><?= e($G['with']) ?><?= $G['since'] !== null ? ' · ' . (int)$G['since'] . ' day' . ((int)$G['since'] === 1 ? '' : 's') : '' ?></b>
@@ -199,7 +209,6 @@
               // A single-day call says so in one word; a continuous run says how
               // many days; the end date is worked out over Sundays and this
               // branch's public holidays rather than guessed. ?>
-        <?php $sr = sched_resolve($c, $c['executing_office_id'] ?? null); ?>
         <td data-col="engagement"><span class="pill p-info"><?= e($sr['label']) ?></span>
             <?php if ($sr['count'] > 1): ?><div class="muted" style="font-size:11px"><?= (int)$sr['count'] ?> day(s)</div><?php endif; ?></td>
         <td data-col="ends"><?= $sr['end'] && $sr['count'] > 1 ? e(fdate($sr['end'])) : $dash ?></td>

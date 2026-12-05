@@ -11560,6 +11560,10 @@ function ops_pending_tasks() {
         $dcW = []; try { $dcW = dc_waiting_for_me(); } catch (Throwable $e) {}
         $add(count($dcW), '⇄', count($dcW) === 1 ? 'deputation change to answer' : 'deputation changes to answer',
             'another office asked to extend, suspend or end a deputation early, or for an extra engineer', $dcW ? dc_request_link($dcW[0]) : '/jobs', 'warn', 'do');
+        //  Owner, 5 Dec 2026 (Q5): … and the changes the other office already made (to know, not to answer).
+        if (function_exists('dc_done_for_me')) { $dcD = []; try { $dcD = dc_done_for_me(); } catch (Throwable $e) {}
+            $add(count($dcD), '⇄', count($dcD) === 1 ? 'deputation change done by the other office' : 'deputation changes done by the other office',
+                'for your information — open it to see what changed', $dcD ? dc_request_link($dcD[0]) : '/jobs', 'info', 'do'); }
     }
 
     // ---- Owner, 5 Dec 2026: missed arrivals / departures waiting for MY decision ----

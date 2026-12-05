@@ -192,7 +192,25 @@ function job_invoiced_amount($job, $ledgerNet = null) {
     if ($mode === 'ledger') return $ledgerNet != 0.0 ? $ledgerNet : $legacy; // books where they carry it
     // 'reconciled' (default): trust the ledger only where it agrees with the snapshot.
     $tol = function_exists('revrecon_tolerance') ? revrecon_tolerance() : 1.0;
-    return (abs($legacy - $ledgerNet) <= $tol) ? $ledgerNet : $legacy;
+    if (abs($legacy - $ledgerNet) <= $tol) return $ledgerNet;
+    //  Owner, 5 Dec 2026 (answer C2): "never include GST in revenue". The snapshot of a real
+    //  invoice is its total WITH tax (books_job_remirror() keeps line_total there, because the
+    //  payment columns beside it are with tax too). Where the snapshot equals the books total
+    //  with tax, the two sources DO agree — and the revenue is the books figure before tax.
+    //  A snapshot that matches neither (a real divergence, or a hand-typed invoice) is kept.
+    if ($ledgerNet > 0 && abs($legacy - revrecon_ledger_gross((int)($job['id'] ?? 0))) <= $tol) return $ledgerNet;
+    return $legacy;
+}
+//  The books total WITH tax for one job (non-cancelled invoices) — read once per job per request.
+function revrecon_ledger_gross($jobId) {
+    static $c = [];
+    $jobId = (int)$jobId; if (!$jobId) return 0.0;
+    if (!array_key_exists($jobId, $c)) {
+        try { $c[$jobId] = (float)(ops_val("SELECT COALESCE(SUM(il.line_total),0) FROM invoice_lines il JOIN invoices i ON i.id = il.invoice_id
+                                             WHERE il.job_id=? AND COALESCE(i.status,'') <> 'CANCELLED'", [$jobId]) ?: 0); }
+        catch (Throwable $e) { $c[$jobId] = 0.0; }
+    }
+    return $c[$jobId];
 }
 
 // Mode-aware invoiced total PER CALL, for the contract-360 and order-360 readers

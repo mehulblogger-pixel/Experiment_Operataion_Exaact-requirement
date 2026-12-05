@@ -2998,6 +2998,24 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .dc-legend i.dc-c{flex:none;width:14px;height:12px}
 .dc-btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
 .dc-note{font-size:12.5px;margin:6px 0 0}
+/* Owner, 5 Dec 2026 (Q1): ONE "Change dates" button with a drop-down of four; "on hold" banner. */
+.dc-menu{position:relative}
+.dc-menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center}
+.dc-menu>summary::-webkit-details-marker{display:none}
+/* In the page flow (not floating): a panel that clips its contents can never hide it, on a phone either. */
+.dc-menu[open]{flex-basis:100%}
+.dc-menu-list{margin-top:6px;width:min(360px,100%);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,.10);padding:6px;display:grid;gap:2px}
+.dc-menu-list button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:9px 11px;border-radius:8px;cursor:pointer;min-height:44px}
+.dc-menu-list button b{font-size:14px;color:var(--ink)}
+.dc-menu-list button span{font-size:12px;color:var(--muted)}
+.dc-menu-list button:hover,.dc-menu-list button:focus-visible{background:color-mix(in srgb,var(--brand) 9%,transparent);outline:none}
+.dc-menu-list button[disabled]{opacity:.5;cursor:not-allowed;background:none}
+.dc-hold{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--bad);background:color-mix(in srgb,var(--bad) 6%,transparent);border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-size:13.5px}
+.dc-form [hidden]{display:none !important}
+.dc-opt{display:grid;gap:6px}
+.dc-opt .dc-chk{font-weight:400;align-items:flex-start}
+.dc-opt .dc-chk input{margin-top:3px}
+.dc-prev{font-size:13px;line-height:1.5}
 .dc-form{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card)}
 .dc-form h4{margin:0 0 10px;font-size:15px}
 .dc-form h4 .muted{font-weight:400;font-size:13px}

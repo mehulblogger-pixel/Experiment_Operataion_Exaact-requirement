@@ -182,7 +182,10 @@ ok(strpos($html, 'JOB-DEP-1') !== false || strpos($html, 'Deputations') !== fals
 
 // ---------------------------------------------------------------------------
 head('13. Per-job site-ops panel (data + render)');
-ok(pdso_is_deputation(['dep_status'=>'ACTIVE']) === true, 'a job carrying a lifecycle status is a deputation');
+//  Owner, 5 Dec 2026 (Q4): a status alone no longer makes a site posting — Suspend on an ordinary
+//  inspection writes one and used to switch the whole site-operations panel on.
+ok(pdso_is_deputation(['dep_status'=>'ACTIVE']) === false, 'a status alone does not make an inspection a site posting (owner, 5 Dec 2026)');
+ok(pdso_is_deputation(['dep_status'=>'ACTIVE','job_type'=>'DEPUTATION']) === true && pdso_is_deputation(['job_type'=>'INSPECTION'], ['inspection_type'=>'DEPUTATION']) === true, 'a site-posting job, or a job of a site-posting call, is');
 ok(pdso_is_deputation(['job_type'=>'DEPUTATION']) === true, 'a DEPUTATION-type job is a deputation');
 ok(pdso_is_deputation(['job_type'=>'INSPECTION']) === false, 'an inspection job is not a deputation');
 $panel = pdso_job_panel($jobId);

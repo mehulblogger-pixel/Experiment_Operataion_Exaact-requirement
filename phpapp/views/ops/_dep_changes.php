@@ -23,6 +23,11 @@ $dcHist = dc_history($dcId);
 $dcExtras = dc_extras($dcId);
 $dcEng = $dcX ? dc_engineer_choices($dcJob, $dcCall) : [];
 $dcSus = dc_suspension_open($dcId);
+//  Owner, 5 Dec 2026: on hold = the remaining days wait for the client's new date; the other
+//  office's changes are "seen" once this card is opened by this office.
+$dcRedate = $dcSus !== '' ? dc_redate_count($dcJob) : 0;
+dc_mark_seen($dcJob, $dcCall);
+$dcNext = $dcToday; foreach ($dcDates as $_d) if ($_d >= $dcToday) { $dcNext = $_d; break; }
 $dcAsk = !$dcC && $dcCross;                       // the executing office asks for the contracting office's part
 $dcSeeCredit = $dcCross && (float)$dcJob['credit_rate'] > 0;
 $dcAct = '/dep-change?id=' . $dcId;
@@ -81,7 +86,8 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
   <div class="dc-facts">
     <div><span class="k">Working days</span><b><?= count($dcDates) ?></b><span class="muted"><?= $dcDates ? e(dc_fd($dcDates[0])) . ' – ' . e(dc_fd(end($dcDates))) : '—' ?></span></div>
     <div><span class="k"><?= count($dcPeople) > 1 ? 'Engineers' : 'Engineer' ?></span><b><?= count($dcPeople) ?: '—' ?></b><span class="muted"><?= e(implode(', ', array_map(fn($p) => $p['name'] . ' (' . $p['n'] . ')', array_slice($dcPeople, 0, 3)))) ?></span></div>
-    <?php if ($dcSusN): ?><div><span class="k">Suspended days</span><b><?= $dcSusN ?></b><span class="muted">not worked, not credited</span></div><?php endif; ?>
+    <?php if ($dcSus !== ''): ?><div><span class="k">To re-date</span><b><?= (int)$dcRedate ?></b><span class="muted">day<?= $dcRedate === 1 ? '' : 's' ?> waiting for the new date</span></div>
+    <?php elseif ($dcSusN): ?><div><span class="k">Days not possible</span><b><?= $dcSusN ?></b><span class="muted">not worked on those dates</span></div><?php endif; ?>
     <?php if ($dcSeeCredit): ?><div><span class="k">Credit to <?= e($dcExeN) ?></span><b><?= e(dc_money($dcJob['expected_credit'])) ?></b><span class="muted"><?= e(dc_money($dcJob['credit_rate'])) ?> × the days worked</span></div><?php endif; ?>
     <?php if ($dcExtras): ?><div><span class="k">Extra engineers</span><b><?= count($dcExtras) ?></b><span class="muted">linked <?= e(Tlp('job')) ?></span></div><?php endif; ?>
   </div>
@@ -120,15 +126,26 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
   </details>
   <?php endif; ?>
 
-  <?php // ---- The five buttons ------------------------------------------------------------------- ?>
+  <?php // ---- The buttons — owner, 5 Dec 2026 (Q1): ONE "Change dates" button that opens a drop-down
+        //      with Extend · Suspend · Resume · End early; each opens its own reason-and-dates box. ?>
   <?php if ($dcOpen): $stopped = trim((string)($dcJob['billing_stop_on'] ?? '')) !== ''; ?>
+  <?php if ($dcSus !== ''): ?>
+    <div class="dc-hold"><div><b>On hold since <?= e(dc_fd($dcSus)) ?> · <?= (int)$dcRedate ?> day<?= $dcRedate === 1 ? '' : 's' ?> to re-date</b><br><span class="muted">The <?= e(Tl('engineer')) ?> is free meanwhile. When the client gives the new date, set it here — every day that waits comes back.</span></div>
+      <button type="button" class="btn" data-dc-open="resume"><?= $dcAsk ? 'Ask ' . e($dcHoldN) . ' to set the new dates' : 'Set the new dates' ?></button></div>
+  <?php endif; ?>
   <div class="dc-btns">
-    <?php if ($dcX): ?><button type="button" class="btn small" data-dc-open="change">Change engineer</button><?php endif; ?>
+    <?php if (!$stopped): ?>
+    <details class="dc-menu"><summary class="btn small"><?= $dcAsk ? 'Ask to change dates' : 'Change dates' ?> ▾</summary>
+      <div class="dc-menu-list" role="menu">
+        <button type="button" role="menuitem" data-dc-open="extend"><b><?= $dcAsk ? 'Ask to extend' : 'Extend' ?></b><span>the client wants more days</span></button>
+        <button type="button" role="menuitem" data-dc-open="suspend"<?= $dcSus !== '' ? ' disabled' : '' ?>><b><?= $dcAsk ? 'Ask to suspend' : 'Suspend' ?></b><span><?= $dcSus !== '' ? 'already on hold' : 'a day is not possible, or on hold until the client gives a new date' ?></span></button>
+        <button type="button" role="menuitem" data-dc-open="resume"<?= $dcSus === '' ? ' disabled' : '' ?>><b><?= $dcAsk ? 'Ask to resume' : 'Resume' ?></b><span><?= $dcSus === '' ? 'only when it is on hold' : 'set the new dates' ?></span></button>
+        <button type="button" role="menuitem" data-dc-open="end"><b><?= $dcAsk ? 'Ask to end early' : 'End early' ?></b><span>finished early, or the remaining days are cancelled</span></button>
+      </div>
+    </details>
+    <?php endif; ?>
+    <?php if ($dcX): ?><button type="button" class="btn small secondary" data-dc-open="change">Change engineer</button><?php endif; ?>
     <button type="button" class="btn small secondary" data-dc-open="add"><?= $dcC || !$dcCross ? 'Add an engineer' : 'Ask for an extra engineer' ?></button>
-    <?php if (!$stopped): ?><button type="button" class="btn small secondary" data-dc-open="extend"><?= $dcAsk ? 'Ask to extend' : 'Extend' ?></button><?php endif; ?>
-    <?php if ($dcSus !== ''): ?><button type="button" class="btn small secondary" data-dc-open="resume"><?= $dcAsk ? 'Ask to resume' : 'Resume' ?></button>
-    <?php elseif (!$stopped): ?><button type="button" class="btn small secondary" data-dc-open="suspend"><?= $dcAsk ? 'Ask to suspend' : 'Suspend' ?></button><?php endif; ?>
-    <?php if (!$stopped): ?><button type="button" class="btn small secondary" data-dc-open="end"><?= $dcAsk ? 'Ask to end early' : 'End early' ?></button><?php endif; ?>
   </div>
   <?php if ($dcAsk): ?><p class="muted dc-note">Extending, suspending or ending this <?= e(Tl('job')) ?> changes what <?= e($dcHoldN) ?> bills — so <?= e($dcHoldN) ?> does it. Your request shows on their Home; you see the answer here.</p><?php endif; ?>
 
@@ -177,42 +194,56 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
 
   <?php // Extend ?>
   <form method="post" action="<?= e($dcAct) ?>" class="dc-form" data-dc-form="extend" hidden><?= $dcHid() ?><input type="hidden" name="act" value="extend"><input type="hidden" name="request_id" value="">
-    <h4><?= $dcAsk ? 'Ask to extend' : 'Extend' ?> <span class="muted">— working days are added after <?= e(dc_fd(end($dcDates) ?: '')) ?>; Sundays and holidays are stepped over.</span></h4>
+    <h4><?= $dcAsk ? 'Ask to extend' : 'Extend' ?> <span class="muted">— the client wants more days. They are added after the present last day; Sundays and holidays are stepped over.</span></h4>
     <div class="dc-grid">
-      <label class="dc-chk"><input type="radio" name="mode" value="DAYS" checked> By working days <input class="form-control dc-n" type="number" name="n" min="1" max="400" value="5"></label>
-      <label class="dc-chk"><input type="radio" name="mode" value="DATE"> To a date <input class="form-control" type="date" name="to" min="<?= e(end($dcDates) ?: '') ?>"></label>
-      <label class="dc-wide">Why<input class="form-control" name="reason" maxlength="400" <?= $dcAsk ? 'required' : '' ?> placeholder="e.g. client extended the pour by a week"></label>
+      <label>From <span class="muted">(the day after the present end)</span><input class="form-control" type="text" value="<?= e($dcDates ? dc_fd(date('Y-m-d', strtotime(end($dcDates) . ' +1 day'))) : '—') ?>" readonly tabindex="-1"></label>
+      <label class="dc-chk"><input type="radio" name="mode" value="DATE" checked> To <input class="form-control" type="date" name="to" min="<?= e(end($dcDates) ?: '') ?>"></label>
+      <label class="dc-chk"><input type="radio" name="mode" value="DAYS"> or by working days <input class="form-control dc-n" type="number" name="n" min="1" max="400" value="1"></label>
+      <label class="dc-wide">Reason<input class="form-control" name="reason" maxlength="400" <?= $dcAsk ? 'required' : '' ?> placeholder="e.g. client asked for one more day of stage inspection"></label>
     </div>
     <div class="dc-prev" data-dc-prev="extend" aria-live="polite"></div>
     <div class="dc-foot"><button class="btn" type="submit"><?= $dcAsk ? 'Send to ' . e($dcHoldN) : 'Extend' ?></button><button class="btn secondary" type="button" data-dc-close>Cancel</button></div>
   </form>
 
-  <?php // Suspend / Resume ?>
+  <?php // Suspend — a day is not possible (done later / dropped), or on hold until the client gives a new date ?>
   <form method="post" action="<?= e($dcAct) ?>" class="dc-form" data-dc-form="suspend" hidden><?= $dcHid() ?><input type="hidden" name="act" value="suspend"><input type="hidden" name="request_id" value="">
-    <h4><?= $dcAsk ? 'Ask to suspend' : 'Suspend' ?> <span class="muted">— the engineer is free on those days and they are not credited; the end date stays (extend to add days back).</span></h4>
+    <h4><?= $dcAsk ? 'Ask to suspend' : 'Suspend' ?> <span class="muted">— the <?= e(Tl('engineer')) ?> is free on the days taken out.</span></h4>
     <div class="dc-grid">
-      <label>From<input class="form-control" type="date" name="from" required value="<?= e($dcToday) ?>"></label>
-      <label>Work resumes on <span class="muted">(if known)</span><input class="form-control" type="date" name="resume"></label>
-      <label class="dc-wide">Why<input class="form-control" name="reason" required maxlength="400" placeholder="e.g. client stopped the site for a statutory audit"></label>
+      <label class="dc-wide">Reason<input class="form-control" name="reason" required maxlength="400" placeholder="e.g. vendor's material is not ready on that day"></label>
+      <div class="dc-wide dc-opt">
+        <label class="dc-chk"><input type="radio" name="hold" value="0" checked> <span><b>A day is not possible</b> — I know when the work resumes</span></label>
+        <label class="dc-chk"><input type="radio" name="hold" value="1"> <span><b>On hold</b> — the client will give the new date</span></label>
+      </div>
+      <label><span data-dc-fromlab>First day not possible</span><input class="form-control" type="date" name="from" required value="<?= e($dcNext) ?>"></label>
+      <label data-dc-known>Last day not possible <span class="muted">(the same day for one day)</span><input class="form-control" type="date" name="to" value="<?= e($dcNext) ?>"></label>
+      <div class="dc-wide dc-opt" data-dc-known>
+        <label class="dc-chk"><input type="radio" name="later" value="1" checked> <span><b>Do it later</b> — the number of days stays the same; they move to after the last day</span></label>
+        <label class="dc-chk"><input type="radio" name="later" value="0"> <span><b>Drop it</b> — the <?= e(Tl('job')) ?> becomes shorter</span></label>
+      </div>
     </div>
+    <div class="dc-prev" data-dc-prev="suspend" aria-live="polite"></div>
     <div class="dc-foot"><button class="btn" type="submit"><?= $dcAsk ? 'Send to ' . e($dcHoldN) : 'Suspend' ?></button><button class="btn secondary" type="button" data-dc-close>Cancel</button></div>
   </form>
+  <?php // Resume — only when on hold: the new date; every day that waits comes back from it ?>
   <form method="post" action="<?= e($dcAct) ?>" class="dc-form" data-dc-form="resume" hidden><?= $dcHid() ?><input type="hidden" name="act" value="resume"><input type="hidden" name="request_id" value="">
-    <h4><?= $dcAsk ? 'Ask to resume' : 'Resume' ?> <span class="muted">— suspended since <?= e(dc_fd($dcSus)) ?>.</span></h4>
+    <h4><?= $dcAsk ? 'Ask to resume' : 'Resume' ?> <span class="muted">— on hold since <?= e(dc_fd($dcSus)) ?> · <?= (int)$dcRedate ?> day<?= $dcRedate === 1 ? '' : 's' ?> to re-date.</span></h4>
     <div class="dc-grid">
-      <label>Work resumes on<input class="form-control" type="date" name="date" required value="<?= e($dcToday) ?>"></label>
-      <label class="dc-wide">Note<input class="form-control" name="reason" maxlength="400" <?= $dcAsk ? 'required' : '' ?>></label>
+      <label class="dc-wide">Reason<input class="form-control" name="reason" maxlength="400" <?= $dcAsk ? 'required' : '' ?> placeholder="e.g. client confirmed the new date by e-mail"></label>
+      <label>From <span class="muted">(work resumes on)</span><input class="form-control" type="date" name="date" required value="<?= e(max($dcToday, $dcSus !== '' ? date('Y-m-d', strtotime($dcSus . ' +1 day')) : $dcToday)) ?>"></label>
+      <label>To <span class="muted">(worked out from the days waiting)</span><input class="form-control" type="text" data-dc-resume-to value="" readonly tabindex="-1"></label>
     </div>
-    <div class="dc-foot"><button class="btn" type="submit"><?= $dcAsk ? 'Send to ' . e($dcHoldN) : 'Resume' ?></button><button class="btn secondary" type="button" data-dc-close>Cancel</button></div>
+    <div class="dc-prev" data-dc-prev="resume" aria-live="polite"></div>
+    <div class="dc-foot"><button class="btn" type="submit"><?= $dcAsk ? 'Send to ' . e($dcHoldN) : 'Set the new dates' ?></button><button class="btn secondary" type="button" data-dc-close>Cancel</button></div>
   </form>
 
   <?php // End early ?>
   <form method="post" action="<?= e($dcAct) ?>" class="dc-form" data-dc-form="end" hidden><?= $dcHid() ?><input type="hidden" name="act" value="end"><input type="hidden" name="request_id" value="">
-    <h4><?= $dcAsk ? 'Ask to end early' : 'End early' ?> <span class="muted">— the days after the last working day are dropped; the engineer is free from the next day.</span></h4>
+    <h4><?= $dcAsk ? 'Ask to end early' : 'End early' ?> <span class="muted">— the days after the last working day are dropped; the <?= e(Tl('engineer')) ?> is free from the next day.</span></h4>
+    <?php if ($dcBack !== 'call' && function_exists('tosrm_can_edit') && tosrm_can_edit()): ?><p class="muted dc-note" style="margin-top:0">Nothing worked yet and the whole <?= e(Tl('job')) ?> is called off? That is a cancellation: <a href="#assign">More → Assignment lifecycle → Cancel</a> (who cancelled, and why).</p><?php endif; ?>
     <div class="dc-grid">
       <label>Last working day<input class="form-control" type="date" name="date" required value="<?= e(max($dcToday, $dcDates[0] ?? $dcToday)) ?>" min="<?= e($dcDates[0] ?? '') ?>"></label>
       <label>What happened<select class="form-control" name="kind" required><option value="">Pick…</option><?php foreach ((defined('BILLUNIT_STOP_KINDS') ? BILLUNIT_STOP_KINDS : []) as $k => $v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select></label>
-      <label class="dc-wide">Why<input class="form-control" name="reason" required maxlength="400" placeholder="e.g. client cancelled the remaining fabrication"></label>
+      <label class="dc-wide">Reason<input class="form-control" name="reason" required maxlength="400" placeholder="e.g. client cancelled the remaining fabrication"></label>
     </div>
     <div class="dc-prev" data-dc-prev="end" aria-live="polite"></div>
     <div class="dc-foot"><button class="btn danger" type="submit"><?= $dcAsk ? 'Send to ' . e($dcHoldN) : 'End early' ?></button><button class="btn secondary" type="button" data-dc-close>Cancel</button></div>
@@ -254,6 +285,7 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
     if (o) {
       var c = card(o), k = o.getAttribute('data-dc-open');
       c.querySelectorAll('[data-dc-form]').forEach(function (f) { f.hidden = f.getAttribute('data-dc-form') !== k; });
+      var mn = c.querySelector('details.dc-menu'); if (mn) mn.open = false;
       var f = c.querySelector('[data-dc-form="' + k + '"]'); if (!f) return;
       var fill = o.getAttribute('data-dc-fill');
       if (fill) { try { var d = JSON.parse(fill); Object.keys(d).forEach(function (n) {
@@ -266,23 +298,42 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
   document.addEventListener('change', function (e) {
     var ch = e.target.closest('[data-dc-charge]');
     if (ch) { var w = ch.closest('form').querySelector('[data-dc-nocharge]'); if (w) { w.hidden = ch.checked; var i = w.tagName === 'INPUT' ? w : w.querySelector('input'); if (i) i.required = !ch.checked; } }
-    var f = e.target.closest('[data-dc-form]'); if (f) preview(f);
+    var f = e.target.closest('[data-dc-form]');
+    if (f && f.getAttribute('data-dc-form') === 'suspend') susMode(f, e.target);
+    if (f) preview(f);
     if (f && f.getAttribute('data-dc-form') === 'change') {
       var late = f.querySelector('[data-dc-late]'), from = f.querySelector('[name=from]').value, today = new Date().toISOString().slice(0, 10);
       if (late) { late.hidden = !(from && from < today); late.querySelector('input').required = !late.hidden; }
     }
   });
+  //  Suspend: "on hold" needs no last day and no later / drop choice; one day = the same From and To.
+  function susMode(f, src) {
+    var hold = (f.querySelector('[name=hold]:checked') || {}).value === '1';
+    f.querySelectorAll('[data-dc-known]').forEach(function (x) { x.hidden = hold; });
+    var lab = f.querySelector('[data-dc-fromlab]'); if (lab) lab.textContent = hold ? 'On hold from' : 'First day not possible';
+    var fr = f.querySelector('[name=from]'), to = f.querySelector('[name=to]');
+    if (fr && to && (src === fr || !to.value || to.value < fr.value)) to.value = fr.value;
+  }
   var timer;
   function preview(f) {
     var k = f.getAttribute('data-dc-form'), box = f.querySelector('[data-dc-prev]'); if (!box) return;
     var job = card(f).getAttribute('data-dc-job'), q = '/dep-change-preview?id=' + job + '&act=' + k;
     if (k === 'extend') { var m = f.querySelector('[name=mode]:checked').value; q += '&mode=' + m + '&n=' + encodeURIComponent(f.querySelector('[name=n]').value) + '&to=' + encodeURIComponent(f.querySelector('[name=to]').value); }
+    else if (k === 'suspend') { susMode(f, null); q += '&from=' + encodeURIComponent(f.querySelector('[name=from]').value) + '&to=' + encodeURIComponent(f.querySelector('[name=to]').value)
+      + '&hold=' + ((f.querySelector('[name=hold]:checked') || {}).value || '0') + '&later=' + ((f.querySelector('[name=later]:checked') || {}).value || '1'); }
     else q += '&date=' + encodeURIComponent(f.querySelector('[name=date]').value);
     clearTimeout(timer); timer = setTimeout(function () {
       fetch(q, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (p) {
         var h = '';
         if (k === 'extend' && p.from_txt) h = 'Adds <b>' + p.n_add + '</b> working day' + (p.n_add === 1 ? '' : 's') + ': ' + p.from_txt + ' – ' + p.to_txt + ' · <b>' + p.total + '</b> days in all';
         if (k === 'end' && p.date_txt) h = '<b>' + p.worked + '</b> days worked, <b>' + p.dropped + '</b> dropped · engineer free from <b>' + p.free_from_txt + '</b>';
+        if ((k === 'suspend' || k === 'resume') && !p.error) {
+          h = '<b>Now</b> ' + p.now_n + ' day' + (p.now_n === 1 ? '' : 's') + ': ' + p.now_txt + '<br><b>After</b> ' + p.after_n + ' day' + (p.after_n === 1 ? '' : 's') + ': ' + p.after_txt;
+          if (k === 'suspend' && p.hold) h += ' · <b>' + p.redate + '</b> day' + (p.redate === 1 ? '' : 's') + ' to re-date';
+          else if (k === 'suspend' && p.add_n) h += ' · the same number of days';
+          else if (k === 'suspend') h += ' · ' + p.out_n + ' day' + (p.out_n === 1 ? '' : 's') + ' dropped';
+          if (k === 'resume') { var rt = f.querySelector('[data-dc-resume-to]'); if (rt) rt.value = p.add_txt || ''; h += ' · ' + p.add_n + ' day' + (p.add_n === 1 ? '' : 's') + ' given back'; }
+        }
         if (p.credit_new_txt) h += ' · credit ' + p.credit_now_txt + ' → <b>' + p.credit_new_txt + '</b>';
         if (p.warn) h += '<div class="msg msg-warning" style="margin:6px 0 0">' + p.warn + '</div>';
         if (p.error) h = '<div class="msg msg-error" style="margin:0">' + p.error + '</div>';

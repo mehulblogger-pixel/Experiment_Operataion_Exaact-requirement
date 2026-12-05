@@ -221,6 +221,22 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
   and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
   office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
+  **Owner's answers of 5 Dec 2026, evening (Q1–Q5 on "Change dates", C1–C4). No permission is added or
+  widened; one thing is NARROWED.** **(1) C4 — only the office that holds the contract raises the
+  invoice.** "Executing office can only raise invoice in case it is also contracting office. In no
+  other case executing office can raise invoice." An invoice whose branch is not the contracting
+  office of a cross-office deputation on it cannot be issued (`books_issue_missing()`); who may issue
+  is otherwise unchanged (`books_can_issue()`). **(2) C2 — "never include GST in revenue".** The
+  invoiced figure every revenue reader takes for a deputation is the books figure before tax where the
+  deputation's snapshot is its real invoice (`job_invoiced_amount()`); the payment columns stay with
+  tax. Who sees revenue is unchanged (`can_see_revenue()`). **(3) Change dates (Q1–Q3).** Who may
+  extend, suspend, resume or end early is unchanged — the contracting office (`dc_can_contract()`); the
+  executing office still ASKS (`dc_request()`). **(4) Q5 — done by the other office.** The Home card
+  and the pending-task line are read-only and shown only to a coordinator-level person of the other
+  office within their branch scope (`dc_done_for_me()`). **(5) Q4.** The site-posting sections show
+  only on a Resident / site posting (`pdso_is_deputation()`); their own gates are unchanged.
+  **C1 and C3: no change** — the management P&L and the month-end cost run stay by inspection month; a
+  credit note does not reduce a booked inter-office credit.
   **Inter-office credit booked at invoicing (owner, 5 Dec 2026 — XC-05, answers C1–C5). No permission is
   added; one thing a role could do is REMOVED and one is NARROWED to the Master Admin.** **(1) Nobody
   ticks "Inter-office credit received" any more** (it was Finance's tick, `job_invoice_record_can()`):

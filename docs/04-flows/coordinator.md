@@ -124,6 +124,16 @@ and may counter it.
   no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Change dates (owner, 5 Dec 2026).** The card has one **Change dates** button; its drop-down
+  holds Extend · Suspend · Resume · End early. *Suspend*: a day is not possible → "do it later"
+  (pre-selected; the number of days stays, e.g. 8 · 9 · 10 Dec → 8 · 10 · 11 Dec) or "drop it"; or
+  *on hold* when the client will give the new date — the remaining days wait as "N days to re-date",
+  the engineer is free, and the card, the Call register and the call page show "On hold" with **Set
+  the new dates**. *Resume* gives every waiting day back from the new date. Each box shows
+  "now → after" before you save. Do not cancel a call and raise a new one for a change of dates.
+  Changes the other office already made on a deputation you share are listed on Home ("done by the
+  other office") until you open the deputation. The Call register says how long a call is ("3 days ·
+  8–10 Dec") and, apart from it, how long it has waited ("Engineer not allocated · waiting 1 day").
 - **Changing a running deputation (owner, 4 Dec 2026) — the "Plan & changes" card** on the
   deputation page (the contracting office finds it on the call page, under the deputations):
   a day-by-day strip coloured by engineer, the working days, the credit, and five buttons:
