@@ -188,6 +188,8 @@ function dc_refresh($jobId) {
     if (dc_is_cross($job, $call) && (float)$job['credit_rate'] > 0 && trim((string)($job['credit_override_reason'] ?? '')) === '' && function_exists('credit_job_units')) {
         $cu = credit_job_units($job2, array_merge($call, ['credit_type' => (string)(($job['credit_type'] ?? '') ?: ($call['credit_type'] ?? ''))]));
         $upd['expected_credit'] = round((float)$job['credit_rate'] * $cu, 2);
+        //  On hold from its first day: no day is on the plan, so nothing is credited until the new dates are set.
+        if (!$dates && dc_suspension_open((int)$jobId) !== '') $upd['expected_credit'] = 0.0;
     }
     $cols = function_exists('existing_columns_only') ? existing_columns_only('jobs', array_keys($upd)) : array_keys($upd);
     $upd = array_intersect_key($upd, array_flip($cols));

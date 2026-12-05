@@ -75,6 +75,13 @@ try {
     t_eq(dc_resume($jb($J4), '2027-03-10', 'Back next day'), '', 'resumed on 10 Mar');
     t_eq($days($J4), ['2027-03-08', '2027-03-10', '2027-03-11'], 'Resume on a day still inside the plan: 10 Mar returns, the lost 9 Mar becomes 11 Mar');
 
+    //  on hold from the very first day: no day left, nothing credited, and it still says what waits
+    $J7 = $mkJ("CDJ7-$tag", $mkI("Amit $tag"));
+    dc_suspend($jb($J7), '2027-03-08', '', 'Client postponed before the start', 0, false);
+    t_eq([$days($J7), dc_redate_count($jb($J7)), (float) $jb($J7)['expected_credit']], [[], 3, 0.0], 'on hold from day 1: 3 days to re-date, no credit until the new dates are set (it showed one day\'s credit)');
+    dc_resume($jb($J7), '2027-03-22', 'New date');
+    t_eq([count($days($J7)), (float) $jb($J7)['expected_credit']], [3, 18000.0], '… and the 3 days and their credit are back after Resume');
+
     // ---- guards ------------------------------------------------------------------------------------
     $J5 = $mkJ("CDJ5-$tag");
     t_ok(strpos(dc_suspend($jb($J5), '2027-04-01', '2027-04-02', 'x', 0, true), 'nothing to suspend') !== false, 'a day outside the deputation: nothing to suspend (it used to write a suspension anyway)');

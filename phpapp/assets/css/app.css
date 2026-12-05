@@ -3008,7 +3008,8 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .dc-menu-list button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:9px 11px;border-radius:8px;cursor:pointer;min-height:44px}
 .dc-menu-list button b{font-size:14px;color:var(--ink)}
 .dc-menu-list button span{font-size:12px;color:var(--muted)}
-.dc-menu-list button:hover,.dc-menu-list button:focus-visible{background:color-mix(in srgb,var(--brand) 9%,transparent);outline:none}
+.dc-menu-list button:hover{background:color-mix(in srgb,var(--brand) 9%,transparent)}
+.dc-menu-list button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .dc-menu-list button[disabled]{opacity:.5;cursor:not-allowed;background:none}
 .dc-hold{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--bad);background:color-mix(in srgb,var(--bad) 6%,transparent);border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-size:13.5px}
 .dc-form [hidden]{display:none !important}
