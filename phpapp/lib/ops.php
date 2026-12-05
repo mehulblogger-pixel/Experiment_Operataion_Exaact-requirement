@@ -10364,7 +10364,9 @@ function ops_jobs($route, $method) {
             if ($attMiss) {
                 if (!can_close_attendance_missing($job)) {
                     view('ops/job_close', ['job'=>$job,
-                        'error'=>site_visit_close_block($job) . ' Only a manager (operations, branch, or this ' . Tl('engineer') . '\'s reporting manager) can approve closing it without the check-in.']);
+                        'error'=>site_visit_close_block($job) . (function_exists('attendance_is_own_job') && attendance_is_own_job($job)
+                            ? ' You are the ' . Tl('engineer') . ' on this ' . Tl('job') . ', so you cannot approve your own missing check-in — another manager (operations, branch, or your reporting manager) must.'
+                            : ' Only a manager (operations, branch, or this ' . Tl('engineer') . '\'s reporting manager) can approve closing it without the check-in.')]);
                     return;
                 }
                 $attReason = trim((string)($b['attendance_override_reason'] ?? ''));
@@ -10376,6 +10378,10 @@ function ops_jobs($route, $method) {
                 $pdo->prepare("UPDATE jobs SET attendance_missing=1, attendance_override_by=?, attendance_override_reason=?, attendance_override_at=? WHERE id=?")
                     ->execute([user_name(current_user()), $attReason, date('c'), $job['id']]);
                 $job['attendance_missing'] = 1;
+                //  Owner, 5 Dec 2026 (B): the approval is in History, not only in a hidden column.
+                if (function_exists('act_log'))
+                    try { act_log('JOB', (int)$job['id'], 'SYSTEM', 'Closed without ' . implode(' and ', $attMiss) . ' — approved by ' . user_name(current_user()),
+                        ['auto' => 1, 'body' => 'Reason: ' . $attReason]); } catch (Throwable $e) {}
             }
             // §WO-8 — a multi-day job cannot be closed while any of its visit days
             // is still open (each day is closed with its own report first).

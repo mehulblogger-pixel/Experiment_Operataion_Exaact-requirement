@@ -388,11 +388,24 @@ function site_visit_close_block($job) {
 // the operations manager, the branch manager, or this inspector's own reporting
 // manager. The Master Admin always can.
 function can_close_attendance_missing($job) {
+    //  Owner, 5 Dec 2026 (C): the engineer on the deputation can never approve their own missing
+    //  check-in — not even an administrator who is also that engineer. Another manager must.
+    if (attendance_is_own_job($job)) return false;
     if (function_exists('is_master') && is_master()) return true;
     $u = current_user();
     if (in_array($u['role'] ?? '', ['OPERATION_MANAGER', 'BRANCH_MANAGER', 'ADMIN', 'MASTER_ADMIN'], true)) return true;
     $rm = (int)ops_val("SELECT reports_to_id FROM inspectors WHERE id=?", [(int)($job['inspector_id'] ?? 0)]);
     return $rm && $rm === (int)($u['id'] ?? 0);
+}
+
+//  True when the signed-in person is an engineer on this deputation (its main engineer, or one
+//  given a day of it through the per-day plan).
+function attendance_is_own_job($job) {
+    $me = (int)(function_exists('my_inspector_id') ? (my_inspector_id() ?: 0) : 0);
+    if ($me <= 0) return false;
+    if ((int)($job['inspector_id'] ?? 0) === $me) return true;
+    try { return (int)ops_val("SELECT COUNT(*) FROM job_visits WHERE job_id=? AND inspector_id=?", [(int)($job['id'] ?? 0), $me]) > 0; }
+    catch (Throwable $e) { return false; }
 }
 
 // Arrival, departure, and how long between them — the pair a client actually

@@ -496,7 +496,7 @@
       <thead><tr><th>What / when</th><th>Where</th><th>Accuracy</th><th>Photo</th><th>Who</th><th>Note</th></tr></thead>
       <tbody>
       <?php foreach ($visits as $v): ?>
-        <tr><td class="muted"><strong><?= e(VISIT_KINDS[$v['kind'] ?? 'ENTRY'] ?? $v['kind']) ?></strong><br><?= e(substr((string)$v['at'], 0, 16)) ?></td>
+        <tr><td class="muted"><strong><?= e(VISIT_KINDS[$v['kind'] ?? 'ENTRY'] ?? $v['kind']) ?></strong><br><?= e(fdate(substr((string)$v['at'], 0, 10)) . ', ' . substr((string)$v['at'], 11, 5)) ?></td>
           <td><?php if ($v['lat'] !== null): ?>
                 <a href="<?= e(geo_map_url($v['lat'], $v['lon'])) ?>" target="_blank" rel="noopener"><?= e(geo_pretty($v['lat'], $v['lon'])) ?></a>
               <?php else: ?>—<?php endif; ?></td>
@@ -520,7 +520,14 @@
       <?= e(substr((string)$win['in']['at'], 11, 5)) ?> to <?= e(substr((string)$win['out']['at'], 11, 5)) ?>
       — <?= (int)floor($win['minutes'] / 60) ?> h <?= (int)($win['minutes'] % 60) ?> min.</p>
   <?php endif; ?>
-  <?php $ciMiss = function_exists('site_visit_close_missing') ? site_visit_close_missing($job) : [];
+  <?php //  Owner, 5 Dec 2026 (B): once closed, the "needs a check-in" warning is gone; a close a manager
+        //  approved without a check-in says so — who, when and why — here and in History.
+        if (!empty($job['closed_flag']) && (int)($job['attendance_missing'] ?? 0) === 1): ?>
+    <p class="msg msg-warning" style="margin:0 0 8px">Closed without a complete site check-in — approved by
+      <b><?= e((string)($job['attendance_override_by'] ?? '')) ?></b><?= !empty($job['attendance_override_at']) ? ' on ' . e(fdate(substr((string)$job['attendance_override_at'], 0, 10))) : '' ?>:
+      “<?= e((string)($job['attendance_override_reason'] ?? '')) ?>”</p>
+  <?php endif; ?>
+  <?php $ciMiss = empty($job['closed_flag']) && function_exists('site_visit_close_missing') ? site_visit_close_missing($job) : [];
         if ($ciMiss): ?>
     <p class="pill p-warn" style="display:inline-block;margin:0 0 8px">Before this
       <?= e(Tl('job')) ?> can be closed it needs <?= e(implode(' and ', $ciMiss)) ?>.</p>

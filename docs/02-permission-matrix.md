@@ -165,6 +165,12 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   office / business-unit scope (`call_office_clause()`); the Operations-home button shows only to
   those who may open it. The Excel honours the same credit / cost column gates as the old CSV.
   No new permission.
+  **Closing a deputation with a missing site check-in (§WO-9; owner, 5 Dec 2026 — C).** Only a
+  manager may approve it, with a reason (`can_close_attendance_missing()`: Super Admin, Admin,
+  Operation Manager, Branch Manager, or the engineer's reporting manager) — and **never the engineer
+  on that deputation**, even when that person also holds one of those roles
+  (`attendance_is_own_job()`). The approval is shown on the deputation and written to History.
+  No new permission; a narrowing of an existing one.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is
