@@ -123,7 +123,10 @@
           <?php if (!empty($r['contact_id']) && !empty($r['contact_name'])): ?>
             <br><span class="muted" style="font-size:11.5px" title="Linked to the contact on the client record">🔗 <?= e($r['contact_name']) ?><?= !empty($r['contact_desig']) ? ' · ' . e($r['contact_desig']) : '' ?></span>
           <?php endif; ?></td>
-        <td><?= e($r['email']) ?></td>
+        <td><?= e($r['email']) ?>
+          <?php //  Owner, 7 Dec 2026 (N-18) — what happened to the last sign-in e-mail for this person.
+                $ms = function_exists('portal_mail_status') ? portal_mail_status((string)$r['email']) : null; ?>
+          <?php if ($ms): ?><br><span style="font-size:11.5px" class="<?= !empty($ms['sent_ok']) ? 'up' : 'down' ?>"><?= stripos((string)$ms['subject'], 'invitation') !== false ? 'Invitation' : (stripos((string)$ms['subject'], 'new password') !== false ? 'Password' : 'Sign-in link') ?> e-mail <?= !empty($ms['sent_ok']) ? 'sent' : 'NOT sent' ?> <?= e(function_exists('portal_when') ? portal_when($ms['created_at']) : (string)$ms['created_at']) ?><?= empty($ms['sent_ok']) && (string)$ms['error'] !== '' ? ' — ' . e($ms['error']) : '' ?></span><?php endif; ?></td>
         <td><?php if (empty($r['is_active'])): ?>
               <span class="pill p-bad">withdrawn</span>
             <?php elseif ((string)$r['password_hash'] === ''): ?>

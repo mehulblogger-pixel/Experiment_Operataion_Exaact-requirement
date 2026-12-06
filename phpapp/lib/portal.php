@@ -900,8 +900,46 @@ function portal_invite($partnerId, $email, $name, $contactId = 0) {
         if (portal_acct_is_duplicate($e)) return ['err' => 'That address already has portal access.'];
         throw $e;
     }
-    return ['id' => (int)db()->lastInsertId(), 'token' => $token,
+    $newId = (int)db()->lastInsertId();
+    portal_link_note(hash('sha256', $token), 'ISSUED', $email);
+    return ['id' => $newId, 'token' => $token,
             'link' => portal_base_url() . '/portal/accept?t=' . $token];
+}
+
+//  Owner, 7 Dec 2026 (N-18: "the link has expired within 2 to 3 minutes"): every sign-in link's fate is
+//  kept in the portal trail (portal_audit) under a short fingerprint of its token — never the token —
+//  so a link that no longer works can say exactly why and when: replaced by a newer one, already used,
+//  or expired. $hash = sha256 of the token (reset links already store only that).
+function portal_link_fp($hash) { return 'h=' . substr((string)$hash, 0, 16); }
+function portal_link_note($hash, $event, $email = '') {
+    if ((string)$hash === '') return;
+    portal_log('LINK_' . $event, portal_link_fp($hash) . ($email !== '' ? ' ' . $email : ''));
+}
+function portal_link_fate($token) {
+    $token = trim((string)$token); if ($token === '') return null;
+    return portal_try(fn() => ops_one("SELECT action, at FROM portal_audit WHERE action IN ('LINK_REPLACED','LINK_USED') AND detail LIKE ? ORDER BY id DESC LIMIT 1",
+        [portal_link_fp(hash('sha256', $token)) . '%']), null);
+}
+//  A time a person reads: "07 Dec 2026, 03:10".
+function portal_when($iso) { $t = strtotime((string)$iso); return $t ? date('d M Y, H:i', $t) : ''; }
+//  Why a link that matches no account does not work — or the old words when nothing is known.
+function portal_link_dead_words($token, $fallback, $signin = true) {
+    $f = portal_link_fate($token);
+    if ($f && $f['action'] === 'LINK_REPLACED') return 'This link was replaced by a newer one on ' . portal_when($f['at']) . ' — open the newest e-mail and use its link.';
+    if ($f && $f['action'] === 'LINK_USED') return 'This link was already used on ' . portal_when($f['at']) . ' to set the password — ' . ($signin ? 'sign in with that password, or use “Forgot your password?”.' : 'sign in with that password.');
+    return $fallback;
+}
+//  Expired? Compared as real times, never as text (owner, 7 Dec 2026).
+function portal_link_expired($expires) {
+    $expires = trim((string)$expires); if ($expires === '') return false;
+    $t = strtotime($expires); return $t !== false && $t < time();
+}
+//  Owner, 7 Dec 2026 (N-18) — what happened to the last sign-in e-mail for this address (invitation,
+//  new link or reset), from the Notification log: ['ok' => bool, 'at' => …, 'error' => …] or null.
+function portal_mail_status($email) {
+    $email = trim((string)$email); if ($email === '') return null;
+    return portal_try(fn() => ops_one("SELECT sent_ok, error, created_at, subject FROM email_log WHERE kind='portal_reset' AND (LOWER(to_addr)=? OR subject LIKE ?) ORDER BY id DESC LIMIT 1",
+        [strtolower($email), '%→ ' . $email . ']%']), null);
 }
 
 // CP-021 — e-mail a fresh sign-in link to the portal person's OWN address,
@@ -915,7 +953,7 @@ function portal_send_new_link(array $u, $link) {
     return (bool)ops_mail((string)$u['email'], app_name() . ' — your new sign-in link for the client portal',
         "Hello " . ((string)($u['name'] ?? '') ?: 'there') . ",\n\n"
         . $who . " at " . app_name() . " has made you a new sign-in link for the client portal.\n"
-        . "Your old password no longer works. Open this link within seven days and choose your own password:\n\n"
+        . "Your old password no longer works. Open this link within seven days (it works until " . portal_link_until($link) . ") and choose your own password:\n\n"
         . $link . "\n\n"
         . "Nobody at " . app_name() . " knows or chooses your password. If you did not expect this e-mail, reply to let us know.\n",
         '', 'portal_reset');
@@ -934,12 +972,18 @@ function portal_send_invite($clientUserId, $link) {
         "Hello " . ((string)($u['name'] ?? '') ?: 'there') . ",\n\n"
         . $who . " at " . app_name() . " has invited you to the client portal" . ((string)($u['org'] ?? '') !== '' ? " for " . $u['org'] : '') . ".\n"
         . "There you can ask for an inspection, follow your inspection calls and read your reports and invoices.\n\n"
-        . "Open this link within seven days and choose your own password:\n\n"
+        . "Open this link within seven days (it works until " . portal_link_until($link) . ") and choose your own password:\n\n"
         . $link . "\n\n"
         . "Nobody at " . app_name() . " knows or chooses your password. If you did not expect this e-mail, reply to let us know.\n",
         '', 'portal_reset');
 }
 
+//  The "works until" time printed in a sign-in e-mail, read from the account the link belongs to.
+function portal_link_until($link) {
+    $q = []; parse_str((string)parse_url((string)$link, PHP_URL_QUERY), $q); $t = (string)($q['t'] ?? '');
+    $x = $t !== '' ? portal_try(fn() => ops_val("SELECT invite_expires FROM client_users WHERE invite_token=?", [$t]), '') : '';
+    return portal_when($x ?: date('c', time() + 7 * 86400));
+}
 function portal_base_url() {
     $base = rtrim((string)setting_get('public_base_url', ''), '/');
     if ($base !== '') return $base;
@@ -959,16 +1003,19 @@ function portal_reset_request($email) {
     if ($email === '') return;
     $u = portal_try(fn() => ops_one("SELECT * FROM client_users WHERE LOWER(TRIM(email))=? AND is_active=1", [$email]), null);
     if (!$u || !portal_account_allowed($u)) return;
-    $token = bin2hex(random_bytes(24));
+    $token = bin2hex(random_bytes(24)); $until = date('c', time() + 3600);
     try {
         db()->prepare("UPDATE client_users SET reset_hash=?, reset_expires=? WHERE id=?")
-            ->execute([hash('sha256', $token), date('c', time() + 3600), (int) $u['id']]);
+            ->execute([hash('sha256', $token), $until, (int) $u['id']]);
     } catch (Throwable $e) { return; }
+    if ((string)($u['reset_hash'] ?? '') !== '') portal_link_note((string)$u['reset_hash'], 'REPLACED', (string)$u['email']);
+    portal_link_note(hash('sha256', $token), 'ISSUED', (string)$u['email']);
     $link = (function_exists('portal_base_url') ? portal_base_url() : '') . '/portal/reset?t=' . $token;
     if (function_exists('ops_mail'))
         ops_mail((string) $u['email'], app_name() . ' — choose a new password',
             "Hello " . ((string) $u['name'] ?: 'there') . ",\n\nSomeone asked to reset the password for this e-mail address.\n"
-            . "To choose a new password, open this link within one hour:\n\n" . $link . "\n\n"
+            . "To choose a new password, open this link within one hour (it works until " . portal_when($until) . "):\n\n" . $link . "\n\n"
+            . "If you ask again, only the newest e-mail's link works.\n\n"
             . "If it was not you, ignore this e-mail — your password has not changed.\n", '', 'portal_reset');
     portal_log('RESET_REQUESTED', (string) $u['email']);
 }
@@ -980,8 +1027,8 @@ function portal_reset_user($token) {
 }
 function portal_reset_problem($token) {
     $u = portal_reset_user($token);
-    if (!$u) return 'This link is not valid — it may already have been used. Ask for a new one below.';
-    if ((string) $u['reset_expires'] < date('c')) return 'This link has expired. Ask for a new one below.';
+    if (!$u) return portal_link_dead_words($token, 'This link is not valid — it may already have been used. Ask for a new one below.') . (portal_link_fate($token) ? ' Or ask for a new one below.' : '');
+    if (portal_link_expired($u['reset_expires'])) return 'This link expired on ' . portal_when($u['reset_expires']) . ' — a password link works for one hour. Ask for a new one below.';
     return '';
 }
 function portal_reset_finish($token, $password, $confirm) {
@@ -993,6 +1040,7 @@ function portal_reset_finish($token, $password, $confirm) {
     if ($why !== '') return $why;
     db()->prepare("UPDATE client_users SET password_hash=?, must_change=0, reset_hash='', reset_expires='' WHERE id=?")
         ->execute([password_hash((string) $password, PASSWORD_DEFAULT), (int) $u['id']]);
+    portal_link_note(hash('sha256', trim((string)$token)), 'USED', (string)$u['email']);
     portal_start_session((int) $u['id']);
     portal_log('PASSWORD_RESET', (string) $u['email']);
     return '';
@@ -1002,10 +1050,10 @@ function portal_invite_problem($token) {
     $token = trim((string)$token);
     $u = $token === '' ? null : portal_try(fn() => ops_one(
         "SELECT * FROM client_users WHERE invite_token=? AND invite_token<>'' AND is_active=1", [$token]), null);
-    if (!$u) return 'That invitation is not valid — it may already have been used. '
-                  . 'Ask your contact at ' . app_name() . ' to send a new one.';
-    if ($u['invite_expires'] !== '' && $u['invite_expires'] < date('c'))
-        return 'That invitation has expired. Ask your contact for a new one.';
+    if (!$u) return portal_link_dead_words($token, 'That invitation is not valid — it may already have been used. '
+                  . 'Ask your contact at ' . app_name() . ' to send a new one.');
+    if (portal_link_expired($u['invite_expires']))
+        return 'That link expired on ' . portal_when($u['invite_expires']) . ' — it works for seven days. Ask your contact at ' . app_name() . ' for a new one.';
     return '';
 }
 
@@ -1018,6 +1066,7 @@ function portal_accept($token, $password, $confirm) {
     if ($why !== '') return $why;
     db()->prepare("UPDATE client_users SET password_hash=?, must_change=0, invite_token='', invite_expires='' WHERE id=?")
         ->execute([password_hash((string)$password, PASSWORD_DEFAULT), (int)$u['id']]);
+    portal_link_note(hash('sha256', trim((string)$token)), 'USED', (string)$u['email']);
     portal_start_session((int)$u['id']);
     portal_log('ACCEPTED_INVITE', $u['email']);
     // The one point where the data principal themselves acts — they set their
@@ -1842,7 +1891,11 @@ function portal_route($route, $method) {
                 if ($act === 'invite') {
                     $r = cvp_client_team_invite($pid, $_POST['email'] ?? '', $_POST['name'] ?? '', $_POST['access_expires'] ?? '');
                     if (!empty($r['err'])) $err = $r['err'];
-                    else { $invite = $r; $_SESSION['portal_flash'] = 'Invitation created — send them the link below.'; }
+                    else {
+                        //  Owner, 7 Dec 2026 — a colleague invited from the portal gets the invitation e-mail too.
+                        $invite = $r; $sentT = portal_send_invite((int)$r['id'], (string)$r['link']);
+                        $_SESSION['portal_flash'] = 'Invitation created. ' . ($sentT ? 'The invitation e-mail has been sent.' : 'The e-mail could not be sent — give them the link below.') . ' They open it and choose their own password.';
+                    }
                 } elseif ($act === 'toggle') {
                     $e = cvp_client_team_toggle($pid, (int)($_POST['id'] ?? 0), (int)($u['id'] ?? 0));
                     if ($e !== '') $err = $e; else $_SESSION['portal_flash'] = 'Access updated.';
@@ -1984,8 +2037,11 @@ function ops_portal_admin($route, $method) {
             // OWN e-mail, never onto a staff screen: whoever opens it chooses the
             // password, so showing it to staff let staff become the client.
             $token = bin2hex(random_bytes(24));
+            $old = (string)(portal_try(fn() => ops_val("SELECT invite_token FROM client_users WHERE id=?", [$id]), '') ?: '');
             db()->prepare("UPDATE client_users SET invite_token=?, invite_expires=?, password_hash='', must_change=1 WHERE id=?")
                 ->execute([$token, date('c', time() + 7 * 86400), $id]);
+            if ($old !== '') portal_link_note(hash('sha256', $old), 'REPLACED', (string)$u['email']);
+            portal_link_note(hash('sha256', $token), 'ISSUED', (string)$u['email']);
             $sent = portal_send_new_link($u, portal_base_url() . '/portal/accept?t=' . $token);
             if ($sent) flash('A new sign-in link has been sent to ' . $u['email']
                 . '. Their old password no longer works.');

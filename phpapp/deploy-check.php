@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.46 · 147c37b8 · 2026-12-06 21:32 UTC · 778 files';
+$RELEASE = 'v2026.11.47 · 2c653fd6 · 2026-12-06 21:48 UTC · 778 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -59,7 +59,7 @@ $EXPECT  = [
     'lib/booksbridge.php' => ['s'=>26242,'h'=>'3b2bc304b5c45cce'],
     'lib/booksui.php' => ['s'=>31408,'h'=>'478bb434b615ea21'],
     'lib/bulk.php' => ['s'=>2157,'h'=>'ca3be826f9a4414c'],
-    'lib/callcancel.php' => ['s'=>31833,'h'=>'9f0f0e907b95189a'],
+    'lib/callcancel.php' => ['s'=>32729,'h'=>'358fa13c762bc996'],
     'lib/callprofit.php' => ['s'=>5760,'h'=>'7f81b6e7a9d7835f'],
     'lib/candpool.php' => ['s'=>14733,'h'=>'66e086074ead175c'],
     'lib/candreview.php' => ['s'=>60096,'h'=>'8118ce6faa7ba7d7'],
@@ -200,9 +200,9 @@ $EXPECT  = [
     'lib/pdso.php' => ['s'=>65455,'h'=>'6bca400d8a99e11b'],
     'lib/pipelines.php' => ['s'=>16576,'h'=>'216ea56771b0c131'],
     'lib/platform_mail.php' => ['s'=>22419,'h'=>'95ffd0e9fea3845d'],
-    'lib/portal.php' => ['s'=>145510,'h'=>'c433c8be01bff7e0'],
+    'lib/portal.php' => ['s'=>150250,'h'=>'09c7aaf1f0fd39b2'],
     'lib/position.php' => ['s'=>19406,'h'=>'983ee03e904034e1'],
-    'lib/preflight.php' => ['s'=>5452,'h'=>'771826f460b56058'],
+    'lib/preflight.php' => ['s'=>5452,'h'=>'03e51bba9689aabf'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/projcosting.php' => ['s'=>153628,'h'=>'57e11fd1b5d277a2'],
     'lib/pwreset.php' => ['s'=>9509,'h'=>'50675e1d291df7b0'],
@@ -619,7 +619,7 @@ $EXPECT  = [
     'views/ops/pipelines.php' => ['s'=>5552,'h'=>'60eddd6bf25e9623'],
     'views/ops/platform_setup.php' => ['s'=>16290,'h'=>'474ff3280142e4a5'],
     'views/ops/portal_user_perms.php' => ['s'=>4540,'h'=>'0fe213d62f20ec7a'],
-    'views/ops/portal_users.php' => ['s'=>12920,'h'=>'d4b0c2fe9cbe04f7'],
+    'views/ops/portal_users.php' => ['s'=>13702,'h'=>'e7d471be09e8c221'],
     'views/ops/positions.php' => ['s'=>6510,'h'=>'ed01d4aac7f0b1e0'],
     'views/ops/positions_import.php' => ['s'=>7399,'h'=>'a10745c4afe4887a'],
     'views/ops/positions_org.php' => ['s'=>4748,'h'=>'194579e43a95e33c'],

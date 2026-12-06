@@ -286,6 +286,15 @@ function cc_panel($call) {
             . '<div class="ff"><label>Who asked</label><select class="form-control" name="party" required>' . $parties . '</select></div>'
             . '<div class="ff"><label>Reason</label><input class="form-control" name="reason" required minlength="5" placeholder="e.g. Client stopped the order"></div>';
         if ($jobs) $h .= '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">' . count($jobs) . ' ' . $e(count($jobs) === 1 ? Tl('job') : Tlp('job')) . ' allocated (' . $e(implode(', ', array_column($jobs, 'job_code'))) . ') — cancelled with it, and the ' . $e(Tlp('engineer')) . ' are free. Everyone on it is told.</p>';
+        //  Owner, 7 Dec 2026 (Q-49: "nothing to choose No charge or bill") — a deputation that is not a late
+        //  cancellation says so, with its next day, instead of showing nothing.
+        foreach ($jobs as $j) {
+            if (cc_late_day($j) !== '') continue;
+            $nx = ''; foreach (cc_open_days($j) as $d0) if ($d0 >= date('Y-m-d')) { $nx = $d0; break; }
+            $h .= '<p class="muted cc-notlate" style="font-size:12.5px;margin:4px 0 8px">' . $e($j['job_code']) . ' — '
+                . ($nx !== '' ? 'next inspection day ' . $e(fdate($nx)) : 'no inspection day left')
+                . ': not a late cancellation, so there is nothing to charge. (Late = the inspection is today, or tomorrow after ' . $e(cc_cutoff()) . ', or the ' . $e(Tl('engineer')) . ' is already on site — then you choose “Bill the client one visit” or “No charge”.)</p>';
+        }
         foreach ($lateJobs as $j) {
             $ld = cc_late_day($j); $pre = cc_preselect();
             $h .= '<div class="cc-late"><b>Late cancellation — ' . $e($j['job_code']) . ', ' . $e(fdate($ld)) . '</b> <small class="muted">(after ' . $e(cc_cutoff()) . ' the day before, or the ' . $e(Tl('engineer')) . ' is already on site)</small><br>'

@@ -204,6 +204,22 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Owner, 7 Dec 2026 — portal sign-in links say why they fail; late cancellation says why there is no choice
+- **Portal sign-in links** (invitation, "New link", "Forgot your password?") keep their lengths: seven
+  days for an invitation or new link, one hour for a password link. Their end is now compared as a real
+  time (never as text), and each e-mail says until when the link works.
+- **A link that no longer works says exactly why and when:** replaced by a newer one (asking again
+  replaces the earlier link), already used to set the password, or expired. The fate is kept in the
+  portal trail (`portal_audit`, actions LINK_ISSUED / LINK_REPLACED / LINK_USED) under a short
+  fingerprint of the token — never the link itself.
+- **The Client portal register** shows, under each address, the last sign-in e-mail: sent (when) or
+  NOT sent (with the reason), read from the Notification log.
+- **Portal → Team:** a colleague invited by a client's own admin is e-mailed the invitation too.
+- **Late cancellation (Q-49):** the rule is unchanged — Bill / No charge is asked only when late (the
+  inspection is today, or tomorrow after the cut-off, or the engineer is already on site). Every other
+  deputation on the call is named on the Cancel form with its next inspection day and "not a late
+  cancellation, so there is nothing to charge". No new status.
+
 ### Owner, 7 Dec 2026 — extra engineer, Business unit filter, call vs job number, Availability
 - **Extra engineer — the executing office chooses the person.** When the executing office asks, it
   picks the person in the request (field staff, or back office who can be sent to site — never
