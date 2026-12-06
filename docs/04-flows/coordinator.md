@@ -124,6 +124,18 @@ and may counter it.
   no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026).** When you
+  allocate a call, the form shows **"Other calls at this vendor"**: tick the ones on the same day
+  (same client or another client) and Save. The next ticked call opens by itself with the same
+  engineer already chosen ("call 2 of 3") — check it and Save, or skip it. The deputations then carry
+  one visit number (e.g. V-0001), shown as 🔗 on the Call register, the call and the deputation.
+  Calls already allocated apart to the same engineer, vendor site and day can be tied with **Link as
+  one visit** on the deputation. The engineer punches in and out **once** for the whole visit. The
+  journey is **claimed once**, on the call marked "Travel claimed here" — the first call unless you
+  choose another with **Claim travel here**. If that call is cancelled or taken out: one call left →
+  the travel moves to it by itself; several left → "Your pending tasks" asks you to pick. **Take
+  out** removes one call from the visit; it keeps its engineer, dates and report. Each client is
+  billed as sold and each call has its own report.
 - **Change dates (owner, 5 Dec 2026).** The card has one **Change dates** button; its drop-down
   holds Extend · Suspend · Resume · End early. *Suspend*: a day is not possible → "do it later"
   (pre-selected; the number of days stays, e.g. 8 · 9 · 10 Dec → 8 · 10 · 11 Dec) or "drop it"; or

@@ -307,6 +307,8 @@ function site_checkin($jobId, $post, $file = null, $actorInspectorId = 0) {
                    $mime, $bytes !== '' ? base64_encode($bytes) : '',
                    $bytes !== '' ? sha1($bytes) : '',
                    user_name(current_user()), function_exists('client_ip') ? client_ip() : '', date('c')]);
+    //  Combined visit (owner, 5–6 Dec 2026, Q2): one arrival / departure counts for every call of the visit.
+    if (function_exists('visit_punch_fanout')) { try { visit_punch_fanout((int)$jobId, (int)($actor ?: ($job['inspector_id'] ?? 0)), $kind); } catch (Throwable $e) {} }
     return '';
 }
 

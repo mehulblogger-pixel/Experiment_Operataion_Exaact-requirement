@@ -677,9 +677,12 @@ function exp_day_plan($insId, $job, $date) {
         if ((float) $e['km'] > 0 || $e['head_code'] === 'KMTRAVEL') $prevTravel = $e;
         if ((int) $e['ticked'] === 1) $prevTicks[$e['head_code']] = true;
     }
+    //  Combined visit (owner, D2 + 6 Dec 2026): on a call that does not carry the visit's travel the
+    //  distance starts at 0 and the form says where the journey is claimed.
+    $visitNote = function_exists('visit_travel_block') ? (string) visit_travel_block($job) : '';
     return [
-        'modes' => $modes, 'mode' => $mode, 'usual' => $usual,
-        'km' => $prevTravel ? (float) $prevTravel['km'] : ($usual['km'] ?? 0),
+        'modes' => $modes, 'mode' => $mode, 'usual' => $usual, 'visit_note' => $visitNote,
+        'km' => $prevTravel ? (float) $prevTravel['km'] : ($visitNote !== '' ? 0 : ($usual['km'] ?? 0)),
         'mode_code' => $prevTravel ? (string) $prevTravel['mode_code'] : ($mode['code'] ?? ''),
         'reason' => $prevTravel ? (string) $prevTravel['km_reason'] : '',
         'auto' => array_values(array_filter($per, fn($h) => exp_add_mode($h) === 'AUTO' && $h['_rate'] > 0 && !exp_is_duplicate_day_allowance($insId, $date, $h['code'], (int) $job['id']))),
@@ -732,6 +735,8 @@ function exp_day_confirm($insId, $jobId, $date, array $post, $closingNow = false
     if (($p = exp_line_change_problem($v, $date)) !== '') return [false, $p, $v];
     [$p, $travel, $allow] = exp_day_check($insId, $job, $date, $post);
     if ($p !== '') return [false, $p, $v];
+    //  Combined visit (owner, D2 + 6 Dec 2026): the journey is claimed once, on the call the coordinator picked.
+    if ($travel && function_exists('visit_travel_block') && ($vb = visit_travel_block($job)) !== '') return [false, $vb, $v];
     $pdo = db();
     $pdo->prepare("DELETE FROM voucher_entries WHERE voucher_id=? AND job_id=? AND entry_date=? AND source='DAY'")->execute([(int) $v['id'], (int) $job['id'], $date]);
     $n = 0;

@@ -20,6 +20,7 @@ $rates = []; foreach ($plan['modes'] as $m) $rates[$m['code']] = (float)$m['_rat
   <div class="expd-row">
     <div class="expd-main">
       <label class="expd-lab" for="expd-mode">Travel</label>
+      <?php if (!empty($plan['visit_note'])): ?><div class="msg msg-info" style="margin:4px 0 6px;font-size:12.5px">🔗 <?= e($plan['visit_note']) ?></div><?php endif; ?>
       <div class="expd-inline">
         <select class="form-control" name="mode" id="expd-mode" aria-label="How you travelled">
           <?php foreach ($plan['modes'] as $m): ?><option value="<?= e($m['code']) ?>" <?= $plan['mode_code'] === $m['code'] ? 'selected' : '' ?>><?= e($m['label']) ?> · <?= e($cs . nf((float)$m['_rate'], 2)) ?>/km</option><?php endforeach; ?>

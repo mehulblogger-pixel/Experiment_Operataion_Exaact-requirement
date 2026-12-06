@@ -326,7 +326,10 @@
       <?php if ($clashCount): ?><small class="muted"><?= (int)$clashCount ?> of the suggested <?= e(Tlp('engineer')) ?> are already booked on one of these dates — pick a free one where you can.</small><?php endif; ?>
     </div>
     <?php endif; ?>
-    <?php if (!empty($pendingSiblings)): ?>
+    <?php //  Combined visit (owner, 5–6 Dec 2026): the other calls at this vendor, to tick — any client.
+          //  Where it shows, the older same-client note below is not repeated.
+          $visitPanel = function_exists('visit_form_panel') ? visit_form_panel($call, $job) : ''; echo $visitPanel; ?>
+    <?php if (!empty($pendingSiblings) && $visitPanel === ''): ?>
     <div class="ff ff-wide">
       <div class="msg" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;">
         <strong>Plan these together.</strong>

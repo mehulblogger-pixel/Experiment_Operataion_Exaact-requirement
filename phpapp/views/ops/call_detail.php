@@ -444,6 +444,8 @@
   <?php endforeach; ?>
   <?php if (!$jobs): ?><tr><td colspan="8">No <?= e(Tlp('job')) ?> yet. <?php if (is_coordinator_level()): ?><a href="/job-new?call=<?= (int)$call['id'] ?>">Allocate one</a>.<?php endif; ?></td></tr><?php endif; ?>
 </table>
+<?php //  Combined visit (owner, 5–6 Dec 2026): this call's deputation and the other calls of its visit.
+      if (function_exists('visit_box')): foreach ($jobs as $vj): if (trim((string)($vj['visit_code'] ?? '')) === '') continue; echo visit_box($vj, 'call'); break; endforeach; endif; ?>
 <?php //  XC-07 / XC-05 (owner, 5 Dec 2026): for every closed deputation of this call, one clickable
       //  trail — Closed → Invoiced → Credit → Paid — so the office that raised the call sees at a
       //  glance what is still to be billed, without opening the other office's deputation.

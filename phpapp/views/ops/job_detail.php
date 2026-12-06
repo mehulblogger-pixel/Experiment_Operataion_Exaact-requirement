@@ -276,6 +276,11 @@
       if (function_exists('dc_migrate') && !$fieldInspector): ?>
   <div data-tab="Overview"><?php $dcBack = 'job'; require __DIR__ . '/_dep_changes.php'; ?></div>
 <?php endif; ?>
+<?php //  Combined visit (owner, 5–6 Dec 2026): the calls of one journey side by side, which one
+      //  carries the travel, add / take out — or "Link as one visit" for calls allocated apart.
+      if (function_exists('visit_box') && !$fieldInspector && ($vBox = visit_box($job, 'job')) !== ''): ?>
+  <div data-tab="Overview"><?= $vBox ?></div>
+<?php endif; ?>
 <?php // The lifecycle tools, readiness & confirmation and the communication log — unchanged,
       // together under one "More" so the Overview stays short (owner, 4 Dec 2026).
       $dcMoreTosrm = function_exists('tosrm_can_edit') && tosrm_can_edit();
@@ -592,6 +597,13 @@
   <?php // Module 47 — draft-protect the note on a flaky field connection. offline.js
         // saves only the visible text (GPS/photo/hidden fields are never persisted), so
         // an inspector who loses signal mid-check-in keeps what they typed. ?>
+  <?php //  Combined visit (owner, 5–6 Dec 2026, Q2): one arrival and one departure for every call of the visit.
+        $vInfo = function_exists('visit_info') ? visit_info($job) : null; if ($vInfo && count($vInfo['live']) > 1): ?>
+    <div class="msg msg-info" style="margin:0 0 10px;font-size:13px">🔗 <b>Combined visit <?= e($vInfo['code']) ?> — <?= count($vInfo['live']) ?> <?= e(Tlp('call')) ?> at this <?= e(Tl('vendor')) ?>.</b>
+      Record your arrival and departure once, here or on any of them — it counts for all:
+      <?php foreach ($vInfo['live'] as $vl): ?><a href="/job?id=<?= (int)$vl['id'] ?>" style="margin-right:8px"><?= e($vl['call_code']) ?></a><?php endforeach; ?>
+      <br>Write one report for each <?= e(Tl('call')) ?>.<?php if ($vInfo['travel']): ?> The journey is claimed on <?= e($vInfo['travel']['call_code']) ?>.<?php endif; ?></div>
+  <?php endif; ?>
   <form method="post" action="/site-checkin" id="ciForm" enctype="multipart/form-data"
         data-autosave="checkin-<?= (int)$job['id'] ?>"
         style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:8px">

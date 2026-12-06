@@ -846,6 +846,8 @@ function tosrm_assign_cancel($jobId, $reason = '', $party = '') {
     if (!array_key_exists($party, TOSRM_CANCEL_PARTIES)) $party = 'INTERNAL';
     if (empty($job['closed_flag'])) db()->prepare("UPDATE jobs SET stage='CANCELLED' WHERE id=?")->execute([(int)$jobId]);
     tosrm_assign_event($jobId, 'CANCEL', ['reason'=>$reason, 'party'=>$party]);
+    //  Combined visit (owner, 6 Dec 2026): the other calls stay; the travel moves or is asked for.
+    if (function_exists('visit_tidy') && trim((string)($job['visit_code'] ?? '')) !== '') { try { visit_tidy((string)$job['visit_code']); } catch (Throwable $e) {} }
     return true;
 }
 

@@ -95,3 +95,8 @@ and body pre-populated from the job).
   a reason you see); after a rejection you may ask once more. Allowed up to the number of days your
   company set after the inspection day. You cannot approve your own; the deputation waits for the
   answer before it can be closed.
+- **Combined visit (owner, 5–6 Dec 2026).** When the coordinator has put several calls at one vendor
+  into one trip, each of those cards shows "🔗 V-… · N calls · one punch". Check in and check out
+  **once** — it is recorded on every call of the visit that is yours and due that day. Write a report
+  for each call. Claim the journey **once**, on the call the deputation page names ("the journey is
+  claimed on …"); on the other calls the travel is left empty.

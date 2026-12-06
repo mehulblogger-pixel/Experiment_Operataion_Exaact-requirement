@@ -139,6 +139,9 @@
                   if ($srN > 0 && $srD): ?><br><span class="pill p-info" style="font-size:11px"><?= $srN ?> day<?= $srN === 1 ? '' : 's' ?> · <?= e(fdate($srD[0])) ?><?= $srN > 1 ? ' – ' . e(fdate(end($srD))) : '' ?></span><?php endif; ?>
             <?php //  DC-05 (owner, 5 Dec 2026): a deputation on hold never reads "no dates" — it says how many
                   //  days wait for the client's new date, and the label opens the place to set them.
+                  //  Combined visit (owner, 5–6 Dec 2026): calls done on one journey carry the visit's label.
+                  static $regVisit = null; if ($regVisit === null) $regVisit = function_exists('visit_call_map') ? visit_call_map() : [];
+                  if (isset($regVisit[(int)$c['id']])): ?><br><a class="pill p-ok" style="font-size:11px;text-decoration:none" href="/call?id=<?= (int)$c['id'] ?>#visit">🔗 <?= e($regVisit[(int)$c['id']]['code']) ?> · <?= (int)$regVisit[(int)$c['id']]['n'] ?> <?= e(Tlp('call')) ?></a><?php endif;
                   static $regHold = null; if ($regHold === null) $regHold = function_exists('dc_on_hold_map') ? dc_on_hold_map() : [];
                   foreach (($regHold[(int)$c['id']] ?? []) as $hh): ?><br><a class="pill p-bad" style="font-size:11px;text-decoration:none" href="<?= e(dc_request_link($hh)) ?>">On hold · <?= (int)$hh['n'] ?> day<?= (int)$hh['n'] === 1 ? '' : 's' ?> to re-date — set the new dates →</a><?php endforeach; ?></td>
         <td data-col="client"><?= e($c['client_disp'] ?: $c['client_name'] ?: '—') ?>

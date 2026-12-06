@@ -35,6 +35,7 @@
       </div>
       <div class="jc-meta">
         <span class="jc-code"><?= e($j['job_code']) ?></span>
+        <?= function_exists('visit_pill') ? visit_pill($j) : '' ?>
         <?php if ($sched): ?><span>📅 <?= e($sched) ?></span><?php endif; ?>
         <?php if (($j['reporting_frequency'] ?? '') && ($j['reporting_frequency']!=='NOREPORT')): ?><span>📄 <?= e(REPORT_FREQ[$j['reporting_frequency']] ?? '') ?></span><?php endif; ?>
       </div>

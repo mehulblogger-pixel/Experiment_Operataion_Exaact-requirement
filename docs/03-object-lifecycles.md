@@ -204,6 +204,39 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Combined visit — several calls at one vendor, one trip (owner, 5–6 Dec 2026; D1–D3, Q1–Q4)
+
+**No status is added and none is changed.** A combined visit is not a new object with its own
+lifecycle: it is a number written on the deputations that belong together (`jobs.visit_code`, e.g.
+`V-0001`) plus one mark for the deputation that carries the journey (`jobs.visit_travel`). Each
+deputation keeps its own call, client, dates, stage, report, invoice and credit, and moves through
+its own lifecycle exactly as before (`lib/visit.php`).
+
+- **What may be combined.** Deputations with the SAME engineer, at the SAME vendor and vendor site,
+  carried out by the SAME office, sharing at least one day; the clients may be the same or different.
+  Not a closed or cancelled deputation, and not two deputations already on two different visits.
+- **How it is made.** (a) *At allocation* — the form lists the other open calls at that vendor: those
+  on the same day can be ticked, those on another day are shown but not tickable. After Save, each
+  ticked call opens in the same form with the engineer already chosen ("call 2 of 3"); each one is
+  saved — and checked — on its own, and may be skipped. (b) *Afterwards* — "Link as one visit" on a
+  deputation offers the deputations that qualify.
+- **One punch.** The engineer checks in and out once; the arrival / departure is copied to the other
+  deputations of the visit that are theirs and due that day, each copy marked "One punch for combined
+  visit V-…". A deputation whose day it is not gets no copy.
+- **The journey is claimed once (D2).** It starts on the first call; the coordinator may move it to
+  another live call of the visit. An expense day on any other call of the visit takes no travel line.
+- **When the travel call is cancelled or taken out (Q4).** One live call left → the travel moves to
+  it by itself (written in History). Several left → nobody carries it until the coordinator picks
+  ("Your pending tasks" says so) and, until then, no call of the visit takes a travel claim. If the
+  remaining clients do not pay travel, the journey is still claimed once on the picked call and no
+  client is charged for it — it is our cost. There is no "claimed in advance" case: an expense can be
+  entered only for a day already worked and closed.
+- **Taking a call out / what is left.** A call taken out keeps its engineer, dates and report. A
+  visit left with one live call is an ordinary single call again (no visit box); its number stays on
+  the record. Every link, take-out and travel move is written to the deputation's History.
+- **Money and reports (D1, D3).** Each client is billed as sold; nothing about rates, invoices or
+  inter-office credit changes. One report per call, daily or at the end as that client requires.
+
 ### Change dates — suspend a day, on hold, resume (owner, 5 Dec 2026: DC-01 / DC-05, answers Q1–Q3)
 
 **No status is added and none is changed.** A suspension is still the two events it always was

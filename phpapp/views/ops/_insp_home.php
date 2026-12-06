@@ -38,7 +38,7 @@ $jobRow = function ($j) use ($today) {
     $needs = (($j['reporting_frequency'] ?? '') !== 'NOREPORT') ? '1' : '0';
     ob_start(); ?>
     <tr class="<?= $j['closed_flag'] ? 'is-closed' : ($over ? 'is-late' : 'is-open') ?>">
-      <td><a class="ih-code" href="/job?id=<?= (int)$j['id'] ?>"><?= e($j['job_code']) ?></a></td>
+      <td><a class="ih-code" href="/job?id=<?= (int)$j['id'] ?>"><?= e($j['job_code']) ?></a><?php $vp = function_exists('visit_pill') ? visit_pill($j) : ''; if ($vp !== '') echo '<br>' . $vp; ?></td>
       <td><?= e($j['client_disp'] ?: $j['client_name'] ?: '—') ?></td>
       <td><?= e($ref ?: '—') ?></td>
       <td>📅 <?= e($date) ?></td>

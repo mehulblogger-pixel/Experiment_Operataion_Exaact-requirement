@@ -221,6 +221,24 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
   and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
   office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
+  **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026: "there is no option
+  to combine the two inspection calls either of same or different client at the same manufacturer or
+  vendor"; answers D1–D3, Q1–Q4). No permission is added and none is widened.** **(1) Who may combine,
+  take a call out, or pick the call that carries the travel:** exactly the people who may already
+  allocate that deputation — the Master Admin, or a role holding the existing allocation right within
+  its branch and business-unit scope (`visit_who_may()` = `job_allocate_role_can()` + `scope_allows()`;
+  route `POST /visit`, module `jobs`). Every deputation of the visit must pass that test, so nobody ties
+  in a deputation they could not have allocated. **(2) Allocation is not bypassed.** Each call of a
+  visit is still saved through the ordinary allocation form with every one of its checks (discipline,
+  the day's hours, competence, credit, contract); the visit only pre-chooses the engineer and opens the
+  next call. **(3) The engineer gains nothing:** they punch in and out as before (their own deputation,
+  their own inspection day); the one punch is copied to the other calls of the visit that are theirs
+  and due that day (`visit_punch_fanout()`). **(4) Money (D1, D2).** Each client is billed exactly as
+  sold — a combined visit changes no rate, invoice or credit. The journey is **claimed once**, on the
+  call the coordinator picked; a travel line on any other call of the visit is refused
+  (`visit_travel_block()` in `exp_day_confirm()`). Who may claim, approve or pay an expense is
+  unchanged. **(5) Reports (D3):** one report per call, as before — daily or at the end, as that
+  client requires; who writes, reviews and approves is unchanged.
   **Owner's answers of 5 Dec 2026, evening (Q1–Q5 on "Change dates", C1–C4). No permission is added or
   widened; one thing is NARROWED.** **(1) C4 — only the office that holds the contract raises the
   invoice.** "Executing office can only raise invoice in case it is also contracting office. In no

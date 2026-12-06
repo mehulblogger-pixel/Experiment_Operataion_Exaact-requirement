@@ -3930,7 +3930,7 @@ function ops_module_family($route) {
 function ops_route_module_map() {
     static $map = [
         'calls'=>'calls','call'=>'calls','call-new'=>'calls','call-edit'=>'calls','call-delete'=>'calls',
-        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','credit-adjust'=>'invoicing','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
+        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','credit-adjust'=>'invoicing','visit'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
         'bill-add'=>'jobs','bill-delete'=>'jobs','bill-file'=>'jobs',
         'invoicing'=>'invoicing',
         'tally'=>'invoicing','tally-export'=>'invoicing','tally-settings'=>'invoicing','tally-undo'=>'invoicing',
@@ -4375,6 +4375,9 @@ function ops_dispatch($route, $method) {
         //  XC-05 / C4 (owner, 5 Dec 2026): a booked inter-office credit is changed only by a Master Admin, with a reason.
         case $route === 'credit-adjust':
             return ops_credit_adjust($method);
+        //  Combined visit (owner, 5–6 Dec 2026): pick the travel call, take a call out, link allocated calls.
+        case $route === 'visit':
+            return ops_visit($method);
         //  Missed punch (owner, 5 Dec 2026): the engineer asks, a manager decides (lib/missedpunch.php).
         case $route === 'missed-punch' || $route === 'missed-punches':
             return ops_missed_punch($route, $method);
@@ -10233,6 +10236,9 @@ function ops_jobs($route, $method) {
                     fn($iid) => $iid && $iid !== (int)$jj['inspector_id'])));
                 if ($others) send_per_date_assignment_emails($jobId, $others);
             }
+            //  Combined visit (owner, 5–6 Dec 2026): other calls at this vendor were ticked, or this was
+            //  one of them — tie it to the visit and open the next call's form, the engineer chosen.
+            if (!$job && function_exists('visit_after_allocate')) { $vNext = ''; try { $vNext = (string) visit_after_allocate((int)$jobId, $call, $_POST); } catch (Throwable $e) {} if ($vNext !== '') redirect($vNext); }
             redirect('/job?id=' . $jobId);
         }
         // Show the contract position before anything is typed, so a coordinator
@@ -11560,6 +11566,10 @@ function ops_pending_tasks() {
         $dcW = []; try { $dcW = dc_waiting_for_me(); } catch (Throwable $e) {}
         $add(count($dcW), '⇄', count($dcW) === 1 ? 'deputation change to answer' : 'deputation changes to answer',
             'another office asked to extend, suspend or end a deputation early, or for an extra engineer', $dcW ? dc_request_link($dcW[0]) : '/jobs', 'warn', 'do');
+        //  Combined visit (owner, 6 Dec 2026): the call that carried the travel left the visit — pick another.
+        if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_travel_to_pick(); } catch (Throwable $e) {}
+            $add(count($vtp), '🔗', count($vtp) === 1 ? 'combined visit needs its travel ' . Tl('call') . ' picked' : 'combined visits need their travel ' . Tl('call') . ' picked',
+                'the ' . Tl('call') . ' that carried the journey was cancelled or taken out', $vtp ? '/job?id=' . (int)$vtp[0]['job_id'] . '#visit' : '/jobs', 'warn', 'do'); }
         //  Owner, 5 Dec 2026 (Q5): … and the changes the other office already made (to know, not to answer).
         if (function_exists('dc_done_for_me')) { $dcD = []; try { $dcD = dc_done_for_me(); } catch (Throwable $e) {}
             $add(count($dcD), '⇄', count($dcD) === 1 ? 'deputation change done by the other office' : 'deputation changes done by the other office',
