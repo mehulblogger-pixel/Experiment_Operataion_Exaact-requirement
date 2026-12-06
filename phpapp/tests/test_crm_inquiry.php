@@ -60,7 +60,9 @@ t_ok(strpos($crm, "SELECT COUNT(*) FROM quotations WHERE inquiry_id=?") !== fals
 
 // Opportunity delete: admin-only, blocked when WON or has linked quotes.
 t_ok(strpos($opp, "\$route === 'opportunity-delete'") !== false, 'the opportunity-delete route exists');
-t_ok(strpos($opp, "\$o['status'] === 'WON' || \$quotes") !== false,
+//  Owner, 6 Dec 2026: protected whenever any commercial work hangs on it (quotation, costing, order,
+//  contract) — opp_commercial_links(); tests/test_owner_rules_1206.php runs it for real.
+t_ok(strpos($opp, "\$o['status'] === 'WON' || \$used") !== false && strpos($opp, 'function opp_commercial_links') !== false,
     'a won opportunity, or one with quotations, is protected from deletion');
 
 // Lead delete already existed and protects a converted lead.
