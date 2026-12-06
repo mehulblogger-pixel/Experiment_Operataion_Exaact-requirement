@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.42 · a0845687 · 2026-12-06 05:27 UTC · 777 files';
+$RELEASE = 'v2026.11.42 · eb716438 · 2026-12-06 05:33 UTC · 777 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -139,7 +139,7 @@ $EXPECT  = [
     'lib/entitlement_migrate.php' => ['s'=>10281,'h'=>'bfd1dc34dec3e38b'],
     'lib/entity360.php' => ['s'=>4909,'h'=>'3d405b448a70e1e0'],
     'lib/equipment.php' => ['s'=>24106,'h'=>'266e71060ecba007'],
-    'lib/expenses.php' => ['s'=>58791,'h'=>'9f1fd80426db50dc'],
+    'lib/expenses.php' => ['s'=>58833,'h'=>'f06bd4463c0942eb'],
     'lib/features.php' => ['s'=>16444,'h'=>'1484162c0fcef1b8'],
     'lib/finevent.php' => ['s'=>10845,'h'=>'427a0be8d5561266'],
     'lib/formdesign.php' => ['s'=>70869,'h'=>'5eea52cab914fd77'],
@@ -292,7 +292,7 @@ $EXPECT  = [
     'lib/uvae.php' => ['s'=>40803,'h'=>'86f05a499753144e'],
     'lib/vendor360.php' => ['s'=>3923,'h'=>'107a364d8222c144'],
     'lib/visibility.php' => ['s'=>4843,'h'=>'281d50af3a4d26fa'],
-    'lib/visit.php' => ['s'=>34024,'h'=>'7d9df71c4687d531'],
+    'lib/visit.php' => ['s'=>37877,'h'=>'92a3457ede0237c1'],
     'lib/vocab.php' => ['s'=>19053,'h'=>'a9a1c5c84a2f8d0b'],
     'lib/voucher_approval.php' => ['s'=>40417,'h'=>'049983b34395151e'],
     'lib/webhookq.php' => ['s'=>7844,'h'=>'10e0dde19b283fdf'],
