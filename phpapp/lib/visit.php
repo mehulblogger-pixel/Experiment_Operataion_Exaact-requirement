@@ -319,18 +319,23 @@ function visit_queue_for_call($callId) {
 //  The arrival / departure just recorded on one deputation is recorded on the other deputations
 //  of the same visit that have today as a working day for this engineer — the same time and
 //  place, no second tap. Each deputation keeps its own record, so its own rules still hold.
-function visit_punch_fanout($jobId, $inspectorId, $kind) {
+//  $srcId: the punch to copy (default: the newest of that kind on the call). A missed punch a
+//  manager accepted later is copied the same way, for its own day.
+function visit_punch_fanout($jobId, $inspectorId, $kind, $srcId = 0) {
     visit_migrate();
     if (!in_array($kind, ['ENTRY', 'EXIT'], true) || !(int)$inspectorId) return 0;
     $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$jobId]); $v = $job ? visit_info($job) : null; if (!$v) return 0;
-    $src = ops_one("SELECT * FROM site_visits WHERE job_id=? AND inspector_id=? AND kind=? ORDER BY id DESC LIMIT 1", [(int)$jobId, (int)$inspectorId, $kind]); if (!$src) return 0;
-    $n = 0; $today = date('Y-m-d');
+    $src = (int)$srcId > 0
+        ? ops_one("SELECT * FROM site_visits WHERE id=? AND job_id=? AND inspector_id=? AND kind=?", [(int)$srcId, (int)$jobId, (int)$inspectorId, $kind])
+        : ops_one("SELECT * FROM site_visits WHERE job_id=? AND inspector_id=? AND kind=? ORDER BY id DESC LIMIT 1", [(int)$jobId, (int)$inspectorId, $kind]);
+    if (!$src) return 0;
+    $n = 0; $today = substr((string)$src['at'], 0, 10) ?: date('Y-m-d');      // the punch's own day
     foreach ($v['live'] as $s) {
         if ((int)$s['id'] === (int)$jobId || !empty($s['closed_flag'])) continue;
         $on = (int)$s['inspector_id'] === (int)$inspectorId;
         if (!$on) { try { $on = (int)ops_val("SELECT COUNT(*) FROM job_visits WHERE job_id=? AND inspector_id=?", [(int)$s['id'], (int)$inspectorId]) > 0; } catch (Throwable $e) {} }
         if (!$on) continue;
-        if (function_exists('site_checkin_day_block') && site_checkin_day_block($s, (int)$inspectorId) !== '') continue;      // not its day
+        if (function_exists('site_checkin_day_block') && site_checkin_day_block($s, (int)$inspectorId, $today) !== '') continue;      // not its day
         $st = punch_state((int)$s['id'], (int)$inspectorId, $today);
         if (($kind === 'ENTRY' && $st['in']) || ($kind === 'EXIT' && (!$st['in'] || $st['out']))) continue;
         db()->prepare("INSERT INTO site_visits (job_id,inspector_id,kind,lat,lon,accuracy,device_at,at,clock_skew,flags,note,by_user,ip,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")

@@ -152,6 +152,26 @@ try {
     $setDays($JF, [$dy]); $setDays($JE, [$dy, $dz]);
     t_eq(visit_travel_block($jb($JE), $dz), '', 'a call that is the only one of the visit on a day claims its own journey');
 
+    // ---- the hours of a visit day count once; an accepted missed punch counts for the whole visit --
+    t_eq(timesheet_covered_minutes([['2026-12-01T10:00:00', '2026-12-01T16:00:00'], ['2026-12-01T10:00:00', '2026-12-01T16:00:00'], ['2026-12-01T10:00:00', '2026-12-01T16:00:00']]), 360,
+         'three calls of one visit, 10:00 – 16:00 each: 6 hours on site, not 18');
+    t_eq(timesheet_covered_minutes([['2026-12-01T09:00:00', '2026-12-01T11:00:00'], ['2026-12-01T13:00:00', '2026-12-01T15:30:00']]), 270, 'two separate calls at different hours still add up (2 h + 2 h 30)');
+    $Mina = $mkI("Mina $tag"); $yd = date('Y-m-d', strtotime('-1 day'));
+    $JM1 = $mkJ($mkC($Kesar, $Vend, $yd), $Mina, $yd); $JM2 = $mkJ($mkC($Narm, $Vend, $yd), $Mina, $yd);
+    [$codeM, $err] = visit_link([$JM1, $JM2]);
+    $pdo->prepare("INSERT INTO site_visits (job_id, inspector_id, kind, at, flags, note, by_user, created_at) VALUES (?,?,?,?,?,?,?,?)")
+        ->execute([$JM1, $Mina, 'ENTRY', $yd . 'T10:00:00+05:30', '', '', 'test', date('c')]);
+    t_eq(visit_punch_fanout($JM1, $Mina, 'ENTRY'), 1, 'yesterday\'s arrival on one call is copied to the other call of the visit');
+    mp_migrate();
+    [$reqId, $why] = mp_ask($jb($JM2), $Mina, $yd, 'EXIT', '16:00', 'Phone battery died on site');
+    t_ok($reqId > 0 && $why === '', 'the engineer asks for the forgotten departure on the SECOND call (' . $why . ')');
+    t_eq(mp_decide($reqId, true), '', 'a manager accepts it');
+    $outA = punch_state($JM1, $Mina, $yd)['out'];
+    t_ok($outA !== null && strpos((string) $outA['flags'], 'LATE_ENTRY') !== false && strpos((string) $outA['flags'], 'VISIT') !== false,
+         '… and the departure is on the FIRST call too, marked "entered later" and "one punch" — neither call is left "departure missing"');
+    t_eq(timesheet_build($Mina, $yd, $yd)['total_minutes'], 360, 'the timesheet shows that visit day as 6 hours, not 12');
+    t_ok(!in_array('overlap', array_column(attend_anomalies($Mina, $yd, $yd), 'type'), true), 'the calls of one visit are not flagged as "jobs on the same day" overlapping');
+
     // ---- the screens and the wiring ---------------------------------------------------------------
     $box = visit_box($jb($J12), 'job');
     t_ok(strpos($box, 'Combined visit ' . $code3) !== false && strpos($box, 'Travel is claimed here') !== false && strpos($box, 'Claim travel here') !== false && strpos($box, 'Take out') !== false,
@@ -169,7 +189,7 @@ try {
     t_ok(strpos($doc, 'Combined visit') !== false && strpos($doc, 'visit_code') !== false && strpos($doc, 'claimed once') !== false, 'Docs and code agree');
 } finally {
     unset($_SESSION['visit_queue']);
-    foreach ($ids['job'] as $i) { foreach (['site_visits', 'job_visits', 'assignment_events'] as $t) { try { $pdo->prepare("DELETE FROM $t WHERE job_id=?")->execute([$i]); } catch (Throwable $e) {} } $pdo->prepare("DELETE FROM jobs WHERE id=?")->execute([$i]); }
+    foreach ($ids['job'] as $i) { foreach (['site_visits', 'job_visits', 'assignment_events', 'punch_requests'] as $t) { try { $pdo->prepare("DELETE FROM $t WHERE job_id=?")->execute([$i]); } catch (Throwable $e) {} } $pdo->prepare("DELETE FROM jobs WHERE id=?")->execute([$i]); }
     foreach ($ids['call'] as $i) $pdo->prepare("DELETE FROM calls WHERE id=?")->execute([$i]);
     foreach ($ids['ins'] as $i) $pdo->prepare("DELETE FROM inspectors WHERE id=?")->execute([$i]);
     foreach ($ids['bp'] as $i) $pdo->prepare("DELETE FROM business_partners WHERE id=?")->execute([$i]);

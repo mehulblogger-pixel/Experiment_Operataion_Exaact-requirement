@@ -30,6 +30,25 @@ function timesheet_hhmm($mins) {
     return sprintf('%dh %02dm', intdiv($mins, 60), $mins % 60);
 }
 
+// Minutes covered by a set of [in, out] periods. Overlapping periods count once: on a combined
+// visit one arrival and one departure are recorded on every call (owner, 6 Dec 2026), and a
+// person cannot be on two sites at the same minute.
+function timesheet_covered_minutes(array $periods) {
+    $iv = [];
+    foreach ($periods as [$in, $out]) {
+        $a = strtotime((string)$in); $b = strtotime((string)$out);
+        if ($a !== false && $b !== false && $b > $a) $iv[] = [$a, $b];
+    }
+    usort($iv, fn($x, $y) => $x[0] <=> $y[0]);
+    $sec = 0; $cur = null;
+    foreach ($iv as $p) {
+        if ($cur === null) { $cur = $p; continue; }
+        if ($p[0] <= $cur[1]) { if ($p[1] > $cur[1]) $cur[1] = $p[1]; }
+        else { $sec += $cur[1] - $cur[0]; $cur = $p; }
+    }
+    if ($cur !== null) $sec += $cur[1] - $cur[0];
+    return (int)round($sec / 60);
+}
 // Build the daily timesheet for one inspector between two YYYY-MM-DD dates.
 // Returns ['rows'=>[...], 'total_minutes','total_jobs','days_on_site','days_att'].
 function timesheet_build($inspectorId, $from, $to) {
@@ -57,13 +76,14 @@ function timesheet_build($inspectorId, $from, $to) {
     sort($days);
     $rows = []; $totMin = 0; $totJobs = 0; $onSite = 0;
     foreach ($days as $d) {
-        $jobs = $byDay[$d] ?? []; $mins = 0; $firstIn = null; $lastOut = null; $codes = []; $late = false;
+        $jobs = $byDay[$d] ?? []; $firstIn = null; $lastOut = null; $codes = []; $late = false; $periods = [];
         foreach ($jobs as $j) {
             $codes[] = $j['code']; if (!empty($j['late'])) $late = true;
-            if ($j['in'] && $j['out']) { $m = (int)round((strtotime($j['out']) - strtotime($j['in'])) / 60); if ($m > 0) $mins += $m; }
+            if ($j['in'] && $j['out']) $periods[] = [$j['in'], $j['out']];
             if ($j['in'] && ($firstIn === null || $j['in'] < $firstIn)) $firstIn = $j['in'];
             if ($j['out'] && ($lastOut === null || $j['out'] > $lastOut)) $lastOut = $j['out'];
         }
+        $mins = timesheet_covered_minutes($periods);
         $rows[] = ['date' => $d, 'jobs' => $codes, 'in' => $firstIn, 'out' => $lastOut, 'minutes' => $mins,
                    'status' => $att[$d] ?? ($jobs ? 'ONSITE' : ''), 'incomplete' => ($jobs && $mins === 0), 'late' => $late];
         $totMin += $mins; $totJobs += count($jobs); if ($mins > 0) $onSite++;
@@ -104,8 +124,14 @@ function attend_anomalies($inspectorId, $from, $to) {
     $cap = function_exists('hours_cap') ? hours_cap() : 8.5;
 
     // 1) Impossible timing, missing check-out, overlapping jobs — from the presence pairs.
+    //    The calls of one combined visit are one place on that day, not an overlap.
+    $visitOf = [];
+    $jids = []; foreach ($byDay as $jobs) foreach (array_keys($jobs) as $jid) $jids[(int)$jid] = true;
+    if ($jids) { try { foreach (ops_all("SELECT id, visit_code FROM jobs WHERE id IN (" . implode(',', array_keys($jids)) . ")") ?: [] as $r)
+        if (trim((string)$r['visit_code']) !== '') $visitOf[(int)$r['id']] = (string)$r['visit_code']; } catch (Throwable $e) {} }
     foreach ($byDay as $d => $jobs) {
-        if (count($jobs) > 1) $add($d, 'overlap', count($jobs) . ' jobs on the same day');
+        $places = []; foreach (array_keys($jobs) as $jid) $places[$visitOf[(int)$jid] ?? ('J' . (int)$jid)] = true;
+        if (count($places) > 1) $add($d, 'overlap', count($jobs) . ' jobs on the same day');
         foreach ($jobs as $p) {
             if ($p['in'] && $p['out'] && strtotime($p['out']) < strtotime($p['in']))
                 $add($d, 'impossible', 'check-out ' . substr($p['out'], 11, 5) . ' is before check-in ' . substr($p['in'], 11, 5));

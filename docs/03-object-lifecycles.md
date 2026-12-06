@@ -222,7 +222,9 @@ its own lifecycle exactly as before (`lib/visit.php`).
   deputation offers the deputations that qualify.
 - **One punch.** The engineer checks in and out once; the arrival / departure is copied to the other
   deputations of the visit that are theirs and due that day, each copy marked "One punch for combined
-  visit V-…". A deputation whose day it is not gets no copy.
+  visit V-…". A deputation whose day it is not gets no copy. A missed arrival or departure a manager
+  accepts later is copied the same way, for its own day. The timesheet counts the time on site once
+  (overlapping periods are not added up), and the calls of one visit are not flagged as overlapping.
 - **The journey is claimed once (D2).** It starts on the first call; the coordinator may move it to
   another live call of the visit. An expense day on any other call of the visit takes no travel line.
 - **When the travel call is cancelled or taken out (Q4).** One live call left → the travel moves to

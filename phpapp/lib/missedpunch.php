@@ -182,6 +182,9 @@ function mp_decide($reqId, $accept, $why = '') {
         ->execute([(int)$r['job_id'], (int)$r['inspector_id'], $r['kind'], $at, 'LATE_ENTRY', mb_substr((string)$r['reason'], 0, 400),
                    (string)$r['asked_by'], $now, (int)$r['id']]);
     $svId = (int)db()->lastInsertId();
+    //  Combined visit (owner, 6 Dec 2026): one arrival / departure counts for every call of the visit
+    //  that was the engineer's that day — the accepted punch too, marked "entered later" on each.
+    if (function_exists('visit_punch_fanout')) { try { visit_punch_fanout((int)$r['job_id'], (int)$r['inspector_id'], (string)$r['kind'], $svId); } catch (Throwable $e) {} }
     db()->prepare("UPDATE punch_requests SET status='ACCEPTED', decided_by=?, decided_by_id=?, decided_at=?, site_visit_id=? WHERE id=? AND status='PENDING'")
         ->execute([$who, (int)($u['id'] ?? 0) ?: null, $now, $svId, (int)$r['id']]);
     if (function_exists('act_log'))
