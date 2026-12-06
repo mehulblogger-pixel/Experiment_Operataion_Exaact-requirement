@@ -229,6 +229,26 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   line, or taking the lines from the quotation again sums the amounts before GST; the contract value rolled up
   from its POs is therefore before GST too. Values stored before this rule are not changed here.
 
+### Owner, 6 Dec 2026 — leave for a range, half day, contracts with GST
+
+**No status is added and none is changed.**
+
+- **A range of days.** Availability marks a day kind (On leave, Half day, Training, In office, Work from home,
+  On travel — or Available, which takes the marks off) for every day From … To … in one go, also in advance.
+  Each day is the same one-row mark as before (`inspector_day_status`); a To before the From, or more than a
+  year (a typing-slip guard), is refused.
+- **Leave on a day already allocated.** The leave is saved. The deputation is not changed by itself: its
+  executing office's coordinator sees "JOB-… — <engineer> on leave on <date>, change the engineer" in "Your
+  pending tasks" and on the Coordinator Home until the engineer is changed for those days (Change engineer)
+  or the leave is taken off. It is read live (`leave_allocation_clashes()`), so nothing has to be cleared; a
+  closed, cancelled, released or declined deputation raises nothing.
+- **Half day.** A day marked Half day takes bookings only up to the half-day hours — the person's own figure,
+  else Settings → "Hours on the half day" (`half_day_hours`); a full-day booking (no hours typed) is refused
+  that day (`inspector_day_fits()` → `inspector_day_cap()`).
+- **Contracts whose value may include GST.** A contract is listed for Finance when its PO lines carry GST and
+  either the contract value equals its POs' totals with GST or a PO's own value does. Nothing changes by
+  itself; the value is corrected through the normal amendment (two signatures), the old figure kept.
+
 ### Combined visit — several calls at one vendor, one trip (owner, 5–6 Dec 2026; D1–D3, Q1–Q4)
 
 **No status is added and none is changed.** A combined visit is not a new object with its own

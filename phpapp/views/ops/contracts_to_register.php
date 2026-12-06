@@ -9,13 +9,17 @@
 //      the quotation, which Accounts can open.
 //  Behind the right Accounts already hold (crm.contract.register). It shows about a
 //  deal only what the dashboard already showed them: reference, name, customer, value.
-$deals = $deals ?? []; $quotes = $quotes ?? []; $offices = $offices ?? [];
+$deals = $deals ?? []; $quotes = $quotes ?? []; $offices = $offices ?? []; $gstRows = $gstRows ?? [];
 $total = count($deals) + count($quotes);
 ?>
 <div class="master-head">
   <div><h1>Contracts to register</h1>
     <p class="sub" style="margin:2px 0 0;max-width:760px">Won business waiting for its contract number. After you register one, the message tells you who approves it next.</p></div>
 </div>
+
+<?php if ($gstRows): ?>
+  <div class="msg msg-warning" style="margin-top:12px"><b><?= count($gstRows) ?></b> contract<?= count($gstRows) === 1 ? '' : 's' ?> whose value may include GST — <a href="#gst">see the list below</a>.</div>
+<?php endif; ?>
 
 <?php if (!$total): ?>
   <div class="panel" style="margin-top:16px"><p style="margin:0">Nothing is waiting. Every won <?= e(Tl('quote')) ?> and every won deal handed to Accounts has its contract number.</p></div>
@@ -82,6 +86,35 @@ $total = count($deals) + count($quotes);
             <td class="num"><?= e(fmoney($q['total_amount'])) ?></td>
             <td class="muted" style="font-size:12.5px"><?= trim((string)($q['accepted_date'] ?? '')) !== '' ? e(fdate(substr((string)$q['accepted_date'], 0, 10))) : '—' ?></td>
             <td class="num"><a class="btn small" href="/quote?id=<?= (int)$q['id'] ?>#contract">Open &amp; register</a></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<?php //  Owner, 6 Dec 2026 (G-h): "No GST is at all included anywhere." Values saved before that rule
+      //  may still carry GST. Listed here for Finance to check; each is corrected through the normal
+      //  amendment on the contract (Edit contract → reason → two signatures). Nothing changes by itself.
+  if ($gstRows): ?>
+<section aria-labelledby="ctr-gst" id="gst" style="margin-top:20px">
+  <h2 class="tab-sub" id="ctr-gst" style="margin:0 0 4px">Contracts whose value may include GST <span class="muted">(<?= count($gstRows) ?>)</span></h2>
+  <p class="sub" style="margin:0 0 10px">A contract's value is before GST. These were saved with the GST in — check each and correct it on the contract with <b>Edit contract</b>: the change is an amendment with a reason and the usual signatures. Nothing is changed until you do.</p>
+  <div class="panel" style="padding:0;overflow:hidden">
+    <div class="dt-scroll">
+      <table class="dt">
+        <thead><tr><th>Contract</th><th><?= e(TH('client')) ?></th><th class="num">Value now</th><th class="num">Before GST</th><th>Why it is listed</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($gstRows as $g): ?>
+          <tr>
+            <td><b><?= e($g['contract_number'] ?: '—') ?></b><?= trim((string)$g['title']) !== '' ? '<div class="muted" style="font-size:12.5px">' . e($g['title']) . '</div>' : '' ?></td>
+            <td><?= e($g['client_name'] ?: '—') ?></td>
+            <td class="num"><?= e(fmoney($g['value'])) ?></td>
+            <td class="num"><?= e(fmoney($g['before_gst'])) ?></td>
+            <td class="muted" style="font-size:12.5px"><?= implode('<br>', array_map('e', $g['why'])) ?></td>
+            <td class="num"><a class="btn small" href="/contract?id=<?= (int)$g['id'] ?>">Open &amp; correct</a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

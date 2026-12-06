@@ -53,6 +53,10 @@ if (function_exists('mp_waiting_for_me')) { $mpW = 0; try { $mpW = count(mp_wait
 //  calls are left — somebody has to pick the call the journey is claimed on. Shown only when there is one.
 if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_travel_to_pick(); } catch (Throwable $e) {}
     if ($vtp) array_unshift($actions, ['swap', 'Combined visit — pick the ' . Tl('call') . ' that carries the travel', count($vtp), 'warn', '/job?id=' . (int)$vtp[0]['job_id'] . '#visit']); }
+//  Owner, 6 Dec 2026 (d): an engineer marked on leave on a day he is already allocated —
+//  "JOB-… — <engineer> on leave on <date>, change the engineer", on top until it is sorted.
+if (function_exists('leave_clashes_for_me')) { $lvC = []; try { $lvC = leave_clashes_for_me(); } catch (Throwable $e) {}
+    foreach (array_reverse($lvC) as $lc) array_unshift($actions, ['users', leave_clash_text($lc), count($lc['dates']), 'bad', leave_clash_link($lc)]); }
 $actionList = function ($max = 99) use ($actions) {
     $rows = array_filter($actions, fn($a) => $a[2] > 0); $tot = count($rows);
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';

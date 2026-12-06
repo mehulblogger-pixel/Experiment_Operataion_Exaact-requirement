@@ -62,6 +62,7 @@
           . ($dis ? ' disabled title="Another office — their own office sets their day"' : '') . '>';
       foreach ($opts as $k => $lbl) { if ($k === 'ON_JOB' && !$r['manual']) continue; $h .= '<option value="' . e($k) . '"' . ($eff === $k ? ' selected' : '') . '>' . e($lbl) . '</option>'; }
       $h .= '</select>';
+      if (!$dis) $h .= '<a class="sxw-bt" href="' . e($href(['mark' => $id])) . '#rcRange" title="Mark leave or another day for several days">Several days</a>';
     }
     if ($canAlloc) $h .= '<a class="sxw-bt' . ($eff === 'AVAILABLE' ? ' p' : '') . '" href="' . e($href(['alloc' => $id])) . '#rcAlloc">' . rec_icon('users', 's') . 'Allocate</a>';
     return $h . '</div></div>';
@@ -210,6 +211,38 @@
     <?php foreach ($list as $r) echo $card($r, true); ?>
   <?php endforeach; ?>
 <?php rec_card_close(); ?>
+<?php endif; ?>
+
+<?php //  Owner, 6 Dec 2026 — mark a day kind for a From … To … range in one go (leave in advance, a
+      //  training week, travel). Same handler and gate as the per-person Set status; only people
+      //  whose day you may set are offered. Leave on a day already allocated is saved, and the
+      //  deputation goes to its coordinator's pending tasks to change the engineer.
+  $markable = array_values(array_filter($allRows ?? $rows, fn($r) => !function_exists('availability_can_set') || availability_can_set((int)$r['id'])));
+  usort($markable, fn($a, $b) => strcasecmp((string)$a['name'], (string)$b['name']));
+  $markFor = (int)($markFor ?? 0);
+  if ($markable): ?>
+<details class="sxw-fold" id="rcRange"<?= $markFor ? ' open' : '' ?>><summary><span class="x">Mark leave or another day for several days — From … To …</span><?= rec_icon('down', 's chev') ?></summary>
+  <div class="fb">
+    <form method="post" action="/availability" class="rc-f" style="margin-top:10px">
+      <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+      <input type="hidden" name="day" value="<?= e($day) ?>"><input type="hidden" name="range" value="1">
+      <label><?= e(T('engineer')) ?><select name="inspector_id" required>
+        <option value="">— pick —</option>
+        <?php foreach ($markable as $r): ?><option value="<?= (int)$r['id'] ?>"<?= (int)$r['id'] === $markFor ? ' selected' : '' ?>><?= e($r['name']) ?><?= $r['emp_code'] ? ' (' . e($r['emp_code']) . ')' : '' ?></option><?php endforeach; ?>
+      </select></label>
+      <label>Mark as<select name="status">
+        <?php foreach ($opts as $k => $lbl): if ($k === 'ON_JOB') continue; ?>
+          <option value="<?= e($k) ?>"<?= $k === 'LEAVE' ? ' selected' : '' ?>><?= e($k === 'AVAILABLE' ? 'Available — take the marks off' : $lbl) ?></option>
+        <?php endforeach; ?>
+      </select></label>
+      <label>From<input type="date" name="from" value="<?= e($day) ?>" required></label>
+      <label>To<input type="date" name="to" value="<?= e($day) ?>" required></label>
+      <label>Note<input type="text" name="note" maxlength="200" placeholder="optional — e.g. family function"></label>
+      <button class="sxw-bt p" type="submit">Save for these days</button>
+    </form>
+    <p class="rc-note">Every day from From to To is marked. An <?= e(Tl('engineer')) ?> on leave cannot be booked on those days. If they are already allocated on one of them, the leave is still saved and the <?= e(Tl('job')) ?> goes to the coordinator's pending tasks to change the <?= e(Tl('engineer')) ?>. A half day can be booked only up to the half-day hours in Settings.</p>
+  </div>
+</details>
 <?php endif; ?>
 
 <details class="sxw-fold" id="rcFreeBoth"><summary><span class="x">Free to allocate — free <?= $isToday ? 'today' : 'this day' ?> <em>and</em> tomorrow (<?= e(fdate($tomorrow)) ?>) · <?= count($freeBoth) ?></span><?= rec_icon('down', 's chev') ?></summary>
@@ -367,6 +400,7 @@
         .then(function(r){ return r.json(); })
         .then(function(d){
           if (d && d.ok === false) { alert(d.error || 'Not changed.'); return; }
+          if (d && d.warn) alert(d.warn);
           var pill = document.getElementById('av-pill-'+id);
           pill.textContent = d.label || labels[status] || status;
           pill.className = 'pill ' + (tones[status] || 'p-mut');

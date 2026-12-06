@@ -227,6 +227,17 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   `opp_commercial_links()`). (2) Nobody — the double-booking override included (`competence_can_override()`)
   — may book an engineer on a day he is on leave. Who may mark leave on Availability is unchanged
   (`can_manage_availability()`). Saving a ₹0 inspection call and the GST-free PO value are rules, not rights.
+  **Owner, 6 Dec 2026 — leave for a range, half day, contracts with GST (D, G-h). No permission is added or widened.** (1) Marking a day kind for a **From … To …**
+  range on Availability (`availability_mark_days()`) is the same act as Set status, through the same handler
+  and gates: `can_manage_availability()` to open the board, `availability_can_set()` (own office's people only)
+  for each person. (2) Leave on a day already allocated is saved; the deputation is shown in "Your pending
+  tasks" and on the Coordinator Home only to whoever may already allocate it — `job_allocate_role_can()` +
+  `scope_allows()` on its executing office (`leave_clashes_for_me()`), or the Master Admin. It grants no new
+  action: the fix is the existing Change engineer. (3) A Half day takes bookings only up to the half-day hours —
+  a rule, not a right. (4) Finance's list "Contracts whose value may include GST"
+  (`contracts_value_may_include_gst()`) is on `/contracts-to-register`, behind the right that screen already
+  needs (`crm.contract.register` or master) and the contract register's office scope. It is read-only; the
+  correction is the existing amendment (Edit contract → endorse → approve).
   **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026: "there is no option
   to combine the two inspection calls either of same or different client at the same manufacturer or
   vendor"; answers D1–D3, Q1–Q4). No permission is added and none is widened.** **(1) Who may combine,

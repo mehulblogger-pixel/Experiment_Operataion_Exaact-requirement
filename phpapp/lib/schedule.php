@@ -678,15 +678,39 @@ function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0, $shif
     $all = inspector_day_load($inspectorId, $exceptJobId);
     if (function_exists('sp_rest_clash') && ($rest = sp_rest_clash($all, $date, $shift)) !== '') return $rest;
     $L = $all[substr((string) $date, 0, 10)] ?? null;
-    if (!$L) return '';
-    $max = day_book_hours_max(); $n = day_book_calls_max();
+    //  Owner, 6 Dec 2026 (e): a day marked "Half day" on Availability holds only the half-day hours
+    //  (Settings → "Hours on the half day", or the person's own figure) — not the full day.
+    [$max, $half] = inspector_day_cap($inspectorId, $date);
+    if (!$L) return ($half && (float) $hours > $max + 0.001)
+        ? 'on a half day — at most ' . hrs_txt($max) . ' can be booked that day; this needs ' . hrs_txt($hours) . ' (type the hours a day, or pick another date)' : '';
+    $n = day_book_calls_max();
     $list = implode(', ', array_map(fn($c, $h) => $c . ' ' . hrs_txt($h), array_keys($L['jobs']), $L['jobs']));
     if (count($L['jobs']) + 1 > $n)
         return 'already on ' . count($L['jobs']) . ' ' . Tlp('call') . ' that day (' . $list . ') — at most ' . $n . ' a day';
     if ($L['hours'] + (float) $hours > $max + 0.001)
         return 'already ' . hrs_txt($L['hours']) . ' booked that day (' . $list . '); this needs ' . hrs_txt($hours)
-             . ' and a day holds ' . hrs_txt($max) . ' — ' . hrs_txt(max(0, $max - $L['hours'])) . ' left';
+             . ' and ' . ($half ? 'this half day' : 'a day') . ' holds ' . hrs_txt($max) . ' — ' . hrs_txt(max(0, $max - $L['hours'])) . ' left';
     return '';
+}
+//  How many hours this engineer's $date holds: [hours, true when it is a marked half day].
+//  A full day is the booking limit (day_book_hours_max()); a day marked "Half day" on
+//  Availability holds the half-day hours instead — the person's own (users.half_day_hours)
+//  or the company's (Settings, half_day_hours), never more than a full day.
+function inspector_day_cap($inspectorId, $date) {
+    $max = day_book_hours_max();
+    try {
+        $st = ops_one("SELECT status FROM inspector_day_status WHERE inspector_id=? AND day=?", [(int) $inspectorId, substr((string) $date, 0, 10)]);
+        if ($st && strtoupper((string) $st['status']) === 'HALF_DAY') return [min($max, inspector_half_day_hours($inspectorId)), true];
+    } catch (Throwable $e) {}
+    return [$max, false];
+}
+//  The half-day hours for an engineer: his login's own figure, else the company setting.
+function inspector_half_day_hours($inspectorId) {
+    $u = null;
+    try { $u = ops_one("SELECT half_day_hours FROM users WHERE inspector_id=? AND COALESCE(half_day_hours,0)>0 ORDER BY id LIMIT 1", [(int) $inspectorId]); } catch (Throwable $e) {}
+    if (function_exists('person_half_day_hours')) return (float) person_half_day_hours($u ?: []);
+    $v = (float) (function_exists('setting_get') ? setting_get('half_day_hours', 4) : 4);
+    return $v > 0 ? $v : 4.0;
 }
 
 //  '' when the engineer is not on leave that day; otherwise the sentence that says so.
@@ -701,6 +725,64 @@ function inspector_leave_on($inspectorId, $date) {
     } catch (Throwable $e) {}
     return '';
 }
+//  Owner, 6 Dec 2026 (d): leave marked on a day the engineer is ALREADY allocated. The leave is
+//  saved; the deputation is listed for the coordinator of its executing office ("Your pending
+//  tasks", Coordinator Home) until the engineer is changed for that day (Change engineer hands the
+//  day to someone else) or the leave is taken off. Read live, so nothing has to be cleared.
+//  Leave from $from (default today) on; one row per deputation and engineer, with the dates.
+function leave_allocation_clashes($inspectorId = 0, $from = null, $to = null) {
+    $w = "UPPER(COALESCE(s.status,''))='LEAVE' AND s.day>=?"; $args = [$from ?: date('Y-m-d')];
+    if ($to)          { $w .= " AND s.day<=?"; $args[] = substr((string)$to, 0, 10); }
+    if ($inspectorId) { $w .= " AND s.inspector_id=?"; $args[] = (int)$inspectorId; }
+    $leave = [];
+    try { foreach (ops_all("SELECT s.inspector_id, s.day FROM inspector_day_status s WHERE $w", $args) ?: [] as $r) $leave[(int)$r['inspector_id']][substr((string)$r['day'], 0, 10)] = true; }
+    catch (Throwable $e) { return []; }
+    $out = [];
+    $hit = function ($j, $insp, $d) use (&$out) {
+        $k = (int)$j['id'] . ':' . $insp;
+        if (!isset($out[$k])) $out[$k] = ['job_id' => (int)$j['id'], 'job_code' => (string)$j['job_code'], 'call_id' => (int)($j['call_id'] ?? 0),
+            'executing_office_id' => $j['executing_office_id'] ?? null, 'sbu' => $j['sbu'] ?? null, 'inspector_id' => (int)$insp, 'inspector_name' => '', 'dates' => []];
+        $out[$k]['dates'][$d] = $d;
+    };
+    $holds = function_exists('res_job_holds_sql') ? ' AND ' . res_job_holds_sql('j.') : '';
+    foreach ($leave as $insp => $days) {
+        try {
+            foreach (ops_all("SELECT j.* FROM jobs j WHERE j.inspector_id=? AND COALESCE(j.closed_flag,0)=0$holds", [$insp]) ?: [] as $j) {
+                $handed = sched_days_handed_over((int)$j['id'], $insp);          // days another engineer covers
+                foreach (sched_resolve($j, $j['executing_office_id'] ?? null)['dates'] as $d) if (isset($days[$d]) && !isset($handed[$d])) $hit($j, $insp, $d);
+            }
+        } catch (Throwable $e) {}
+        try {   //  a day of another deputation handed to him (Change engineer / Add an engineer)
+            foreach (ops_all("SELECT v.visit_date AS leave_visit_day, j.* FROM job_visits v JOIN jobs j ON j.id=v.job_id
+                              WHERE v.inspector_id=? AND COALESCE(j.closed_flag,0)=0$holds", [$insp]) ?: [] as $j) {
+                $d = substr((string)$j['leave_visit_day'], 0, 10); if (isset($days[$d])) $hit($j, $insp, $d);
+            }
+        } catch (Throwable $e) {}
+    }
+    foreach ($out as &$o) {
+        ksort($o['dates']); $o['dates'] = array_values($o['dates']);
+        $o['inspector_name'] = (string)(ops_val("SELECT name FROM inspectors WHERE id=?", [$o['inspector_id']]) ?: '');
+    }
+    unset($o);
+    usort($out, fn($a, $b) => strcmp($a['dates'][0], $b['dates'][0]) ?: strcmp($a['job_code'], $b['job_code']));
+    return $out;
+}
+//  The clashes the signed-in person must act on: those of deputations their office carries out,
+//  for whoever may allocate (the executing office's coordinator; the Master Admin sees all).
+function leave_clashes_for_me() {
+    $master = function_exists('is_master') && is_master();
+    if (!$master && !(function_exists('job_allocate_role_can') && job_allocate_role_can())) return [];
+    return array_values(array_filter(leave_allocation_clashes(), fn($c) => $master || scope_allows($c['executing_office_id'], $c['sbu'])));
+}
+//  "JOB-0042 — Ravi on leave on 10 Dec 2026, change the engineer"
+function leave_clash_text($c) {
+    $ds = array_map(fn($d) => function_exists('fdate') ? fdate($d) : $d, array_slice($c['dates'], 0, 4));
+    $more = count($c['dates']) - count($ds);
+    return $c['job_code'] . ' — ' . ($c['inspector_name'] !== '' ? $c['inspector_name'] : 'the ' . Tl('engineer')) . ' on leave on ' . implode(', ', $ds)
+         . ($more > 0 ? ' and ' . $more . ' more day' . ($more === 1 ? '' : 's') : '') . ', change the ' . Tl('engineer');
+}
+function leave_clash_link($c) { return '/job?id=' . (int)$c['job_id'] . '#plan'; }
+
 // What the engineer is already doing on a date: another job, or a day marked
 // off. Returns '' when the day is free. With $hours (the new deputation's hours
 // a day) a part-booked day that still has room counts as free (owner, 29 Nov 2026);
@@ -712,7 +794,8 @@ function inspector_busy_on($inspectorId, $date, $exceptJobId = 0, $hours = null,
     try {
         $st = ops_one("SELECT status, note FROM inspector_day_status WHERE inspector_id=? AND day=?",
                       [$inspectorId, $date]);
-        if ($st && strtoupper((string)$st['status']) !== 'AVAILABLE')
+        //  A half day with the hours known is a part day: the hours decide (inspector_day_fits()).
+        if ($st && strtoupper((string)$st['status']) !== 'AVAILABLE' && !($hours !== null && strtoupper((string)$st['status']) === 'HALF_DAY'))
             return trim((string)($st['note'] ?: $st['status']));
     } catch (Throwable $e) {}
     if ($hours !== null) return inspector_day_fits($inspectorId, $date, (float) $hours, $exceptJobId, $shift);
@@ -753,7 +836,7 @@ function sched_availability($dates, $inspectorId, $exceptJobId = 0, $officeId = 
             'free'    => $busy === '',
             //  A part-booked day that still has room: what is on it already.
             'booked'  => ($L && $busy === '') ? 'also ' . implode(', ', array_map(fn($c, $h) => $c . ' ' . hrs_txt($h), array_keys($L['jobs']), $L['jobs']))
-                                                . ' — ' . hrs_txt(max(0, day_book_hours_max() - $L['hours'] - (float) $hours)) . ' left after this' : '',
+                                                . ' — ' . hrs_txt(max(0, inspector_day_cap($inspectorId, $d)[0] - $L['hours'] - (float) $hours)) . ' left after this' : '',
         ];
     }
     return $out;
