@@ -231,6 +231,14 @@ its own lifecycle exactly as before (`lib/visit.php`).
   remaining clients do not pay travel, the journey is still claimed once on the picked call and no
   client is charged for it — it is our cost. There is no "claimed in advance" case: an expense can be
   entered only for a day already worked and closed.
+- **A visit of several days — the journey day by day.** Only the calls of the visit worked on a
+  given day share that day's journey: it is claimed on the travel call when that call is worked that
+  day; on a day the travel call is not worked, on the first call of the visit worked that day; a call
+  that is the only one of the visit on a day claims its own journey as usual.
+- **An engineer or a date changes afterwards.** A combined visit is one engineer on a shared day. A
+  call whose engineer is changed, or which is moved to a day it no longer shares with the travel call
+  (Change engineer, Change dates …), leaves the visit by itself — History says why — and is an
+  ordinary call again; it can be linked again when it matches (`visit_misfits()` / `visit_tidy()`).
 - **Taking a call out / what is left.** A call taken out keeps its engineer, dates and report. A
   visit left with one live call is an ordinary single call again (no visit box); its number stays on
   the record. Every link, take-out and travel move is written to the deputation's History.

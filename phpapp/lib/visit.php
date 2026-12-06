@@ -72,9 +72,32 @@ function visit_eq($col, $n, array &$params) {
 //  The travel rule, applied: exactly one live deputation carries the journey; with one
 //  live deputation left it is that one; with several and none marked, nobody (the
 //  coordinator is asked). A visit left with a single deputation is no longer a visit.
+//  A member that no longer matches the visit: another engineer than the call it is measured
+//  against, or no day in common with it. Returns [job, why] pairs. The measure is the live
+//  call that carries the travel, else the first live call.
+function visit_misfits(array $jobs) {
+    $live = array_values(array_filter($jobs, 'visit_job_live')); if (count($live) < 2) return [];
+    $ref = $live[0]; foreach ($live as $j) if (!empty($j['visit_travel'])) { $ref = $j; break; }
+    $refDays = visit_dates($ref); $out = [];
+    foreach ($live as $j) {
+        if ((int)$j['id'] === (int)$ref['id']) continue;
+        if ((int)$j['inspector_id'] !== (int)$ref['inspector_id']) $out[] = [$j, 'its ' . Tl('engineer') . ' is no longer the one doing the visit'];
+        elseif ($refDays && !array_intersect($refDays, visit_dates($j))) $out[] = [$j, 'it no longer shares a day with the visit'];
+    }
+    return $out;
+}
 function visit_tidy($code) {
     $jobs = visit_jobs($code); if (!$jobs) return;
     $pdo = db();
+    //  A combined visit is one engineer on a shared day. A call whose engineer or dates were
+    //  changed afterwards (Change engineer, Change dates …) is an ordinary call again — it
+    //  leaves the visit by itself, with the reason in History; it can be linked again.
+    $gone = visit_misfits($jobs);
+    foreach ($gone as [$j, $why]) {
+        $pdo->prepare("UPDATE jobs SET visit_code='', visit_travel=0 WHERE id=?")->execute([(int)$j['id']]);
+        if (function_exists('act_log')) { try { act_log('JOB', (int)$j['id'], 'SYSTEM', 'Taken out of combined visit ' . $code . ' — ' . $why . '. Link it again if it still belongs.', ['auto' => 1]); } catch (Throwable $e) {} }
+    }
+    if ($gone) { $jobs = visit_jobs($code); if (!$jobs) return; }
     if (count($jobs) === 1) { $pdo->prepare("UPDATE jobs SET visit_code='', visit_travel=0 WHERE id=?")->execute([(int)$jobs[0]['id']]); return; }
     $live = array_values(array_filter($jobs, 'visit_job_live'));
     $marked = array_values(array_filter($live, fn($j) => !empty($j['visit_travel'])));
@@ -90,6 +113,10 @@ function visit_info($job) {
     visit_migrate();
     $code = trim((string)($job['visit_code'] ?? '')); if ($code === '') return null;
     $jobs = visit_jobs($code); if (count($jobs) < 2) return null;
+    if (visit_misfits($jobs)) {      // an engineer or a date changed since it was combined
+        visit_tidy($code); $jobs = visit_jobs($code);
+        if (count($jobs) < 2 || !in_array((int)($job['id'] ?? 0), array_map(fn($j) => (int)$j['id'], $jobs), true)) return null;
+    }
     $live = array_values(array_filter($jobs, 'visit_job_live'));
     //  One live call left (the others cancelled): to the people using it this is an ordinary
     //  single call again — no visit box, no pick. Its number stays on the record for History.
@@ -166,8 +193,29 @@ function visit_travel_claimed($jobId) {
     catch (Throwable $e) { return false; }
 }
 //  The journey is claimed once: '' when this deputation may carry a travel line, else why not.
-function visit_travel_block($job) {
+//  Who works this deputation on that day: the day's own engineer where the day plan names one
+//  (a reliever for some days), else the deputation's engineer.
+function visit_worker_on($job, $date) {
+    try { $r = ops_one("SELECT inspector_id FROM job_visits WHERE job_id=? AND substr(visit_date,1,10)=? AND COALESCE(inspector_id,0)>0 ORDER BY id LIMIT 1", [(int)$job['id'], substr((string)$date, 0, 10)]);
+          if ($r) return (int)$r['inspector_id']; } catch (Throwable $e) {}
+    return (int)($job['inspector_id'] ?? 0);
+}
+function visit_travel_block($job, $date = '', $insId = 0) {
     $v = visit_info($job); if (!$v) return '';
+    $date = substr((string)$date, 0, 10);
+    if ($date !== '') {
+        //  Day by day: only the calls of the visit worked on THAT day BY THE SAME PERSON share its
+        //  journey (a reliever who came for one call made his own journey).
+        $me = (int)$insId ?: visit_worker_on($job, $date);
+        $that = array_values(array_filter($v['live'], fn($j) => in_array($date, visit_dates($j), true) && visit_worker_on($j, $date) === $me));
+        $mineThatDay = false; foreach ($that as $j) if ((int)$j['id'] === (int)$job['id']) $mineThatDay = true;
+        if (!$mineThatDay || count($that) < 2) return '';                   // the only call of the visit that day: its own journey
+        $car = null; foreach ($that as $j) if (!empty($j['visit_travel'])) { $car = $j; break; }
+        if (!$car && $v['travel']) $car = $that[0];                         // the travel call is not there that day: the first call that is
+        if ($car) return (int)$car['id'] === (int)$job['id'] ? ''
+            : 'The journey for combined visit ' . $v['code'] . ' is claimed once, on ' . $car['job_code'] . ' (' . $car['call_code'] . '). Leave the travel empty here.';
+        return 'The coordinator has not picked which ' . Tl('call') . ' of combined visit ' . $v['code'] . ' carries the travel yet. Ask them, then claim the journey there.';
+    }
     if (!empty($job['visit_travel'])) return '';
     if ($v['travel']) return 'The journey for combined visit ' . $v['code'] . ' is claimed once, on ' . $v['travel']['job_code'] . ' (' . $v['travel']['call_code'] . '). Leave the travel empty here.';
     return 'The coordinator has not picked which ' . Tl('call') . ' of combined visit ' . $v['code'] . ' carries the travel yet. Ask them, then claim the journey there.';

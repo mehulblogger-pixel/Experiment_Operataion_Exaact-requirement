@@ -135,7 +135,9 @@ and may counter it.
   choose another with **Claim travel here**. If that call is cancelled or taken out: one call left →
   the travel moves to it by itself; several left → "Your pending tasks" asks you to pick. **Take
   out** removes one call from the visit; it keeps its engineer, dates and report. Each client is
-  billed as sold and each call has its own report.
+  billed as sold and each call has its own report. If you later change the engineer or the day of
+  one call so that it no longer matches the others, that call leaves the visit by itself (its
+  History says why) — link it again once it matches.
 - **Change dates (owner, 5 Dec 2026).** The card has one **Change dates** button; its drop-down
   holds Extend · Suspend · Resume · End early. *Suspend*: a day is not possible → "do it later"
   (pre-selected; the number of days stays, e.g. 8 · 9 · 10 Dec → 8 · 10 · 11 Dec) or "drop it"; or

@@ -124,13 +124,41 @@ try {
     $punch($J15, 'ENTRY');
     t_eq(visit_punch_fanout($J15, $Sunil, 'ENTRY'), 0, 'a deputation that is on no visit punches only for itself');
 
+    // ---- afterwards: an engineer or a date changes — the call leaves the visit by itself ------------
+    $Anil = $mkI("Anil $tag"); $dx = date('Y-m-d', strtotime($d1 . ' +14 day')); $dy = date('Y-m-d', strtotime($d1 . ' +15 day')); $dz = date('Y-m-d', strtotime($d1 . ' +16 day'));
+    $JA = $mkJ($mkC($Kesar, $Vend, $dx), $Anil, $dx); $JB = $mkJ($mkC($Narm, $Vend, $dx), $Anil, $dx); $JC = $mkJ($mkC($Narm, $Vend, $dx), $Anil, $dx);
+    [$code4, $err] = visit_link([$JA, $JB, $JC]);
+    $pdo->prepare("UPDATE jobs SET inspector_id=? WHERE id=?")->execute([$Sunil, $JC]);                      // Change engineer on one call
+    $v4 = visit_info($jb($JA));
+    t_ok($err === '' && $v4 && count($v4['live']) === 2 && trim((string) $jb($JC)['visit_code']) === '', 'a call whose engineer was changed leaves the visit by itself; the other two stay');
+    t_ok(visit_info($jb($JC)) === null && visit_travel_block($jb($JC), $dx) === '', '… and it claims its own journey again');
+    $pdo->prepare("UPDATE jobs SET scheduled_date=?, inspection_start_date=?, inspection_end_date=?, inspection_dates=? WHERE id=?")->execute([$dz, $dz, $dz, $dz, $JB]);   // Change dates on another
+    t_ok(visit_info($jb($JA)) === null && trim((string) $jb($JA)['visit_code']) === '' && trim((string) $jb($JB)['visit_code']) === '', 'a call moved to a day the visit does not share leaves it; one call left is no longer a visit');
+
+    // ---- the journey, day by day (a visit of several days) ----------------------------------------
+    $setDays = function ($job, array $days) use ($pdo) { $pdo->prepare("UPDATE jobs SET scheduled_date=?, inspection_start_date=?, inspection_end_date=?, inspection_dates=? WHERE id=?")->execute([$days[0], $days[0], end($days), implode(',', $days), $job]); };
+    $JD = $mkJ($mkC($Kesar, $Vend, $dx), $Anil, $dx); $JE = $mkJ($mkC($Narm, $Vend, $dy), $Anil, $dy); $JF = $mkJ($mkC($Narm, $Vend, $dy), $Anil, $dy);
+    $setDays($JD, [$dx, $dy]); $setDays($JE, [$dy, $dz]); $setDays($JF, [$dy, $dz]);
+    [$code5, $err] = visit_link([$JD, $JE, $JF], $JD);
+    t_ok($err === '' && (int) $jb($JD)['visit_travel'] === 1, 'a visit of several days: the first call carries the travel');
+    t_ok(visit_travel_block($jb($JE), $dy) !== '' && strpos(visit_travel_block($jb($JE), $dy), (string) $jb($JD)['job_code']) !== false, 'on a day the travel call is worked, the journey is claimed on it');
+    t_eq(visit_travel_block($jb($JD), $dx), '', '… and on the travel call itself it is accepted');
+    t_eq(visit_travel_block($jb($JE), $dz), '', 'on a day the travel call is NOT worked, the first call worked that day carries that day\'s journey');
+    t_ok(strpos(visit_travel_block($jb($JF), $dz), (string) $jb($JE)['job_code']) !== false, '… and the other call of that day is told so — still once a day');
+    //  a reliever for ONE day of one call (Change engineer for some days) made his own journey that day
+    $pdo->prepare("DELETE FROM job_visits WHERE job_id=? AND substr(visit_date,1,10)=?")->execute([$JF, $dz]);
+    $pdo->prepare("INSERT INTO job_visits (job_id, visit_date, inspector_id, status) VALUES (?,?,?,'PLANNED')")->execute([$JF, $dz, $Sunil]);
+    t_ok(visit_travel_block($jb($JF), $dz, $Sunil) === '' && visit_travel_block($jb($JE), $dz, $Anil) === '', 'a reliever who came for one call on one day claims his own journey; the visit\'s engineer claims his');
+    $setDays($JF, [$dy]); $setDays($JE, [$dy, $dz]);
+    t_eq(visit_travel_block($jb($JE), $dz), '', 'a call that is the only one of the visit on a day claims its own journey');
+
     // ---- the screens and the wiring ---------------------------------------------------------------
     $box = visit_box($jb($J12), 'job');
     t_ok(strpos($box, 'Combined visit ' . $code3) !== false && strpos($box, 'Travel is claimed here') !== false && strpos($box, 'Claim travel here') !== false && strpos($box, 'Take out') !== false,
          'the visit box lists the calls with the travel call, "Claim travel here" and "Take out"');
     t_ok(strpos(visit_pill($jb($J12)), 'one punch') !== false, 'the engineer\'s card says "V-… · 3 calls · one punch"');
     t_ok(strpos($src('lib/ops.php'), 'visit_after_allocate((int)$jobId, $call, $_POST)') !== false && strpos($src('lib/trust.php'), 'visit_punch_fanout(') !== false
-      && strpos($src('lib/expenses.php'), 'visit_travel_block($job)') !== false && strpos($src('lib/tosrm.php'), 'visit_tidy(') !== false, 'allocation, the punch, the expense day and Cancel all call the visit');
+      && strpos($src('lib/expenses.php'), 'visit_travel_block($job, $date, (int) $insId)') !== false && strpos($src('lib/tosrm.php'), 'visit_tidy(') !== false, 'allocation, the punch, the expense day and Cancel all call the visit');
     t_ok(strpos($src('views/ops/job_form.php'), 'visit_form_panel($call, $job)') !== false && strpos($src('views/ops/job_detail.php'), "visit_box(\$job, 'job')") !== false
       && strpos($src('views/ops/calls.php'), 'visit_call_map()') !== false && strpos($src('views/ops/my_jobs.php'), 'visit_pill($j)') !== false, 'the form, the deputation, the register and the engineer\'s cards show it');
     t_ok(strpos($src('lib/ops.php'), "case \$route === 'visit':") !== false && strpos($src('lib/visit.php'), "ops_require(visit_who_may(\$job)") !== false, 'the visit actions are for the people who allocate that deputation');
