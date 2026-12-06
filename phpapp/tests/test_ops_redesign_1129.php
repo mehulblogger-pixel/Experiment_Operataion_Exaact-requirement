@@ -100,7 +100,7 @@ t_ok(strpos($src('lib/navindex.php'), "\$can('ops.call.create')") !== false, 'th
 t_ok(strpos($src('views/ops/raise_call.php'), 'Raise an inspection <?=') === false, 'no more "Raise an inspection inspection call"');
 t_ok(strpos($src('views/ops/job_close.php'), "' (optional)' ?></label>") === false && strpos($src('views/ops/job_close.php'), 'needed (10+ characters) when the reason is') !== false, 'the close form no longer calls a needed note optional');
 t_ok(strpos($src('views/ops/my_jobs.php'), "Cancelled <span class=\"muted\">") !== false, 'My work lists a cancelled deputation as Cancelled, not To do');
-t_ok(strpos($ops, "[TH('job'), T('client'), T('engineer'), 'Scheduled'") !== false, 'the deputation CSV uses the company\'s words');
+t_ok(strpos($ops, "[TH('job'), T('call'), T('client'), T('engineer'), 'Scheduled'") !== false, 'the deputation CSV uses the company\'s words (and, owner 7 Dec 2026, carries the call number)');
 
 // ---- Branch check (the same scope the page view uses) ---------------------------------
 t_ok(function_exists('job_scope_require'), 'one shared branch check for deputation actions');

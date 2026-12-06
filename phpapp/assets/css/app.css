@@ -3209,3 +3209,14 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 
 /* Owner, 6 Dec 2026 — the call register says whose calls it can show and which filters are on. */
 .reg-seeing{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+/* Owner, 7 Dec 2026 — Availability: one place per person; "Several days" opens under the person. */
+.rc-r .av-day{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0}
+.rc-pc .av-sev{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:4px}
+.rc-pc .av-sev[hidden]{display:none}
+.rc-pc .av-sev .av-sev-t{flex-basis:100%;font-size:13px}
+.rc-pc .av-sev label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+.rc-pc .av-sev .av-sev-b{display:flex;gap:8px}
+.rc-pc .av-sev .rc-note{flex-basis:100%;margin:0}
+@media (max-width:640px){.rc-pc .av-sev label{flex:1 1 calc(50% - 10px)}}
+.rc-pc .pill[hidden]{display:none}

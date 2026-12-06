@@ -40,7 +40,8 @@
 
   //  One person's card. $full: the Everyone tab — carries the Set-status control and the
   //  ids the quick update writes into (one card per person on the page).
-  $card = function ($r, $full) use ($opts, $tonePill, $windows, $quals, $canAlloc, $href, $offCity, $trName, $sbuMap, $day) {
+  $markFor = (int)($markFor ?? 0);
+  $card = function ($r, $full) use ($opts, $tonePill, $windows, $quals, $canAlloc, $href, $offCity, $trName, $sbuMap, $day, $markFor, $isToday) {
     $id = (int)$r['id']; $eff = $r['eff_status']; $tone = avail_tone($eff);
     $w = $windows[$id] ?? null;
     $when = $eff === 'AVAILABLE' ? rc_window_text($w) : (!empty($r['job_codes']) ? implode(', ', array_slice($r['job_codes'], 0, 3)) . (rc_window_text($w) !== '' ? ' · ' . rc_window_text($w) : '') : rc_window_text($w));
@@ -53,19 +54,40 @@
     if ($chips) $h .= '<div class="rc-chips">' . implode('', array_map(fn($c) => '<span>' . e($c) . '</span>', $chips)) . '</div>';
     if ($full) $h .= '<small><span id="av-note-' . $id . '">' . e($r['note']) . '</span></small>';
     $h .= '</div><div class="rc-r">';
-    $h .= '<span class="pill ' . ($tonePill[$tone] ?? 'p-mut') . '"' . ($full ? ' id="av-pill-' . $id . '"' : '') . '>' . e(avail_label($eff)) . '</span>';
+    $dis = $full && function_exists('availability_can_set') && !availability_can_set($id);
+    //  Owner, 7 Dec 2026 — one place per person: where the status can be set, the drop-down IS the
+    //  status (the same words are not shown twice); the pill stays where it cannot be set.
+    $h .= '<span class="pill ' . ($tonePill[$tone] ?? 'p-mut') . '"' . ($full ? ' id="av-pill-' . $id . '"' : '') . ($full && !$dis ? ' hidden' : '') . '>' . e(avail_label($eff)) . '</span>';
     if ($when !== '') $h .= '<small>' . e($when) . '</small>';
     if ($full) {
-      $dis = (function_exists('availability_can_set') && !availability_can_set($id));
-      $h .= '<select class="form-control av-sel" aria-label="Set status for ' . e($r['name']) . ' on ' . e(fdate($day)) . '" data-id="' . $id . '"'
+      $h .= '<label class="av-day" for="av-sel-' . $id . '">' . e($isToday ? 'Today' : fdate($day)) . '</label>';
+      $h .= '<select id="av-sel-' . $id . '" class="form-control av-sel" aria-label="Set status for ' . e($r['name']) . ' on ' . e(fdate($day)) . '" data-id="' . $id . '"'
           . ($eff === 'ON_JOB' && !$r['manual'] ? ' title="Auto: on a job today"' : '')
           . ($dis ? ' disabled title="Another office — their own office sets their day"' : '') . '>';
       foreach ($opts as $k => $lbl) { if ($k === 'ON_JOB' && !$r['manual']) continue; $h .= '<option value="' . e($k) . '"' . ($eff === $k ? ' selected' : '') . '>' . e($lbl) . '</option>'; }
       $h .= '</select>';
-      if (!$dis) $h .= '<a class="sxw-bt" href="' . e($href(['mark' => $id])) . '#rcRange" title="Mark leave or another day for several days">Several days</a>';
+      if (!$dis) $h .= '<a class="sxw-bt" href="' . e($href(['mark' => $id])) . '#av-row-' . $id . '" data-sev="' . $id . '" aria-controls="av-sev-' . $id . '" aria-expanded="' . ($markFor === $id ? 'true' : 'false') . '" title="Mark leave or another day for several days">Several days</a>';
     }
     if ($canAlloc) $h .= '<a class="sxw-bt' . ($eff === 'AVAILABLE' ? ' p' : '') . '" href="' . e($href(['alloc' => $id])) . '#rcAlloc">' . rec_icon('users', 's') . 'Allocate</a>';
-    return $h . '</div></div>';
+    $h .= '</div>';
+    //  Owner, 7 Dec 2026 — "Several days" opens its From … To … box right under this person
+    //  (the separate box at the bottom of the page is gone).
+    if ($full && !$dis) {
+      $h .= '<form method="post" action="/availability" class="av-sev rc-f" id="av-sev-' . $id . '"' . ($markFor === $id ? '' : ' hidden') . '>'
+          . '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '"><input type="hidden" name="day" value="' . e($day) . '"><input type="hidden" name="range" value="1">'
+          . '<input type="hidden" name="inspector_id" value="' . $id . '">'
+          . '<b class="av-sev-t">' . e($r['name']) . ' — several days</b>'
+          . '<label>Mark as<select name="status">';
+      foreach ($opts as $k => $lbl) { if ($k === 'ON_JOB') continue; $h .= '<option value="' . e($k) . '"' . ($k === 'LEAVE' ? ' selected' : '') . '>' . e($k === 'AVAILABLE' ? 'Available — take the marks off' : $lbl) . '</option>'; }
+      $h .= '</select></label>'
+          . '<label>From<input type="date" name="from" value="' . e($day) . '" required></label>'
+          . '<label>To<input type="date" name="to" value="' . e($day) . '" required></label>'
+          . '<label>Note<input type="text" name="note" maxlength="200" placeholder="optional — e.g. family function"></label>'
+          . '<span class="av-sev-b"><button class="sxw-bt p" type="submit">Save for these days</button><button class="sxw-bt" type="button" data-sev-close="' . $id . '">Cancel</button></span>'
+          . '<p class="rc-note">Every day from From to To is marked. On leave, they cannot be booked on those days; if already allocated on one of them, the leave is still saved and the ' . e(Tl('job')) . ' goes to the coordinator\'s pending tasks to change the ' . e(Tl('engineer')) . '. A half day can be booked only up to the half-day hours in Settings.</p>'
+          . '</form>';
+    }
+    return $h . '</div>';
   };
   $free = array_values(array_filter($rows, fn($r) => $r['eff_status'] === 'AVAILABLE'));
   usort($free, fn($a, $b) => (($windows[(int)$b['id']]['run'] ?? 0) <=> ($windows[(int)$a['id']]['run'] ?? 0)) ?: strcasecmp($a['name'], $b['name']));
@@ -213,37 +235,7 @@
 <?php rec_card_close(); ?>
 <?php endif; ?>
 
-<?php //  Owner, 6 Dec 2026 — mark a day kind for a From … To … range in one go (leave in advance, a
-      //  training week, travel). Same handler and gate as the per-person Set status; only people
-      //  whose day you may set are offered. Leave on a day already allocated is saved, and the
-      //  deputation goes to its coordinator's pending tasks to change the engineer.
-  $markable = array_values(array_filter($allRows ?? $rows, fn($r) => !function_exists('availability_can_set') || availability_can_set((int)$r['id'])));
-  usort($markable, fn($a, $b) => strcasecmp((string)$a['name'], (string)$b['name']));
-  $markFor = (int)($markFor ?? 0);
-  if ($markable): ?>
-<details class="sxw-fold" id="rcRange"<?= $markFor ? ' open' : '' ?>><summary><span class="x">Mark leave or another day for several days — From … To …</span><?= rec_icon('down', 's chev') ?></summary>
-  <div class="fb">
-    <form method="post" action="/availability" class="rc-f" style="margin-top:10px">
-      <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-      <input type="hidden" name="day" value="<?= e($day) ?>"><input type="hidden" name="range" value="1">
-      <label><?= e(T('engineer')) ?><select name="inspector_id" required>
-        <option value="">— pick —</option>
-        <?php foreach ($markable as $r): ?><option value="<?= (int)$r['id'] ?>"<?= (int)$r['id'] === $markFor ? ' selected' : '' ?>><?= e($r['name']) ?><?= $r['emp_code'] ? ' (' . e($r['emp_code']) . ')' : '' ?></option><?php endforeach; ?>
-      </select></label>
-      <label>Mark as<select name="status">
-        <?php foreach ($opts as $k => $lbl): if ($k === 'ON_JOB') continue; ?>
-          <option value="<?= e($k) ?>"<?= $k === 'LEAVE' ? ' selected' : '' ?>><?= e($k === 'AVAILABLE' ? 'Available — take the marks off' : $lbl) ?></option>
-        <?php endforeach; ?>
-      </select></label>
-      <label>From<input type="date" name="from" value="<?= e($day) ?>" required></label>
-      <label>To<input type="date" name="to" value="<?= e($day) ?>" required></label>
-      <label>Note<input type="text" name="note" maxlength="200" placeholder="optional — e.g. family function"></label>
-      <button class="sxw-bt p" type="submit">Save for these days</button>
-    </form>
-    <p class="rc-note">Every day from From to To is marked. An <?= e(Tl('engineer')) ?> on leave cannot be booked on those days. If they are already allocated on one of them, the leave is still saved and the <?= e(Tl('job')) ?> goes to the coordinator's pending tasks to change the <?= e(Tl('engineer')) ?>. A half day can be booked only up to the half-day hours in Settings.</p>
-  </div>
-</details>
-<?php endif; ?>
+<?php //  Owner, 7 Dec 2026 — the "Mark leave … several days" box that was here now opens under each person (Several days). ?>
 
 <details class="sxw-fold" id="rcFreeBoth"><summary><span class="x">Free to allocate — free <?= $isToday ? 'today' : 'this day' ?> <em>and</em> tomorrow (<?= e(fdate($tomorrow)) ?>) · <?= count($freeBoth) ?></span><?= rec_icon('down', 's chev') ?></summary>
   <div class="fb">
@@ -381,6 +373,20 @@
 </form>
 </div>
 
+<script>
+//  Owner, 7 Dec 2026 — "Several days" opens / closes the From … To … box under that person.
+(function(){
+  document.addEventListener('click', function(ev){
+    var a = ev.target.closest('[data-sev]'), c = ev.target.closest('[data-sev-close]');
+    if (!a && !c) return;
+    var id = (a || c).getAttribute(a ? 'data-sev' : 'data-sev-close'), f = document.getElementById('av-sev-' + id);
+    if (!f) return; ev.preventDefault();
+    f.hidden = c ? true : !f.hidden;
+    var b = document.querySelector('[data-sev="' + id + '"]'); if (b) b.setAttribute('aria-expanded', f.hidden ? 'false' : 'true');
+    if (!f.hidden) { var x = f.querySelector('input[name=from]'); if (x) x.focus(); }
+  });
+})();
+</script>
 <script>
 (function(){
   var day = <?= json_encode($day) ?>;

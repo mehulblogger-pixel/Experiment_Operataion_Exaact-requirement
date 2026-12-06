@@ -32,7 +32,7 @@ try {
     t_ok(!empty(availability_mark_days($ravi, $d1, date('Y-m-d', strtotime('+500 day')), 'LEAVE')['error']), 'a range of more than a year (a typing slip) is refused');
     $wf = $src('lib/workforce.php'); $av = $src('views/ops/availability.php');
     t_ok(strpos($wf, 'availability_mark_days($id, $from, $to, $status, $note)') !== false && strpos($wf, 'if ($id && !availability_can_set($id))') !== false, 'the range goes through the same handler and the same "own office only" check');
-    t_ok(strpos($av, 'id="rcRange"') !== false && strpos($av, 'Save for these days') !== false && strpos($av, "availability_can_set((int)\$r['id'])") !== false, 'Availability has the From … To … form, offering only people whose day you may set');
+    t_ok(strpos($av, 'id="av-sev-\' . $id') !== false /* owner, 7 Dec 2026: the box opens under each person */ && strpos($av, 'Save for these days') !== false && strpos($av, "availability_can_set(\$id)") !== false, 'Availability has the From … To … form, offering only people whose day you may set');
 
     // ---- (d) leave on a day already allocated ------------------------------------------
     $pdo->prepare("INSERT INTO jobs (job_code, inspector_id, engagement_type, scheduled_date, closed_flag, stage) VALUES (?,?,?,?,0,'ALLOCATED')")

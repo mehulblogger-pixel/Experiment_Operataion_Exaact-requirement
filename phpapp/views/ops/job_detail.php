@@ -9,7 +9,9 @@
       //  so a breadcrumb can never advertise a door that refuses. ?>
 <div class="master-head">
   <div><h1><?= e(T_DETAIL('job', $job['job_code'])) ?></h1>
-    <p class="sub"><?= e($job['client_disp'] ?: $job['client_name'] ?: '—') ?> · <?= e($job['inspector_name'] ?: 'Unassigned') ?></p></div>
+    <?php //  Owner, 7 Dec 2026 — the call this job belongs to, beside the job number. ?>
+    <?php $jCallCode = !empty($job['call_id']) ? (string)($job['call_code'] ?? ops_val("SELECT call_code FROM calls WHERE id=?", [(int)$job['call_id']])) : ''; ?>
+    <p class="sub"><?php if ($jCallCode !== ''): ?><a href="/call?id=<?= (int)$job['call_id'] ?>"><?= e(T('call')) ?> <?= e($jCallCode) ?></a> · <?php endif; ?><?= e($job['client_disp'] ?: $job['client_name'] ?: '—') ?> · <?= e($job['inspector_name'] ?: 'Unassigned') ?></p></div>
   <div class="row-actions">
     <?php if (!$job['closed_flag'] && !$lock['locked']): ?><a class="btn" href="/job-close?id=<?= (int)$job['id'] ?>">Close <?= e(Tl('job')) ?></a><?php endif; ?>
     <?php if (!empty($job['closed_flag']) && function_exists('job_reopen_role_can') && job_reopen_role_can($job)): ?><a class="btn secondary" href="#reopen" onclick="var d=document.getElementById('reopen');if(d)d.open=true;">Reopen</a><?php endif; ?>

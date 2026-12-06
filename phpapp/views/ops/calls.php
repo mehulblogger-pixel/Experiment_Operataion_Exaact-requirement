@@ -33,7 +33,7 @@
       //  under the current search (never only the page on screen). Overdue stays a separate chip.
       $stageCounts = $stageCounts ?? []; $fStage = $fStage ?? '';
       $keep = array_intersect_key($_GET, ['q' => 1, 'mincost' => 1, 'contract' => 1, 'quote' => 1, 'per' => 1, 'f' => 1,
-                                          'oid' => 1, 'oas' => 1, 'dbasis' => 1, 'month' => 1, 'from' => 1, 'to' => 1]);
+                                          'oid' => 1, 'oas' => 1, 'sbu' => 1, 'dbasis' => 1, 'month' => 1, 'from' => 1, 'to' => 1]);
       //  Owner, 6 Dec 2026 — "You are seeing: …": whose calls this list can hold and which filters are on.
       $regF = $regF ?? (function_exists('call_reg_filters') ? call_reg_filters() : null);
       $seeing = ($regF && function_exists('call_reg_seeing')) ? call_reg_seeing($regF) : null; ?>
@@ -67,6 +67,13 @@
       <option value="any"<?= $regF['oas'] === 'any' ? ' selected' : '' ?>>contracting or executing</option>
       <option value="contracting"<?= $regF['oas'] === 'contracting' ? ' selected' : '' ?>>contracting office only</option>
       <option value="executing"<?= $regF['oas'] === 'executing' ? ' selected' : '' ?>>executing office only</option>
+    </select>
+  <?php endif; ?>
+  <?php //  Owner, 7 Dec 2026 — Business unit, for people who see more than one. ?>
+  <?php if ($regF && count($regF['sbus'] ?? []) > 1): ?>
+    <select class="form-control" name="sbu" aria-label="<?= e(T('sbu')) ?>" style="max-width:220px">
+      <option value="">Any <?= e(T('sbu')) ?></option>
+      <?php foreach ($regF['sbus'] as $k => $v): ?><option value="<?= e($k) ?>"<?= $regF['sbu'] === (string)$k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
     </select>
   <?php endif; ?>
   <?php if ($regF): ?>

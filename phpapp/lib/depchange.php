@@ -564,7 +564,7 @@ function dc_change_engineer($job, $from, $to, $inspectorId, $reasonCode, $note, 
 //  Only on the contracting office's instruction (owner). Charged to the client unless the
 //  contracting office said otherwise, with a reason; the executing office gets the credit
 //  for the man-day either way (owner, 4 Dec: 2 A).
-function dc_add_engineer($job, array $dates, $inspectorId, $charged, $reason, $instructionId = 0, $shift = null) {
+function dc_add_engineer($job, array $dates, $inspectorId, $charged, $reason, $instructionId = 0, $shift = null, $execChose = false) {
     $shift = function_exists('sp_shift') ? sp_shift(['shift' => $shift ?? ($job['shift'] ?? '')]) : '';
     dc_migrate();
     $dates = array_values(array_unique(array_filter(array_map(fn($d) => substr(trim((string)$d), 0, 10), $dates), fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d))));
@@ -572,7 +572,9 @@ function dc_add_engineer($job, array $dates, $inspectorId, $charged, $reason, $i
     if (!$dates) return ['', 'Give the date(s) for the extra engineer.'];
     $inspectorId = (int)$inspectorId; if ($inspectorId <= 0) return ['', 'Pick the extra engineer.'];
     $call0 = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
-    if (!dc_engineer_allowed($inspectorId, $job, $call0)) return ['', 'That person cannot be sent on this ' . Tl('job') . ' (another office\'s engineer, or never sent to site).'];
+    //  Owner, 7 Dec 2026: when the executing office named the person in its request, the contracting
+    //  office's Agree adds that person — checked as the executing office's choice, not the agreer's view.
+    if (!($execChose ? dc_engineer_allowed_for_exec($inspectorId, $job, $call0) : dc_engineer_allowed($inspectorId, $job, $call0))) return ['', 'That person cannot be sent on this ' . Tl('job') . ' (another office\'s engineer, or never sent to site).'];
     if ($inspectorId === (int)$job['inspector_id']) return ['', 'That engineer is already on this ' . Tl('job') . ' — pick another person.'];
     if (trim((string)$reason) === '') return ['', 'Say why an extra engineer is needed.'];
     $busy = dc_busy_on($inspectorId, $dates, 0, (float)($job['day_hours'] ?? 0), $shift);
@@ -626,7 +628,7 @@ function dc_request_words($kind, $p) {
         case 'SUSPEND':   return ($p['resume'] ?? '') === '' ? 'Put on hold from ' . dc_fd($p['from'] ?? '') . ' — the client will give the new date'
                                : 'Suspend ' . dc_fd($p['from'] ?? '') . ((($p['to'] ?? '') !== '' && $p['to'] !== ($p['from'] ?? '')) ? ' – ' . dc_fd($p['to']) : '') . ', work resumes ' . dc_fd($p['resume']) . ((string)($p['later'] ?? '0') === '1' ? ' · the days done later' : ' · the days dropped');
         case 'RESUME':    return 'Set the new dates — work resumes ' . dc_fd($p['date'] ?? '');
-        case 'ADD_ENG':   return 'An extra engineer' . (($p['shift'] ?? '') === 'NIGHT' ? ' (night shift)' : (($p['shift'] ?? '') === 'DAY' ? ' (day shift)' : '')) . ' on ' . implode(', ', array_map('dc_fd', (array)($p['dates'] ?? [])))
+        case 'ADD_ENG':   return (!empty($p['inspector_id']) ? (string)ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$p['inspector_id']]) . ' as an extra engineer' : 'An extra engineer') . (($p['shift'] ?? '') === 'NIGHT' ? ' (night shift)' : (($p['shift'] ?? '') === 'DAY' ? ' (day shift)' : '')) . ' on ' . implode(', ', array_map('dc_fd', (array)($p['dates'] ?? [])))
                                . (!empty($p['ask']) ? '' : (empty($p['charged']) ? ' (not charged to the client)' : ' (charged to the client)'));
     }
     return DC_KINDS[$kind] ?? $kind;
@@ -756,7 +758,12 @@ function ops_dep_change($method) {
                 $ok = 'Extra engineer added (' . $code . ').'; break;
             }
             //  The executing office asks; whether the client is charged is the contracting office's say.
-            if (!$C) { $params['ask'] = 1; $params['charged'] = 1; $params['nocharge_reason'] = ''; }
+            //  Owner, 7 Dec 2026: the executing office names the person when it asks — checked now.
+            if (!$C) {
+                $params['ask'] = 1; $params['charged'] = 1; $params['nocharge_reason'] = '';
+                $params['inspector_id'] = (int)($P['inspector_id'] ?? 0);
+                if (($e0 = dc_extra_check($job, $params['dates'], $params['inspector_id'], $params['shift'] ?? '')) !== '') { $err = $e0; break; }
+            }
             $err = dc_request($job, 'ADD_ENG', $params, $reason) ?: '__requested'; break;
         case 'fulfil_add':
             //  The executing office carries out the contracting office's instruction.
@@ -774,6 +781,17 @@ function ops_dep_change($method) {
             $rp['charged'] = !empty($P['charged']) ? 1 : 0; $rp['nocharge_reason'] = trim((string)($P['nocharge_reason'] ?? '')); unset($rp['ask']);
             if (!$rp['charged'] && $rp['nocharge_reason'] === '') { $err = 'Say why the client is not charged for the extra engineer.'; break; }
             dc_request_close((int)$req['id'], 'DONE', 'Agreed');
+            //  Owner, 7 Dec 2026: the executing office named the person — Agree adds them at once and
+            //  they get the call details by e-mail. If that person is no longer free, the agreement
+            //  stands and the executing office is asked to pick another person (nothing else to approve).
+            $who = (int)($rp['inspector_id'] ?? 0);
+            if ($who > 0) {
+                [$code, $e1] = dc_add_engineer($job, (array)($rp['dates'] ?? []), $who, !empty($rp['charged']), (string)$req['reason'] . (empty($rp['charged']) ? ' · not charged: ' . $rp['nocharge_reason'] : ''), (int)$req['id'], $rp['shift'] ?? '', true);
+                if ($e1 === '') { $ok = 'Agreed — ' . (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$who]) . ' is added (' . $code . ') and has been sent the ' . Tl('call') . ' details.'; break; }
+                unset($rp['inspector_id']);
+                dc_record($job, 'ADD_ENG', dc_request_words('ADD_ENG', $rp), (string)$req['reason'] . ' — agreed; ' . $e1 . ' Pick another person.', $rp, 'PENDING', 1, dc_hold_office($job, $call), dc_exec_office($job, $call));
+                $ok = 'Agreed. ' . $e1 . ' ' . dc_office_name(dc_exec_office($job, $call)) . ' is asked to pick another person.'; break;
+            }
             dc_record($job, 'ADD_ENG', dc_request_words('ADD_ENG', $rp), (string)$req['reason'], $rp, 'PENDING', 1, dc_hold_office($job, $call), dc_exec_office($job, $call));
             $ok = 'Agreed — ' . dc_office_name(dc_exec_office($job, $call)) . ' is asked to add the engineer.'; break;
         case 'decline':
@@ -838,6 +856,27 @@ function dc_engineer_choices($job, $call) {
         $out[] = $i;
     }
     return $out;
+}
+//  The executing office's own choice: may be sent to site (field, or back office who can be deputed) and
+//  belongs to the executing office (or to no office). Used when the contracting office agrees to a
+//  person the executing office already picked (owner, 7 Dec 2026).
+function dc_engineer_allowed_for_exec($inspectorId, $job, $call) {
+    $i = ops_one("SELECT * FROM inspectors WHERE id=?", [(int)$inspectorId]); if (!$i) return false;
+    if (function_exists('team_role_deputable') && !team_role_deputable($i['team_role'] ?? 'FIELD')) return false;
+    if (strtoupper((string)($i['status'] ?? 'ACTIVE')) !== 'ACTIVE') return false;
+    $exe = dc_exec_office($job, $call); $h = (int)($i['home_office_id'] ?? 0);
+    return !$exe || $h === 0 || $h === $exe || dc_engineer_allowed($inspectorId, $job, $call);
+}
+//  Before the executing office sends its request: is the person it picked free on those days?
+//  '' = fine, otherwise the reason (owner, 7 Dec 2026 — told before sending, not after).
+function dc_extra_check($job, array $dates, $inspectorId, $shift = '') {
+    $inspectorId = (int)$inspectorId; if ($inspectorId <= 0) return 'Pick the extra engineer — your office chooses the person.';
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
+    if (!dc_engineer_allowed($inspectorId, $job, $call)) return 'That person cannot be sent on this ' . Tl('job') . ' (another office\'s engineer, or never sent to site).';
+    if ($inspectorId === (int)$job['inspector_id']) return 'That engineer is already on this ' . Tl('job') . ' — pick another person.';
+    $busy = dc_busy_on($inspectorId, $dates, 0, (float)($job['day_hours'] ?? 0), function_exists('sp_shift') ? sp_shift(['shift' => $shift ?: ($job['shift'] ?? '')]) : '');
+    if ($busy) return (string)ops_val("SELECT name FROM inspectors WHERE id=?", [$inspectorId]) . ' is not free on ' . implode(', ', array_map('dc_fd', array_keys($busy))) . ' — ' . reset($busy) . '.';
+    return '';
 }
 function dc_engineer_allowed($inspectorId, $job, $call) {
     foreach (dc_engineer_choices($job, $call) as $i) if ((int)$i['id'] === (int)$inspectorId) return true;

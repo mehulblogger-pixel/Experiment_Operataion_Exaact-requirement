@@ -149,7 +149,10 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   `dc_can_contract()` = the right that closes / coordinates deputations (`ops.job.close` or
 >   coordinator level) in that office's branch scope; **change engineer** and **adding the
 >   instructed engineer** belong to the **executing office** — `dc_can_exec()` =
->   `job_allocate_role_can()` in its branch scope. The executing office of a call another office
+>   `job_allocate_role_can()` in its branch scope. **Owner, 7 Dec 2026:** the executing office always
+>   chooses the person — when it asks for an extra engineer it names them in the request, and the
+>   contracting office's **Agree** adds that person at once (checked as the executing office's choice:
+>   may be sent to site, of the executing office) and e-mails them the call details. No new permission. The executing office of a call another office
 >   holds **asks** for the contracting office's part (Pending → Done / Declined / Withdrawn); its
 >   ordinary deputation save cannot change the length (`dc_length_change_block()`). The contracting
 >   office reaches the card from the call page, which it already opens; the deputation page stays the

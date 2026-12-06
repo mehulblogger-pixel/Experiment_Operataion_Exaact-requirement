@@ -6126,11 +6126,20 @@ function call_reg_offices() {
     if ($scope === 'ALL' || !is_array($scope)) return $all;
     return array_values(array_filter($all, fn($o) => in_array((int)$o['id'], array_map('intval', $scope), true)));
 }
+//  Owner, 7 Dec 2026 — the Business units a register's filter offers: the ones this person may see
+//  (all of them for central access). The drop-down shows only when there is more than one.
+function reg_sbu_options() {
+    $all = function_exists('lk_options_or') ? lk_options_or('sbu', OPS_SBUS) : OPS_SBUS;
+    $sc = function_exists('scope_sbus') ? scope_sbus() : 'ALL';
+    if ($sc === 'ALL' || !is_array($sc)) return $all;
+    $out = []; foreach ($sc as $k) $out[(string)$k] = $all[$k] ?? (string)$k; return $out;
+}
 function call_reg_filters() {
     $g = fn($k) => trim((string)($_GET[$k] ?? ''));
     $offices = call_reg_offices(); $ids = array_map(fn($o) => (int)$o['id'], $offices);
     $oid = (int)$g('oid'); if ($oid && !in_array($oid, $ids, true)) $oid = 0;
     $oas = in_array($g('oas'), ['any', 'contracting', 'executing'], true) ? $g('oas') : 'any';
+    $sbus = reg_sbu_options(); $sbu = isset($sbus[$g('sbu')]) ? $g('sbu') : '';
     $basis = $g('dbasis') === 'inspection' ? 'inspection' : 'received';
     $month = preg_match('/^\d{4}-\d{2}$/', $g('month')) ? $g('month') : '';
     $okD = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : '';
@@ -6143,13 +6152,15 @@ function call_reg_filters() {
         elseif ($oas === 'executing')  $sql[] = ['COALESCE(c.executing_office_id, c.ibo_office_id) = ?', [$oid]];
         else                           $sql[] = ['(c.ibo_office_id = ? OR c.executing_office_id = ?)', [$oid, $oid]];
     }
+    if ($sbu !== '') $sql[] = ['c.sbu = ?', [$sbu]];
     $dcol = $basis === 'inspection'
         ? "substr(COALESCE(NULLIF(c.inspection_dates,''), NULLIF(c.inspection_required_date,''), ''),1,10)"
         : "substr(COALESCE(c.call_received_date,''),1,10)";
     if ($from !== '') $sql[] = ["$dcol >= ?", [$from]];
     if ($to !== '')   $sql[] = ["$dcol <> '' AND $dcol <= ?", [$to]];
     return ['offices' => $offices, 'oid' => $oid, 'oas' => $oas, 'basis' => $basis, 'month' => $month,
-            'from' => $from, 'to' => $to, 'sql' => $sql, 'active' => (bool)($oid || $from !== '' || $to !== '')];
+            'from' => $from, 'to' => $to, 'sql' => $sql, 'sbus' => $sbus, 'sbu' => $sbu,
+            'active' => (bool)($oid || $from !== '' || $to !== '' || $sbu !== '')];
 }
 //  "You are seeing: …" — the reach of this person and the filters in force, in words.
 function call_reg_seeing(array $regF) {
@@ -6161,6 +6172,7 @@ function call_reg_seeing(array $regF) {
     $f = [];
     if ($regF['oid']) { $n = ''; foreach ($regF['offices'] as $o) if ((int)$o['id'] === $regF['oid']) $n = $o['name'];
         $f[] = $n . ($regF['oas'] === 'contracting' ? ' (contracting)' : ($regF['oas'] === 'executing' ? ' (executing)' : '')); }
+    if (($regF['sbu'] ?? '') !== '') $f[] = ($regF['sbus'][$regF['sbu']] ?? $regF['sbu']);
     if ($regF['month'] !== '') $f[] = date('F Y', strtotime($regF['month'] . '-01')) . ($regF['basis'] === 'inspection' ? ' (inspection date)' : ' (received)');
     elseif ($regF['from'] !== '' || $regF['to'] !== '') $f[] = ($regF['from'] !== '' ? fdate($regF['from']) : '…') . ' to ' . ($regF['to'] !== '' ? fdate($regF['to']) : '…') . ($regF['basis'] === 'inspection' ? ' (inspection date)' : ' (received)');
     foreach (['q' => 'search', 'mincost' => 'minimum cost', 'contract' => 'contract', 'quote' => 'quotation', 'f' => 'a Home card'] as $k => $lab)
@@ -9918,6 +9930,9 @@ function ops_jobs($route, $method) {
         if ($fTo   !== '') { $where .= " AND j.scheduled_date <= ?"; $args[] = $fTo; }
         $fOffice = (int)($_GET['office'] ?? 0);
         if ($fOffice) { $where .= " AND j.executing_office_id=?"; $args[] = $fOffice; }
+        //  Owner, 7 Dec 2026 — Business unit, among the units this person may see.
+        $sbuOpts = reg_sbu_options(); $fSbu = trim((string)($_GET['sbu'] ?? '')); if (!isset($sbuOpts[$fSbu])) $fSbu = '';
+        if ($fSbu !== '') { $where .= " AND j.sbu=?"; $args[] = $fSbu; }
         $fUnalloc = ($_GET['unallocated'] ?? '') === '1';
         if ($fUnalloc) $where .= " AND (j.inspector_id IS NULL AND (j.subcon_id IS NULL))";
         //  Stage 1 B1 (owner, 24 Nov 2026) — opened from an Operations-home card: the
@@ -9939,11 +9954,11 @@ function ops_jobs($route, $method) {
         if (wants_csv()) {
             $seeCredit = can('data.credit'); $today = date('Y-m-d');
             //  Owner, 29 Nov 2026 — headings in the company's own words.
-            $csv = [array_merge([TH('job'), T('client'), T('engineer'), 'Scheduled', 'Reporting'], $seeCredit ? ['Expected credit'] : [], ['TAT days','Status','Money'])];
+            $csv = [array_merge([TH('job'), T('call'), T('client'), T('engineer'), 'Scheduled', 'Reporting'], $seeCredit ? ['Expected credit'] : [], ['TAT days','Status','Money'])];
             foreach ($rows as $j) {
                 $money = $j['closed_flag'] ? (empty($j['invoice_raised']) ? 'Unbilled' : (empty($j['payment_received']) ? 'Awaiting payment' : 'Paid')) : '';
                 $jst = !empty($j['opk_cancelled']) ? 'Cancelled' : ($j['closed_flag'] ? 'Closed' : (!empty($j['opk_jobs_overdue']) ? 'Overdue' : 'Open'));
-                $csv[] = array_merge([$j['job_code'], $j['client_disp'] ?: $j['client_name'], $j['inspector_name'], $j['scheduled_date'], REPORT_FREQ[$j['reporting_frequency']] ?? ''],
+                $csv[] = array_merge([$j['job_code'], $j['call_code'], $j['client_disp'] ?: $j['client_name'], $j['inspector_name'], $j['scheduled_date'], REPORT_FREQ[$j['reporting_frequency']] ?? ''],
                     $seeCredit ? [(float)$j['expected_credit']] : [], [$j['tat_days'], $jst, $money]);
             }
             csv_download('jobs-' . date('Y-m-d') . '.csv', $csv);
@@ -9951,7 +9966,7 @@ function ops_jobs($route, $method) {
         view('ops/jobs', ['rows' => $rows, 'q' => $q, 'filter' => $filter,
             'inspectors' => inspectors_list(), 'offices' => offices_list(),
             'fInsp' => $fInsp, 'fMonth' => $fMonth, 'fFrom' => $fFrom, 'fTo' => $fTo,
-            'fOffice' => $fOffice, 'fUnalloc' => $fUnalloc, 'fKpi' => $fKpi]); return;
+            'fOffice' => $fOffice, 'fUnalloc' => $fUnalloc, 'fKpi' => $fKpi, 'fSbu' => $fSbu, 'sbuOpts' => $sbuOpts]); return;
     }
     if ($route === 'job-new' || $route === 'job-edit') {
         //  B10-CL-1 — the button is now gated where it is drawn, but a bookmark or

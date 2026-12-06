@@ -767,7 +767,7 @@ function ops_inspector_availability($method) {
         //  from / to; the per-person select sends the board's day only.
         $from = trim((string)($_POST['from'] ?? '')) ?: $day;
         $to   = trim((string)($_POST['to'] ?? '')) ?: $from;
-        $back = '/availability?day=' . urlencode($day) . (!empty($_POST['range']) ? '#rcRange' : '');
+        $back = '/availability?day=' . urlencode($day) . (!empty($_POST['range']) ? '#av-row-' . (int)($_POST['inspector_id'] ?? 0) : '');   // owner, 7 Dec 2026: back to that person
         $fail = function ($msg) use ($ajax, $back) {
             if ($ajax) { header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => $msg]); return true; }
             flash($msg, 'error'); redirect($back);

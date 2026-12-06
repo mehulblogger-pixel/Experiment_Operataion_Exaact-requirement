@@ -204,6 +204,27 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Owner, 7 Dec 2026 — extra engineer, Business unit filter, call vs job number, Availability
+- **Extra engineer — the executing office chooses the person.** When the executing office asks, it
+  picks the person in the request (field staff, or back office who can be sent to site — never
+  "never sent to site"); the person is checked free on those days before the request is sent. The
+  contracting office sees the name and answers **Agree** (charge the client or not, with a reason) or
+  **Decline**. Agree adds the linked deputation at once and e-mails the person the call details — no
+  further step. If the person is no longer free when Agree is pressed, the agreement stands and the
+  executing office is asked to pick another person (the existing instruction, no second approval).
+  When the contracting office asks first, the executing office picks and adds the person as before.
+  No new status: the request is PENDING → DONE / DECLINED / WITHDRAWN as already listed above.
+- **Business unit filter** on the Call register and the Inspection assignment register, among the
+  units the person may see; shown only to people who see more than one. "You are seeing" names it.
+- **Call number vs job number.** The call number is the client's order (what, where, by when; billed
+  against it). The job number (JOB-…) is one engineer sent for a set of days against that call —
+  reports, check-in, expenses and the inter-office credit sit on it. One call can have several jobs
+  (an extra engineer, a combined visit). The job register and job page show the call number beside
+  the job number.
+- **Availability:** "Several days" opens its From … To … box under that person; the separate box at
+  the bottom of the page is gone. Where the day can be set, the status drop-down is the status (the
+  same words are not shown twice).
+
 ### Owner, 7 Dec 2026 — one meaning of "open" for an inspection call
 - **Open = every register colour except Closed and Cancelled.** Waiting (either office), Scheduled,
   Running, To close, **Report sign-off** and **On hold** are all open — a call whose report still waits

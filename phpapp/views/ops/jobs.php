@@ -56,12 +56,19 @@
       <option value="<?= (int)$o['id'] ?>" <?= ((int)($fOffice ?? 0)===(int)$o['id'])?'selected':'' ?>><?= e($o['name']) ?></option>
     <?php endforeach; ?>
   </select>
+  <?php //  Owner, 7 Dec 2026 — Business unit (only for people who see more than one). ?>
+  <?php if (count($sbuOpts ?? []) > 1): ?>
+  <select class="form-control" name="sbu" onchange="this.form.submit()" aria-label="<?= e(T('sbu')) ?>" style="max-width:220px">
+    <option value="">Any <?= e(T('sbu')) ?></option>
+    <?php foreach ($sbuOpts as $k => $v): ?><option value="<?= e($k) ?>" <?= ($fSbu ?? '') === (string)$k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
+  </select>
+  <?php endif; ?>
   <input class="form-control" type="month" name="month" value="<?= e($fMonth ?? '') ?>" title="Scheduled in this month" style="max-width:170px">
   <input class="form-control" type="date" name="from" value="<?= e($fFrom ?? '') ?>" title="Scheduled from" style="max-width:160px">
   <input class="form-control" type="date" name="to" value="<?= e($fTo ?? '') ?>" title="Scheduled to" style="max-width:160px">
   <label class="chk" style="align-self:center;white-space:nowrap"><input type="checkbox" name="unallocated" value="1" <?= !empty($fUnalloc)?'checked':'' ?> onchange="this.form.submit()"> Nobody allocated</label>
   <button class="btn secondary" type="submit">Search</button>
-  <?php if ($q || $filter || !empty($fInsp) || !empty($fMonth) || !empty($fFrom) || !empty($fTo) || !empty($fOffice) || !empty($fUnalloc)): ?>
+  <?php if ($q || $filter || !empty($fInsp) || !empty($fMonth) || !empty($fFrom) || !empty($fTo) || !empty($fOffice) || !empty($fUnalloc) || !empty($fSbu)): ?>
     <a class="btn secondary" href="/jobs">Clear</a>
   <?php endif; ?>
 </form>
@@ -91,7 +98,8 @@
       }
     ?>
       <tr>
-        <td><a href="/job?id=<?= (int)$j['id'] ?>"><b><?= e($j['job_code']) ?></b></a></td>
+        <?php //  Owner, 7 Dec 2026 — the call it belongs to, beside the job number. ?>
+        <td><a href="/job?id=<?= (int)$j['id'] ?>"><b><?= e($j['job_code']) ?></b></a><?php if (!empty($j['call_code'])): ?><br><a class="muted" style="font-size:12px" href="/call?id=<?= (int)$j['call_id'] ?>"><?= e(Tl('call')) ?> <?= e($j['call_code']) ?></a><?php endif; ?></td>
         <td><?= e($j['client_disp'] ?: $j['client_name'] ?: '—') ?></td>
         <td><?php $rl = function_exists('tosrm_resource_label') ? tosrm_resource_label($j) : ($j['inspector_name'] ?: 'Unassigned'); ?><?= $rl !== 'Unassigned' ? e($rl) : '<span class="muted">—</span>' ?></td>
         <td><?= $j['scheduled_date'] ? ($overdue ? '<span class="down" style="font-weight:600">'.e($j['scheduled_date']).'</span>' : e($j['scheduled_date'])) : '<span class="muted">—</span>' ?></td>

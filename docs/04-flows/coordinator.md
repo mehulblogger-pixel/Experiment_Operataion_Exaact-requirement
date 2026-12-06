@@ -124,6 +124,11 @@ and may counter it.
   no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Owner, 7 Dec 2026 — extra engineer.** When your office does the work and needs an extra engineer,
+  press **Ask for an extra engineer**, pick the person, the dates and why. The contracting office sees
+  the name and presses Agree — the person is added and e-mailed the call details; nothing more to do.
+  Registers: a **Business unit** filter (if you see more than one); the job register shows each job's
+  call number. Availability: **Several days** opens right under the person.
 - **Owner, 7 Dec 2026 — "open" means one thing.** Your Home box "Open inspection calls" and the register's new
   **Open** chip always show the same number: every call not Closed or Cancelled (report sign-off and on hold
   count as open), including a call your office took and sent to another office to carry out. Tap the box

@@ -169,7 +169,7 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
 
   <?php // Add an engineer — only on the contracting office's word ?>
   <form method="post" action="<?= e($dcAct) ?>" class="dc-form" data-dc-form="add" hidden><?= $dcHid() ?><input type="hidden" name="act" value="add_eng">
-    <h4><?= $dcC || !$dcCross ? 'Add an engineer' : 'Ask for an extra engineer' ?> <span class="muted">— in addition to the present one<?= $dcCross ? ($dcC ? '. ' . e($dcExeN) . ' picks the person and adds him.' : '. Nothing is added until ' . e($dcHoldN) . ' agrees — the client pays for him.') : '' ?></span></h4>
+    <h4><?= $dcC || !$dcCross ? 'Add an engineer' : 'Ask for an extra engineer' ?> <span class="muted">— in addition to the present one<?= $dcCross ? ($dcC ? '. ' . e($dcExeN) . ' picks the person and adds them.' : '. You pick the person; when ' . e($dcHoldN) . ' agrees they are added and sent the ' . e(Tl('call')) . ' details — the client pays for them.') : '' ?></span></h4>
     <div class="dc-grid">
       <label>From<input class="form-control" type="date" name="date_from" required value="<?= e(max($dcToday, $dcDates[0] ?? $dcToday)) ?>"></label>
       <label>To<input class="form-control" type="date" name="date_to" value=""></label>
@@ -178,17 +178,19 @@ $dcSpAny = false; foreach ($dcSp as $r) if ($r['mult'] != 1.0 || $r['cr_mult'] !
         <?php foreach (SP_SHIFTS as $k => $v): ?><label><input type="radio" name="shift" value="<?= e($k) ?>" <?= $dcShift === $k ? 'checked' : '' ?>><span><?= $k === 'NIGHT' ? '🌙 ' : '' ?><?= e($v) ?></span></label><?php endforeach; ?>
       </div></div>
       <?php endif; ?>
-      <?php if (!$dcCross && $dcX): ?>
+      <?php //  Owner, 7 Dec 2026: the executing office always chooses the person — straight away on its own
+            //  deputation, and in its request when the contracting office has to agree. ?>
+      <?php if ($dcX && (!$dcCross || !$dcC)): ?>
       <label>Who<select class="form-control" name="inspector_id" required><option value="">Pick…</option>
         <?php foreach ($dcEng as $i): if ((int)$i['id'] === (int)$dcJob['inspector_id']) continue; ?><option value="<?= (int)$i['id'] ?>"><?= e($i['name']) ?></option><?php endforeach; ?></select></label>
       <?php endif; ?>
       <?php if ($dcC): ?>
-      <label class="dc-chk dc-wide"><input type="checkbox" name="charged" value="1" checked data-dc-charge> Charge the <?= e(Tl('client')) ?> for the extra engineer <span class="muted">(<?= $dcCross ? e($dcExeN) . ' is credited for his days either way' : 'his days are billed' ?>)</span></label>
+      <label class="dc-chk dc-wide"><input type="checkbox" name="charged" value="1" checked data-dc-charge> Charge the <?= e(Tl('client')) ?> for the extra engineer <span class="muted">(<?= $dcCross ? e($dcExeN) . ' is credited for their days either way' : 'their days are billed' ?>)</span></label>
       <label class="dc-wide" data-dc-nocharge hidden>Why is the <?= e(Tl('client')) ?> not charged?<input class="form-control" name="nocharge_reason" maxlength="300"></label>
       <?php endif; ?>
       <label class="dc-wide">Why is an extra engineer needed?<input class="form-control" name="reason" required maxlength="400" placeholder="e.g. client asked for a second shift on the pour"></label>
     </div>
-    <p class="muted dc-note">The working days between the two dates are taken — Sundays and holidays stepped over (leave “To” empty for one day). He goes on a linked <?= e(Tl('job')) ?> of his own, so his days, reports and expenses stay apart. A replacement is not this — use Change engineer.</p>
+    <p class="muted dc-note">The working days between the two dates are taken — Sundays and holidays stepped over (leave “To” empty for one day). They go on a linked <?= e(Tl('job')) ?> of their own, so their days, reports and expenses stay apart. A replacement is not this — use Change engineer.</p>
     <div class="dc-foot"><button class="btn" type="submit"><?= $dcCross ? ($dcC ? 'Send to ' . e($dcExeN) : 'Send to ' . e($dcHoldN)) : 'Add the engineer' ?></button><button class="btn secondary" type="button" data-dc-close>Cancel</button></div>
   </form>
 
