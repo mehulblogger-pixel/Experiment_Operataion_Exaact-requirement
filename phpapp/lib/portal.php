@@ -1923,8 +1923,10 @@ function ops_portal_admin($route, $method) {
             else {
                 $invite = $r;
                 $sent = portal_send_invite((int)$r['id'], (string)$r['link']);
-                flash($sent ? 'Invitation created and e-mailed to the person invited — they open the link and choose their own password. The link is also below, in case the e-mail does not arrive.'
-                            : 'Invitation created, but the e-mail could not be sent — send them the link below. We never choose or e-mail a password.', $sent ? 'success' : 'warning');
+                $to = (string)(portal_try(fn() => ops_val("SELECT email FROM client_users WHERE id=?", [(int)$r['id']]), '') ?: '');
+                $said = function_exists('mail_outcome_text') ? mail_outcome_text('Invitation e-mail', $to) : '';
+                flash('Invitation created. ' . ($said !== '' ? $said . ' ' : '') . 'They open the link and choose their own password — we never choose or e-mail a password. The link is also below, in case the e-mail does not arrive.',
+                      $sent ? 'success' : 'warning');
             }
         }
         view('ops/portal_users', [
