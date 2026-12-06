@@ -100,3 +100,6 @@ and body pre-populated from the job).
   **once** — it is recorded on every call of the visit that is yours and due that day. Write a report
   for each call. Claim the journey **once**, on the call the deputation page names ("the journey is
   claimed on …"); on the other calls the travel is left empty.
+- **A call you are on is cancelled or put on hold (owner, 6 Dec 2026).** Your Home shows a red card
+  "Cancelled — do not go to site" (or "On hold") with the reason, and you get an e-mail. Press **Seen** — the
+  office sees that you have read it. If it was cancelled on the day, you may still claim that day's travel.

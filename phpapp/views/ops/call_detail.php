@@ -89,14 +89,10 @@
       <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
       <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
     <?php endif; ?>
-    <?php $canDel = is_master() || can('ops.call.delete'); if ($mailTo || $canDel): ?>
+    <?php $canDel = false; /* owner, 6 Dec 2026: no Delete — Cancel · Hold below */ if ($mailTo): ?>
       <details class="cd-more"><summary class="btn secondary">⋯ More</summary>
         <div class="cd-menu">
           <?php if ($mailTo): ?><a href="<?= e($mailtoHref) ?>">✉️ Open in Outlook</a><?php endif; ?>
-          <?php if ($canDel): ?>
-            <form method="post" action="/call-delete?id=<?= (int)$call['id'] ?>" onsubmit="return confirm('Delete this call and its jobs? This cannot be undone.')">
-              <button class="cd-del" type="submit">🗑 Delete call</button></form>
-          <?php endif; ?>
         </div></details>
     <?php endif; ?>
   </div>
@@ -253,6 +249,8 @@
       $commN = function_exists('act_for_entity') ? count(act_for_entity('CALL', (int)$call['id'])) : 0; ?>
 <div data-tabs data-tabs-key="call" data-tabs-style="numbered" data-tabs-order="Overview,Money,Timing &amp; SLA,<?= e($depLab) ?>,Communication,Status &amp; questions,Inspection history">
 <div class="panel cd-ov-wrap" data-tab="Overview">
+  <?php //  Owner, 6 Dec 2026: Cancel · Hold · Resume on every call (no Delete), and who was told.
+        echo function_exists('cc_panel') ? cc_panel($call) : ''; ?>
   <?php $hb = '/call?id=' . (int)$call['id'] . '&hist='; ?>
   <div class="cd-ov">
     <?php // -- The order -- ?>

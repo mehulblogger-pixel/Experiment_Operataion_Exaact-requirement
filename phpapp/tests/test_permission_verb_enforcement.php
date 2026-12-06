@@ -34,8 +34,8 @@ $ENFORCED = [
     'inquiry-delete'     => ['inquiries', 'delete', fn($r, $p) => in_array($r, MGMT_ROLES, true)],
     // lib/leads.php:1294  ops_require(can('mod.leads.edit') || is_master(), ...)
     'lead-delete'        => ['leads', 'delete', fn($r, $p) => in_array('mod.leads.edit', $p, true)],
-    // lib/ops.php:5059  ops_require(is_master() || can('ops.call.delete'), ...)
-    'call-delete'        => ['calls', 'delete', fn($r, $p) => in_array('ops.call.delete', $p, true)],
+    //  call-delete: owner, 6 Dec 2026 — "no delete option"; the route refuses everybody (lib/ops.php), so it
+    //  is no longer a verb anybody holds. Checked in tests/test_call_cancel_hold_1206.php.
     // lib/audits.php  ops_require(aud_can_edit(), ...) == can('mod.audits.edit')
     'audit-close'        => ['audits', 'archive', fn($r, $p) => in_array('mod.audits.edit', $p, true)],
     // lib/capa.php:571  ops_require(capa_can_close(), ...) == can('capa.close')

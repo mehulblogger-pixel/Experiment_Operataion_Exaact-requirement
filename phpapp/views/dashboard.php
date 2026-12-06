@@ -554,6 +554,7 @@
     include __DIR__ . '/ops/_glance_strip.php';
     // What is waiting on ME right now — shown just below the KPI cards, whatever
     // the role (quotes/contracts/vouchers to approve, reports to vet/approve, …).
+    if (function_exists('cc_card')) echo cc_card();   // owner, 6 Dec 2026: a call I am on was cancelled / held / resumed
     if (function_exists('ops_render_pending_tasks')) echo ops_render_pending_tasks();
     echo $secCompliance;
     echo $secAttention;

@@ -3187,3 +3187,12 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .rc-tick:hover{color:var(--brand-ink)}
 .rc-tick.on{color:var(--brand-ink)}
 .rc-day-l{font-size:12px;font-weight:600;color:var(--muted);align-self:center;margin-right:2px}
+
+/* Owner, 6 Dec 2026 — a call I am on was cancelled / put on hold / resumed: read it, press Seen. */
+.cc-card{border:1px solid var(--bad,#c62828);border-left-width:6px;border-radius:12px;background:var(--surface,#fff);padding:12px 14px;margin:0 0 14px}
+.cc-card .cc-hd{margin-bottom:6px}
+.cc-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cc-card li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line,#e5e7eb);padding-top:8px;font-size:13.5px}
+.cc-card li.cc-resume{border-left:3px solid var(--ok,#2e7d32);padding-left:8px}
+.cc-panel .cc-form{display:flex;flex-direction:column;gap:6px;padding:8px 0;max-width:640px}
+.cc-panel .cc-late{border:1px dashed var(--warn,#b26a00);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}

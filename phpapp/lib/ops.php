@@ -3886,7 +3886,7 @@ function perm_route_verb($route) {
     static $v = [
         'inquiry-delete'     => 'delete',
         'lead-delete'        => 'delete',
-        'call-delete'        => 'delete',
+        //  'call-delete' — owner, 6 Dec 2026: nobody deletes a call; the route refuses everyone.
         'document-delete'    => 'delete',
         'endorsement-delete' => 'delete',
         'audit-close'        => 'archive',
@@ -3936,7 +3936,7 @@ function ops_module_family($route) {
 //  closes" — so adding a screen never silently loses its place.
 function ops_route_module_map() {
     static $map = [
-        'calls'=>'calls','call'=>'calls','call-new'=>'calls','call-edit'=>'calls','call-delete'=>'calls',
+        'calls'=>'calls','call'=>'calls','call-new'=>'calls','call-edit'=>'calls','call-delete'=>'calls','call-cancel'=>'calls','call-hold'=>'calls','call-resume'=>'calls',
         'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','credit-adjust'=>'invoicing','visit'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
         'bill-add'=>'jobs','bill-delete'=>'jobs','bill-file'=>'jobs',
         'invoicing'=>'invoicing',
@@ -4385,6 +4385,9 @@ function ops_dispatch($route, $method) {
         //  Combined visit (owner, 5–6 Dec 2026): pick the travel call, take a call out, link allocated calls.
         case $route === 'visit':
             return ops_visit($method);
+        //  Owner, 6 Dec 2026: Cancel · Hold · Resume on every call (no Delete), and "Seen" on a change to my work.
+        case $route === 'call-cancel' || $route === 'call-hold' || $route === 'call-resume' || $route === 'call-notice-seen':
+            return ops_callcancel($route, $method);
         //  Missed punch (owner, 5 Dec 2026): the engineer asks, a manager decides (lib/missedpunch.php).
         case $route === 'missed-punch' || $route === 'missed-punches':
             return ops_missed_punch($route, $method);
@@ -6103,15 +6106,12 @@ function ops_raise_call() {
 
 function ops_calls($route, $method) {
     $pdo = db();
+    //  Owner, 6 Dec 2026: "Cancel and hold shall be there, no delete option." An inspection call is never
+    //  deleted — by anyone. A stale page or bookmark that still posts here is told what to use instead.
     if ($route === 'call-delete') {
-        ops_require(is_master() || can('ops.call.delete'), 'Only the Super Admin or a Branch Application Manager can delete calls.');
-        if ($method === 'POST') {
-            $cid = (int)($_GET['id'] ?? 0);
-            $pdo->prepare("DELETE FROM jobs WHERE call_id=?")->execute([$cid]);
-            $pdo->prepare("DELETE FROM calls WHERE id=?")->execute([$cid]);
-            flash('Call deleted.');
-        }
-        redirect('/calls');
+        $cid = (int)($_GET['id'] ?? 0);
+        flash('An ' . Tl('call') . ' is never deleted — use Cancel ' . Tl('call') . ' (with the reason) instead. It stays on record.', 'error');
+        redirect($cid ? '/call?id=' . $cid . '#cancel-hold' : '/calls');
     }
     if ($route === 'calls') {
         $q = trim($_GET['q'] ?? '');
@@ -9779,6 +9779,8 @@ function ops_jobs($route, $method) {
             }
             // D-12 — no new job for a customer who is blocked.
             if (($tb = partner_trade_block((int)($call['client_id'] ?? 0))) !== '') { flash($tb, 'error'); redirect('/call?id=' . (int)$call['id']); }
+            //  Owner, 6 Dec 2026: a cancelled call, or one on hold, is not allocated.
+            if (function_exists('cc_alloc_block') && ($cb = cc_alloc_block($call)) !== '') { flash($cb, 'error'); redirect('/call?id=' . (int)$call['id'] . '#cancel-hold'); }
         }
         // Only the executing office allocates. A contracting-office coordinator can
         // open and read the call but not raise work on it — that is the executing
@@ -11578,6 +11580,14 @@ function ops_pending_tasks() {
             'closed, not yet invoiced — including those another office carried out for your office', '/invoicing?f=pending', 'warn', 'money');
     }
 
+    // ---- Owner, 6 Dec 2026: a late cancellation the coordinator marked "bill the client one visit" —
+    //      Finance enters the charge (the existing "Add a charge"); the system never invents it. ----
+    if (function_exists('cc_to_bill') && function_exists('billunit_can_adjust') && billunit_can_adjust()) {
+        $ccB = []; try { $ccB = cc_to_bill(); } catch (Throwable $e) {}
+        $add(count($ccB), '🧾', count($ccB) === 1 ? 'late cancellation to bill' : 'late cancellations to bill',
+            'the coordinator chose "bill the client one visit as the contract allows" — add the charge on the ' . Tl('job') . ' (Money → Add a charge)',
+            $ccB ? '/job?id=' . (int)$ccB[0]['job_id'] . '#billing' : '/invoicing', 'warn', 'money');
+    }
     // ---- CR-03 (owner, 3 Dec 2026): inter-office credit waiting for MY office's answer ----
     if (function_exists('credit_waiting_for_me')) {
         $crW = 0; try { $crW = count(credit_waiting_for_me()); } catch (Throwable $e) {}
@@ -11593,6 +11603,10 @@ function ops_pending_tasks() {
         if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_travel_to_pick(); } catch (Throwable $e) {}
             $add(count($vtp), '🔗', count($vtp) === 1 ? 'combined visit needs its travel ' . Tl('call') . ' picked' : 'combined visits need their travel ' . Tl('call') . ' picked',
                 'the ' . Tl('call') . ' that carried the journey was cancelled or taken out', $vtp ? '/job?id=' . (int)$vtp[0]['job_id'] . '#visit' : '/jobs', 'warn', 'do'); }
+        //  Owner, 6 Dec 2026: a call I am on was cancelled, put on hold or resumed — read it, press Seen.
+        if (function_exists('cc_pending_for_me')) { $ccP = []; try { $ccP = cc_pending_for_me(); } catch (Throwable $e) {}
+            $add(count($ccP), '⚠', count($ccP) === 1 ? 'change to your work to acknowledge' : 'changes to your work to acknowledge',
+                'a ' . Tl('call') . ' you are on was cancelled, put on hold or resumed — open Home and press Seen', '/#cc-card', 'warn', 'do'); }
         //  Owner, 5 Dec 2026 (Q5): … and the changes the other office already made (to know, not to answer).
         if (function_exists('dc_done_for_me')) { $dcD = []; try { $dcD = dc_done_for_me(); } catch (Throwable $e) {}
             $add(count($dcD), '⇄', count($dcD) === 1 ? 'deputation change done by the other office' : 'deputation changes done by the other office',
@@ -12739,6 +12753,9 @@ function ops_settings($method) {
         $wd = (float)($_POST['default_weekly_days'] ?? 6);
         setting_set('default_weekly_days', in_array($wd, [5.0, 5.5, 6.0], true) ? $wd : 6);
         setting_set('emp_code_prefix', strtoupper(trim($_POST['emp_code_prefix'] ?? '')));
+        //  Owner, 6 Dec 2026 — late cancellation cut-off and the choice already ticked.
+        if (isset($_POST['late_cancel_cutoff']) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$_POST['late_cancel_cutoff'])) setting_set('late_cancel_cutoff', (string)$_POST['late_cancel_cutoff']);
+        if (isset($_POST['late_cancel_preselect'])) setting_set('late_cancel_preselect', in_array((string)$_POST['late_cancel_preselect'], ['BILL', 'NONE'], true) ? (string)$_POST['late_cancel_preselect'] : '');
         // How long an engineer has to close a job before it locks itself.
         $gd = trim((string)($_POST['job_close_grace_days'] ?? ''));
         if ($gd !== '') setting_set('job_close_grace_days', (string)max(0, min(365, (int)$gd)));

@@ -168,7 +168,6 @@ $FINE = [
   'crm.quote.create'       => ['quotes',      'add'],
   'ops.call.create'        => ['calls',       'add'],
   'crm.contract.register'  => ['crm_orders',  'add'],
-  'ops.call.delete'        => ['calls',       'delete'],
   'ops.job.close'          => ['jobs',        'deactivate'],
   'ncr.close'              => ['ncr',         'deactivate'],
   'capa.close'             => ['capa',        'deactivate'],

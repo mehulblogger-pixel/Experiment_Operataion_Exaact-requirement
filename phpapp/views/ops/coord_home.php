@@ -252,6 +252,7 @@ $quick = function () use ($canNew) {
     <div class="cd-date"><?= rec_icon('cal') ?><?= e(date('D, d M Y')) ?></div>
   </div>
 
+  <?= function_exists('cc_card') ? cc_card() : '' /* owner, 6 Dec 2026: a call I am on was cancelled / held / resumed */ ?>
   <!-- ===== laptop ===== -->
   <div class="cd-desk">
     <div class="cd-tiles"><?php foreach ($tiles8 as $t) echo $tile(...$t); ?></div>

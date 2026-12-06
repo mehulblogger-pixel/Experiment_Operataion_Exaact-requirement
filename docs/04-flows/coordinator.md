@@ -124,6 +124,14 @@ and may counter it.
   no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Cancel · Hold · Resume (owner, 6 Dec 2026).** The call page (Overview) has **Put on hold**, **Resume**
+  and **Cancel inspection call** — reason and who asked, every time; there is no Delete. Cancel takes the
+  allocated deputations with it; if a day was already worked it is refused (use Change dates → End early). On
+  hold, nothing new is allocated. Everyone on the call — the engineer, the executing office's coordinators and
+  whoever allocated it — gets a red card on Home and an e-mail and presses **Seen**; the call page lists who was
+  told and when each saw it. Cancelled late (on the day, or after the cut-off the evening before, or once the
+  engineer is on site): choose "Bill the client one visit as the contract allows" (Finance adds the charge) or
+  "No charge" with a reason.
 - **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026).** When you
   allocate a call, the form shows **"Other calls at this vendor"**: tick the ones on the same day
   (same client or another client) and Save. The next ticked call opens by itself with the same

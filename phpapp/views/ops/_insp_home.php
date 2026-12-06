@@ -60,6 +60,7 @@ $jobRow = function ($j) use ($today) {
             foreach ($tiles as [$ic, $n, $lab, $sub, $url, $tone]) echo sxw_kpi_html($tone, $ic, 'ih-' . $ic, $lab, (string)$n, $sub, $url); ?>
     </div>
 
+    <?= function_exists('cc_card') ? cc_card() : '' /* owner, 6 Dec 2026: "Cancelled — do not go to site", press Seen */ ?>
     <section class="ih-card ih-pend"><?= function_exists('ops_render_pending_tasks') ? ops_render_pending_tasks() : '' ?></section>
 
     <section class="ih-card ih-jobs">

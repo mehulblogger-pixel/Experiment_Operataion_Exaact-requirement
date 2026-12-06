@@ -659,6 +659,13 @@ function ops_tosrm_action($route, $method) {
         case 'call-status':
             $to     = (string)($_POST['op_status'] ?? '');
             $reason = (string)($_POST['reason'] ?? '');
+            //  Owner, 6 Dec 2026: cancelling or holding a call — from this panel too — goes through the one
+            //  door that cancels its deputations and tells everyone on it (lib/callcancel.php).
+            if (function_exists('cc_cancel') && in_array(strtoupper(trim($to)), ['CANCELLED', 'ON_HOLD'], true)) {
+                $err = strtoupper(trim($to)) === 'CANCELLED' ? cc_cancel($callId, $reason, 'CLIENT', (array)($_POST['late'] ?? [])) : cc_hold($callId, $reason, 'CLIENT');
+                flash($err !== '' ? $err . ' (Use the Cancel · Hold box on the ' . Tl('call') . ' page.)' : 'Status updated. Everyone on it has been told.', $err !== '' ? 'error' : 'success');
+                break;
+            }
             // R6 — a manager may force a non-standard transition, but only with a reason.
             $force  = !empty($_POST['override']) && function_exists('is_admin_level') && is_admin_level();
             if ($force && trim($reason) === '') { flash('An override needs a reason.', 'error'); break; }

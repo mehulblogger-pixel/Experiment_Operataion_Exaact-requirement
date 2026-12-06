@@ -204,6 +204,33 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Owner, 6 Dec 2026 — Cancel · Hold · Resume an inspection call; who is told; late cancellation
+
+**No status is added.** ON_HOLD and CANCELLED are the call's existing lifecycle statuses
+(`tosrm_set_status()`); a deputation is cancelled with the existing assignment cancel (`tosrm_assign_cancel()`).
+What changed (`lib/callcancel.php`, approved "All as recommended"):
+
+- **On every call, no Delete.** "Cancel and hold shall be there, no delete option." The call page has
+  **Put on hold**, **Resume** and **Cancel inspection call**, each with a reason and who asked (the client /
+  our side). An inspection call is never deleted — by anyone; the old Delete route only says to use Cancel.
+- **Cancel.** Refused when a deputation already has a day worked ("Use Change dates → End early — the work
+  done stays billable"). Otherwise its allocated deputations are cancelled with it and the engineers are free.
+  Terminal: a cancelled call is never allocated, held or resumed; new work is a copy of the call.
+- **Hold → Resume.** On hold, nothing new is allocated; a running deputation keeps its days (suspend it with
+  Change dates → Suspend → On hold). Resume returns the call to the status it had before the hold.
+  The Status & questions panel's status picker uses the same two doors.
+- **Who is told, and the record.** Every Cancel / Hold / Resume of a call with live deputations is written to
+  `call_notices` and told (`call_notice_to`) to the allocated engineer(s) — also a day-plan engineer still to
+  come —, the executing office's coordinators and the person who allocated it: a red card on Home with
+  **Seen**, a line in "Your pending tasks", and an e-mail (Notification log). The call page shows each change,
+  who was told and when each pressed Seen; History of the call and the deputation says the same.
+- **Late cancellation.** A deputation due today, or tomorrow after the cut-off time (Settings, starting
+  value 18:00 — an example), or whose engineer has already punched in, is a late cancellation: the
+  coordinator must choose "Bill the client one visit as the contract allows" or "No charge" with a reason
+  (Settings may pre-tick one; starting value: nothing ticked). "Bill" puts "late cancellation to bill" in
+  Finance's pending tasks; Finance enters the charge with the existing "Add a charge" — the system never
+  invents it. The engineer may claim that day's travel either way.
+
 ### Owner, 6 Dec 2026 — leave, ₹0 calls, deleting leads and deals, GST (answers to the faults the code reading found)
 
 **No status is added and none is changed.** Four rules are enforced where they were only partly enforced:

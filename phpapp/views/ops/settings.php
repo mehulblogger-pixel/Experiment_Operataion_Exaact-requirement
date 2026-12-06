@@ -215,6 +215,18 @@
       <input class="form-control" type="number" step="1" min="0" name="call_rate_max" value="<?= e((string)(function_exists('call_rate_max') ? call_rate_max() : '')) ?>">
       <small class="muted">A rate above this is refused when a <?= e(Tl('call')) ?> is saved. Starting value <?= e(cur_sym()) ?>2,50,000 — the owner's figure of 22 Nov 2026.
         0 means no limit. <?= e(Tlp('call')) ?> already saved are not changed.</small></div>
+    <?php // Owner, 6 Dec 2026 — late cancellation (B): after this time on the day before, or once the
+          // engineer has punched in, the coordinator chooses "bill one visit" or "no charge". Example values. ?>
+    <div class="ff"><label>Late cancellation — cut-off time on the day before</label>
+      <input class="form-control" type="time" name="late_cancel_cutoff" value="<?= e(function_exists('cc_cutoff') ? cc_cutoff() : '18:00') ?>">
+      <small class="muted">A <?= e(Tl('call')) ?> cancelled after this time on the day before the inspection, or after the <?= e(Tl('engineer')) ?>
+        has punched in, is a late cancellation: the coordinator chooses "Bill the client one visit as the contract allows" (Finance then adds the charge)
+        or "No charge" with a reason. Starting value 18:00 — an example; set your own.</small></div>
+    <div class="ff"><label>Late cancellation — choice already ticked</label>
+      <select class="form-control" name="late_cancel_preselect"><?php $lp = function_exists('cc_preselect') ? cc_preselect() : ''; ?>
+        <option value="" <?= $lp === '' ? 'selected' : '' ?>>Nothing — the coordinator must choose</option>
+        <option value="BILL" <?= $lp === 'BILL' ? 'selected' : '' ?>>Bill the client one visit</option>
+        <option value="NONE" <?= $lp === 'NONE' ? 'selected' : '' ?>>No charge</option></select></div>
     <?php // Owner, 29 Nov 2026 — one, two or three inspection calls a day for one engineer, the
           // hours of all of them together never above the day's limit. The owner's figures
           // (8 h, 3 calls) are the starting values; an administrator changes them here. ?>

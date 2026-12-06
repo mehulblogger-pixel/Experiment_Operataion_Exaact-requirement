@@ -221,6 +221,14 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
   and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
   office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
+  **Owner, 6 Dec 2026 — Cancel · Hold · Resume an inspection call ("All as recommended"). One right is
+  REMOVED; nothing is added.** (1) **"Delete calls" (`ops.call.delete`) no longer exists** — nobody, the Master
+  Admin included, deletes an inspection call (`call-delete` refuses everyone). (2) **Cancel / Put on hold /
+  Resume**: the office holding the contract (the raising office, `call_edit_scope_allows()`), coordinator level
+  and above (`is_coordinator_level()`), and the Master Admin — the same people who may edit the call
+  (`cc_can()`); the executing office and the engineer only see the status. (3) The "Seen" card is shown only to
+  the people a change was sent to. (4) "Late cancellation to bill" is shown to whoever may already add a charge
+  (`billunit_can_adjust()`).
   **Owner, 6 Dec 2026 — leave, ₹0 calls, deleting leads and deals, GST. No permission is added or widened;
   two things are NARROWED.** (1) Whoever may delete a lead (`mod.leads.edit`) or a deal (`crm.deal.delete`)
   may now do so only when no commercial activity hangs on it (`lead_commercial_links()`,

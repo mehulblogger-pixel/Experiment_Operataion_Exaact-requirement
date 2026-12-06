@@ -198,7 +198,6 @@ const PERMISSIONS = [
     // office's engineers is a separate right the admin gives or withholds — no role has it by default.
     'ops.engineer.all_offices' => 'See and depute other offices\' engineers',
     'ops.job.close'   => 'Close jobs',
-    'ops.call.delete' => 'Delete work orders',
     'master.manage'   => 'Manage master data',
     'finance.reconcile'=> 'Credit reconciliation',
     'users.manage.branch' => 'Manage users in own office',
@@ -297,7 +296,7 @@ const PERMISSIONS = [
 function permission_groups() {
     return [
         'Dashboards & sensitive figures' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability'],
-        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.delete','workforce.availability','workforce.report.approve'],
+        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','workforce.availability','workforce.report.approve'],
         'Inspection documentation (IDEMS)' => ['idems.finalize','idems.type.manage','idems.timestamp.edit','idems.audit.view'],
         'Money'                          => ['finance.reconcile','data.customer_money'],
         'Marketing & Sales (CRM)'        => ['crm.quote.create','crm.quote.approve','crm.quote.send','crm.followup.manage','crm.contract.register','crm.template.manage',
@@ -412,7 +411,7 @@ function permission_nav_groups() {
                                       'crm.sales.see_all','crm.targets.set','crm.deal.view','crm.deal.edit','crm.pipeline.manage',
                                       'crm.lead.export','crm.deal.export','crm.quote.export','crm.settings.manage','crm.deal.add_customer','crm.deal.delete',
                                       'costing.view','costing.prepare','costing.heads.manage'],
-        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.delete','workforce.availability','workforce.report.approve'],
+        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','workforce.availability','workforce.report.approve'],
         //  R-14, second half. module_groups() gave recruitment its own heading on
         //  the ROLE screen, but this map feeds the PER-USER screen and was not
         //  touched — so these three landed in "Other" and the module stayed under
@@ -514,7 +513,6 @@ function perm_label($key, $fallback = '') {
         'ops.job.allocate'       => 'Allocate / edit ' . Tlp('job'),
         'ops.engineer.all_offices' => 'See and depute other offices\' ' . Tlp('engineer'),
         'ops.job.close'          => 'Close ' . Tlp('job'),
-        'ops.call.delete'        => 'Delete ' . Tlp('call'),
         'workforce.availability' => 'Manage the ' . Tl('engineer') . ' availability board',
     ];
     return $m[$key] ?? ($fallback !== '' ? $fallback : (PERMISSIONS[$key] ?? $key));
@@ -556,7 +554,6 @@ function perm_help($key) {
             'ops.job.allocate' => 'Allocate a ' . $job . ' to an ' . $eng . ' and edit it. Who: coordinators.',
             'ops.engineer.all_offices' => 'See every office\'s ' . $eng . 's on the availability board (who is free, with what discipline) and depute one from another office, with the inter-office credit. Without it an office sees and deputes only its own. Given by the admin only — no role has it by default; the admin may tick it for any role or person, a Coordinator included (owner, 5 Dec 2026). Whoever has it still opens the resource screens on their own office first.',
             'ops.job.close'    => 'Close a ' . $job . ' — record days & expenses and lock it. Who: coordinators (and the assigned ' . $eng . ' for their own ' . $job . ').',
-            'ops.call.delete'  => 'Delete a ' . $call . '. Destructive — managers only.',
             'workforce.availability'   => 'Manage the ' . $eng . ' availability board (who is free when). Who: coordinators and resourcing.',
             'workforce.report.approve' => 'Approve ' . $rep . 's as the reporting manager. Who: managers who sign off their ' . $eng . 's’ work.',
             // --- Reporting (IDEMS) ---
@@ -797,7 +794,6 @@ function perm_legacy_role_grants() {
 //  that authorises them today is not the module's edit tick.
 function perm_legacy_right_grants() {
     return [
-        'ops.call.delete'   => ['calls' => ['delete']],             // call-delete
         'ops.job.close'     => ['jobs'  => ['archive', 'delete']],  // job-close, bill-delete
         // finance.reconcile used to carry Delete on Jobs here, for expense-delete.
         // Delete implies Edit, so Finance passed every "may edit jobs" check
@@ -1531,7 +1527,7 @@ function role_defaults_base($role) {
             return ['perms' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','master.manage','users.manage.branch','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'BRANCH_APP_MANAGER':
             // The Branch Application Manager is the only role that may edit locked timestamps.
-            return ['perms' => ['dash.operations','dash.utilization','users.manage.branch','master.manage','ops.call.delete','org.hierarchy.view','idems.type.manage','idems.timestamp.edit','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
+            return ['perms' => ['dash.operations','dash.utilization','users.manage.branch','master.manage','org.hierarchy.view','idems.type.manage','idems.timestamp.edit','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'OPERATION_MANAGER':
             // "manager under the branch manager" — may see contract profitability
             return ['perms' => ['dash.operations','dash.utilization','data.revenue','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','idems.finalize'], 'offices' => 'OWN', 'sbus' => 'OWN'];

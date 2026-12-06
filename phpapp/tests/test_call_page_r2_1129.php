@@ -14,9 +14,10 @@ $form = (string) file_get_contents($root . '/views/ops/call_form.php');
 
 // ---- 1 header card -----------------------------------------------------------
 t_ok(strpos($det, 'class="cd-head"') !== false && strpos($det, 'class="cd-meta"') !== false, '1 · one header card: number, status, client, offices, dates');
-t_ok(strpos($det, 'details class="cd-more"') !== false && strpos($det, '✉️ Open in Outlook') !== false && strpos($det, 'Delete call') !== false,
-     '1 · Open in Outlook and Delete call kept, under "⋯ More"');
-t_ok(strpos($det, "is_master() || can('ops.call.delete')") !== false, '1 · Delete keeps its own condition');
+t_ok(strpos($det, 'details class="cd-more"') !== false && strpos($det, '✉️ Open in Outlook') !== false,
+     '1 · Open in Outlook kept, under "⋯ More"');
+//  Owner, 6 Dec 2026: "Cancel and hold shall be there, no delete option" — Delete call is gone.
+t_ok(strpos($det, 'Delete call') === false && strpos($det, 'cc_panel($call)') !== false, '1 · no Delete call — Cancel · Hold instead');
 
 // ---- 2 next step (reuses the playbook's steps, the existing .nowband) ------------
 t_ok(strpos($det, 'class="nowband cd-next"') !== false && strpos($det, 'tosrm_call_playbook($call)') !== false, '2 · one next-step line, read from the playbook\'s own four steps (no second copy of the logic)');

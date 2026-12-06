@@ -525,6 +525,8 @@ function exp_day_problem($insId, $job, $date, $closingNow = false) {
     if ($days && !in_array($date, $days, true)) return fdate($date) . ' is not one of your days on ' . $job['job_code'] . '.';
     if ($closingNow) return '';
     if (!empty($job['closed_flag'])) return '';
+    //  Owner, 6 Dec 2026 (B): a late cancellation — the engineer may claim that day's travel.
+    if (strtoupper((string)($job['stage'] ?? '')) === 'CANCELLED' && function_exists('cc_late_claim_ok') && cc_late_claim_ok((int)$job['id'], $date)) return '';
     try {
         $st = ops_val("SELECT status FROM job_visits WHERE job_id=? AND substr(visit_date,1,10)=? AND (inspector_id=? OR inspector_id IS NULL)", [(int) $job['id'], $date, (int) $insId]);
         if ($st === 'DONE') return '';

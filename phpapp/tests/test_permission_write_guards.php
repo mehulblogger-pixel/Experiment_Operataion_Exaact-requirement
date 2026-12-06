@@ -125,7 +125,7 @@ $POLICY = [
   //  Owner, 24 Nov 2026 (docs/02 19y7): deleting a deal is the switch "Delete deals".
   'opportunity-delete' => ["lib/opportunities.php", "ops_require(opp_can_delete(),"],
   'contract-delete'    => ["lib/contracts.php",  "can('crm.contract.register') || is_master()"],
-  'call-delete'        => ["lib/ops.php",        "is_master() || can('ops.call.delete')"],
+  //  call-delete: owner, 6 Dec 2026 — nobody deletes a call (tests/test_call_cancel_hold_1206.php).
   'lead-delete'        => ["lib/leads.php",      "can('mod.leads.edit') || is_master()"],
   'ncr-close'          => ["lib/ncr.php",        "ncr_can_close()"],
   'ncr-reopen'         => ["lib/ncr.php",        "ncr_can_raise()"],
