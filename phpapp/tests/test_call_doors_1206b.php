@@ -246,6 +246,10 @@ try {
 
     // ---- docs ----
     $doc = $src('../docs/02-permission-matrix.md') . $src('../docs/03-object-lifecycles.md') . $src('../docs/04-flows/coordinator.md') . $src('../docs/04-flows/portals-client-and-vendor.md');
+    //  The coordinator Home has its own short action list: the request and a repeat not made are on it too.
+    $ch = $src('views/ops/coord_home.php');
+    t_ok(strpos($ch, 'portal_request_waiting_for_me()') !== false && strpos($ch, 'Client requests from the portal to arrange') !== false
+        && strpos($ch, 'tosrm_recurring_problems_for_me()') !== false, 'Coordinator Home lists client portal requests to arrange and repeating calls not made');
     t_ok(substr_count($doc, 'Owner, 6 Dec 2026 — the doors that make a call, and the client portal') >= 4, 'Docs and code agree (permission matrix, lifecycles, coordinator and portal flows)');
 } finally {
     $asNobody();

@@ -49,6 +49,14 @@ if (function_exists('dc_waiting_for_me')) { $dcW = []; try { $dcW = dc_waiting_f
 //  Owner, 5 Dec 2026: missed arrivals / departures an engineer asked to add, waiting for this person.
 if (function_exists('mp_waiting_for_me')) { $mpW = 0; try { $mpW = count(mp_waiting_for_me()); } catch (Throwable $e) {}
     $actions[] = ['clock', 'Missed punches to approve', $mpW, 'warn', '/missed-punches']; }
+//  Owner, 6 Dec 2026 (H): a client's portal request routed to this office's coordinators — the
+//  same list as "Your pending tasks"; the screen opens the request and the call form fills in.
+if (function_exists('portal_request_waiting_for_me')) { $prW = 0; try { $prW = count(portal_request_waiting_for_me()); } catch (Throwable $e) {}
+    if ($prW) array_unshift($actions, ['msg', 'Client requests from the portal to arrange', $prW, 'warn', '/portal-users']); }
+//  Owner, 6 Dec 2026 (E): a repeating schedule that could not make its call (contract expired,
+//  quantity used up, ₹0 …) — nothing was made; the Recurring screen says why.
+if (function_exists('tosrm_recurring_problems_for_me')) { $rpW = 0; try { $rpW = count(tosrm_recurring_problems_for_me()); } catch (Throwable $e) {}
+    if ($rpW) $actions[] = ['alert', 'Repeating ' . Tlp('call') . ' not made — see why', $rpW, 'bad', '/recurring']; }
 //  Owner, 6 Dec 2026: a combined visit whose travel call was cancelled or taken out while several
 //  calls are left — somebody has to pick the call the journey is claimed on. Shown only when there is one.
 if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_travel_to_pick(); } catch (Throwable $e) {}
