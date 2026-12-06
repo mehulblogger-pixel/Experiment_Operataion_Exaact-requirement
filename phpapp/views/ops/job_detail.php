@@ -518,8 +518,9 @@
                 ? '<a href="/checkin-photo?id=' . (int)$v['id'] . '" target="_blank" rel="noopener">photo</a>'
                 : '<span class="muted">—</span>' ?></td>
           <td><?= e($v['by_user']) ?></td>
-          <td class="muted"><?php if ($mpLbl !== ''): ?><span class="pill p-warn"><?= e($mpLbl) ?></span><br><?php endif; ?><?= e($v['note']) ?>
-            <?php foreach (array_filter(explode(',', (string)$v['flags']), fn($x) => $x !== '' && !($mpLbl !== '' && $x === 'LATE_ENTRY')) as $fl): ?>
+          <td class="muted"><?php if ($mpLbl !== ''): ?><span class="pill p-warn"><?= e($mpLbl) ?></span><br><?php endif; ?><?php //  a punch copied from another call of the combined visit is not a warning
+                if (strpos(',' . (string)$v['flags'] . ',', ',VISIT,') !== false): ?><span class="pill p-ok">🔗 one punch</span> <?php endif; ?><?= e($v['note']) ?>
+            <?php foreach (array_filter(explode(',', (string)$v['flags']), fn($x) => $x !== '' && $x !== 'VISIT' && !($mpLbl !== '' && $x === 'LATE_ENTRY')) as $fl): ?>
               <span class="pill p-warn"><?= e(EV_FLAGS[$fl] ?? $fl) ?></span><?php endforeach; ?></td></tr>
       <?php endforeach; ?>
       </tbody>

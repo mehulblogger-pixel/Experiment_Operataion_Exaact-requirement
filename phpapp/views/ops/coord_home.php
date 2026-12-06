@@ -49,6 +49,10 @@ if (function_exists('dc_waiting_for_me')) { $dcW = []; try { $dcW = dc_waiting_f
 //  Owner, 5 Dec 2026: missed arrivals / departures an engineer asked to add, waiting for this person.
 if (function_exists('mp_waiting_for_me')) { $mpW = 0; try { $mpW = count(mp_waiting_for_me()); } catch (Throwable $e) {}
     $actions[] = ['clock', 'Missed punches to approve', $mpW, 'warn', '/missed-punches']; }
+//  Owner, 6 Dec 2026: a combined visit whose travel call was cancelled or taken out while several
+//  calls are left — somebody has to pick the call the journey is claimed on. Shown only when there is one.
+if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_travel_to_pick(); } catch (Throwable $e) {}
+    if ($vtp) array_unshift($actions, ['swap', 'Combined visit — pick the ' . Tl('call') . ' that carries the travel', count($vtp), 'warn', '/job?id=' . (int)$vtp[0]['job_id'] . '#visit']); }
 $actionList = function ($max = 99) use ($actions) {
     $rows = array_filter($actions, fn($a) => $a[2] > 0); $tot = count($rows);
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';

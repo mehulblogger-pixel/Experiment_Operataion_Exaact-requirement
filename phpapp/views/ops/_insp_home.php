@@ -29,6 +29,9 @@ $wkFrom = date('Y-m-d'); $wkTo = date('Y-m-d', strtotime('+6 day'));
 $sched  = ($myId && function_exists('inspector_date_schedule')) ? inspector_date_schedule($myId, $wkFrom, $wkTo) : [];
 $hrsOf  = [];
 foreach ($rows as $j) $hrsOf[(int)$j['id']] = (float)($j['day_hours'] ?? 0) > 0 ? hrs_txt($j['day_hours']) : 'Full day';
+//  Combined visit (owner, 6 Dec 2026): the label on My Schedule too — it is what an engineer sees first on a phone.
+$visitOf = [];
+if (function_exists('visit_pill')) foreach ($rows as $j) { $vp_ = visit_pill($j); if ($vp_ !== '') $visitOf[(int)$j['id']] = $vp_; }
 $rating = ($raw['rating_avg'] ?? null) !== null ? ('⭐ ' . nf((float)$raw['rating_avg'], 1) . ' · ' . (int)($raw['rating_n'] ?? 0) . ' rated') : 'No ratings yet';
 $jobRow = function ($j) use ($today) {
     $over = isset($j['opk_jobs_overdue']) ? (int)$j['opk_jobs_overdue'] === 1 : false;
@@ -92,7 +95,7 @@ $jobRow = function ($j) use ($today) {
         <ul class="ih-day" data-ihdaypane="<?= $d ?>"<?= $i ? ' hidden' : '' ?>>
           <?php foreach ($es as $ev): ?>
             <li><a href="/job?id=<?= (int)$ev['job_id'] ?>"><b><?= e($ev['code']) ?></b> <?= e($ev['client'] ?: '') ?></a>
-              <small>⏱ <?= e($hrsOf[(int)$ev['job_id']] ?? 'Full day') ?><?= !empty($ev['site']) ? ' · 📍 ' . e($ev['site']) : '' ?><?= !empty($ev['closed']) ? ' · closed' : '' ?></small></li>
+              <small>⏱ <?= e($hrsOf[(int)$ev['job_id']] ?? 'Full day') ?><?= !empty($ev['site']) ? ' · 📍 ' . e($ev['site']) : '' ?><?= !empty($ev['closed']) ? ' · closed' : '' ?></small><?= isset($visitOf[(int)$ev['job_id']]) ? ' ' . $visitOf[(int)$ev['job_id']] : '' ?></li>
           <?php endforeach; ?>
           <?php if (!$es): ?><li class="muted">No site visit on <?= e(fdate($d)) ?>.</li><?php endif; ?>
         </ul>

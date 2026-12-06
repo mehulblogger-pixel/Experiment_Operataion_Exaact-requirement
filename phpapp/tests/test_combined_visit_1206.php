@@ -134,6 +134,9 @@ try {
     t_ok(strpos($src('views/ops/job_form.php'), 'visit_form_panel($call, $job)') !== false && strpos($src('views/ops/job_detail.php'), "visit_box(\$job, 'job')") !== false
       && strpos($src('views/ops/calls.php'), 'visit_call_map()') !== false && strpos($src('views/ops/my_jobs.php'), 'visit_pill($j)') !== false, 'the form, the deputation, the register and the engineer\'s cards show it');
     t_ok(strpos($src('lib/ops.php'), "case \$route === 'visit':") !== false && strpos($src('lib/visit.php'), "ops_require(visit_who_may(\$job)") !== false, 'the visit actions are for the people who allocate that deputation');
+    t_ok(strpos($src('views/ops/coord_home.php'), 'visit_travel_to_pick()') !== false && strpos($src('lib/ops.php'), 'visit_travel_to_pick()') !== false, 'the pick-the-travel reminder is on the coordinator Home and in "Your pending tasks"');
+    t_ok(strpos($src('views/ops/job_detail.php'), "\$x !== 'VISIT'") !== false && strpos($src('views/ops/job_detail.php'), 'one punch</span>') !== false, 'a punch copied from another call of the visit is labelled, not shown as a warning');
+    t_ok(strpos($src('lib/trust.php'), '$pbVisits') !== false && strpos($src('views/ops/_insp_home.php'), '$visitOf') !== false, 'the phone punch bar and My Schedule name the combined visit ("punch in and out once")');
     $doc = $src('../docs/02-permission-matrix.md') . $src('../docs/03-object-lifecycles.md') . $src('../docs/04-flows/coordinator.md');
     t_ok(strpos($doc, 'Combined visit') !== false && strpos($doc, 'visit_code') !== false && strpos($doc, 'claimed once') !== false, 'Docs and code agree');
 } finally {

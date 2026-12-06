@@ -547,10 +547,13 @@ function punch_bar() {
     // update the instant a different job is picked, with no round-trip.
     $opts = '';
     $first = null;
+    $pbVisits = [];      // combined visits among today's deputations (owner, 6 Dec 2026): one punch counts for all
     foreach ($jobs as $j) {
         $st = punch_state((int)$j['id'], $insp, $today);
         $nm = ($j['client_disp'] ?: $j['client_name'] ?: $j['job_code']);
-        $label = $j['job_code'] . ' · ' . $nm;
+        $vc = (function_exists('visit_pill') && visit_pill($j) !== '') ? trim((string)($j['visit_code'] ?? '')) : '';
+        if ($vc !== '') $pbVisits[$vc] = true;
+        $label = ($vc !== '' ? '🔗 ' . $vc . ' · ' : '') . $j['job_code'] . ' · ' . $nm;
         if ($first === null) $first = $st;
         $opts .= '<option value="' . (int)$j['id'] . '"'
               . ' data-status="' . $e($st['status']) . '"'
@@ -580,6 +583,7 @@ function punch_bar() {
         <button class="btn small" type="button" id="pbIn">📍 Punch in</button>
         <button class="btn small secondary" type="button" id="pbOut">🏁 Punch out</button>
         <span class="pb-msg muted" id="pbMsg"></span>
+        <?php if ($pbVisits): ?><span class="pb-visit muted" style="flex-basis:100%;font-size:12px">🔗 Combined visit <?= $e(implode(', ', array_keys($pbVisits))) ?> — punch in and out <b>once</b>; it counts for every <?= $e(Tl('call')) ?> of the visit.</span><?php endif; ?>
       </form>
     </div>
     <?php // Data for the JS: the single-job state when there is no picker. ?>
