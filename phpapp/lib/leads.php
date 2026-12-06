@@ -2111,10 +2111,31 @@ function ops_leads($route, $method) {
                 . 'Mark it lost if it should not be chased, but it cannot be deleted.', 'error');
             redirect('/lead?id=' . $id);
         }
+        //  Owner, 6 Dec 2026: "No deletion. It can only be deleted if no commercial activity is done."
+        //  A lead that a deal, an enquiry, a quotation or a costing was made from is part of the record.
+        if (($used = lead_commercial_links($id)) !== []) {
+            flash('Lead ' . $l['ref'] . ' has ' . implode(', ', $used) . ' — it is part of the record and cannot be deleted. '
+                . 'Mark it lost instead if it should not be chased.', 'error');
+            redirect('/lead?id=' . $id);
+        }
         if (function_exists('act_log')) act_log('LEAD', $id, 'DELETED', 'Lead ' . $l['ref'] . ' deleted — ' . $l['company_name'] . ' (by ' . user_name(current_user()) . ')', ['office_id' => (int)($l['office_id'] ?? 0) ?: '', 'sbu' => (string)($l['sbu'] ?? ''), 'match_name' => (string)($l['company_name'] ?? '')]);
         db()->prepare("DELETE FROM leads WHERE id=?")->execute([$id]);
         flash('Lead ' . $l['ref'] . ' deleted.');
         redirect('/leads');
     }
     redirect('/leads');
+}
+
+//  What commercial work hangs on a lead — a deal, an enquiry, a quotation or a project costing made
+//  from it. Empty = nothing; only then may the lead be deleted (owner, 6 Dec 2026). Plain words, counted.
+function lead_commercial_links($leadId) {
+    $leadId = (int)$leadId; $out = [];
+    $n = function ($sql) use ($leadId) { try { return (int)ops_val($sql, [$leadId]); } catch (Throwable $e) { return 0; } };
+    foreach ([['SELECT COUNT(*) FROM opportunities WHERE lead_id=?', Tl('opportunity'), Tlp('opportunity')],
+              ['SELECT COUNT(*) FROM crm_inquiries WHERE lead_id=?', 'enquiry', 'enquiries'],
+              ['SELECT COUNT(*) FROM quotations WHERE lead_id=?', 'quotation', 'quotations'],
+              ['SELECT COUNT(*) FROM project_costings WHERE lead_id=?', 'project costing', 'project costings']] as [$sql, $one, $many]) {
+        $c = $n($sql); if ($c > 0) $out[] = $c . ' ' . ($c === 1 ? $one : $many);
+    }
+    return $out;
 }

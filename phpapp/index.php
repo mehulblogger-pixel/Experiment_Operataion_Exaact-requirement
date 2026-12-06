@@ -1919,7 +1919,7 @@ if ($route === 'partner-add' && $method === 'POST') {
             $n = !empty($res['ok']) ? (int)$res['count'] : 0;
             if ($n && ($b['value'] ?? '') === '') {
                 //  The order's value before GST: the lines' base amounts (a line with no base kept its total).
-                $sum = (float)ops_val("SELECT COALESCE(SUM(CASE WHEN COALESCE(base_amount,0)>0 THEN base_amount ELSE total_amount END),0) FROM po_line_items WHERE purchase_order_id=?", [$poId]);
+                $sum = (float)ops_val("SELECT COALESCE(SUM(CASE WHEN COALESCE(base_amount,0)>0 THEN base_amount ELSE COALESCE(total_amount,0)-COALESCE(tax_amount,0) END),0) FROM po_line_items WHERE purchase_order_id=?", [$poId]);
                 if ($sum > 0) $pdo->prepare("UPDATE partner_purchase_orders SET value=? WHERE id=?")->execute([$sum, $poId]);
             }
         }
@@ -2223,7 +2223,8 @@ if ($route === 'po') {
         $qid = (int)($_POST['quotation_id'] ?? 0) ?: (int)($po['quotation_id'] ?? 0);
         $res = function_exists('po_pull_quote_lines') ? po_pull_quote_lines($po['id'], $qid) : ['ok' => false, 'error' => 'Not available.'];
         if (!$res['ok']) { flash($res['error'], 'error'); redirect('/po?id=' . $po['id']); }
-        $sum = (float)$pdo->query("SELECT COALESCE(SUM(total_amount),0) FROM po_line_items WHERE purchase_order_id=" . (int)$po['id'])->fetchColumn();
+        //  Owner, 6 Dec 2026: "No GST is at all included anywhere" — the order's value is before GST.
+        $sum = (float)$pdo->query("SELECT COALESCE(SUM(CASE WHEN COALESCE(base_amount,0)>0 THEN base_amount ELSE COALESCE(total_amount,0)-COALESCE(tax_amount,0) END),0) FROM po_line_items WHERE purchase_order_id=" . (int)$po['id'])->fetchColumn();
         $pdo->prepare("UPDATE partner_purchase_orders SET value=? WHERE id=?")->execute([$sum ?: null, $po['id']]);
         flash($res['count'] . ' line item(s) taken from the quotation. Anything typed here before has been replaced.');
         redirect('/po?id=' . $po['id']);
@@ -2239,15 +2240,16 @@ if ($route === 'po') {
                 ($b['skill_id'] ?? '') !== '' ? (int)$b['skill_id'] : null,
                 ($b['activity_id'] ?? '') !== '' ? (int)$b['activity_id'] : null,
                 $b['site'] ?? '', (int)(($b['manpower'] ?? 0) ?: 0), $qty, $rate ?: null, (float)(($b['consumed'] ?? 0) ?: 0), $gst, $base, $tax, $total]);
-        // roll the PO value up to the sum of its line-item totals
-        $sum = (float)$pdo->query("SELECT COALESCE(SUM(total_amount),0) FROM po_line_items WHERE purchase_order_id=" . (int)$po['id'])->fetchColumn();
+        // roll the PO value up to the sum of its lines BEFORE GST (owner, 6 Dec 2026: "No GST is at all
+        // included anywhere" — the PO value and, below, the contract value are always before GST)
+        $sum = (float)$pdo->query("SELECT COALESCE(SUM(CASE WHEN COALESCE(base_amount,0)>0 THEN base_amount ELSE COALESCE(total_amount,0)-COALESCE(tax_amount,0) END),0) FROM po_line_items WHERE purchase_order_id=" . (int)$po['id'])->fetchColumn();
         $pdo->prepare("UPDATE partner_purchase_orders SET value=? WHERE id=?")->execute([$sum, $po['id']]);
         // if the PO is against a contract, roll the contract value up too
         if ($po['contract_id']) {
             $cSum = (float)$pdo->query("SELECT COALESCE(SUM(value),0) FROM partner_purchase_orders WHERE contract_id=" . (int)$po['contract_id'])->fetchColumn();
             $pdo->prepare("UPDATE partner_contracts SET value=? WHERE id=?")->execute([$cSum, $po['contract_id']]);
         }
-        flash('Line item added. PO value updated to ₹' . number_format($sum, 0) . '.');
+        flash('Line item added. PO value (before GST) updated to ₹' . number_format($sum, 0) . '.');
         redirect('/po?id=' . $po['id']);
     }
     $li = $pdo->prepare("SELECT l.*, t.label trade_label, s.label skill_label, a.label activity_label

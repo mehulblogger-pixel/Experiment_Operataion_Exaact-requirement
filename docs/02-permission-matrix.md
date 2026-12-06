@@ -221,6 +221,12 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
   and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
   office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
+  **Owner, 6 Dec 2026 — leave, ₹0 calls, deleting leads and deals, GST. No permission is added or widened;
+  two things are NARROWED.** (1) Whoever may delete a lead (`mod.leads.edit`) or a deal (`crm.deal.delete`)
+  may now do so only when no commercial activity hangs on it (`lead_commercial_links()`,
+  `opp_commercial_links()`). (2) Nobody — the double-booking override included (`competence_can_override()`)
+  — may book an engineer on a day he is on leave. Who may mark leave on Availability is unchanged
+  (`can_manage_availability()`). Saving a ₹0 inspection call and the GST-free PO value are rules, not rights.
   **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026: "there is no option
   to combine the two inspection calls either of same or different client at the same manufacturer or
   vendor"; answers D1–D3, Q1–Q4). No permission is added and none is widened.** **(1) Who may combine,

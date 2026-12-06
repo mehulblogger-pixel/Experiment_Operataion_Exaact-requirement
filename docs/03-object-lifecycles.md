@@ -204,6 +204,31 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Owner, 6 Dec 2026 — leave, ₹0 calls, deleting leads and deals, GST (answers to the faults the code reading found)
+
+**No status is added and none is changed.** Four rules are enforced where they were only partly enforced:
+
+- **Leave blocks booking.** "If Ravi is on leave on a particular date he cannot be allocated a call on that
+  date." A day marked **On leave** on Availability (set by the coordinator, also in advance) or the engineer's
+  own "On leave" mark (mirrored onto Availability) refuses every way of booking him that day: allocation
+  (also each day of the day-by-day plan), Change engineer, Add an engineer, Extend, Resume, Reassign and the
+  combined-visit chain — one guard, `inspector_day_fits()` → `inspector_leave_on()`. The double-booking
+  override does not cover a leave day. Only "On leave" blocks; Training, In office, Work from home, On
+  travel do not.
+- **No inspection call at ₹0.** "Zero shall not at all be possible. Inspection call of any type cannot be
+  saved." The call form refuses a save — new or old, any shape of the engagement — when the unit rate and the
+  value are both 0 or blank ("Type the unit rate — an inspection call cannot be worth ₹0."). An older call
+  saved at ₹0 before this rule stays as it is and asks for its rate the next time it is saved; it still cannot
+  be allocated.
+- **A lead or a deal is deleted only when nothing commercial hangs on it.** A lead: no deal, enquiry,
+  quotation or project costing made from it (`lead_commercial_links()`). A deal: not won, no quotation
+  (attached, or raised off its lead — the same list the deal page shows), no project costing, no order, no
+  contract (`opp_commercial_links()`). Otherwise: "… — it is part of the record and cannot be deleted. Mark it
+  lost instead …".
+- **No GST in a client PO's or a contract's value.** Registering a PO with lines from the quotation, adding a
+  line, or taking the lines from the quotation again sums the amounts before GST; the contract value rolled up
+  from its POs is therefore before GST too. Values stored before this rule are not changed here.
+
 ### Combined visit — several calls at one vendor, one trip (owner, 5–6 Dec 2026; D1–D3, Q1–Q4)
 
 **No status is added and none is changed.** A combined visit is not a new object with its own

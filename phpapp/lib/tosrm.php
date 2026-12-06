@@ -820,6 +820,14 @@ function tosrm_reassign($jobId, $newInspectorId, $reason = '', $approver = '') {
     $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$jobId]); if (!$job) return false;
     $old = (int)($job['inspector_id'] ?? 0);
     if ($old === $newInspectorId) return false;
+    //  Owner, 6 Dec 2026: nobody is booked on a day they are on leave — the open days of this deputation.
+    if (function_exists('inspector_leave_on')) {
+        $closed = [];
+        try { foreach (ops_all("SELECT visit_date, status FROM job_visits WHERE job_id=?", [(int)$jobId]) ?: [] as $v)
+                  if (in_array(strtoupper((string)$v['status']), ['DONE', 'NO_INSPECTION'], true)) $closed[substr((string)$v['visit_date'], 0, 10)] = true; } catch (Throwable $e) {}
+        foreach (array_filter(array_map('trim', explode(',', (string)($job['inspection_dates'] ?? '')))) as $d)
+            if (!isset($closed[$d]) && $d >= date('Y-m-d') && inspector_leave_on($newInspectorId, $d) !== '') { $GLOBALS['tosrm_reassign_why'] = 'on leave on ' . (function_exists('fdate') ? fdate($d) : $d); return false; }
+    }
     db()->prepare("UPDATE jobs SET inspector_id=?, accept_state='PENDING', accept_reason='', accept_by='', accept_at='' WHERE id=?")
         ->execute([$newInspectorId, (int)$jobId]);
     tosrm_assign_event($jobId, 'REASSIGN', ['old_inspector_id'=>$old, 'new_inspector_id'=>$newInspectorId, 'reason'=>$reason, 'approver'=>$approver]);
@@ -1270,7 +1278,9 @@ function ops_tosrm_job_action($route, $method) {
         case 'assign-reassign':
             if (tosrm_reassign($jobId, (int)($_POST['inspector_id'] ?? 0), (string)($_POST['reason'] ?? ''), (string)($_POST['approver'] ?? '')))
                 flash('Reassigned — the original is kept in the history.');
-            else flash('Choose a different resource to reassign to.', 'error');
+            else flash(!empty($GLOBALS['tosrm_reassign_why'])
+                ? 'Not reassigned — that ' . Tl('engineer') . ' is ' . $GLOBALS['tosrm_reassign_why'] . '. Pick someone else.'
+                : 'Choose a different resource to reassign to.', 'error');
             break;
         case 'assign-reschedule':
             if (tosrm_reschedule($jobId, (string)($_POST['new_date'] ?? ''), (string)($_POST['reason'] ?? ''), (string)($_POST['approver'] ?? '')))

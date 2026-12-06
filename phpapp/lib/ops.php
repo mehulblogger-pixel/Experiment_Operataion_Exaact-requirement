@@ -712,6 +712,13 @@ function call_entry_problems(array $b, $call = null) {
             $bad[] = 'billable_rate';
         }
     }
+    //  Owner, 6 Dec 2026: "zero shall not at all be possible. Inspection call of any type cannot be
+    //  saved" — every save, new or old, every shape of the engagement. (An older call saved at ₹0
+    //  before this rule asks for its rate the next time it is saved.)
+    if (!in_array('billable_rate', $bad, true) && function_exists('call_value_missing') && call_value_missing($b)) {
+        $msg[] = 'Type the unit rate — an ' . Tl('call') . ' cannot be worth ' . cur_sym() . '0.';
+        $bad[] = 'billable_rate';
+    }
     return [implode(' ', $msg), $bad];
 }
 //  The red-* boxes of the inspection call form (owner, 28/29 Nov 2026). Field
@@ -10117,6 +10124,22 @@ function ops_jobs($route, $method) {
                 //  them together never above the day's limit. A deputation with no hours
                 //  typed takes the whole day, so two of those still clash as before.
                 $myHrs = function_exists('job_day_hours') ? job_day_hours($b) : 8;
+                //  Owner, 6 Dec 2026: a leave day is never allocated — not even with the
+                //  double-booking override below, which is for a busy day, not a day off.
+                //  The day-by-day plan may put another engineer on some days — each day is checked
+                //  for the person who will actually be on site that day.
+                $dayWho = [];
+                foreach ($jdates as $d) $dayWho[$d] = (int)$b['inspector_id'];
+                foreach ((array)($_POST['visit_inspector'] ?? []) as $d => $iid)
+                    if (isset($dayWho[(string)$d]) && (int)$iid) $dayWho[(string)$d] = (int)$iid;
+                $onLeave = [];
+                if (function_exists('inspector_leave_on')) foreach ($dayWho as $d => $iid) if (inspector_leave_on($iid, $d) !== '') $onLeave[$iid][] = $d;
+                if ($onLeave) {
+                    $parts = [];
+                    foreach ($onLeave as $iid => $ds) $parts[] = ((string)ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$iid]) ?: ucfirst(Tl('engineer'))) . ' is on leave on ' . implode(', ', array_map('fdate', $ds));
+                    view('ops/job_form', array_merge(call_job_form_vars($job, $call), ['error' => implode('; ', $parts) . ' — pick another ' . Tl('engineer') . ' or another date.', 'errorFields' => ['inspector_id']]));
+                    return;
+                }
                 $clash = []; $clashWhy = [];
                 foreach ($jdates as $d) {
                     $why = function_exists('inspector_day_fits') ? inspector_day_fits((int)$b['inspector_id'], $d, $myHrs, (int)($job['id'] ?? 0), (string)($b['shift'] ?? '')) : '';

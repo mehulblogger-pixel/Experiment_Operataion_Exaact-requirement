@@ -670,6 +670,11 @@ function sched_days_handed_over($jobId, $inspectorId) {
 //  $shift (owner, 4 Dec 2026): Full day '' / 'DAY' / 'NIGHT' — never Day and Night on one date,
 //  never a Day shift the morning after a Night shift (sp_rest_clash()).
 function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0, $shift = '') {
+    //  Owner, 6 Dec 2026: "If Ravi is on leave on a particular date he cannot be allocated a call on
+    //  that date." One guard for every way an engineer is booked (allocation, Change engineer, Add an
+    //  engineer, Extend, Resume, the combined-visit chain). The leave is the Availability mark — set by
+    //  the coordinator, in advance too — or the engineer's own "On leave" mark, which is mirrored there.
+    if (($lv = inspector_leave_on($inspectorId, $date)) !== '') return $lv;
     $all = inspector_day_load($inspectorId, $exceptJobId);
     if (function_exists('sp_rest_clash') && ($rest = sp_rest_clash($all, $date, $shift)) !== '') return $rest;
     $L = $all[substr((string) $date, 0, 10)] ?? null;
@@ -684,6 +689,18 @@ function inspector_day_fits($inspectorId, $date, $hours, $exceptJobId = 0, $shif
     return '';
 }
 
+//  '' when the engineer is not on leave that day; otherwise the sentence that says so.
+function inspector_leave_on($inspectorId, $date) {
+    $inspectorId = (int)$inspectorId; $date = substr((string)$date, 0, 10);
+    if (!$inspectorId || $date === '') return '';
+    try {
+        $st = ops_one("SELECT status, note FROM inspector_day_status WHERE inspector_id=? AND day=?", [$inspectorId, $date]);
+        if ($st && strtoupper((string)$st['status']) === 'LEAVE')
+            return 'on leave' . (trim((string)$st['note']) !== '' && stripos((string)$st['note'], 'Self-marked') === false ? ' (' . trim((string)$st['note']) . ')' : '')
+                 . ' — pick another ' . Tl('engineer') . ' or another date';
+    } catch (Throwable $e) {}
+    return '';
+}
 // What the engineer is already doing on a date: another job, or a day marked
 // off. Returns '' when the day is free. With $hours (the new deputation's hours
 // a day) a part-booked day that still has room counts as free (owner, 29 Nov 2026);

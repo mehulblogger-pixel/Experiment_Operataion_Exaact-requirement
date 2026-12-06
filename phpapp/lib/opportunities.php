@@ -84,6 +84,17 @@ function opp_can_add_customer() {
 //  and download only since 21 Nov — delete deals. The won and quoted blocks in the handler
 //  are unchanged, and every deletion is still written to History.
 function opp_can_delete() { return is_master() || can('crm.deal.delete'); }
+//  What commercial work hangs on a deal (owner, 6 Dec 2026). The quotations the deal page itself lists —
+//  attached, or raised off the deal's lead — count, so the page and the delete rule never disagree.
+function opp_commercial_links($o) {
+    $id = (int)($o['id'] ?? 0); $out = [];
+    $q = function_exists('opp_quotes') ? count(opp_quotes($id)) : (int)ops_val("SELECT COUNT(*) FROM opportunity_quotes WHERE opportunity_id=?", [$id]);
+    if ($q > 0) $out[] = $q . ' ' . ($q === 1 ? 'quotation' : 'quotations');
+    try { $c = (int)ops_val("SELECT COUNT(*) FROM project_costings WHERE opportunity_id=?", [$id]); if ($c > 0) $out[] = $c . ' project costing' . ($c === 1 ? '' : 's'); } catch (Throwable $e) {}
+    if ((int)($o['call_id'] ?? 0) > 0) $out[] = 'an order (' . Tl('call') . ')';
+    if ((int)($o['contract_id'] ?? 0) > 0) $out[] = 'a contract';
+    return $out;
+}
 function opp_can_export() { return is_master() || can('crm.deal.export'); }
 
 function opp_try($fn, $fb = []) {
@@ -1329,9 +1340,11 @@ function ops_opportunities($route, $method) {
         $id = (int)($_POST['id'] ?? 0);
         $o  = $id ? opp_row($id) : null;
         if (!$o) { flash('That ' . Tl('opportunity') . ' no longer exists.', 'error'); redirect('/opportunities'); }
-        $quotes = (int)ops_val("SELECT COUNT(*) FROM opportunity_quotes WHERE opportunity_id=?", [$id]);
-        if ($o['status'] === 'WON' || $quotes) {
-            flash('This ' . Tl('opportunity') . ' is ' . ($o['status'] === 'WON' ? 'won' : 'linked to ' . $quotes . ' quotation(s)')
+        //  Owner, 6 Dec 2026: deleted only when no commercial activity hangs on it — not won, no
+        //  quotation (attached, or raised off its lead), no costing, no order, no contract.
+        $used = opp_commercial_links($o);
+        if ($o['status'] === 'WON' || $used) {
+            flash('This ' . Tl('opportunity') . ' ' . ($o['status'] === 'WON' ? 'is won' : 'has ' . implode(', ', $used))
                 . ', so it is part of the record and cannot be deleted. Mark it lost instead if it should not be chased.', 'error');
             redirect('/opportunity?id=' . $id);
         }
