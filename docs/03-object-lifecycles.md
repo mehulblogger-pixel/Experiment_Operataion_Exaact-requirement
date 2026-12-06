@@ -204,6 +204,23 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Owner, 7 Dec 2026 — one meaning of "open" for an inspection call
+- **Open = every register colour except Closed and Cancelled.** Waiting (either office), Scheduled,
+  Running, To close, **Report sign-off** and **On hold** are all open — a call whose report still waits
+  for sign-off is open because the client has not yet got the final report (owner's answer 1).
+  One rule in code: `opk_call_open_sql()` (lib/opskpi.php), read off the register's colours.
+- **Closed** (the figure and the chip) = the register's Closed colour: every deputation closed and the
+  report signed off, or the call itself closed. No new status — the colours already in the register.
+- **The register** has an **Open** chip next to **All**; it still opens on **All** (answer 2). An older
+  `?f=open` link lands on the Open chip; "You are seeing" says "Open (not closed or cancelled)".
+- **The coordinator Home's "Open inspection calls" box** counts exactly the register's Open chip — the
+  register's own reach (contracting OR executing office, business unit), so a call this office took and
+  sent to another office to carry out is counted (answer 3). "Where every open inspection call stands"
+  adds up to the same number, with an "On hold" box when there is one. The work boxes (waiting for an
+  engineer, due today, overdue, reports) stay on the office's own desk, as before.
+- Every other "Open …" figure (the main dashboard, the customer page, the Operations home's register
+  tile, the scheduling board) reads the same rule. Grants nothing; changes no status or transition.
+
 ### Owner, 6 Dec 2026 — test results on 2026.11.43: who holds, who is told, the register
 
 **No status is added; no transition changes.** Hold / Resume / Cancel: Coordinator and Assistant Manager of the

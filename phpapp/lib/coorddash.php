@@ -47,7 +47,9 @@ function cd_data() {
     $num = function ($sql, $a = []) { try { return (int) ops_val($sql, $a); } catch (Throwable $e) { return 0; } };
 
     $k = [
-        'open'       => opk_count_calls('open', $off),
+        //  Owner, 7 Dec 2026: the same calls as the register's Open chip — including a call this office
+        //  took and sent to another office to carry out. The work boxes below stay on this office's desk.
+        'open'       => opk_count_open_calls(),
         'no_engineer'=> opk_count_calls('no_engineer', $off),
         'ready'      => opk_count_calls('ready', $off),
         'clar'       => opk_count_calls('clarification', $off),
@@ -63,21 +65,29 @@ function cd_data() {
     ];
 
     //  Pipeline: every open inspection call by where it stands now (the call lifecycle,
-    //  docs/03), and the calls closed this month.
+    //  docs/03), and the calls closed this month. Owner, 7 Dec 2026: the same open calls the
+    //  "Open inspection calls" box counts (the register's Open chip), so its boxes add up to it.
     $st = opk_status_sql('c');
+    $rScope = opk_calls_register_scope();
     $rows = [];
-    try { $rows = ops_all("SELECT $st st, COUNT(*) n FROM calls c WHERE $cScope AND " . opk_call_live_sql('c') . " GROUP BY $st") ?: []; } catch (Throwable $e) {}
-    $closedM = $num("SELECT COUNT(*) FROM calls c WHERE $cScope AND " . opk_call_pred('closed') . " AND SUBSTR(COALESCE(NULLIF(c.updated_at,''), c.created_at),1,10) BETWEEN ? AND ?", [$m0, $m1]);
+    try { $rows = ops_all("SELECT $st st, COUNT(*) n FROM calls c WHERE $rScope AND " . opk_call_open_sql('c') . " GROUP BY $st") ?: []; } catch (Throwable $e) {}
+    $closedM = $num("SELECT COUNT(*) FROM calls c WHERE $rScope AND " . opk_call_pred('closed') . " AND SUBSTR(COALESCE(NULLIF(c.updated_at,''), c.created_at),1,10) BETWEEN ? AND ?", [$m0, $m1]);
     $by = []; foreach ($rows as $r) $by[(string) $r['st']] = (int) $r['n'];
     $sum = fn(...$keys) => array_sum(array_map(fn($x) => $by[$x] ?? 0, $keys));
+    //  Anything the named boxes do not take (an unusual or older status) is shown as Received,
+    //  never dropped — the boxes always add up to the open count.
+    $named = ['RECEIVED', 'DRAFT', 'UNDER_REVIEW', 'CLARIFICATION', 'ACCEPTED', 'READY_TO_SCHEDULE', 'SCHEDULED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'REPORT_PENDING', 'ON_HOLD'];
+    $other = array_sum(array_map(fn($x) => in_array($x, $named, true) ? 0 : $by[$x], array_keys($by)));
     $pipe = [
-        ['Received',        $sum('RECEIVED', 'DRAFT', 'UNDER_REVIEW', 'CLARIFICATION', 'ACCEPTED'), 'info'],
+        ['Received',        $sum('RECEIVED', 'DRAFT', 'UNDER_REVIEW', 'CLARIFICATION', 'ACCEPTED') + $other, 'info'],
         ['Ready to schedule', $sum('READY_TO_SCHEDULE'), 'warn'],
         ['Engineer allocated', $sum('SCHEDULED', 'ASSIGNED'), 'info'],
         ['In progress',     $sum('IN_PROGRESS'), 'info'],
         ['Report pending',  $sum('COMPLETED', 'REPORT_PENDING'), 'purple'],
-        ['Closed in ' . date('M'), $closedM, 'ok'],
     ];
+    //  On hold is open but outside the flow — its own box, shown only when there is one.
+    if ($sum('ON_HOLD') > 0) $pipe[] = ['On hold', $sum('ON_HOLD'), 'warn'];
+    $pipe[] = ['Closed in ' . date('M'), $closedM, 'ok'];
 
     //  Deputations scheduled this month, by where they stand (job status donut).
     $live = opk_job_live_sql('j'); $ov = opk_job_pred('jobs_overdue');

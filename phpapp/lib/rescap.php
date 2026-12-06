@@ -367,7 +367,7 @@ function ops_rescap_register() {
         'fOffice' => $fOffice, 'officeList' => rc_office_options($scope),
         'pending' => function_exists('tosrm_pending_scheduling') ? tosrm_pending_scheduling($tosrmOff, 5) : [],
         'waiting' => function_exists('opk_count_calls') ? opk_count_calls('no_engineer', $tosrmOff) : 0,
-        'openCalls' => (int) (function_exists('opk_calls_visible_scope') ? ops_val("SELECT COUNT(*) FROM calls c WHERE " . opk_calls_visible_scope($tosrmOff) . " AND " . opk_call_live_sql('c')) : 0),
+        'openCalls' => (int) (function_exists('opk_calls_visible_scope') ? ops_val("SELECT COUNT(*) FROM calls c WHERE " . opk_calls_visible_scope($tosrmOff) . " AND " . opk_call_open_sql('c')) : 0),   // owner, 7 Dec 2026: one open rule
         'schedule' => function_exists('tosrm_schedule_register') ? tosrm_schedule_register($tosrmOff, $from, $to) : [],
     ]);
     return true;

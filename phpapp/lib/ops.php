@@ -6165,7 +6165,8 @@ function call_reg_seeing(array $regF) {
     elseif ($regF['from'] !== '' || $regF['to'] !== '') $f[] = ($regF['from'] !== '' ? fdate($regF['from']) : '…') . ' to ' . ($regF['to'] !== '' ? fdate($regF['to']) : '…') . ($regF['basis'] === 'inspection' ? ' (inspection date)' : ' (received)');
     foreach (['q' => 'search', 'mincost' => 'minimum cost', 'contract' => 'contract', 'quote' => 'quotation', 'f' => 'a Home card'] as $k => $lab)
         if (trim((string)($_GET[$k] ?? '')) !== '') $f[] = $lab . ' "' . trim((string)$_GET[$k]) . '"';
-    if (trim((string)($_GET['st'] ?? '')) !== '' && defined('OPK_STAGES') && isset(OPK_STAGES[strtoupper((string)$_GET['st'])])) $f[] = 'stage "' . OPK_STAGES[strtoupper((string)$_GET['st'])][0] . '"';
+    if (strtoupper(trim((string)($_GET['st'] ?? ''))) === 'OPEN') $f[] = 'Open (not closed or cancelled)';
+    elseif (trim((string)($_GET['st'] ?? '')) !== '' && defined('OPK_STAGES') && isset(OPK_STAGES[strtoupper((string)$_GET['st'])])) $f[] = 'stage "' . OPK_STAGES[strtoupper((string)$_GET['st'])][0] . '"';
     return ['reach' => $off . ' · ' . $units, 'filters' => $f];
 }
 
@@ -6179,6 +6180,8 @@ function ops_calls($route, $method) {
         redirect($cid ? '/call?id=' . $cid . '#cancel-hold' : '/calls');
     }
     if ($route === 'calls') {
+        //  Owner, 7 Dec 2026 — "Open" is a chip of its own; an older link (?f=open) lands on it.
+        if (($_GET['f'] ?? '') === 'open') { unset($_GET['f']); if (trim((string)($_GET['st'] ?? '')) === '') $_GET['st'] = 'OPEN'; }
         $q = trim($_GET['q'] ?? '');
         $minCost = ($_GET['mincost'] ?? '') !== '' ? (float)$_GET['mincost'] : null;
         // Visible to BOTH the contracting and the executing office (peer offices).
@@ -6247,7 +6250,10 @@ function ops_calls($route, $method) {
             }
         } catch (Throwable $e) { $stageCounts = []; }
         $fStage = strtoupper(trim((string)($_GET['st'] ?? '')));
-        if ($fStage !== '' && defined('OPK_STAGES') && isset(OPK_STAGES[$fStage])) { $where .= " AND $stageSql = ?"; $args[] = $fStage; }
+        //  Open = every colour but Closed and Cancelled (lib/opskpi.php opk_call_open_sql — one rule).
+        $openCount = $allCount - (int)($stageCounts['CLOSED'] ?? 0) - (int)($stageCounts['CANCELLED'] ?? 0);
+        if ($fStage === 'OPEN' && function_exists('opk_call_open_sql')) { $where .= ' AND ' . opk_call_open_sql('c'); }
+        elseif ($fStage !== '' && defined('OPK_STAGES') && isset(OPK_STAGES[$fStage])) { $where .= " AND $stageSql = ?"; $args[] = $fStage; }
         else $fStage = '';
         //  Show 10 / 20 / … / 100 a page, remembered for each person (laptop and phone alike).
         $perSizes = range(10, 100, 10);
@@ -6376,7 +6382,7 @@ function ops_calls($route, $method) {
         }
         view('ops/calls', ['rows' => $rows, 'q' => $q, 'minCost' => $_GET['mincost'] ?? '',
             'fContract' => $fContract, 'fQuote' => $fQuote, 'fKpi' => $fKpi,
-            'fStage' => $fStage, 'stageCounts' => $stageCounts, 'overdueCount' => $overdueCount, 'allCount' => $allCount,
+            'fStage' => $fStage, 'stageCounts' => $stageCounts, 'overdueCount' => $overdueCount, 'allCount' => $allCount, 'openCount' => $openCount,
             'regF' => $regF,
             'total' => $total, 'per' => $per, 'perSizes' => $perSizes, 'page' => $page, 'pages' => $pages]); return;
     }

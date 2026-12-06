@@ -40,10 +40,10 @@ try {
     // ---- CD-02: every box = its list ------------------------------------------------------
     t_ok(opk_call_pred('open') !== null && opk_job_pred('closed_month') !== null, 'CD-02 · "open" calls and "closed this month" are register filters');
     $ch = $src('views/ops/coord_home.php');
-    t_ok(strpos($ch, "'/calls?f=open'") !== false && strpos($ch, "'/jobs?f=closed_month'") !== false && strpos($ch, "' closed this month'") !== false,
+    t_ok(strpos($ch, "'/calls?st=OPEN'") !== false /* owner, 7 Dec 2026: the register's Open chip */ && strpos($ch, "'/jobs?f=closed_month'") !== false && strpos($ch, "' closed this month'") !== false,
          'CD-02 · the boxes open their own filter; "Completed this month" is now "Deputations closed this month"');
     $cd = $src('lib/coorddash.php');
-    t_ok(strpos($cd, "opk_count_calls('open', \$off)") !== false && strpos($cd, "opk_count_jobs('closed_month')") !== false, 'CD-02 · the box counts with the very filter its list uses');
+    t_ok(strpos($cd, "'open'       => opk_count_open_calls()") !== false /* owner, 7 Dec 2026: = the register's Open chip */ && strpos($cd, "opk_count_jobs('closed_month')") !== false, 'CD-02 · the box counts with the very filter its list uses');
     $pdo->prepare("UPDATE jobs SET closed_flag=1, closed_at=? WHERE id=?")->execute([date('Y-m-d') . 'T10:00:00', $J]);
     $n = (int) ops_val("SELECT COUNT(*) FROM jobs j WHERE j.id=? AND " . opk_job_pred('closed_month'), [$J]);
     $pdo->prepare("UPDATE jobs SET closed_at=? WHERE id=?")->execute([date('Y-m-d', strtotime('first day of last month')) . 'T10:00:00', $J]);

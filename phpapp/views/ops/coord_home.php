@@ -19,7 +19,7 @@ $tile = function ($n, $label, $icon, $tone, $href, $sub = '') {
     return sxw_kpi_html($tone, $icon, 'cd-' . $icon, $label, (string)(int)$n, $sub, $href);
 };
 $tiles8 = [
-    [$k['open'] ?? 0, 'Open ' . Tlp('call'), 'file', 'info', '/calls?f=open'],
+    [$k['open'] ?? 0, 'Open ' . Tlp('call'), 'file', 'info', '/calls?st=OPEN'],
     [$k['no_engineer'] ?? 0, 'Waiting for ' . Tl('engineer'), 'users', 'warn', '/calls?f=no_engineer'],
     [$k['today'] ?? 0, 'Due today', 'cal', 'ok', '/jobs?f=today'],
     [$k['wo_overdue'] ?? 0, 'Overdue', 'alert', 'bad', '/calls?f=wo_overdue', ($k['jobs_overdue'] ?? 0) ? '+' . (int)$k['jobs_overdue'] . ' ' . Tlp('job') . ' past end' : ''],

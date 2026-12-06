@@ -2881,7 +2881,7 @@ function ops_operations_home($method) {
     // then simply shows no number).
     $safe = function ($sql, $args = []) { try { return (int)(ops_one($sql, $args)['n'] ?? 0); } catch (Throwable $e) { return null; } };
     $counts = [
-        'calls_open'  => $safe("SELECT COUNT(*) n FROM calls c WHERE " . (function_exists('opk_call_live_sql') ? opk_call_live_sql('c') : "c.status<>'CLOSED' AND COALESCE(c.op_status,'')<>'CLOSED'") . " AND $w"),
+        'calls_open'  => $safe("SELECT COUNT(*) n FROM calls c WHERE " . (function_exists('opk_call_open_sql') ? opk_call_open_sql('c') : "c.status<>'CLOSED' AND COALESCE(c.op_status,'')<>'CLOSED'") . " AND $w"),
         'jobs_active' => $safe("SELECT COUNT(*) n FROM jobs j JOIN calls c ON c.id=j.call_id WHERE COALESCE(j.closed_flag,0)=0 AND $w"),
         'recurring'   => $safe("SELECT COUNT(*) n FROM calls c WHERE COALESCE(c.is_recurring,0)=1 AND c.status<>'CLOSED' AND $w"),
         'overrides'   => $safe("SELECT COUNT(*) n FROM contract_overrides WHERE status IN ('PENDING','ENDORSED')"),

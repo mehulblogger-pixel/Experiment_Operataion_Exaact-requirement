@@ -45,6 +45,8 @@
       $chipUrl = fn($st) => '/calls' . (($qs = http_build_query(array_filter(array_merge($keep, ['st' => $st]), fn($v) => $v !== '' && $v !== null))) !== '' ? '?' . $qs : ''); ?>
 <nav class="stg-chips" aria-label="Filter by stage">
   <a class="stg-chip<?= $fStage === '' ? ' on' : '' ?>" href="<?= e($chipUrl('')) ?>"<?= $fStage === '' ? ' aria-current="true"' : '' ?>><span class="stg-l">All</span><b><?= (int)($allCount ?? 0) ?></b></a>
+  <?php //  Owner, 7 Dec 2026 — Open: every colour but Closed and Cancelled (the Home "Open" box opens this). ?>
+  <a class="stg-chip stg-open<?= $fStage === 'OPEN' ? ' on' : '' ?>" href="<?= e($chipUrl('OPEN')) ?>"<?= $fStage === 'OPEN' ? ' aria-current="true"' : '' ?> title="Not closed or cancelled — on hold and report sign-off count as open"><span class="stg-l">Open</span><b><?= (int)($openCount ?? 0) ?></b></a>
   <?php foreach ((defined('OPK_STAGES') ? OPK_STAGES : []) as $sk => $sd): ?>
     <a class="stg-chip <?= e($sd[2]) ?><?= $fStage === $sk ? ' on' : '' ?>" href="<?= e($chipUrl($sk)) ?>"<?= $fStage === $sk ? ' aria-current="true"' : '' ?>><i class="stg-dot" aria-hidden="true"></i><span class="stg-l"><span class="stg-full"><?= e($sd[0]) ?></span><span class="stg-short"><?= e($sd[1]) ?></span></span><b><?= (int)($stageCounts[$sk] ?? 0) ?></b></a>
   <?php endforeach; ?>
@@ -126,7 +128,7 @@
   <?php if (!$rows): ?>
     <div style="text-align:center;padding:34px"><div style="font-size:32px">☎️</div>
       <?php if ($fStage !== '' || $q || ($minCost ?? '') !== '' || ($fKpi ?? '') !== ''): ?>
-      <p class="muted" style="margin:8px 0 0">No <?= e(Tlp('call')) ?> here<?= $fStage !== '' ? ' in “' . e(opk_stage_label($fStage)) . '”' : '' ?>. <a href="/calls">Show all →</a></p>
+      <p class="muted" style="margin:8px 0 0">No <?= e(Tlp('call')) ?> here<?= $fStage !== '' ? ' in “' . e($fStage === 'OPEN' ? 'Open' : opk_stage_label($fStage)) . '”' : '' ?>. <a href="/calls">Show all →</a></p>
       <?php else: ?>
       <p class="muted" style="margin:8px 0 0">No calls yet. <?php if (is_coordinator_level()): ?><a href="/call-new">Create the first call</a>.<?php endif; ?></p>
       <?php endif; ?></div>

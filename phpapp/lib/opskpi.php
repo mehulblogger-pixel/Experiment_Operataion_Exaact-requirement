@@ -80,6 +80,28 @@ function opk_has_person_sql($a = 'c') {
 function opk_call_live_sql($a = 'c') {
     return "($a.status NOT IN ('CLOSED','CANCELLED') AND COALESCE($a.op_status,'') NOT IN ('CLOSED','CANCELLED','REJECTED'))";
 }
+//  Owner, 7 Dec 2026 — ONE meaning of "open", read off the register's own colours: a call is open
+//  unless the register shows it Closed or Cancelled. On hold and Report sign-off count as open (the
+//  client has not yet got the final report). Every "Open …" figure and the register's Open chip use this.
+function opk_call_open_sql($a = 'c') {
+    return "(" . opk_stage_sql($a) . " NOT IN ('CLOSED','CANCELLED'))";
+}
+//  What the register shows this person (its office rule — contracting OR executing office — and
+//  business unit), so a box that says "Open …" counts exactly the register's Open chip (owner, 7 Dec 2026:
+//  a call Ahmedabad took and sent to Mumbai to carry out is still one of Ahmedabad's open calls).
+function opk_calls_register_scope() {
+    $parts = [];
+    if (function_exists('call_office_clause')) { [$w] = call_office_clause('c.executing_office_id', 'c.ibo_office_id'); if ($w !== '1=1') $parts[] = $w; }
+    $sbu = function_exists('scope_sbus') ? scope_sbus() : 'ALL';
+    if ($sbu !== 'ALL' && is_array($sbu) && $sbu) {
+        $parts[] = "c.sbu IN (" . implode(',', array_map(function ($s) { return db()->quote((string) $s); }, $sbu)) . ")";
+    }
+    return $parts ? '(' . implode(' AND ', $parts) . ')' : '1=1';
+}
+function opk_count_open_calls() {
+    try { return (int) ops_val("SELECT COUNT(*) FROM calls c WHERE " . opk_calls_register_scope() . " AND " . opk_call_open_sql('c')); } catch (Throwable $e) { return 0; }
+}
+
 // Done = every not-cancelled job under it is closed (and it has at least one).
 function opk_call_done_sql($a = 'c') {
     return "(EXISTS (SELECT 1 FROM jobs jd WHERE jd.call_id=$a.id AND " . opk_job_live_sql('jd') . ")"
@@ -109,11 +131,15 @@ function opk_call_defs() {
                             "$live AND NOT $done AND COALESCE(c.inspection_required_date,'')<>'' AND c.inspection_required_date<'" . $today . "'"],
         //  Owner, 1 Dec 2026 (phone screens, question 2): the "closed" chip on the register
         //  filters like the others — the same reading as opk_progress_label()'s "Closed".
-        'closed'        => ['Closed', 'every ' . $jL . ' closed, or the ' . (function_exists('Tl') ? Tl('call') : 'inspection call') . ' closed',
-                            "(COALESCE(c.status,'')='CLOSED' OR $st='CLOSED' OR $done) AND COALESCE(c.status,'') NOT IN ('CANCELLED','REJECTED') AND $st NOT IN ('CANCELLED','REJECTED')"],
+        //  Owner, 7 Dec 2026 — "closed" is the register's Closed colour (a report still waiting for
+        //  sign-off is open, not closed).
+        'closed'        => ['Closed', 'every ' . $jL . ' closed and the report signed off, or the ' . (function_exists('Tl') ? Tl('call') : 'inspection call') . ' closed',
+                            "(" . opk_stage_sql('c') . " = 'CLOSED')"],
         //  CD-02 (owner, 5 Dec 2026): the coordinator's "Open inspection calls" box opens exactly
         //  what it counts — every call not closed, cancelled or rejected.
-        'open'          => ['Open ' . $cP, 'not closed, cancelled or rejected', $live],
+        //  Owner, 7 Dec 2026 — the register's Open chip: not Closed or Cancelled (on hold and
+        //  report sign-off count as open).
+        'open'          => ['Open ' . $cP, 'not closed or cancelled — on hold and report sign-off count as open', opk_call_open_sql('c')],
         'critical'      => ['Critical', 'flagged priority, still open',
                             "$live AND NOT $done AND c.priority='CRITICAL'"],
     ];

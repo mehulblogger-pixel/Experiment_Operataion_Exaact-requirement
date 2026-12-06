@@ -137,7 +137,7 @@
     }
     //  Stage 1 B2 — the one status reading (lib/opskpi.php): a cancelled / rejected work
     //  order is not open; a cancelled job is neither open nor overdue.
-    $openCalls  = (int)ops_val("SELECT COUNT(*) FROM calls c WHERE " . (function_exists('opk_call_live_sql') ? opk_call_live_sql('c') : "c.status<>'CLOSED'") . " AND $cw", $ca);
+    $openCalls  = (int)ops_val("SELECT COUNT(*) FROM calls c WHERE " . (function_exists('opk_call_open_sql') ? opk_call_open_sql('c') : "c.status<>'CLOSED'") . " AND $cw", $ca);   // owner, 7 Dec 2026: the register's Open chip
     $openJobs   = (int)ops_val("SELECT COUNT(*) FROM jobs j WHERE j.closed_flag=0 AND COALESCE(j.stage,'')<>'CANCELLED' AND $jw", $ja);
     $closedJobs = (int)ops_val("SELECT COUNT(*) FROM jobs j WHERE j.closed_flag=1 AND $jw", $ja);
     $overdue    = function_exists('opk_job_pred')
@@ -177,7 +177,7 @@
           <?php $showOpsKpi = $hasOps && $opsUser; ?>
     <div class="kpi-row" style="margin-top:18px">
       <?php if ($showOpsKpi): ?>
-      <div class="kpi"><span class="kic">☎️</span><div class="k">Open <?= e(Tlp('call')) ?></div><div class="v"><a href="/calls"><?= $openCalls ?></a></div><div class="d">To schedule / in progress</div></div>
+      <div class="kpi"><span class="kic">☎️</span><div class="k">Open <?= e(Tlp('call')) ?></div><div class="v"><a href="/calls?st=OPEN"><?= $openCalls ?></a></div><div class="d">To schedule / in progress</div></div>
       <div class="kpi"><span class="kic">🗂</span><div class="k">Open <?= e(Tlp('job')) ?></div><div class="v"><a href="/jobs?status=open"><?= $openJobs ?></a></div><div class="d"><?= $overdue ? '<span class="down">'.$overdue.' overdue</span>' : 'All on time' ?></div></div>
       <?php elseif ($salesUser || !$hasOps): ?>
       <?php // Sales: the pipeline is what they work. A money-only role (Finance)
