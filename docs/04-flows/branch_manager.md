@@ -88,3 +88,12 @@ Enquiries and quotations assigned to people who report to you are yours to work 
 
 You see every approval level at the top of the costing; you approve or send back — "Reopen as draft" is
 only for the person who prepared it.
+
+### Owner, 6 Dec 2026 — reopen a closed deputation; copy a quotation or a call
+
+- **Reopen a closed deputation** (not the same as reopening a locked one, above): **Reopen** on the
+  deputation page, with a reason, while it is not invoiced ("Cancel the invoice or raise a credit note
+  first"). Never one you worked on as its engineer. History keeps the close and your reason.
+- **Copy as a new quotation** (quotation page → Actions): a new number, Rev 00, a draft for the same or
+  another client; its costing is copied as a new draft. It needs its own approval.
+- **Copy this call** (call page): a new call filled from it; type the new dates.

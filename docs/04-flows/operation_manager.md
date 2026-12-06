@@ -21,3 +21,14 @@ flowchart TD
 - Sees profitability (`data.profitability`) and revenue, **not** salary or credit.
 - **Must never:** manage users/settings; see salary/credit figures.
 - Most common task = same as coordinator (raise call ~4 clicks / allocate ~3 clicks).
+
+### Owner, 6 Dec 2026 — reopen a closed deputation, copy a call, a group company's contract
+
+- **Reopen a closed deputation.** On a closed deputation, **Reopen** (top of the page) → say why → **Reopen it**.
+  It goes back into the open deputations and is closed again the normal way; History keeps the close and
+  "Reopened by … because …". Not while it is invoiced: "Cancel the invoice or raise a credit note first".
+  Never on a deputation you worked on yourself — another manager reopens it. (Unlock is different: it hands
+  back a **locked** deputation that was never closed.)
+- **Copy this call** on the call page opens a new call filled from it — type the new dates, save.
+- A call on a **group company's own contract** is checked against that contract's end date and quantity
+  when you allocate.

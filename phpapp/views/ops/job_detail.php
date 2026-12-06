@@ -11,6 +11,7 @@
     <p class="sub"><?= e($job['client_disp'] ?: $job['client_name'] ?: '—') ?> · <?= e($job['inspector_name'] ?: 'Unassigned') ?></p></div>
   <div class="row-actions">
     <?php if (!$job['closed_flag'] && !$lock['locked']): ?><a class="btn" href="/job-close?id=<?= (int)$job['id'] ?>">Close <?= e(Tl('job')) ?></a><?php endif; ?>
+    <?php if (!empty($job['closed_flag']) && function_exists('job_reopen_role_can') && job_reopen_role_can($job)): ?><a class="btn secondary" href="#reopen" onclick="var d=document.getElementById('reopen');if(d)d.open=true;">Reopen</a><?php endif; ?>
     <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?job=<?= (int)$job['id'] ?><?= $job['call_id'] ? '&call='.(int)$job['call_id'] : '' ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
     <?php //  Owner, 29 Nov 2026 — the stage's main buttons stay in view (Close, New
           //  report); every other action is one click away under "More", with the
@@ -677,6 +678,22 @@
     <?= e($job['unlock_reason']) ?> — reopened by <?= e($job['unlocked_by']) ?>.
     Close it before then or it locks again.</div>
 <?php endif; /* the "close within N days" warning is now a line in the Next-step card */ ?>
+<?php //  Owner, 6 Dec 2026 (J) — reopen a CLOSED deputation: a manager, with a reason, while not invoiced. ?>
+<?php if (!empty($job['closed_flag']) && function_exists('job_reopen_role_can') && job_reopen_role_can($job)): $reopenWhy = job_reopen_problem($job); ?>
+  <details class="panel" id="reopen" style="border-left:4px solid var(--line)">
+    <summary><b>Reopen this <?= e(Tl('job')) ?></b> <span class="muted">— it was closed<?= !empty($job['closed_at']) ? ' on ' . e(fdate(substr((string)$job['closed_at'], 0, 10))) : '' ?>.</span></summary>
+    <?php if ($reopenWhy !== ''): ?>
+      <p class="muted" style="margin-top:8px"><?= e($reopenWhy) ?></p>
+    <?php else: ?>
+      <form method="post" action="/job-reopen?id=<?= (int)$job['id'] ?>" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <div class="ff" style="margin:0;min-width:260px;flex:1"><label>Why is it being reopened?</label>
+          <input class="form-control" type="text" name="reason" required minlength="5" placeholder="e.g. the client asked for one more day's report"></div>
+        <button class="btn" type="submit">Reopen it</button>
+      </form>
+      <p class="muted" style="margin-top:6px">It goes back into the open <?= e(Tlp('job')) ?> and is closed again the normal way. The close and your reason stay in its History.</p>
+    <?php endif; ?>
+  </details>
+<?php endif; ?>
 
 <?php
   // ---- Who to call, and where to go ---------------------------------------

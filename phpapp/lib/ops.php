@@ -3937,7 +3937,7 @@ function ops_module_family($route) {
 function ops_route_module_map() {
     static $map = [
         'calls'=>'calls','call'=>'calls','call-new'=>'calls','call-edit'=>'calls','call-delete'=>'calls',
-        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','credit-adjust'=>'invoicing','visit'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
+        'jobs'=>'jobs','job'=>'jobs','job-new'=>'jobs','job-edit'=>'jobs','job-close'=>'jobs','job-unlock'=>'jobs','job-reopen'=>'jobs','job-invoice'=>'invoicing','job-bill'=>'invoicing','job-advance'=>'jobs','job-reassign'=>'jobs','dep-change'=>'jobs','dep-change-preview'=>'jobs','credit-adjust'=>'invoicing','visit'=>'jobs','job-visit-close'=>'jobs','job-visit-no-inspection'=>'jobs','job-qap-upload'=>'jobs','job-qap'=>'jobs','job-qap-del'=>'jobs','job-forward-report'=>'jobs','report-approve'=>'jobs','expense-delete'=>'jobs',
         'bill-add'=>'jobs','bill-delete'=>'jobs','bill-file'=>'jobs',
         'invoicing'=>'invoicing',
         'tally'=>'invoicing','tally-export'=>'invoicing','tally-settings'=>'invoicing','tally-undo'=>'invoicing',
@@ -3996,7 +3996,7 @@ function ops_route_module_map() {
         'adspro-sync'=>'leads','adspro-backfill'=>'leads',
         'stage-gates'=>'leads','stage-gate-save'=>'leads','stage-gate-delete'=>'leads',
         'inquiries'=>'inquiries','inquiry'=>'inquiries','inquiry-new'=>'inquiries','inquiry-edit'=>'inquiries','inquiry-delete'=>'inquiries','inquiry-drop'=>'inquiries','inquiry-reopen'=>'inquiries',
-        'quotes'=>'quotes','quote'=>'quotes','quote-new'=>'quotes','quote-edit'=>'quotes','quote-revise'=>'quotes','quote-status'=>'quotes','quote-doc'=>'quotes','quote-pdf'=>'quotes','quote-approve'=>'quotes','quote-unapprove'=>'quotes','quote-withdraw'=>'quotes','quote-approval-rules'=>'quotes','quote-contract'=>'quotes','quote-add-contract'=>'quotes','quote-float'=>'quotes','client-quotes'=>'calls','quote-context'=>'calls','quote-client'=>'quotes','quote-files'=>'quotes','quote-file'=>'quotes','quote-file-delete'=>'quotes','quote-unlock'=>'quotes','quote-followup'=>'quotes','quote-external'=>'quotes','quotes-export'=>'quotes','quote-final'=>'quotes','quotes-final'=>'quotes','quote-compose'=>'quotes','quote-costing-card'=>'quotes','quote-costing-lines'=>'quotes','followup-compose'=>'quotes','quote-preorder-save'=>'quotes','quote-milestones'=>'quotes','preorder-checklist'=>'quotes','sales-setup'=>'quotes','quote-delegations'=>'quotes',
+        'quotes'=>'quotes','quote'=>'quotes','quote-new'=>'quotes','quote-edit'=>'quotes','quote-revise'=>'quotes','quote-copy'=>'quotes','quote-status'=>'quotes','quote-doc'=>'quotes','quote-pdf'=>'quotes','quote-approve'=>'quotes','quote-unapprove'=>'quotes','quote-withdraw'=>'quotes','quote-approval-rules'=>'quotes','quote-contract'=>'quotes','quote-add-contract'=>'quotes','quote-float'=>'quotes','client-quotes'=>'calls','quote-context'=>'calls','quote-client'=>'quotes','quote-files'=>'quotes','quote-file'=>'quotes','quote-file-delete'=>'quotes','quote-unlock'=>'quotes','quote-followup'=>'quotes','quote-external'=>'quotes','quotes-export'=>'quotes','quote-final'=>'quotes','quotes-final'=>'quotes','quote-compose'=>'quotes','quote-costing-card'=>'quotes','quote-costing-lines'=>'quotes','followup-compose'=>'quotes','quote-preorder-save'=>'quotes','quote-milestones'=>'quotes','preorder-checklist'=>'quotes','sales-setup'=>'quotes','quote-delegations'=>'quotes',
         'attendance-recon'=>'reconcile',
         'availability'=>'jobs','schedule'=>'jobs',
         'documents'=>'idems','document'=>'idems','document-new'=>'idems','document-edit'=>'idems','document-submit'=>'idems','document-finalize'=>'idems','document-delete'=>'idems','document-fill'=>'idems','release-notes'=>'idems','document-ai-review'=>'idems','document-rn-flag'=>'idems','document-revise'=>'idems','document-reopen'=>'idems','document-next-stage'=>'idems','document-scope-from-qap'=>'idems','document-polish-text'=>'idems',
@@ -4404,7 +4404,7 @@ function ops_dispatch($route, $method) {
             ops_candidates($route, $method); return true;
         case $route === 'inquiries' || $route === 'inquiry' || $route === 'inquiry-new' || $route === 'inquiry-edit' || $route === 'inquiry-delete' || $route === 'inquiry-drop' || $route === 'inquiry-reopen':
             ops_crm_inquiries($route, $method); return true;
-        case $route === 'quotes' || $route === 'quote' || $route === 'quote-new' || $route === 'quote-edit' || $route === 'quote-revise' || $route === 'quote-status' || $route === 'quote-doc' || $route === 'quote-pdf' || $route === 'quote-approve' || $route === 'quote-unapprove' || $route === 'quote-withdraw' || $route === 'quote-contract' || $route === 'quote-add-contract' || $route === 'quote-float' || $route === 'quote-client' || $route === 'partner-address' || $route === 'quote-files' || $route === 'quote-file' || $route === 'quote-file-delete' || $route === 'quote-unlock' || $route === 'quote-followup' || $route === 'quote-external' || $route === 'quotes-export' || $route === 'quote-final' || $route === 'quotes-final' || $route === 'quote-compose' || $route === 'quote-costing-card' || $route === 'quote-costing-lines' || $route === 'followup-compose' || $route === 'quote-preorder-save':
+        case $route === 'quotes' || $route === 'quote' || $route === 'quote-new' || $route === 'quote-edit' || $route === 'quote-revise' || $route === 'quote-copy' || $route === 'quote-status' || $route === 'quote-doc' || $route === 'quote-pdf' || $route === 'quote-approve' || $route === 'quote-unapprove' || $route === 'quote-withdraw' || $route === 'quote-contract' || $route === 'quote-add-contract' || $route === 'quote-float' || $route === 'quote-client' || $route === 'partner-address' || $route === 'quote-files' || $route === 'quote-file' || $route === 'quote-file-delete' || $route === 'quote-unlock' || $route === 'quote-followup' || $route === 'quote-external' || $route === 'quotes-export' || $route === 'quote-final' || $route === 'quotes-final' || $route === 'quote-compose' || $route === 'quote-costing-card' || $route === 'quote-costing-lines' || $route === 'followup-compose' || $route === 'quote-preorder-save':
             ops_crm_quotes($route, $method); return true;
         case $route === 'preorder-checklist':
             return ops_preorder_checklist($method);
@@ -5124,6 +5124,8 @@ function ops_dispatch($route, $method) {
             ops_reset_data($method); return true;
         case $route === 'job-unlock':
             ops_job_unlock($method); return true;
+        case $route === 'job-reopen':            //  owner, 6 Dec 2026 (J) — a CLOSED deputation
+            ops_job_reopen($method); return true;
         case $route === 'mis':
             ops_mis($method); return true;
         case $route === 'cost-run':
@@ -6101,6 +6103,29 @@ function ops_raise_call() {
         'freshSnoozed' => (!$clientId && function_exists('contracts_awaiting_first_call')) ? contracts_awaiting_first_call('snoozed') : []]);
 }
 
+// ============================================================================
+//  "COPY THIS CALL" (owner, 6 Dec 2026, decision I): the fields of an existing call that pre-fill
+//  the New inspection call form — the same client, vendor, site, offices, contract, quotation and
+//  its line, rate, unit and engagement shape, report types and the like. Never its identity, its
+//  dates or its progress: no id, no call number (a new one is given on save, call_code_next), no
+//  received / required / inspection dates, no status, and nothing that belongs to that one piece
+//  of work (the client's own call reference, its folder, an override signed for it, who made it).
+//  Every check of the form applies on save, as for any new call. [] when there is no such call.
+// ============================================================================
+function call_prefill_from_call($callId) {
+    $src = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]);
+    if (!$src) return [];
+    $not = ['id', 'call_code',
+            // the dates — typed new
+            'call_received_date', 'inspection_required_date', 'inspection_dates', 'schedule_end_date', 'force_dates',
+            // its progress
+            'status', 'op_status', 'forwarded_at', 'allocated_at', 'xo_escalated_at', 'credit_status',
+            // that one piece of work
+            'client_call_ref', 'folder_link', 'val_override_reason', 'val_override_by', 'val_override_at', 'credit_override_reason',
+            'generated_by_recurring_id', 'source', 'created_by', 'created_at', 'updated_at', 'row_version'];
+    return array_diff_key($src, array_flip($not));
+}
+
 function ops_calls($route, $method) {
     $pdo = db();
     if ($route === 'call-delete') {
@@ -6340,6 +6365,16 @@ function ops_calls($route, $method) {
                     'sbu'             => $fromQ['sbu'] ?? '',
                     'ibo_office_id'   => $fromQ['office_id'] ?? (current_user()['home_office_id'] ?? null),
                 ];
+            }
+        }
+        //  "Copy this call" (owner, 6 Dec 2026, decision I): the form opens filled from that call;
+        //  the dates are typed new and the number is given on save. Only a call you may open.
+        if ($route === 'call-new' && !empty($_GET['copy'])) {
+            $copyOf = ops_one("SELECT * FROM calls WHERE id=?", [(int)$_GET['copy']]);
+            if ($copyOf) {
+                ops_require(call_view_scope_allows($copyOf), 'This ' . Tl('call') . ' is outside your office / branch scope.');
+                $call = call_prefill_from_call((int)$copyOf['id']);
+                $call['_copy_of'] = (string)$copyOf['call_code'];
             }
         }
         // Raised FROM a contract (the normal path). Acceptance is given to the
@@ -10179,7 +10214,7 @@ function ops_jobs($route, $method) {
             // the last point before it costs money, so it is the right gate — and
             // an existing job can still be corrected, only new work is stopped.
             $gateQid = (int)($b['quotation_id'] ?? 0) ?: (int)($call['quotation_id'] ?? 0);
-            $gate = (!$job && $gateQid && function_exists('contract_gate')) ? contract_gate($gateQid) : null;
+            $gate = (!$job && $gateQid && function_exists('contract_gate')) ? contract_gate($gateQid, $call) : null;   // K — the call's own contract
             if ($gate && !$gate['allowed']) {
                 view('ops/job_form', array_merge(call_job_form_vars($job, $call), [
                     'error' => $gate['reason'] . ' ' . ($gate['pending']
@@ -10268,7 +10303,7 @@ function ops_jobs($route, $method) {
         // is not filling a form that will be refused on submit.
         $gq = (int)($call['quotation_id'] ?? 0);
         view('ops/job_form', array_merge(call_job_form_vars($job, $call),
-            ['gate' => (!$job && $gq && function_exists('contract_gate')) ? contract_gate($gq) : null]));
+            ['gate' => (!$job && $gq && function_exists('contract_gate')) ? contract_gate($gq, $call) : null]));
         return;
     }
     if ($route === 'job-advance' && $method === 'POST') {
@@ -10402,13 +10437,14 @@ function ops_jobs($route, $method) {
         // never re-appears for a job that is already closed — the "it let me enter expenses again"
         // confusion) and the POST (so a re-post / back-and-resend / offline re-send never files a second set
         // of expenses against the same day's work). To change a closed job, edit its expenses below or
-        // Unlock it first; the close button is hidden on every list/detail once closed, and this closes the
+        // Reopen it (6 Dec 2026); the close button is hidden on every list/detail once closed, and this closes the
         // one door those buttons don't cover (a stale page, the back button, a bookmarked form, a 2nd tab).
         if (!empty($job['closed_flag'])) {
             flash(ucfirst(Tl('job')) . ' ' . $job['job_code'] . ' is already closed'
                 . (!empty($job['closed_at']) ? ' (' . fdate(substr((string)$job['closed_at'], 0, 10)) . ')' : '')
                 . '. Nothing was recorded twice. To correct the expenses, edit them on the '
-                . Tl('job') . ' below; to reopen it, use Unlock.', 'warning');
+                . Tl('job') . ' below; to reopen it, a manager uses "Reopen" on the '
+                . Tl('job') . ' below, while it is not invoiced.', 'warning');
             redirect('/job?id=' . $job['id']);
         }
         if ($method === 'POST') {

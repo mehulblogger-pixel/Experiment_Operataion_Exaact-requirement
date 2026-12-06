@@ -100,3 +100,8 @@ and body pre-populated from the job).
   **once** — it is recorded on every call of the visit that is yours and due that day. Write a report
   for each call. Claim the journey **once**, on the call the deputation page names ("the journey is
   claimed on …"); on the other calls the travel is left empty.
+
+### Owner, 6 Dec 2026 — a closed deputation is reopened by a manager
+
+- You cannot reopen your own closed deputation. If something must be corrected after you closed it, ask
+  the Operation Manager or Branch Manager — they reopen it with a reason, while it is not invoiced.

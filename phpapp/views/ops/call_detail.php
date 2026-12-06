@@ -59,7 +59,7 @@
   $poRow = (int)($call['po_id'] ?? 0) ? ops_one("SELECT id, po_number FROM partner_purchase_orders WHERE id=?", [(int)$call['po_id']]) : null;
   $poLine = ($poRow && (int)($call['po_line_item_id'] ?? 0)) ? ops_one("SELECT description FROM po_line_items WHERE id=?", [(int)$call['po_line_item_id']]) : null;
   // Contract cover (dates and quantity) — before the coordinator tries to allocate.
-  $cgate = ($cqid && function_exists('contract_gate')) ? contract_gate($cqid) : null;
+  $cgate = ($cqid && function_exists('contract_gate')) ? contract_gate($cqid, $call) : null;   // K — its own contract (a group company's)
   $cinfo = $cgate['info'] ?? (($ctRow && function_exists('contract_state_row')) ? contract_state_row($ctRow) : null);
   $fmtq  = fn($n) => rtrim(rtrim(nf((float)$n, 2), '0'), '.');
   $cgap  = function_exists('call_contract_gap') ? call_contract_gap($call) : null;
@@ -87,6 +87,8 @@
         <a class="btn fab-new" href="/job-new?call=<?= (int)$call['id'] ?>">+ Allocate <?= $jobsN ? 'another ' : '' ?><?= e(Tl('job')) ?></a>
       <?php endif; ?>
       <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
+      <?php //  Owner, 6 Dec 2026 (decision I) — a new call filled from this one; the right to raise a call. ?>
+      <?php if (can('ops.call.create') || is_master()): ?><a class="btn secondary" href="/call-new?copy=<?= (int)$call['id'] ?>" title="Opens a new <?= e(Tl('call')) ?> filled from this one — type the new dates">Copy this <?= e(Tl('call')) ?></a><?php endif; ?>
       <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
     <?php endif; ?>
     <?php $canDel = is_master() || can('ops.call.delete'); if ($mailTo || $canDel): ?>

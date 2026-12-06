@@ -387,3 +387,13 @@ The three resource screens are in the Operations-home look, with one tab strip: 
   approved by …"; it counts in the timesheet, marked. The deputation cannot be closed while one is
   waiting. Nobody approves their own. Coordinators see the requests on the deputation but do not
   decide them.
+
+### Owner, 6 Dec 2026 — copy a call; who reopens a closed deputation
+
+- **Copy this call** (call page, beside "Edit call") opens the New inspection call form filled from that
+  call — the same client, contract, line, vendor, site, offices, rate, unit and shape. Type the new dates
+  and save; the new call gets its own number and every check of the form applies.
+- A **closed** deputation is reopened by the Operation Manager or Branch Manager (or above), with a reason,
+  while it is not invoiced — not by a coordinator. Ask them.
+- A call raised on a **group company's own contract** is checked against that contract's dates and
+  quantity when you allocate.

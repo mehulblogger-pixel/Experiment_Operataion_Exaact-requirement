@@ -220,6 +220,78 @@ function ops_job_unlock($method) {
 }
 
 // ---------------------------------------------------------------------------
+//  REOPENING A CLOSED DEPUTATION (owner, 6 Dec 2026, decision J — "where reopening of
+//  deputation is required … that shall be possible"; approved "All as recommended").
+//  Not Unlock (above), which hands back a locked deputation that was never closed.
+//    · who: Operation Manager, Branch Manager and above, and the Master Admin — the same
+//      managers who may approve a close without a check-in (can_close_attendance_missing),
+//      never the deputation's own engineer (attendance_is_own_job), whatever their role;
+//    · a reason is required;
+//    · only while it is NOT invoiced: an invoice line (not cancelled) or a booked inter-office
+//      credit stops it — "Cancel the invoice or raise a credit note first";
+//    · the close is not wiped from the record: History says "Reopened by … because …" and when
+//      it had been closed; the deputation goes back into the open lists, and is closed again
+//      the normal way (every check of the close applies again).
+// ---------------------------------------------------------------------------
+function job_reopen_role_can($job) {
+    if (function_exists('attendance_is_own_job') && attendance_is_own_job($job)) return false;
+    if (is_master()) return true;
+    return in_array((string)(current_user()['role'] ?? ''), ['OPERATION_MANAGER', 'BRANCH_MANAGER', 'ADMIN', 'MASTER_ADMIN'], true);
+}
+//  Why this deputation cannot be reopened now, in words; '' when it can (the role aside).
+function job_reopen_problem($job) {
+    if (!$job) return 'That ' . Tl('job') . ' was not found.';
+    if (empty($job['closed_flag'])) return ucfirst(Tl('job')) . ' ' . ($job['job_code'] ?? '') . ' is not closed — there is nothing to reopen.';
+    $inv = function_exists('books_invoices_for_job') ? books_invoices_for_job((int)$job['id']) : [];
+    $invNos = array_values(array_filter(array_map(fn($r) => (string)($r['invoice_no'] ?? ''), $inv ?: [])));
+    $invoiced = $inv || (function_exists('books_job_invoiced') && books_job_invoiced((int)$job['id'])) || !empty($job['invoice_raised']);
+    if ($invoiced)
+        return ucfirst(Tl('job')) . ' ' . ($job['job_code'] ?? '') . ' is invoiced' . ($invNos ? ' (' . implode(', ', array_slice($invNos, 0, 3)) . ')' : '')
+             . '. Cancel the invoice or raise a credit note first, then reopen it.';
+    if (function_exists('ioc_booked') && abs((float)ioc_booked((int)$job['id'])) > 0.004)
+        return 'An inter-office credit is booked on ' . Tl('job') . ' ' . ($job['job_code'] ?? '') . '. Cancel the invoice or raise a credit note first, then reopen it.';
+    return '';
+}
+//  Reopen it. Returns '' or why not. The caller has checked job_reopen_role_can().
+function job_reopen($jobId, $reason) {
+    $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$jobId]);
+    if (($p = job_reopen_problem($job)) !== '') return $p;
+    $reason = trim((string)$reason);
+    if (mb_strlen($reason) < 5) return 'Say why it is being reopened — the reason is kept in its History.';
+    $me = user_name(current_user());
+    $wasClosed = trim((string)($job['closed_at'] ?? ''));
+    db()->prepare("UPDATE jobs SET closed_flag=0, closed_at='' WHERE id=? AND closed_flag=1")->execute([(int)$job['id']]);
+    //  The billing candidate queued at the close (still waiting, not decided) waits for the next close.
+    try { db()->prepare("DELETE FROM billable_events WHERE source_module='job' AND source_kind='JOB_CLOSED' AND source_id=? AND status='PENDING'")->execute([(int)$job['id']]); } catch (Throwable $e) {}
+    //  Past its close-by date it would lock at once and could not be closed again: it gets the
+    //  usual window to close (the "days to close" setting), said in History like any Unlock.
+    $after = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$job['id']]);
+    $until = '';
+    if ($after && job_lock_state($after)['locked']) $until = job_unlock((int)$job['id'], max(1, job_close_grace_days()), 'Reopened after closing: ' . $reason);
+    $line = 'Reopened by ' . $me . ' because ' . $reason;
+    $body = ($wasClosed !== '' ? 'It had been closed on ' . fdate(substr($wasClosed, 0, 10)) . '. ' : '')
+          . 'The close stays on record here; it is back in the open ' . Tlp('job') . ' and is closed again the normal way.'
+          . ($until !== '' ? ' It may be closed until ' . fdate($until) . '.' : '');
+    if (function_exists('act_log')) try { act_log('JOB', (int)$job['id'], 'SYSTEM', $line, ['auto' => 1, 'body' => $body]); } catch (Throwable $e) {}
+    if (function_exists('idems_log')) try { idems_log('job', (int)$job['id'], 'REOPENED', ['field' => $wasClosed, 'reason' => $reason]); } catch (Throwable $e) {}
+    return '';
+}
+function ops_job_reopen($method) {
+    ops_require($method === 'POST', 'Use the Reopen button on the ' . Tl('job') . ' screen.');
+    $id = (int)($_GET['id'] ?? $_POST['job_id'] ?? 0);
+    $job = ops_one("SELECT * FROM jobs WHERE id=?", [$id]);
+    if (!$job) { http_response_code(404); view('notfound'); return; }
+    ops_require(job_reopen_role_can($job), function_exists('attendance_is_own_job') && attendance_is_own_job($job)
+        ? 'You are the ' . Tl('engineer') . ' on this ' . Tl('job') . ', so you cannot reopen it — another manager must.'
+        : 'Only an Operation Manager, a Branch Manager or above can reopen a closed ' . Tl('job') . '.');
+    if (function_exists('job_scope_require')) job_scope_require($job, 'reopen');
+    $err = job_reopen($id, $_POST['reason'] ?? '');
+    if ($err !== '') { flash($err, 'error'); redirect('/job?id=' . $id); }
+    flash($job['job_code'] . ' reopened — it is back in the open ' . Tlp('job') . '. Close it again when the correction is made; the reason is in its History.');
+    redirect('/job?id=' . $id);
+}
+
+// ---------------------------------------------------------------------------
 //  Running the sweep without a cron job
 //
 //  The cPanel cron is an owner action, and until it is set up nobody is told

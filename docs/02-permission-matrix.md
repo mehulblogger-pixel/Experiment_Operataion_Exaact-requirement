@@ -227,6 +227,24 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   `opp_commercial_links()`). (2) Nobody — the double-booking override included (`competence_can_override()`)
   — may book an engineer on a day he is on leave. Who may mark leave on Availability is unchanged
   (`can_manage_availability()`). Saving a ₹0 inspection call and the GST-free PO value are rules, not rights.
+  **Owner, 6 Dec 2026 — copy a quotation or a call, reopen a closed deputation, a group company's contract
+  (decisions I, J, K; the owner's approval of 6 Dec: "All as recommended"). No permission key is added.**
+  **(I) Copy as a new quotation** (`POST /quote-copy`, `crm_quote_make_copy()`): whoever may already create a
+  quotation (`crm_quote_can_create()` = `crm.quote.create` / `mod.quotes.edit` / master of Quotes), within the
+  quotation's branch scope (`crm_quote_scope_gate()`); the copy is a Draft that needs its own approval. Its
+  project costing is copied (as a new draft costing) only for someone who already prepares costings
+  (`pc_can_edit()` = `costing.prepare`) — nobody gains a right through a copy. **Copy this call**
+  (`/call-new?copy=<id>`, `call_prefill_from_call()`): the right to raise a call (`ops.call.create` or master),
+  only for a call the person may open (`call_view_scope_allows()`); it only fills the New inspection call form,
+  whose every check applies on save. **(J) Reopen a closed deputation** (`POST /job-reopen`, `job_reopen()`) is a
+  new action on the existing manager pattern of `can_close_attendance_missing()`, not a new permission:
+  **Operation Manager, Branch Manager, Admin, Master Admin role, and the Master Admin** (`job_reopen_role_can()`),
+  within the deputation's branch scope (`job_scope_require()`), **never the deputation's own engineer**
+  (`attendance_is_own_job()`), whatever their role; a reason is required; refused while it is invoiced (an
+  invoice line not cancelled, or a booked inter-office credit — "Cancel the invoice or raise a credit note
+  first"). Coordinators, Assistant Managers, Finance and the engineer do not reopen. **Unlock** (a locked,
+  never-closed deputation; `can_unlock_job()`) is unchanged. **(K)** a call on a group company's own contract
+  is checked against that contract's dates and quantity — a rule, not a right.
   **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026: "there is no option
   to combine the two inspection calls either of same or different client at the same manufacturer or
   vendor"; answers D1–D3, Q1–Q4). No permission is added and none is widened.** **(1) Who may combine,
@@ -443,7 +461,7 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 | Module / Object | MA | AD | BD | SBU | BM | BAM | OM | CO | AM | FIN | INS |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **Calls** ¹ | E·D | E·D | View | View | Edit | View·D | Edit | Edit | Edit | View | — ᵃ |
-| **Jobs** ² | E·C | E·C | Allocate | Allocate | E·C | View | E·C | E·C | Allocate | View | View/Close **own** ᵇ |
+| **Jobs** ² | E·C·Reopen | E·C·Reopen | Allocate | Allocate | E·C·Reopen | View | E·C·Reopen | E·C | Allocate | View | View/Close **own** ᵇ |
 | **Vouchers** ³ | own · View all · Paid · Reopen | own · View all · Paid · Reopen ᵈ | own · chain ᶜ | own · chain ᶜ | own · chain ᶜ | own · chain ᶜ | own · chain ᶜ | own · chain ᶜ | own · chain ᶜ | own · View at its step · Approve ᶜ (last) · Paid · Reopen (approved) | **own** V/E/Submit · chain ᶜ |
 | **Profitability** ⁴ | View | View | View | View | View | — | View | — | — | View | — |
 | **Business Partners** ⁵ | E | E | E | E | E | E | E | E | E | View ⁵ᵃ | — |
