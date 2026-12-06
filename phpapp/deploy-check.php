@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.42 · eb716438 · 2026-12-06 05:33 UTC · 777 files';
+$RELEASE = 'v2026.11.42 · fd0d7304 · 2026-12-06 09:37 UTC · 777 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3110,'h'=>'bb24c4fcbeb55c85'],
@@ -168,7 +168,7 @@ $EXPECT  = [
     'lib/mghsso.php' => ['s'=>10002,'h'=>'80f043e73ff44d13'],
     'lib/milestones.php' => ['s'=>38543,'h'=>'bcc2c5d86fb22fb5'],
     'lib/mis.php' => ['s'=>27960,'h'=>'dbec071cf2188988'],
-    'lib/missedpunch.php' => ['s'=>17596,'h'=>'595386696b04b719'],
+    'lib/missedpunch.php' => ['s'=>17974,'h'=>'f401c2cc3b9a24af'],
     'lib/mkt_billing.php' => ['s'=>19531,'h'=>'2a916695fe12469b'],
     'lib/mkt_credits.php' => ['s'=>9969,'h'=>'3165d4af5817062e'],
     'lib/mkt_escrow.php' => ['s'=>13034,'h'=>'d93f784413329f54'],
@@ -278,7 +278,7 @@ $EXPECT  = [
     'lib/tenant_signup.php' => ['s'=>17074,'h'=>'8cff333a3b2b95ec'],
     'lib/tenants.php' => ['s'=>23379,'h'=>'8bb1d9d0ef7cc82e'],
     'lib/terms.php' => ['s'=>34818,'h'=>'4de875acbbf0c4b2'],
-    'lib/timesheet.php' => ['s'=>9908,'h'=>'d2df13396aacb49c'],
+    'lib/timesheet.php' => ['s'=>11366,'h'=>'f19dee57614f7fe5'],
     'lib/timezone.php' => ['s'=>1766,'h'=>'3f6dac267d9867fa'],
     'lib/tmplpreview.php' => ['s'=>3520,'h'=>'770170cf566d21da'],
     'lib/tosrm.php' => ['s'=>192269,'h'=>'178a1655a7249fe7'],
@@ -292,7 +292,7 @@ $EXPECT  = [
     'lib/uvae.php' => ['s'=>40803,'h'=>'86f05a499753144e'],
     'lib/vendor360.php' => ['s'=>3923,'h'=>'107a364d8222c144'],
     'lib/visibility.php' => ['s'=>4843,'h'=>'281d50af3a4d26fa'],
-    'lib/visit.php' => ['s'=>37877,'h'=>'92a3457ede0237c1'],
+    'lib/visit.php' => ['s'=>38310,'h'=>'848c14856b89b1a4'],
     'lib/vocab.php' => ['s'=>19053,'h'=>'a9a1c5c84a2f8d0b'],
     'lib/voucher_approval.php' => ['s'=>40417,'h'=>'049983b34395151e'],
     'lib/webhookq.php' => ['s'=>7844,'h'=>'10e0dde19b283fdf'],
