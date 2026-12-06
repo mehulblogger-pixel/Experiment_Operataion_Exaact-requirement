@@ -319,7 +319,14 @@ function cc_late_claim_ok($jobId, $date) {
 function ops_callcancel($route, $method) {
     cc_migrate();
     if ($method !== 'POST') { redirect('/calls'); return true; }
-    if ($route === 'call-notice-seen') { cc_mark_seen((int)($_POST['id'] ?? 0)); redirect($_SERVER['HTTP_REFERER'] ?? '/'); return true; }
+    if ($route === 'call-notice-seen') {
+        cc_mark_seen((int)($_POST['id'] ?? 0));
+        //  Back to the page the Seen was pressed on — this site's own path only, never another host.
+        $ref = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));
+        $back = (string)($ref['path'] ?? '/');
+        if ($back === '' || $back[0] !== '/' || str_starts_with($back, '//')) $back = '/';
+        redirect($back . (isset($ref['query']) ? '?' . $ref['query'] : '')); return true;
+    }
     $cid = (int)($_POST['call_id'] ?? 0);
     $call = ops_one("SELECT * FROM calls WHERE id=?", [$cid]);
     if (!$call) { http_response_code(404); view('notfound'); return true; }
