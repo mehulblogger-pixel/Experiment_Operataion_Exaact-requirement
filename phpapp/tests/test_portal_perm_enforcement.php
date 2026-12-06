@@ -103,7 +103,9 @@ try {
 
     $signIn(['request', 'invoices']);
     t_eq(pcan('request'), true, 'a user granted the right holds it');
-    $err = portal_request_create(['subject' => 'should succeed', 'detail' => 'x']);
+    //  Owner, 6 Dec 2026 — the request is made from drop-downs (no contract → an inspection type; "Other vendor").
+    $err = portal_request_create(['inspection_type' => (string) array_key_first(portal_req_types()), 'vendor_id' => 'OTHER',
+                                  'vendor_other' => 'Should succeed works', 'wanted_on' => date('Y-m-d', strtotime('+3 day')), 'detail' => 'x']);
     t_eq($err, '', 'portal_request_create() still works for a user who holds the right');
     t_eq((int)ops_val("SELECT COUNT(*) FROM portal_requests WHERE partner_id=?", [$pid]), $before + 1,
          'and writes exactly one row');

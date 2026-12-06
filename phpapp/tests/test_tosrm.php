@@ -271,10 +271,13 @@ ok(count(tosrm_delay_list_for_call($sd)) === 2, 'delays list for the call');
 head('23. Recurring services generate future calls, clearly marked');
 ok(tosrm_recur_next('WEEKLY', 1, '2026-01-01') === '2026-01-08', 'weekly recurrence advances by 7 days');
 ok(tosrm_recur_next('MONTHLY', 1, '2026-01-15') === '2026-02-15', 'monthly recurrence advances by a month');
-$recId = tosrm_recurring_create(['client_id'=>77, 'title'=>'Monthly vendor audit', 'frequency'=>'MONTHLY',
-    'start_date'=>date('Y-m-d'), 'template'=>['inspection_type'=>'VENDOR_AUDIT', 'deliverables'=>'VAR']]);
-ok($recId > 0, 'a recurring schedule is created');
-ok(tosrm_recurring_create(['title'=>'']) === 0, 'a schedule with no title is refused');
+//  Owner, 6 Dec 2026 — a schedule repeats a COMPLETE call; the free form is refused.
+$srcCall = $mkCall(['call_code'=>'RC-' . getmypid(), 'status'=>'OPEN', 'client_id'=>77, 'vendor_id'=>77, 'sbu'=>'IND', 'activity_id'=>1,
+    'inspection_type'=>'VENDOR_AUDIT', 'deliverables'=>'VAR', 'engagement_type'=>'SINGLE', 'billable_rate'=>9000, 'billable_basis'=>'MANDAY',
+    'call_received_date'=>$d(-40), 'inspection_required_date'=>$d(-35), 'inspection_dates'=>$d(-35), 'created_at'=>date('c')]);
+$recId = tosrm_recurring_create(['source_call_id'=>$srcCall, 'title'=>'Monthly vendor audit', 'frequency'=>'MONTHLY', 'start_date'=>date('Y-m-d')]);
+ok($recId > 0, 'a recurring schedule is created from a complete call');
+ok(tosrm_recurring_create(['title'=>'Monthly vendor audit', 'client_id'=>77, 'template'=>['inspection_type'=>'VENDOR_AUDIT']]) === 0, 'a schedule with no call to copy is refused');
 $due = tosrm_recurring_due(date('Y-m-d'));
 ok(count(array_filter($due, fn($r)=>(int)$r['id']===$recId)) === 1, 'a schedule starting today is due');
 $before = (int)ops_one("SELECT COUNT(*) n FROM calls")['n'];
@@ -283,11 +286,10 @@ $after = (int)ops_one("SELECT COUNT(*) n FROM calls")['n'];
 ok($after === $before + 1, 'generating creates exactly one call');
 $gc = ops_one("SELECT * FROM calls WHERE id=?", [$newCall]);
 ok($gc['source'] === 'RECURRING' && (int)$gc['generated_by_recurring_id'] === $recId, 'the generated call is clearly tagged as generated (source + link)');
-ok($gc['inspection_type'] === 'VENDOR_AUDIT', 'the generated call carries the template service type');
+ok($gc['inspection_type'] === 'VENDOR_AUDIT' && (float)$gc['billable_rate'] === 9000.0, 'the generated call is a copy of the call it repeats (type, rate)');
 $rec2 = ops_one("SELECT * FROM recurring_services WHERE id=?", [$recId]);
 ok((int)$rec2['generated_count'] === 1 && $rec2['next_run'] > date('Y-m-d'), 'the schedule advanced its next run and counted the generation');
 ok(tosrm_run_recurring($d(-1)) === 0, 'the cron entry generates nothing when nothing is due');
-
 head('24. Capacity horizon (reuses the availability engine)');
 $hz = tosrm_capacity_horizon('ALL', date('Y-m-d'), $d(13));
 ok(is_array($hz) && count($hz) >= 1, 'the capacity outlook produces weekly buckets (' . count($hz) . ')');

@@ -553,8 +553,9 @@ function demo_seed_phase9($pdo, $x) {
         tosrm_sla_set(0, $st, $days, 'DEMO'); $n['sla'] = ($n['sla'] ?? 0) + 1;
     }
     // 2) A recurring schedule (the marker row). Not generated here — the cron does that.
-    if (tosrm_recurring_create(['client_id'=>$clientId, 'title'=>'DEMO — Monthly vendor audit', 'frequency'=>'MONTHLY',
-        'start_date'=>$today, 'template'=>['inspection_type'=>'VENDOR_AUDIT', 'deliverables'=>'VAR', 'sbu'=>'IND']])) $n['recurring'] = 1;
+    //  Owner, 6 Dec 2026: a schedule repeats a complete call; made only when the demo call is complete.
+    if ($callId && tosrm_recurring_create(['source_call_id'=>$callId, 'title'=>'DEMO — Monthly vendor audit', 'frequency'=>'MONTHLY',
+        'start_date'=>$today])) $n['recurring'] = 1;
 
     // 3) Lifecycle on an existing demo call: status, priority/criticality/source, a clarification.
     if ($callId) {

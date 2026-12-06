@@ -1661,6 +1661,17 @@ function tosrm_migrate_d() {
         end_date VARCHAR(20) DEFAULT '', next_run VARCHAR(20) DEFAULT '', active INT DEFAULT 1,
         last_generated VARCHAR(20) DEFAULT '', generated_count INT DEFAULT 0,
         created_by VARCHAR(120) DEFAULT '', created_at VARCHAR(30) DEFAULT '')");
+    //  Owner, 6 Dec 2026 — a schedule repeats a complete call (source_call_id); the reason a
+    //  call could not be made is kept (last_problem). (g) A schedule made on the old free
+    //  form has no call to copy: it is paused with the note "Make again from a call".
+    if (function_exists('ensure_column')) {
+        ensure_column('recurring_services', 'source_call_id', 'INT DEFAULT 0');
+        ensure_column('recurring_services', 'paused_note', "VARCHAR(200) DEFAULT ''");
+        ensure_column('recurring_services', 'last_problem', "VARCHAR(500) DEFAULT ''");
+        ensure_column('recurring_services', 'last_problem_at', "VARCHAR(30) DEFAULT ''");
+        db()->prepare("UPDATE recurring_services SET active=0, paused_note=? WHERE COALESCE(source_call_id,0)=0 AND COALESCE(paused_note,'')=''")
+            ->execute([TOSRM_RECUR_OLD_NOTE]);
+    }
 }
 
 // ---- Full-chain TAT (computed) ---------------------------------------------
@@ -1798,41 +1809,152 @@ function tosrm_recur_next($frequency, $intervalN, $from) {
     }
     return date('Y-m-d', strtotime("$from +1 month"));
 }
-function tosrm_recurring_create($data) {
+//  Owner, 6 Dec 2026 ("no ₹0 call"): a schedule is made from an existing, COMPLETE call
+//  ("Repeat this call" on the call page) and every call it makes is a full copy of that
+//  call (call_prefill_from_call()) with its own number and the new dates — checked first
+//  exactly as the call form checks a save. Nothing is made when a check fails; the reason
+//  is kept on the schedule and shown in the coordinator's "Your pending tasks".
+const TOSRM_RECUR_OLD_NOTE = 'Make again from a call';
+
+// Why a call cannot be the source of a schedule ('' = it can): it must be complete — every
+// red-* box of the call form filled and a unit rate above 0 — and not cancelled.
+function tosrm_recurring_source_problem($call) {
+    if (!$call) return 'That ' . Tl('call') . ' no longer exists.';
+    $st = strtoupper((string)($call['status'] ?? '')); $op = strtoupper((string)($call['op_status'] ?? ''));
+    if ($st === 'CANCELLED' || in_array($op, ['CANCELLED', 'REJECTED'], true)) return 'A cancelled ' . Tl('call') . ' cannot be repeated.';
+    $b = call_prefill_from_call((int)$call['id']);
+    $b['call_received_date'] = date('Y-m-d'); $b['inspection_required_date'] = date('Y-m-d');
+    [$req] = call_required_problems($b, null);
+    if ($req !== '') return 'Complete the ' . Tl('call') . ' first (Edit call). ' . str_replace(' Nothing was saved yet.', '', $req);
+    if (call_value_missing($b)) return 'Type the unit rate on the ' . Tl('call') . ' first (Edit call) — a repeated ' . Tl('call') . ' cannot be worth ' . cur_sym() . '0.';
+    return '';
+}
+// Make a schedule from a call: [schedule id, error]. $data: frequency, interval_n, start_date, end_date.
+function tosrm_recurring_from_call($callId, array $data) {
     tosrm_migrate_d();
-    $title = trim((string)($data['title'] ?? '')); if ($title === '') return 0;
-    $start = substr((string)($data['start_date'] ?? date('Y-m-d')), 0, 10);
-    db()->prepare("INSERT INTO recurring_services (client_id, title, template, frequency, interval_n, start_date, end_date, next_run, active, created_by, created_at)
-        VALUES (?,?,?,?,?,?,?,?,1,?,?)")->execute([
-        (int)($data['client_id'] ?? 0), $title, json_encode($data['template'] ?? []), strtoupper((string)($data['frequency'] ?? 'MONTHLY')),
-        (int)($data['interval_n'] ?? 1), $start, substr((string)($data['end_date'] ?? ''),0,10), $start, tosrm_actor(), tosrm_now()]);
-    return (int)db()->lastInsertId();
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]);
+    $why = tosrm_recurring_source_problem($call);
+    if ($why !== '') return [0, $why];
+    $freq = strtoupper((string)($data['frequency'] ?? 'MONTHLY'));
+    if (!isset(TOSRM_RECUR_FREQ[$freq])) return [0, 'Choose how often.'];
+    $start = substr(trim((string)($data['start_date'] ?? '')), 0, 10);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) return [0, 'Choose the date of the first repeat.'];
+    $end = substr(trim((string)($data['end_date'] ?? '')), 0, 10);
+    if ($end !== '' && $end < $start) return [0, 'The last date cannot be before the first.'];
+    $title = trim((string)($data['title'] ?? '')) ?: 'Repeat of ' . $call['call_code'];
+    db()->prepare("INSERT INTO recurring_services (client_id, title, template, frequency, interval_n, start_date, end_date, next_run, active, created_by, created_at, source_call_id)
+        VALUES (?,?,?,?,?,?,?,?,1,?,?,?)")->execute([
+        (int)$call['client_id'], substr($title, 0, 200), json_encode(['source_call_id' => (int)$call['id']]), $freq,
+        max(1, (int)($data['interval_n'] ?? 1)), $start, $end, $start, tosrm_actor(), tosrm_now(), (int)$call['id']]);
+    $id = (int)db()->lastInsertId();
+    if (function_exists('idems_log')) { try { idems_log('call', (int)$call['id'], 'REPEAT_SCHEDULE', ['new' => 'schedule #' . $id . ' ' . $freq . ' from ' . $start]); } catch (Throwable $e) {} }
+    return [$id, ''];
+}
+// Kept for the seeds and older callers: a schedule needs the call it repeats
+// (source_call_id); the free form with no call is no longer accepted (returns 0).
+function tosrm_recurring_create($data) {
+    if (empty($data['source_call_id'])) return 0;
+    [$id] = tosrm_recurring_from_call((int)$data['source_call_id'], $data);
+    return $id;
 }
 function tosrm_recurring_due($today = null) {
     tosrm_migrate_d();
     $today = $today ?: date('Y-m-d');
     return ops_all("SELECT * FROM recurring_services WHERE active=1 AND next_run<>'' AND next_run<=? AND (end_date='' OR end_date>=?) ORDER BY next_run", [$today, $today]) ?: [];
 }
-// Generate ONE call from a recurring template, mark it as generated, advance.
+// The call a schedule would make on its next date, and every check the call form asks
+// before a save: [fields, error]. Nothing is written here.
+function tosrm_recurring_build($rec, $today = null) {
+    $today = $today ?: date('Y-m-d');
+    $srcId = (int)($rec['source_call_id'] ?? 0);
+    if (!$srcId) return [null, TOSRM_RECUR_OLD_NOTE . ' — this schedule was made on the old form, with no ' . Tl('call') . ' to copy.'];
+    $src = ops_one("SELECT * FROM calls WHERE id=?", [$srcId]);
+    if (!$src) return [null, 'The ' . Tl('call') . ' it repeats no longer exists.'];
+    $day = substr((string)$rec['next_run'], 0, 10) ?: $today;
+    $b = call_prefill_from_call($srcId);
+    // The new dates: the source call's own visit days, moved so its first falls on the schedule's day.
+    $srcDates = call_dates_parse((string)($src['inspection_dates'] ?? ''));
+    $first = $srcDates[0] ?? (substr((string)($src['inspection_required_date'] ?? ''), 0, 10) ?: $day);
+    $off = (int)round((strtotime($day) - strtotime($first)) / 86400);
+    $shift = fn($d) => date('Y-m-d', strtotime($d . ' ' . ($off >= 0 ? '+' : '') . $off . ' day'));
+    $b['call_received_date'] = $today;
+    $b['inspection_required_date'] = $day;
+    $b['inspection_dates'] = implode(',', array_map($shift, $srcDates));
+    $b['force_dates'] = implode(',', array_map($shift, call_dates_parse((string)($src['force_dates'] ?? ''))));
+    if (trim((string)($src['schedule_end_date'] ?? '')) !== '') $b['schedule_end_date'] = $shift(substr((string)$src['schedule_end_date'], 0, 10));
+    $cli = (int)($b['client_id'] ?? 0) ?: null;
+    $sr = sched_resolve($b, ($b['executing_office_id'] ?? null) ?: ($b['ibo_office_id'] ?? null), $day, $cli);
+    $dates = $sr['dates'] ?: [$day];
+    if (($b['engagement_type'] ?? '') !== 'PATTERN') $b['schedule_end_date'] = (string)($sr['end'] ?? end($dates));
+    $b['inspection_dates'] = implode(',', $dates);
+    // Quantity and value worked out exactly as the call form does (rate × the units of the price).
+    $qty = sched_billing_units((string)($b['billable_basis'] ?? ''), $sr, $b, $cli);
+    $b['billable_qty'] = $qty;
+    $b['billable_value'] = round((float)($b['billable_rate'] ?? 0) * $qty, 2);
+    if (function_exists('credit_work_out') && function_exists('credit_units')) {
+        $b['expected_credit_auto'] = '1';
+        credit_work_out($b, credit_units($b['credit_type'] ?? '', (string)($b['billable_basis'] ?? ''), $sr, $qty, $b, $cli));
+        unset($b['expected_credit_auto']);
+    }
+    // The checks — the same the call form asks before a save.
+    if ($cli && function_exists('partner_trade_block') && ($tb = partner_trade_block($cli)) !== '') return [null, $tb];
+    [$e1] = call_entry_problems($b, null);
+    if ($e1 !== '') return [null, $e1];
+    [$e2] = call_required_problems($b, null);
+    if ($e2 !== '') return [null, str_replace(' Nothing was saved yet.', '', $e2) . ' Complete the ' . Tl('call') . ' it repeats (' . $src['call_code'] . ').'];
+    $cn = trim((string)($b['contract_number'] ?? ''));
+    if ($cn !== '') {
+        $ct = ops_one("SELECT * FROM partner_contracts WHERE contract_number=? AND (partner_id=? OR partner_id IS NULL OR partner_id=0) ORDER BY id DESC LIMIT 1", [$cn, (int)$cli]);
+        if ($ct) {
+            $os = strtoupper((string)($ct['open_status'] ?? '') ?: 'OPEN');
+            if ($os !== 'OPEN') return [null, 'Contract ' . $cn . ' is not open (' . strtolower((string)(defined('CONTRACT_OPEN_STATES') ? (CONTRACT_OPEN_STATES[$os] ?? $os) : $os)) . ').'];
+            $cs = (int)($ct['quotation_id'] ?? 0) ? contract_state((int)$ct['quotation_id'], $day) : contract_state_row($ct);
+            if ($cs['state'] === 'EXPIRED') return [null, 'Contract ' . $cn . ' has expired (valid to ' . fdate($cs['end_date']) . ') — renew or extend it, then press Resume.'];
+            if ($cs['state'] === 'EXHAUSTED') return [null, 'The quantity on contract ' . $cn . ' is used up — extend it through an amendment, then press Resume.'];
+        }
+    }
+    $lim = call_schedule_limit_error($b, $dates);
+    if ($lim !== '') return [null, $lim];
+    return [$b, ''];
+}
+// Make ONE call from a schedule (a full copy of its source call with the new dates), mark
+// it as generated, move the schedule on. Returns the new call id, or 0 when a check said
+// no — then nothing is made, the schedule keeps its date, and the reason is kept on it.
 function tosrm_recurring_generate($rec, $today = null) {
     tosrm_migrate_d();
     $today = $today ?: date('Y-m-d');
-    $tpl = json_decode((string)$rec['template'], true) ?: [];
-    $cols = ['client_id'=>(int)$rec['client_id'], 'inspection_type'=>(string)($tpl['inspection_type'] ?? ''),
-             'vendor_id'=>(int)($tpl['vendor_id'] ?? 0), 'site_address_id'=>(int)($tpl['site_address_id'] ?? 0),
-             'sbu'=>(string)($tpl['sbu'] ?? ''), 'deliverables'=>(string)($tpl['deliverables'] ?? ''),
-             'executing_office_id'=>(int)($tpl['executing_office_id'] ?? 0), 'notes'=>(string)($tpl['notes'] ?? ''),
-             'status'=>'OPEN', 'op_status'=>'RECEIVED', 'source'=>'RECURRING',
-             'call_received_date'=>$today, 'inspection_required_date'=>(string)$rec['next_run'],
-             'generated_by_recurring_id'=>(int)$rec['id'], 'created_at'=>tosrm_now()];
-    $keys = array_keys($cols); $ph = implode(',', array_fill(0, count($keys), '?'));
-    db()->prepare("INSERT INTO calls (" . implode(',', $keys) . ") VALUES ($ph)")->execute(array_values($cols));
+    if (!(int)($rec['source_call_id'] ?? 0)) {   // (g) an old free-form schedule: paused, never run
+        db()->prepare("UPDATE recurring_services SET active=0, paused_note=? WHERE id=?")->execute([TOSRM_RECUR_OLD_NOTE, (int)$rec['id']]);
+        return 0;
+    }
+    [$b, $err] = tosrm_recurring_build($rec, $today);
+    if ($err !== '') {
+        db()->prepare("UPDATE recurring_services SET last_problem=?, last_problem_at=? WHERE id=?")->execute([substr($err, 0, 500), tosrm_now(), (int)$rec['id']]);
+        return 0;
+    }
+    $fields = function_exists('existing_columns_only') ? existing_columns_only('calls', call_save_fields()) : call_save_fields();
+    $exec = (int)($b['executing_office_id'] ?? 0);
+    $code = function_exists('call_code_next') ? call_code_next((int)($b['ibo_office_id'] ?? 0), (int)($b['client_id'] ?? 0)) : ops_next_code('calls', 'call_code', 'CALL');
+    $cols = array_merge(['call_code'], $fields, ['forwarded_at', 'status', 'op_status', 'source', 'generated_by_recurring_id', 'created_by', 'created_at']);
+    $vals = array_merge([$code], array_map(fn($f) => nzc_call($f, $b[$f] ?? ''), $fields),
+        [$exec ? date('c') : '', $exec ? 'FORWARDED' : 'OPEN', 'RECEIVED', 'RECURRING', (int)$rec['id'], 'Repeating schedule', tosrm_now()]);
+    db()->prepare("INSERT INTO calls (" . implode(',', $cols) . ") VALUES (" . implode(',', array_fill(0, count($cols), '?')) . ")")->execute($vals);
     $newId = (int)db()->lastInsertId();
+    if (function_exists('touch_row_version')) touch_row_version('calls', $newId);
     $next = tosrm_recur_next($rec['frequency'], $rec['interval_n'], $rec['next_run']);
-    db()->prepare("UPDATE recurring_services SET next_run=?, last_generated=?, generated_count=generated_count+1 WHERE id=?")
+    db()->prepare("UPDATE recurring_services SET next_run=?, last_generated=?, generated_count=generated_count+1, last_problem='', last_problem_at='' WHERE id=?")
         ->execute([$next, $today, (int)$rec['id']]);
-    if (function_exists('idems_log')) { try { idems_log('call', $newId, 'GENERATED', ['new'=>'recurring #' . $rec['id']]); } catch (Throwable $e) {} }
+    if (function_exists('idems_log')) { try { idems_log('call', $newId, 'GENERATED', ['new' => 'recurring #' . $rec['id'] . ' — a copy of ' . ops_val("SELECT call_code FROM calls WHERE id=?", [(int)$rec['source_call_id']])]); } catch (Throwable $e) {} }
     return $newId;
+}
+// The active schedules that could not make their call, for the coordinators of the office
+// that raised the call they repeat (its contracting office), within the person's scope.
+function tosrm_recurring_problems_for_me() {
+    if (!(function_exists('is_master') && is_master()) && !(function_exists('can') && can('ops.call.create'))) return [];
+    tosrm_migrate_d();
+    $w = function_exists('partner_office_sql') ? partner_office_sql('c.ibo_office_id') : '1=1';
+    return ops_all("SELECT r.id, r.title, r.last_problem, c.call_code FROM recurring_services r JOIN calls c ON c.id = r.source_call_id
+                    WHERE r.active=1 AND COALESCE(r.last_problem,'')<>'' AND $w ORDER BY r.id") ?: [];
 }
 // Cron entry — generate everything due. Returns the count generated.
 function tosrm_run_recurring($today = null) {
@@ -1991,22 +2113,35 @@ function ops_tosrm_admin($route, $method) {
     if ($route === 'recurring') {
         if ($method === 'POST' && csrf_ok($_POST['_csrf'] ?? '')) {
             $do = $_POST['do'] ?? 'new';
-            if ($do === 'toggle') { $r = ops_one("SELECT active FROM recurring_services WHERE id=?", [(int)($_POST['id'] ?? 0)]); if ($r) db()->prepare("UPDATE recurring_services SET active=? WHERE id=?")->execute([$r['active'] ? 0 : 1, (int)$_POST['id']]); flash('Schedule updated.'); }
-            elseif ($do === 'run') { $n = tosrm_run_recurring(); flash($n > 0 ? "$n call(s) generated from due schedules." : 'Nothing was due to generate.'); }
+            if ($do === 'toggle') {
+                $r = ops_one("SELECT active, source_call_id FROM recurring_services WHERE id=?", [(int)($_POST['id'] ?? 0)]);
+                //  (g) owner, 6 Dec 2026 — an old free-form schedule is not resumed: it has no call to copy.
+                if ($r && !$r['active'] && !(int)($r['source_call_id'] ?? 0)) {
+                    flash(TOSRM_RECUR_OLD_NOTE . ': open a complete ' . Tl('call') . ' and press “Repeat this ' . Tl('call') . '”. This old schedule stays paused.', 'error');
+                    redirect('/recurring');
+                }
+                if ($r) db()->prepare("UPDATE recurring_services SET active=?, last_problem='', last_problem_at='' WHERE id=?")->execute([$r['active'] ? 0 : 1, (int)$_POST['id']]);
+                flash('Schedule updated.');
+            }
+            elseif ($do === 'run') { $n = tosrm_run_recurring(); flash($n > 0 ? "$n call(s) generated from due schedules." : 'Nothing was made. Any schedule that could not make its ' . Tl('call') . ' says why below.'); }
             else {
-                tosrm_recurring_create(['client_id'=>(int)($_POST['client_id'] ?? 0), 'title'=>(string)($_POST['title'] ?? ''),
-                    'frequency'=>(string)($_POST['frequency'] ?? 'MONTHLY'), 'interval_n'=>(int)($_POST['interval_n'] ?? 1),
-                    'start_date'=>(string)($_POST['start_date'] ?? date('Y-m-d')), 'end_date'=>(string)($_POST['end_date'] ?? ''),
-                    'template'=>['inspection_type'=>(string)($_POST['inspection_type'] ?? ''), 'sbu'=>(string)($_POST['sbu'] ?? ''),
-                                 'deliverables'=>(string)($_POST['deliverables'] ?? ''), 'vendor_id'=>(int)($_POST['vendor_id'] ?? 0),
-                                 'site_address_id'=>(int)($_POST['site_address_id'] ?? 0), 'executing_office_id'=>(int)($_POST['executing_office_id'] ?? 0)]]);
-                flash('Recurring schedule created.');
+                //  Owner, 6 Dec 2026 — "Repeat this call": only from a complete call, by someone who may
+                //  raise calls for the office that raised it (the same people who may edit it).
+                $src = ops_one("SELECT * FROM calls WHERE id=?", [(int)($_POST['source_call_id'] ?? 0)]);
+                if (!$src) { flash('Open the ' . Tl('call') . ' to repeat and press “Repeat this ' . Tl('call') . '” there.', 'error'); redirect('/recurring'); }
+                ops_require((can('ops.call.create') || is_master()) && call_view_scope_allows($src) && call_edit_scope_allows($src),
+                    'Only the ' . Tl('office') . ' that raised this ' . Tl('call') . ' can repeat it.');
+                [$rid, $rerr] = tosrm_recurring_from_call((int)$src['id'], ['frequency' => (string)($_POST['frequency'] ?? 'MONTHLY'),
+                    'interval_n' => (int)($_POST['interval_n'] ?? 1), 'start_date' => (string)($_POST['start_date'] ?? ''), 'end_date' => (string)($_POST['end_date'] ?? '')]);
+                if ($rerr !== '') { flash($rerr, 'error'); redirect('/call?id=' . (int)$src['id'] . '#repeat'); }
+                flash('Repeating schedule made — a copy of ' . $src['call_code'] . ' is made on each date, with its own number, after the same checks as a new ' . Tl('call') . '.');
+                redirect('/recurring');
             }
             redirect('/recurring');
         }
-        $rows = ops_all("SELECT r.*, bp.display_name client_name FROM recurring_services r LEFT JOIN business_partners bp ON bp.id=r.client_id ORDER BY r.active DESC, r.next_run") ?: [];
-        $clients = function_exists('clients_list') ? clients_list() : [];
-        view('ops/recurring', ['rows'=>$rows, 'clients'=>$clients, 'freq'=>TOSRM_RECUR_FREQ, 'itypes'=>INSPECTION_TYPES]);
+        $rows = ops_all("SELECT r.*, bp.display_name client_name, c.call_code source_code FROM recurring_services r LEFT JOIN business_partners bp ON bp.id=r.client_id
+                         LEFT JOIN calls c ON c.id = r.source_call_id ORDER BY r.active DESC, r.next_run") ?: [];
+        view('ops/recurring', ['rows'=>$rows, 'freq'=>TOSRM_RECUR_FREQ, 'itypes'=>INSPECTION_TYPES]);
         return true;
     }
     if ($route === 'capacity-outlook') {

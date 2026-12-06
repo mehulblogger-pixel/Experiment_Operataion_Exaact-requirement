@@ -387,3 +387,16 @@ The three resource screens are in the Operations-home look, with one tab strip: 
   approved by …"; it counts in the timesheet, marked. The deputation cannot be closed while one is
   waiting. Nobody approves their own. Coordinators see the requests on the deputation but do not
   decide them.
+
+## Owner, 6 Dec 2026 — the doors that make a call, and the client portal
+- **A client's portal request** comes to you only if your office holds its contract (else the client's home
+  branch): an e-mail and "client request(s) to arrange" in Your pending tasks. On Client portal → "What clients
+  have asked for", **Accept & raise the call** opens the New inspection call form already filled in (client,
+  date, brief, vendor, site, contract, line, your office). Type the unit rate if it is not there and save — the
+  request is linked and shows "Arranged" to the client. If the client chose "Other vendor", set that vendor up
+  first.
+- **A won deal's "Raise order"** opens the same form filled in from the deal; save it and the deal is linked.
+- **Repeat this call** (call page, Overview): on a complete call choose how often, the first date and (if you
+  want) the last date. Each date makes a copy with its own number. If the contract has expired, its quantity is
+  used up or the rate is ₹0, no call is made and "repeating call(s) not made — why" shows in Your pending
+  tasks; fix it and it carries on. Old schedules made without a call are paused: "Make again from a call".

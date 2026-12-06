@@ -169,9 +169,20 @@ function trace_seed($force = false) {
     $step('Contract number registered', TRACE_CONTRACT, 'Entered once on the accepted quotation — it now flows to the work-order and the job.');
 
     // ---- 9. Work-order (call) raised from the won deal -------------------
-    $ord = opp_raise_order($oppId, ['contract_number' => TRACE_CONTRACT, 'inspection_required_date' => date('Y-m-d', strtotime('+14 days'))]);
-    if (empty($ord['call_id'])) return ['ok' => false, 'error' => 'Work-order step failed: ' . ($ord['err'] ?? '?'), 'ids' => $ids, 'steps' => $steps];
-    $callId = (int)$ord['call_id']; $ids['call'] = $callId;
+    //  Owner, 6 Dec 2026: a deal's order is the New inspection call form filled in from the deal
+    //  (opp_order_prefill()); this demo thread saves that filled-in form with the quote's value as
+    //  its rate, then links the deal exactly as the form's save does (opp_link_order()).
+    $ord = opp_order_prefill($oppId, ['contract_number' => TRACE_CONTRACT, 'inspection_required_date' => date('Y-m-d', strtotime('+14 days'))]);
+    if (!empty($ord['err'])) return ['ok' => false, 'error' => 'Work-order step failed: ' . $ord['err'], 'ids' => $ids, 'steps' => $steps];
+    $oc = $ord['call']; unset($oc['from_opp']);
+    $qVal = (float)($ord['quote']['subtotal'] ?? 0) ?: 1;
+    $oc += ['billable_rate' => $qVal, 'billable_basis' => 'LUMP'];
+    $oc['billable_qty'] = 1; $oc['billable_value'] = (float)$oc['billable_rate'];
+    $ord['code'] = function_exists('call_code_next') ? call_code_next((int)($oc['ibo_office_id'] ?? 0), (int)$oc['client_id']) : ops_next_code('calls', 'call_code', 'CALL');
+    $oc += ['call_code' => $ord['code'], 'call_received_date' => date('Y-m-d'), 'status' => 'OPEN', 'created_by' => 'trace', 'created_at' => date('c')];
+    $pdo->prepare("INSERT INTO calls (" . implode(',', array_keys($oc)) . ") VALUES (" . implode(',', array_fill(0, count($oc), '?')) . ")")->execute(array_values($oc));
+    $callId = (int)$pdo->lastInsertId(); $ids['call'] = $callId;
+    opp_link_order($oppId, $callId, (int)$oc['client_id'], (int)($oc['quotation_id'] ?? 0));
     // Fill the operating details the order needs but the deal did not carry.
     $insp = ops_one("SELECT id FROM inspectors ORDER BY id LIMIT 1");
     $office = ops_one("SELECT id FROM offices ORDER BY id LIMIT 1");

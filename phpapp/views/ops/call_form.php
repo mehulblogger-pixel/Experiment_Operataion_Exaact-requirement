@@ -75,6 +75,15 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php // R9 — optimistic-lock baseline: the row version this form was opened against, so
       // a concurrent save by someone else is refused instead of silently overwritten. ?>
 <input type="hidden" name="row_version" value="<?= e($call['updated_at'] ?? '') ?>">
+<?php // Owner, 6 Dec 2026 — opened from a client's portal request or a won deal: linked to it on save. ?>
+<?php if (!$isEdit && (int)($call['from_request'] ?? 0) > 0): ?>
+  <input type="hidden" name="from_request" value="<?= (int)$call['from_request'] ?>">
+  <p class="msg msg-info" style="margin:0 0 10px">Filled in from the <?= e(Tl('client')) ?>’s portal request. Check it, add the unit rate and anything missing, then save — the request is linked to this <?= e(Tl('call')) ?> when you save.</p>
+<?php endif; ?>
+<?php if (!$isEdit && (int)($call['from_opp'] ?? 0) > 0): ?>
+  <input type="hidden" name="from_opp" value="<?= (int)$call['from_opp'] ?>">
+  <p class="msg msg-info" style="margin:0 0 10px">Filled in from the won <?= e(Tl('opportunity')) ?>. Check it, add the unit rate and anything missing, then save — the <?= e(Tl('opportunity')) ?> is linked to this <?= e(Tl('call')) ?> when you save.</p>
+<?php endif; ?>
 
 <?php // OA-01.3 (owner, 29 Nov 2026) — Save on every step, grey until every * box is filled. ?>
 <div data-tabs data-tabs-key="callform" data-tabs-style="stepper" data-tabs-save="ready"<?= $isEdit ? ' data-tabs-save-hint="Save keeps every step as it is — you do not need to go through the rest."' : '' ?> class="form-tabs">

@@ -496,12 +496,12 @@ $lateDays = $nextOn !== '' && $nextOn < $todayYmd ? (int)floor((strtotime($today
       <form method="post" action="/opportunity-raise-order" style="border-left:3px solid var(--line);padding-left:12px">
         <input type="hidden" name="id" value="<?= $id ?>">
         <p class="muted" style="font-size:13px;margin:0 0 10px">
-          Carries the customer, the agreed value and the branch straight onto the order.
+          Opens the New <?= e(Tl('call')) ?> form filled in with the customer, the branch and the quotation — you check it, type the unit rate if it is not there, and save.
           <?php if ($orderQuote): ?>
             It will carry <b><?= e($orderQuote['quote_no']) ?><?= (int)$orderQuote['rev'] ? ' r' . (int)$orderQuote['rev'] : '' ?></b>
             (<?= e(rec_quote_status($orderQuote['status'])[0]) ?>, <?= e(fmoney($orderQuote['total_amount'])) ?>).
           <?php else: ?>
-            <b>No quotation is attached</b>, so the order carries the estimate and somebody sets the rate on it, and it does not pass through Finance.
+            <b>No quotation is attached</b>, so you type the unit rate on the form, and it does not pass through Finance.
           <?php endif; ?>
         </p>
         <div class="form-grid" style="gap:12px 16px">
@@ -513,7 +513,7 @@ $lateDays = $nextOn !== '' && $nextOn < $todayYmd ? (int)floor((strtotime($today
           <div><label>Contract number</label><input class="form-control" name="contract_number" maxlength="80" value="<?= e($orderQuote['contract_number'] ?? '') ?>" placeholder="If they gave one"></div>
           <div><label>Wanted by</label><input class="form-control" type="date" name="inspection_required_date"></div>
         </div>
-        <button class="btn secondary" style="margin-top:12px">Raise the work order</button>
+        <button class="btn secondary" style="margin-top:12px">Open the work order form</button>
       </form>
       </div>
     </details>

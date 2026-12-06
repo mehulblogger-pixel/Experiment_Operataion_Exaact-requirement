@@ -229,6 +229,32 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   line, or taking the lines from the quotation again sums the amounts before GST; the contract value rolled up
   from its POs is therefore before GST too. Values stored before this rule are not changed here.
 
+### Owner, 6 Dec 2026 — the doors that make a call, and the client portal (decisions E and H)
+
+**No status is added and none is changed.**
+
+- **Client portal request** (NEW → ACCEPTED → CONVERTED, or DECLINED — unchanged). "Accept & raise the call"
+  records it **Accepted — being arranged** and opens the New inspection call form filled in from it (client,
+  wanted-by date, the brief, vendor and site, contract / quotation / line, the contracting office). Nothing is
+  made until that form is saved; the save links the call (`portal_requests.call_id`) and the request becomes
+  **Arranged** (CONVERTED). Leaving the form leaves it Accepted, with "Raise the call now". A request is
+  routed when it is sent: `office_id` = the office holding its contract, else the client's home branch.
+- **Won deal → order.** "Raise order" opens the same form filled in from the deal (customer, quotation and —
+  when it has one line — that line's rate and unit, contract number, the deal's branch as contracting office,
+  the executing branch chosen, the wanted-by date). The save links the deal (`opportunities.call_id`,
+  `won_quotation_id`) exactly as before; a deal with an order cannot open a second.
+- **Recurring schedule** (Active / Paused — unchanged). Made only from a complete call ("Repeat this call":
+  frequency, every N, first date, last date; `recurring_services.source_call_id`). On each date a full copy of
+  that call is made (`call_prefill_from_call()`: client, vendor, site, offices, contract / quotation / line,
+  rate, unit, shape, report types …) with its own number (`call_code_next()`) and the dates moved to that day,
+  quantity and value worked out as the form does. **Before** making it, the form's checks: client on hold,
+  dates and rate (no ₹0), the red-* boxes, contract open, not expired, quantity not used up, the dates within
+  the contract. If one fails, **no call is made**, the schedule keeps its date and the reason
+  (`last_problem`) shows on the Recurring screen ("Not made — why") and in "Your pending tasks"; once fixed it
+  makes the call and the reason clears. (g) A schedule from the old free form (no call to copy) is Paused with
+  the note **"Make again from a call"** and cannot be resumed.
+- (f) Old ₹0 calls stay as they are.
+
 ### Combined visit — several calls at one vendor, one trip (owner, 5–6 Dec 2026; D1–D3, Q1–Q4)
 
 **No status is added and none is changed.** A combined visit is not a new object with its own
