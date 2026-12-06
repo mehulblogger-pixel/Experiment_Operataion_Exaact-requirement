@@ -144,6 +144,9 @@ try {
                 if ($isViewer && in_array($k, $mayGain['can'], true) && (int) $v === 0 && $now === 1) { $intended++; continue; }
                 if ($isSetter && in_array($k, $mayGainT['can'], true) && (int) $v === 0 && $now === 1) { $intended++; continue; }
                 if ($isFin && in_array($k, $mayLoseF['can'], true) && (int) $v === 1 && $now === 0) { $narrowed++; continue; }
+                //  Owner, 6 Dec 2026 ("Cancel and hold shall be there, no delete option"): the right to
+                //  delete a call is withdrawn from everyone — it may only go from yes to no. Edit stays.
+                if (in_array($k, ['ops.call.delete', 'mod.calls.delete'], true) && (int) $v === 1 && $now === 0) { $narrowed++; continue; }
                 $bad[] = "$user · can($k): before $v, now " . ($gg['can'][$k] ?? '?');
             }
         }

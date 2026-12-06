@@ -803,6 +803,10 @@ function perm_legacy_right_grants() {
         // test book SAL-000, 24 Oct 2026).
         'idems.finalize'    => ['idems' => ['delete']],             // document/endorsement-delete
         'capa.close'        => ['capa'  => ['archive']],            // capa-close
+        //  Owner, 6 Dec 2026: "Delete calls" no longer exists — nobody deletes a call. A saved
+        //  access that still holds the old right keeps ONLY the Edit on Calls it carried
+        //  (Delete implied Edit); the Delete itself is gone. Nothing else changes.
+        'ops.call.delete'   => ['calls' => ['edit']],
     ];
 }
 
@@ -1269,6 +1273,10 @@ function role_defaults($role) {
     //  Delete on Calls. module_defaults() cannot see fine rights, so doing it
     //  there would have missed exactly these people.
     $d['perms'] = perm_upgrade_verbs($d['perms']);
+    //  Owner, 6 Dec 2026 — "Delete calls" was removed. The Branch Application Manager held it, and
+    //  through it Edit on Calls (Delete implies Edit). Only the Delete is withdrawn: the Edit stays,
+    //  exactly as before. Added after the verb upgrade so it carries nothing else with it.
+    if (strtoupper((string) $role) === 'BRANCH_APP_MANAGER') $d['perms'][] = perm_verb_key('calls', 'edit');
     //  Foundation A — the role's new switches, from its own rights (docs/02 19r).
     $d['perms'] = perm_upgrade_split($d['perms'], $role);
     return $d;
