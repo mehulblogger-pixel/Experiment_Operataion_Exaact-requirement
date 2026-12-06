@@ -1,5 +1,6 @@
 <?php require_once __DIR__ . '/_rec_ui.php'; require_once __DIR__ . '/_sxw_ui.php'; $lock = job_lock_state($job); ?>
 <?= function_exists('chain_strip') ? chain_strip('JOB', (int)$job['id'], 'JOB', (int)$job['id']) : '' ?>
+<?= function_exists('cc_job_bar') ? cc_job_bar($job) : '' /* owner, 6 Dec 2026: the call is on hold / cancelled — and Resume */ ?>
 <?php //  B10-CL-5 — the same .crumbs component the recruitment records use.
       //  Hierarchy is the application's own: the rail groups these under
       //  Operations, and /jobs is the register this record belongs to. Each

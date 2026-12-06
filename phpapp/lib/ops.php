@@ -6117,6 +6117,58 @@ function ops_raise_call() {
 // ============================================================================
 //  (The copier itself is call_prefill_from_call() further down — one copier for "Copy this call" and "Repeat this call".)
 
+//  Owner, 6 Dec 2026 — the call register's office / month / date filters and the "You are seeing" line.
+//  Offices offered = the offices this person may see (scope_offices()); shown only when that is more than
+//  one. Dates: the day the call was received, or the inspection date (first inspection date / required date).
+function call_reg_offices() {
+    $scope = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    $all = ops_all("SELECT id, name FROM offices WHERE COALESCE(is_active,1)=1 ORDER BY name") ?: [];
+    if ($scope === 'ALL' || !is_array($scope)) return $all;
+    return array_values(array_filter($all, fn($o) => in_array((int)$o['id'], array_map('intval', $scope), true)));
+}
+function call_reg_filters() {
+    $g = fn($k) => trim((string)($_GET[$k] ?? ''));
+    $offices = call_reg_offices(); $ids = array_map(fn($o) => (int)$o['id'], $offices);
+    $oid = (int)$g('oid'); if ($oid && !in_array($oid, $ids, true)) $oid = 0;
+    $oas = in_array($g('oas'), ['any', 'contracting', 'executing'], true) ? $g('oas') : 'any';
+    $basis = $g('dbasis') === 'inspection' ? 'inspection' : 'received';
+    $month = preg_match('/^\d{4}-\d{2}$/', $g('month')) ? $g('month') : '';
+    $okD = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : '';
+    $from = $okD($g('from')); $to = $okD($g('to'));
+    if ($month !== '') { $from = $month . '-01'; $to = date('Y-m-t', strtotime($from)); }
+    if ($from !== '' && $to !== '' && $to < $from) [$from, $to] = [$to, $from];
+    $sql = [];
+    if ($oid) {
+        if ($oas === 'contracting')    $sql[] = ['c.ibo_office_id = ?', [$oid]];
+        elseif ($oas === 'executing')  $sql[] = ['COALESCE(c.executing_office_id, c.ibo_office_id) = ?', [$oid]];
+        else                           $sql[] = ['(c.ibo_office_id = ? OR c.executing_office_id = ?)', [$oid, $oid]];
+    }
+    $dcol = $basis === 'inspection'
+        ? "substr(COALESCE(NULLIF(c.inspection_dates,''), NULLIF(c.inspection_required_date,''), ''),1,10)"
+        : "substr(COALESCE(c.call_received_date,''),1,10)";
+    if ($from !== '') $sql[] = ["$dcol >= ?", [$from]];
+    if ($to !== '')   $sql[] = ["$dcol <> '' AND $dcol <= ?", [$to]];
+    return ['offices' => $offices, 'oid' => $oid, 'oas' => $oas, 'basis' => $basis, 'month' => $month,
+            'from' => $from, 'to' => $to, 'sql' => $sql, 'active' => (bool)($oid || $from !== '' || $to !== '')];
+}
+//  "You are seeing: …" — the reach of this person and the filters in force, in words.
+function call_reg_seeing(array $regF) {
+    $sc = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($sc === 'ALL' || !is_array($sc)) $off = 'all offices';
+    else { $nm = array_column(call_reg_offices(), 'name'); $off = $nm ? implode(', ', $nm) : 'no office (your account has no branch yet)'; }
+    $sb = function_exists('scope_sbus') ? scope_sbus() : 'ALL';
+    $units = ($sb === 'ALL' || !is_array($sb)) ? 'all business units' : ('business units ' . implode(', ', $sb));
+    $f = [];
+    if ($regF['oid']) { $n = ''; foreach ($regF['offices'] as $o) if ((int)$o['id'] === $regF['oid']) $n = $o['name'];
+        $f[] = $n . ($regF['oas'] === 'contracting' ? ' (contracting)' : ($regF['oas'] === 'executing' ? ' (executing)' : '')); }
+    if ($regF['month'] !== '') $f[] = date('F Y', strtotime($regF['month'] . '-01')) . ($regF['basis'] === 'inspection' ? ' (inspection date)' : ' (received)');
+    elseif ($regF['from'] !== '' || $regF['to'] !== '') $f[] = ($regF['from'] !== '' ? fdate($regF['from']) : '…') . ' to ' . ($regF['to'] !== '' ? fdate($regF['to']) : '…') . ($regF['basis'] === 'inspection' ? ' (inspection date)' : ' (received)');
+    foreach (['q' => 'search', 'mincost' => 'minimum cost', 'contract' => 'contract', 'quote' => 'quotation', 'f' => 'a Home card'] as $k => $lab)
+        if (trim((string)($_GET[$k] ?? '')) !== '') $f[] = $lab . ' "' . trim((string)$_GET[$k]) . '"';
+    if (trim((string)($_GET['st'] ?? '')) !== '' && defined('OPK_STAGES') && isset(OPK_STAGES[strtoupper((string)$_GET['st'])])) $f[] = 'stage "' . OPK_STAGES[strtoupper((string)$_GET['st'])][0] . '"';
+    return ['reach' => $off . ' · ' . $units, 'filters' => $f];
+}
+
 function ops_calls($route, $method) {
     $pdo = db();
     //  Owner, 6 Dec 2026: "Cancel and hold shall be there, no delete option." An inspection call is never
@@ -6155,6 +6207,11 @@ function ops_calls($route, $method) {
         $fQuote    = (int)($_GET['quote'] ?? 0);
         if ($fContract !== '') { $where .= " AND c.contract_number = ?"; $args[] = $fContract; }
         if ($fQuote)           { $where .= " AND c.quotation_id = ?";   $args[] = $fQuote; }
+        //  Owner, 6 Dec 2026: "like person having central data access to filter by office, date or month".
+        //  Office (contracting or executing, or either), and a date — received or inspection — by month or
+        //  From–To. Applied BEFORE the chips are counted, so every chip counts the filtered list.
+        $regF = call_reg_filters();
+        foreach ($regF['sql'] as [$w0, $a0]) { $where .= " AND $w0"; foreach ($a0 as $x0) $args[] = $x0; }
         //  Stage 1 B1 (owner, 24 Nov 2026) — opened from an Operations-home card: the SAME
         //  definition (lib/opskpi.php) under the SAME branch scope the card counted with,
         //  so the card's number is the number of rows here.
@@ -6320,6 +6377,7 @@ function ops_calls($route, $method) {
         view('ops/calls', ['rows' => $rows, 'q' => $q, 'minCost' => $_GET['mincost'] ?? '',
             'fContract' => $fContract, 'fQuote' => $fQuote, 'fKpi' => $fKpi,
             'fStage' => $fStage, 'stageCounts' => $stageCounts, 'overdueCount' => $overdueCount, 'allCount' => $allCount,
+            'regF' => $regF,
             'total' => $total, 'per' => $per, 'perSizes' => $perSizes, 'page' => $page, 'pages' => $pages]); return;
     }
     if ($route === 'call-new' || $route === 'call-edit') {
@@ -12924,6 +12982,8 @@ function ops_settings($method) {
         //  Owner, 6 Dec 2026 — late cancellation cut-off and the choice already ticked.
         if (isset($_POST['late_cancel_cutoff']) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$_POST['late_cancel_cutoff'])) setting_set('late_cancel_cutoff', (string)$_POST['late_cancel_cutoff']);
         if (isset($_POST['late_cancel_preselect'])) setting_set('late_cancel_preselect', in_array((string)$_POST['late_cancel_preselect'], ['BILL', 'NONE'], true) ? (string)$_POST['late_cancel_preselect'] : '');
+        //  Owner, 6 Dec 2026 (answer 1 B): also tell the executing office's Operation Manager and Branch Manager.
+        if (isset($_POST['late_cancel_cutoff'])) setting_set('cc_tell_managers', !empty($_POST['cc_tell_managers']) ? '1' : '0');
         // How long an engineer has to close a job before it locks itself.
         $gd = trim((string)($_POST['job_close_grace_days'] ?? ''));
         if ($gd !== '') setting_set('job_close_grace_days', (string)max(0, min(365, (int)$gd)));

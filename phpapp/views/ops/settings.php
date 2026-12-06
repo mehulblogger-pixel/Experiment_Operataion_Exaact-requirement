@@ -227,6 +227,10 @@
         <option value="" <?= $lp === '' ? 'selected' : '' ?>>Nothing — the coordinator must choose</option>
         <option value="BILL" <?= $lp === 'BILL' ? 'selected' : '' ?>>Bill the client one visit</option>
         <option value="NONE" <?= $lp === 'NONE' ? 'selected' : '' ?>>No charge</option></select></div>
+    <?php // Owner, 6 Dec 2026 (answer 1 B) — who else gets the "Seen" card when a call is held, resumed or cancelled. ?>
+    <div class="ff"><label class="chk"><input type="checkbox" name="cc_tell_managers" value="1" <?= function_exists('cc_tell_managers') && cc_tell_managers() ? 'checked' : '' ?>>
+      Also tell the Operation Manager and Branch Manager when an <?= e(Tl('call')) ?> is put on hold, resumed or cancelled</label>
+      <small class="muted">The engineer and the executing office's coordinators are always told and press "Seen". Starting value: off.</small></div>
     <?php // Owner, 29 Nov 2026 — one, two or three inspection calls a day for one engineer, the
           // hours of all of them together never above the day's limit. The owner's figures
           // (8 h, 3 calls) are the starting values; an administrator changes them here. ?>

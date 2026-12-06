@@ -3097,7 +3097,7 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
         existing colour set; the chips wrap (never sideways scrolling) and on a phone sit in a neat
         two-column grid: every chip the same width, the count lined up on the right. ---- */
 .stg-wc{--stg:var(--muted)}.stg-we{--stg:var(--warn)}.stg-sc{--stg:var(--info-ink)}.stg-ru{--stg:var(--purple)}
-.stg-tc{--stg:var(--kpi-teal)}.stg-so{--stg:var(--chart-10)}.stg-cl{--stg:var(--ok)}.stg-ho{--stg:var(--bad)}.stg-od{--stg:var(--bad)}
+.stg-tc{--stg:var(--kpi-teal)}.stg-so{--stg:var(--chart-10)}.stg-cl{--stg:var(--ok)}.stg-ho{--stg:var(--warn)}.stg-ca{--stg:var(--bad)}.stg-od{--stg:var(--bad)}
 .stg-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .stg-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13.5px;white-space:nowrap}
 .stg-chip b{font-variant-numeric:tabular-nums}
@@ -3196,3 +3196,16 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .cc-card li.cc-resume{border-left:3px solid var(--ok,#2e7d32);padding-left:8px}
 .cc-panel .cc-form{display:flex;flex-direction:column;gap:6px;padding:8px 0;max-width:640px}
 .cc-panel .cc-late{border:1px dashed var(--warn,#b26a00);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+
+/* Owner, 6 Dec 2026 — Put on hold / Resume / Cancel as real buttons; the form opens below the row. */
+.cc-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:4px 0 6px}
+.cc-act{flex:0 0 auto}
+.cc-act[open]{flex:1 1 100%;order:9}
+.cc-act>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.cc-act>summary::-webkit-details-marker{display:none}
+.cc-act .cc-form{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.cc-hold-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--soft)}
+.cc-hold-bar.cancelled{border-left-color:var(--bad)}
+
+/* Owner, 6 Dec 2026 — the call register says whose calls it can show and which filters are on. */
+.reg-seeing{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}

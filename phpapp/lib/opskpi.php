@@ -290,7 +290,9 @@ const OPK_STAGES = [
     'TO_CLOSE'      => ['To close',                     'To close',              'stg-tc', 'close deputation'],
     'SIGNOFF'       => ['Report sign-off',              'Report sign-off',       'stg-so', 'sign off report'],
     'CLOSED'        => ['Closed',                       'Closed',                'stg-cl', ''],
-    'HOLD'          => ['On hold / cancelled',          'On hold',               'stg-ho', ''],
+    //  Owner, 6 Dec 2026: "Even when call is cancelled it is not shown in the filter" — two chips.
+    'HOLD'          => ['On hold',                      'On hold',               'stg-ho', 'resume'],
+    'CANCELLED'     => ['Cancelled',                    'Cancelled',             'stg-ca', ''],
 ];
 
 function opk_stage_sql($a = 'c') {
@@ -304,7 +306,8 @@ function opk_stage_sql($a = 'c') {
                . " AND COALESCE(NULLIF(js.inspection_start_date,''), js.scheduled_date,'')<>''"
                . " AND COALESCE(NULLIF(js.inspection_start_date,''), js.scheduled_date)<='$today')";
     return "(CASE"
-         . " WHEN COALESCE($a.status,'')='CANCELLED' OR $st IN ('CANCELLED','REJECTED','ON_HOLD') THEN 'HOLD'"
+         . " WHEN COALESCE($a.status,'')='CANCELLED' OR $st IN ('CANCELLED','REJECTED') THEN 'CANCELLED'"
+         . " WHEN $st='ON_HOLD' THEN 'HOLD'"
          . " WHEN $done AND $signoff THEN 'SIGNOFF'"
          . " WHEN COALESCE($a.status,'')='CLOSED' OR $st='CLOSED' OR $done THEN 'CLOSED'"
          . " WHEN NOT " . opk_has_person_sql($a) . " THEN (CASE WHEN COALESCE($a.executing_office_id,0)<>0"

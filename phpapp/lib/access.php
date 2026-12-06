@@ -198,6 +198,7 @@ const PERMISSIONS = [
     // office's engineers is a separate right the admin gives or withholds — no role has it by default.
     'ops.engineer.all_offices' => 'See and depute other offices\' engineers',
     'ops.job.close'   => 'Close jobs',
+    'ops.call.hold'   => 'Hold, resume or cancel work orders',
     'master.manage'   => 'Manage master data',
     'finance.reconcile'=> 'Credit reconciliation',
     'users.manage.branch' => 'Manage users in own office',
@@ -296,7 +297,7 @@ const PERMISSIONS = [
 function permission_groups() {
     return [
         'Dashboards & sensitive figures' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability'],
-        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','workforce.availability','workforce.report.approve'],
+        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.hold','workforce.availability','workforce.report.approve'],
         'Inspection documentation (IDEMS)' => ['idems.finalize','idems.type.manage','idems.timestamp.edit','idems.audit.view'],
         'Money'                          => ['finance.reconcile','data.customer_money'],
         'Marketing & Sales (CRM)'        => ['crm.quote.create','crm.quote.approve','crm.quote.send','crm.followup.manage','crm.contract.register','crm.template.manage',
@@ -411,7 +412,7 @@ function permission_nav_groups() {
                                       'crm.sales.see_all','crm.targets.set','crm.deal.view','crm.deal.edit','crm.pipeline.manage',
                                       'crm.lead.export','crm.deal.export','crm.quote.export','crm.settings.manage','crm.deal.add_customer','crm.deal.delete',
                                       'costing.view','costing.prepare','costing.heads.manage'],
-        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','workforce.availability','workforce.report.approve'],
+        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.hold','workforce.availability','workforce.report.approve'],
         //  R-14, second half. module_groups() gave recruitment its own heading on
         //  the ROLE screen, but this map feeds the PER-USER screen and was not
         //  touched — so these three landed in "Other" and the module stayed under
@@ -513,6 +514,7 @@ function perm_label($key, $fallback = '') {
         'ops.job.allocate'       => 'Allocate / edit ' . Tlp('job'),
         'ops.engineer.all_offices' => 'See and depute other offices\' ' . Tlp('engineer'),
         'ops.job.close'          => 'Close ' . Tlp('job'),
+        'ops.call.hold'          => 'Hold, resume or cancel ' . Tlp('call'),
         'workforce.availability' => 'Manage the ' . Tl('engineer') . ' availability board',
     ];
     return $m[$key] ?? ($fallback !== '' ? $fallback : (PERMISSIONS[$key] ?? $key));
@@ -554,6 +556,7 @@ function perm_help($key) {
             'ops.job.allocate' => 'Allocate a ' . $job . ' to an ' . $eng . ' and edit it. Who: coordinators.',
             'ops.engineer.all_offices' => 'See every office\'s ' . $eng . 's on the availability board (who is free, with what discipline) and depute one from another office, with the inter-office credit. Without it an office sees and deputes only its own. Given by the admin only — no role has it by default; the admin may tick it for any role or person, a Coordinator included (owner, 5 Dec 2026). Whoever has it still opens the resource screens on their own office first.',
             'ops.job.close'    => 'Close a ' . $job . ' — record days & expenses and lock it. Who: coordinators (and the assigned ' . $eng . ' for their own ' . $job . ').',
+            'ops.call.hold'    => 'Put a ' . $call . ' on hold, resume it or cancel it — with a reason; everyone on it is told. Who: coordinators and assistant managers of the office that holds the contract, and the Master Admin, who may give it to anyone else (owner, 6 Dec 2026).',
             'workforce.availability'   => 'Manage the ' . $eng . ' availability board (who is free when). Who: coordinators and resourcing.',
             'workforce.report.approve' => 'Approve ' . $rep . 's as the reporting manager. Who: managers who sign off their ' . $eng . 's’ work.',
             // --- Reporting (IDEMS) ---
@@ -1525,8 +1528,12 @@ function role_defaults_base($role) {
     if (function_exists('role_effective_key')) $role = role_effective_key($role);   // custom role → its base
     $all = array_keys(PERMISSIONS);
     switch ($role) {
-        case 'MASTER_ADMIN': case 'ADMIN':
+        case 'MASTER_ADMIN':
             return ['perms' => $all, 'offices' => 'ALL', 'sbus' => 'ALL'];
+        case 'ADMIN':
+            //  Owner, 6 Dec 2026: Hold / resume / cancel a call is the Coordinator's and the Assistant
+            //  Manager's (and the Master Admin's, who may give it to anyone) — not the company Admin's.
+            return ['perms' => array_values(array_diff($all, ['ops.call.hold'])), 'offices' => 'ALL', 'sbus' => 'ALL'];
         case 'BUSINESS_DIRECTOR':
             return ['perms' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','org.hierarchy.view','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'ALL'];
         case 'SBU_HEAD':
@@ -1540,10 +1547,10 @@ function role_defaults_base($role) {
             // "manager under the branch manager" — may see contract profitability
             return ['perms' => ['dash.operations','dash.utilization','data.revenue','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','idems.finalize'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'ASST_MANAGER':
-            return ['perms' => ['dash.operations','ops.call.create','ops.job.allocate','workforce.availability'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['dash.operations','ops.call.create','ops.job.allocate','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'COORDINATOR':
             // per decision: Operations + read-only revenue (financial section visible, but no salary/profit)
-            return ['perms' => ['dash.operations','dash.financial','data.credit','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['dash.operations','dash.financial','data.credit','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'BUSINESS_DEV_MANAGER': case 'KEY_ACCOUNTS_MANAGER':
             return ['perms' => ['dash.operations','dash.financial','data.credit','crm.quote.create','crm.quote.send','crm.followup.manage'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'MARKETING_MANAGER':
@@ -1616,6 +1623,9 @@ function access_owner_grants() {
         //  @split1, which the split rule no longer reads) for exactly the roles it starts with.
         //  Nobody else ever held the switch, so nothing has to be taken away (no revoke).
         'DEAL-DELETE-SWITCH-2026-11-24' => ['perms' => ['crm.deal.delete'], 'roles' => ['ADMIN', 'BUSINESS_DIRECTOR']],
+        //  Owner, 6 Dec 2026: "Hold, resume or cancel" — the Coordinator and the Assistant Manager only
+        //  (the Master Admin always, who may give it to anyone in Who can do what). Reaches saved grids too.
+        'CALL-HOLD-SWITCH-2026-12-06' => ['perms' => ['ops.call.hold'], 'roles' => ['COORDINATOR', 'ASST_MANAGER']],
     ];
 }
 //  Does owner grant $g apply to a set held by a person / role of base role $role?

@@ -38,7 +38,8 @@ $sbuL = function_exists('lk_options_or') ? lk_options_or('sbu', OPS_SBUS) : OPS_
 $short = fn($d) => $d ? date('j M', strtotime((string)$d)) : '';
 $todayYmd = date('Y-m-d');
 $tel = function_exists('sx_tel') ? sx_tel($o['contact_phone'] ?? '') : '';
-$canDelete = (function_exists('opp_can_delete') ? opp_can_delete() : is_master()) && $o['status'] !== 'WON' && !count($quotes);
+//  Owner, 6 Dec 2026: whoever may delete deals sees the card; when something is linked it says why instead.
+$canDelete = (function_exists('opp_can_delete') ? opp_can_delete() : is_master());
 $canReopen = function_exists('leads_can_reopen') && leads_can_reopen();
 $wonReopen = $won && empty($o['call_id']) && empty($o['contract_id']) && trim((string)($o['sent_to_accounts_at'] ?? '')) === '';
 
@@ -649,11 +650,18 @@ $lateDays = $nextOn !== '' && $nextOn < $todayYmd ? (int)floor((strtotime($today
 
 <?php // Delete — administrators only, and only while it is safe to remove: not
       //   won, and no quotation linked. Otherwise it is part of the record. ?>
-<?php if ($canDelete): rec_card_open('Remove this ' . $D, 'trash', '', 'id="remove"'); ?>
-  <p class="muted" style="margin:0">Removes <?= e($o['ref']) ?> for good. Lost deals are kept as history — consider marking it lost instead.</p>
+<?php if ($canDelete): rec_card_open('Remove this ' . $D, 'trash', '', 'id="remove"');
+      //  Owner, 6 Dec 2026 ("Not deleted but no error shown"): when it cannot be deleted, say why HERE
+      //  instead of offering a button the server then refuses.
+      $oppUsed = function_exists('opp_commercial_links') ? opp_commercial_links($o) : []; ?>
+  <?php if (($o['status'] ?? '') === 'WON' || $oppUsed): ?>
+  <p class="msg msg-warning" style="margin:0"><b>Cannot be deleted</b> — <?= e($D) ?> <?= e($o['ref']) ?> <?= ($o['status'] ?? '') === 'WON' ? 'is won' : 'has ' . e(implode(', ', $oppUsed)) ?>, so it is part of the record. Mark it lost instead if it should not be chased.</p>
+  <?php else: ?>
+  <p class="muted" style="margin:0">Removes <?= e($o['ref']) ?> for good. Nothing is linked to it yet. Lost deals are kept as history — consider marking it lost instead.</p>
   <form method="post" action="/opportunity-delete" onsubmit="return confirm('Delete <?= e($D) ?> <?= e($o['ref']) ?>? This cannot be undone. (Lost deals are kept as history — consider marking it lost instead.)')">
     <input type="hidden" name="id" value="<?= $id ?>">
     <button class="rec-btn dang" type="submit"><?= rec_icon('trash') ?> Delete</button></form>
+  <?php endif; ?>
 <?php rec_card_close(); endif; ?>
 </div>
 

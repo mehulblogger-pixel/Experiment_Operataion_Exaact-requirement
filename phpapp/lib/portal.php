@@ -921,6 +921,25 @@ function portal_send_new_link(array $u, $link) {
         '', 'portal_reset');
 }
 
+//  Owner, 6 Dec 2026: "Client invited but email does not received" — the invitation link is e-mailed to
+//  the person invited (as "send a new sign-in link" already is), through the app's mail, as a
+//  'portal_reset' message so the e-mail log keeps no copy of the link. On a test copy it goes where
+//  every test e-mail goes. Returns whether it was sent.
+function portal_send_invite($clientUserId, $link) {
+    if (!function_exists('ops_mail')) return false;
+    $u = portal_try(fn() => ops_one("SELECT cu.email, cu.name, COALESCE(bp.display_name, bp.legal_name) org FROM client_users cu LEFT JOIN business_partners bp ON bp.id=cu.partner_id WHERE cu.id=?", [(int)$clientUserId]), null);
+    if (!$u || trim((string)$u['email']) === '') return false;
+    $who = function_exists('user_name') && function_exists('current_user') && current_user() ? user_name(current_user()) : app_name();
+    return (bool)ops_mail((string)$u['email'], app_name() . ' — your invitation to the client portal',
+        "Hello " . ((string)($u['name'] ?? '') ?: 'there') . ",\n\n"
+        . $who . " at " . app_name() . " has invited you to the client portal" . ((string)($u['org'] ?? '') !== '' ? " for " . $u['org'] : '') . ".\n"
+        . "There you can ask for an inspection, follow your inspection calls and read your reports and invoices.\n\n"
+        . "Open this link within seven days and choose your own password:\n\n"
+        . $link . "\n\n"
+        . "Nobody at " . app_name() . " knows or chooses your password. If you did not expect this e-mail, reply to let us know.\n",
+        '', 'portal_reset');
+}
+
 function portal_base_url() {
     $base = rtrim((string)setting_get('public_base_url', ''), '/');
     if ($base !== '') return $base;
@@ -1903,7 +1922,9 @@ function ops_portal_admin($route, $method) {
             if (!empty($r['err'])) flash($r['err'], 'error');
             else {
                 $invite = $r;
-                flash('Invitation created. Send them the link below — we never choose or e-mail a password.');
+                $sent = portal_send_invite((int)$r['id'], (string)$r['link']);
+                flash($sent ? 'Invitation created and e-mailed to the person invited — they open the link and choose their own password. The link is also below, in case the e-mail does not arrive.'
+                            : 'Invitation created, but the e-mail could not be sent — send them the link below. We never choose or e-mail a password.', $sent ? 'success' : 'warning');
             }
         }
         view('ops/portal_users', [

@@ -639,6 +639,9 @@ $jsq = fn($s) => e(json_encode((string) $s));
   <?php if ($canDelete): rec_card_open('Remove this lead', 'trash', '', 'id="remove"'); ?>
     <?php if ($converted): ?>
       <p class="muted" style="margin:0">This lead was won and converted, so it is the record of where <?= e($l['company_name']) ?> came from and cannot be deleted. If it should not be chased any further, mark it lost — the history stays either way.</p>
+    <?php elseif (function_exists('lead_commercial_links') && ($leadUsed = lead_commercial_links((int)$l['id']))): ?>
+      <?php //  Owner, 6 Dec 2026 ("Not deleted but no error shown"): say why here, no button the server refuses. ?>
+      <p class="msg msg-warning" style="margin:0"><b>Cannot be deleted</b> — <?= e($l['ref']) ?> has <?= e(implode(', ', $leadUsed)) ?>, so it is part of the record. Mark it lost instead if it should not be chased.</p>
     <?php else: ?>
       <p class="muted" style="margin:0">Removes <?= e($l['ref']) ?> — <?= e($l['company_name']) ?> for good. Nothing else points at it yet, so nothing downstream breaks. This cannot be undone. (Mark it lost instead if you just want to stop chasing it.)</p>
       <form method="post" action="/lead-delete"

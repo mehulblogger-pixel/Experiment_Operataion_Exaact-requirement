@@ -39,14 +39,21 @@ function cc_migrate() {
 function cc_cutoff() { $v = trim((string)setting_get('late_cancel_cutoff', '18:00')); return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) ? $v : '18:00'; }
 function cc_preselect() { $v = strtoupper(trim((string)setting_get('late_cancel_preselect', ''))); return in_array($v, ['BILL', 'NONE'], true) ? $v : ''; }
 
-//  May the signed-in person cancel / hold / resume this call? The office holding the contract (the raising
-//  office), coordinator level and above, within branch scope; the Master Admin always.
+//  May the signed-in person cancel / hold / resume this call? Whoever holds "Hold, resume or cancel"
+//  (Coordinator, Assistant Manager, or anyone the Master Admin gave it to) in the office holding the
+//  contract (the raising office), within branch scope; the Master Admin always.
 function cc_can($call) {
     if (!$call) return false;
     if (function_exists('is_master') && is_master()) return true;
-    return function_exists('is_coordinator_level') && is_coordinator_level()
+    //  Owner, 6 Dec 2026: "all three by coordinators or asst. manager only" — the right "Hold, resume
+    //  or cancel" (ops.call.hold: Coordinator, Assistant Manager; the Master Admin may give it to
+    //  anyone), and only in the office that holds the contract.
+    return function_exists('can') && can('ops.call.hold')
         && function_exists('call_edit_scope_allows') && call_edit_scope_allows($call);
 }
+//  Owner, 6 Dec 2026 (answer 1 B): also tell the executing office's Operation Manager and Branch Manager.
+//  A setting (Settings → Late cancellation), starting OFF.
+function cc_tell_managers() { return function_exists('setting_get') && (string)setting_get('cc_tell_managers', '0') === '1'; }
 function cc_state($call) { return strtoupper((string)(function_exists('tosrm_call_status') ? tosrm_call_status($call) : ($call['op_status'] ?? ''))); }
 function cc_is_cancelled($call) { return cc_state($call) === 'CANCELLED'; }
 function cc_is_on_hold($call) { return cc_state($call) === 'ON_HOLD'; }
@@ -91,8 +98,11 @@ function cc_late_day($job, $now = null) {
     return '';
 }
 
-//  Who is told about a change on a deputation: its engineer(s) (also those on a day of the day plan
-//  still to come), the executing office's coordinators, and the person who allocated it.
+//  Who is told about a change on a deputation (owner, 6 Dec 2026: "only to Coordinator, Inspector and if
+//  required to ops manager and branch manager"): its engineer(s) (also those on a day of the day plan
+//  still to come) and the executing office's Coordinators — the person who allocated it too when that
+//  person is a Coordinator. The Operation Manager and Branch Manager of that office only when the
+//  setting "Also tell the Operation Manager and Branch Manager" is on (cc_tell_managers(), starts off).
 function cc_recipients($job) {
     $out = [];   // user_id => why
     $add = function ($uid, $why) use (&$out) { $uid = (int)$uid; if ($uid > 0 && !isset($out[$uid])) $out[$uid] = $why; };
@@ -103,10 +113,15 @@ function cc_recipients($job) {
     $exe = function_exists('call_exec_office') ? (int)call_exec_office(ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: []) : (int)($job['executing_office_id'] ?? 0);
     if (!$exe) $exe = (int)($job['executing_office_id'] ?? 0);
     if ($exe && function_exists('office_coordinators'))
-        foreach (office_coordinators($exe) as $u) if (in_array($u['role'] ?? '', ['COORDINATOR', 'ASST_MANAGER'], true)) $add($u['id'], 'executing office');
+        foreach (office_coordinators($exe) as $u) if (($u['role'] ?? '') === 'COORDINATOR') $add($u['id'], 'executing office');
+    if ($exe && cc_tell_managers())
+        foreach (ops_all("SELECT id FROM users WHERE is_active=1 AND home_office_id=? AND role IN ('OPERATION_MANAGER','BRANCH_MANAGER')", [$exe]) ?: [] as $u) $add($u['id'], 'manager');
     $by = trim((string)($job['created_by'] ?? ''));
-    if ($by !== '') foreach (ops_all("SELECT id, first_name, last_name, username FROM users WHERE is_active=1") ?: [] as $u)
-        if (strcasecmp(trim($u['first_name'] . ' ' . $u['last_name']), $by) === 0 || strcasecmp((string)$u['username'], $by) === 0) { $add($u['id'], 'allocated it'); break; }
+    if ($by !== '') foreach (ops_all("SELECT id, first_name, last_name, username, role FROM users WHERE is_active=1") ?: [] as $u)
+        if (strcasecmp(trim($u['first_name'] . ' ' . $u['last_name']), $by) === 0 || strcasecmp((string)$u['username'], $by) === 0) {
+            if (($u['role'] ?? '') === 'COORDINATOR') $add($u['id'], 'allocated it');
+            break;
+        }
     unset($out[(int)(current_user()['id'] ?? 0)]);   // the person making the change knows
     return $out;
 }
@@ -147,7 +162,7 @@ function cc_record($call, $job, $kind, $reason, $party, $late = '', $charge = ''
 function cc_cancel($callId, $reason, $party, array $late = []) {
     cc_migrate();
     $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]); if (!$call) return 'That ' . Tl('call') . ' no longer exists.';
-    if (!cc_can($call)) return 'Only the office that holds the contract (coordinator level and above) can cancel this ' . Tl('call') . '.';
+    if (!cc_can($call)) return 'Only a coordinator or assistant manager of the office that holds the contract (or the Master Admin) can cancel this ' . Tl('call') . '.';
     $reason = trim((string)$reason); if (mb_strlen($reason) < 5) return 'Say why it is cancelled (at least 5 characters).';
     if (!isset(CC_PARTIES[$party])) return 'Say who asked for it — the client or our side.';
     $st = cc_state($call);
@@ -175,7 +190,7 @@ function cc_cancel($callId, $reason, $party, array $late = []) {
 function cc_hold($callId, $reason, $party) {
     cc_migrate();
     $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]); if (!$call) return 'That ' . Tl('call') . ' no longer exists.';
-    if (!cc_can($call)) return 'Only the office that holds the contract (coordinator level and above) can put this ' . Tl('call') . ' on hold.';
+    if (!cc_can($call)) return 'Only a coordinator or assistant manager of the office that holds the contract (or the Master Admin) can put this ' . Tl('call') . ' on hold.';
     $reason = trim((string)$reason); if (mb_strlen($reason) < 5) return 'Say why it is put on hold (at least 5 characters).';
     if (!isset(CC_PARTIES[$party])) return 'Say who asked for it — the client or our side.';
     $st = cc_state($call);
@@ -190,7 +205,7 @@ function cc_hold($callId, $reason, $party) {
 function cc_resume($callId, $reason) {
     cc_migrate();
     $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]); if (!$call) return 'That ' . Tl('call') . ' no longer exists.';
-    if (!cc_can($call)) return 'Only the office that holds the contract (coordinator level and above) can resume this ' . Tl('call') . '.';
+    if (!cc_can($call)) return 'Only a coordinator or assistant manager of the office that holds the contract (or the Master Admin) can resume this ' . Tl('call') . '.';
     if (!cc_is_on_hold($call)) return 'This ' . Tl('call') . ' is not on hold.';
     $reason = trim((string)$reason); if (mb_strlen($reason) < 5) return 'Say why it is resumed (at least 5 characters).';
     //  Back to where it was before the hold.
@@ -257,14 +272,16 @@ function cc_panel($call) {
     $h .= '</div>';
     if ($may && !in_array($st, ['CANCELLED', 'CLOSED', 'REJECTED'], true)) {
         $jobs = cc_live_jobs((int)$call['id']); $lateJobs = array_values(array_filter($jobs, fn($j) => cc_late_day($j) !== ''));
-        $h .= '<details class="fold"><summary>' . ($st === 'ON_HOLD' ? '▶ Resume' : '⏸ Put on hold') . '</summary><form method="post" action="' . ($st === 'ON_HOLD' ? '/call-resume' : '/call-hold') . '" class="cc-form">' . $csrf
+        //  Owner, 6 Dec 2026: "There is no button like resume" — real buttons; the form opens under them.
+        $h .= '<div class="cc-acts">';
+        $h .= '<details class="cc-act"><summary class="btn ' . ($st === 'ON_HOLD' ? '' : 'secondary') . '">' . ($st === 'ON_HOLD' ? '▶ Resume' : '⏸ Put on hold') . '</summary><form method="post" action="' . ($st === 'ON_HOLD' ? '/call-resume' : '/call-hold') . '" class="cc-form">' . $csrf
             . '<input type="hidden" name="call_id" value="' . (int)$call['id'] . '">'
             . ($st === 'ON_HOLD' ? '' : '<div class="ff"><label>Who asked</label><select class="form-control" name="party" required>' . $parties . '</select></div>')
             . '<div class="ff"><label>Reason</label><input class="form-control" name="reason" required minlength="5" placeholder="' . ($st === 'ON_HOLD' ? 'e.g. Client confirmed the material is ready' : 'e.g. Client: material not ready, new date to follow') . '"></div>'
             . '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">' . ($st === 'ON_HOLD' ? 'The ' . Tl('call') . ' can be allocated again. Set the new dates on a suspended ' . Tl('job') . ' with Change dates → Resume.'
                 : 'Nothing new can be allocated while it is on hold. A ' . Tl('job') . ' already running keeps its days — suspend it with Change dates → Suspend → On hold.') . ' Everyone on it is told.</p>'
             . '<button class="btn small" type="submit">' . ($st === 'ON_HOLD' ? 'Resume' : 'Put on hold') . '</button></form></details>';
-        $h .= '<details class="fold"><summary>✕ Cancel ' . $e(Tl('call')) . '</summary><form method="post" action="/call-cancel" class="cc-form">' . $csrf
+        $h .= '<details class="cc-act"><summary class="btn secondary danger">✕ Cancel ' . $e(Tl('call')) . '</summary><form method="post" action="/call-cancel" class="cc-form">' . $csrf
             . '<input type="hidden" name="call_id" value="' . (int)$call['id'] . '">'
             . '<div class="ff"><label>Who asked</label><select class="form-control" name="party" required>' . $parties . '</select></div>'
             . '<div class="ff"><label>Reason</label><input class="form-control" name="reason" required minlength="5" placeholder="e.g. Client stopped the order"></div>';
@@ -277,7 +294,7 @@ function cc_panel($call) {
                 . '<input class="form-control" name="late[' . (int)$j['id'] . '][why]" placeholder="e.g. our engineer was not yet on the way" style="max-width:360px;display:inline-block">'
                 . '<br><small class="muted">The ' . $e(Tl('engineer')) . ' may claim that day\'s travel either way.</small></div>';
         }
-        $h .= '<button class="btn small danger" type="submit">Cancel ' . $e(Tl('call')) . '</button></form></details>';
+        $h .= '<button class="btn small danger" type="submit">Cancel ' . $e(Tl('call')) . '</button></form></details></div>';
     }
     if ($notices) {
         $h .= '<table class="dt" style="margin-top:10px"><thead><tr><th>When</th><th>What</th><th>Who asked · reason</th><th>Told — and Seen</th></tr></thead><tbody>';
@@ -315,6 +332,27 @@ function cc_late_claim_ok($jobId, $date) {
     catch (Throwable $e) { return false; }
 }
 
+//  Owner, 6 Dec 2026: "There is no button like resume on call or allocation" — the deputation page says
+//  when its inspection call is on hold or cancelled, why, and offers Resume to whoever may.
+function cc_job_bar($job) {
+    if (!$job || !(int)($job['call_id'] ?? 0)) return '';
+    cc_migrate();
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]); if (!$call) return '';
+    $st = cc_state($call); if (!in_array($st, ['ON_HOLD', 'CANCELLED'], true)) return '';
+    $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
+    $n = ops_one("SELECT * FROM call_notices WHERE call_id=? AND kind=? ORDER BY id DESC LIMIT 1", [(int)$call['id'], $st === 'ON_HOLD' ? 'HOLD' : 'CANCEL']);
+    $why = $n ? ' — ' . $e(CC_PARTIES[$n['party']] ?? '') . ': ' . $e($n['reason']) . ' <span class="muted">(' . $e($n['by_name']) . ', ' . $e(fdate(substr((string)$n['at'], 0, 10))) . ')</span>' : '';
+    $h = '<div class="cc-hold-bar' . ($st === 'CANCELLED' ? ' cancelled' : '') . '"><div><b>' . ($st === 'ON_HOLD' ? '⏸ This ' . $e(Tl('call')) . ' is on hold' : '✕ This ' . $e(Tl('call')) . ' is cancelled') . '</b>' . $why
+        . '<br><small class="muted">' . ($st === 'ON_HOLD' ? 'Nothing new can be allocated until it is resumed.' : 'Do not go to site. A new piece of work is a copy of the ' . $e(Tl('call')) . '.') . '</small></div>';
+    if ($st === 'ON_HOLD' && cc_can($call))
+        $h .= '<form method="post" action="/call-resume" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0">' . (function_exists('csrf_field') ? csrf_field() : '')
+            . '<input type="hidden" name="call_id" value="' . (int)$call['id'] . '">'
+            . '<input class="form-control" name="reason" required minlength="5" placeholder="Why it is resumed" style="max-width:260px">'
+            . '<button class="btn" type="submit">▶ Resume</button></form>';
+    else $h .= '<a class="btn secondary" href="/call?id=' . (int)$call['id'] . '#cancel-hold">Open the ' . $e(Tl('call')) . '</a>';
+    return $h . '</div>';
+}
+
 //  ---- Routes ------------------------------------------------------------------------------------------
 function ops_callcancel($route, $method) {
     cc_migrate();
@@ -330,7 +368,7 @@ function ops_callcancel($route, $method) {
     $cid = (int)($_POST['call_id'] ?? 0);
     $call = ops_one("SELECT * FROM calls WHERE id=?", [$cid]);
     if (!$call) { http_response_code(404); view('notfound'); return true; }
-    ops_require(cc_can($call), 'Only the office that holds the contract (coordinator level and above) can cancel, hold or resume this ' . Tl('call') . '.');
+    ops_require(cc_can($call), 'Only a coordinator or assistant manager of the office that holds the contract (or the Master Admin) can cancel, hold or resume this ' . Tl('call') . '.');
     $reason = (string)($_POST['reason'] ?? ''); $party = strtoupper((string)($_POST['party'] ?? ''));
     if ($route === 'call-cancel') { $err = cc_cancel($cid, $reason, $party, (array)($_POST['late'] ?? [])); $ok = ucfirst(Tl('call')) . ' cancelled. Everyone on it has been told.'; }
     elseif ($route === 'call-hold') { $err = cc_hold($cid, $reason, $party); $ok = ucfirst(Tl('call')) . ' put on hold. Everyone on it has been told.'; }

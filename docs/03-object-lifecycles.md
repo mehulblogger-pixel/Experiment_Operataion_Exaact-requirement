@@ -204,6 +204,19 @@ What follows by itself (no new job status; the job keeps its own lifecycle below
   A replacement is "Change engineer", never an extra one.
 
 
+### Owner, 6 Dec 2026 — test results on 2026.11.43: who holds, who is told, the register
+
+**No status is added; no transition changes.** Hold / Resume / Cancel: Coordinator and Assistant Manager of the
+office holding the contract (right `ops.call.hold`), the Master Admin, and whoever the Master Admin gives the
+right to. "Seen": the engineer(s) and the executing office's Coordinators; its Operation Manager and Branch
+Manager only with the setting "Also tell the Operation Manager and Branch Manager" (starts off). The call page
+has real **Put on hold / ▶ Resume / ✕ Cancel** buttons; the deputation page says "This inspection call is on
+hold" (or cancelled) with the reason and, for those who may, **Resume**. The call register counts **On hold**
+and **Cancelled** as two separate chips (no new status — two colours of the same statuses) and filters by
+office (contracting / executing / either), month or From–To on the received or inspection date, saying "You
+are seeing: …" with Clear filters. A lead or deal that cannot be deleted says why instead of a Delete button.
+The portal invitation link is e-mailed.
+
 ### Owner, 6 Dec 2026 — Cancel · Hold · Resume an inspection call; who is told; late cancellation
 
 **No status is added.** ON_HOLD and CANCELLED are the call's existing lifecycle statuses
@@ -221,7 +234,8 @@ What changed (`lib/callcancel.php`, approved "All as recommended"):
   The Status & questions panel's status picker uses the same two doors.
 - **Who is told, and the record.** Every Cancel / Hold / Resume of a call with live deputations is written to
   `call_notices` and told (`call_notice_to`) to the allocated engineer(s) — also a day-plan engineer still to
-  come —, the executing office's coordinators and the person who allocated it: a red card on Home with
+  come —, the executing office's Coordinators and the person who allocated it when a Coordinator (test results,
+  below): a red card on Home with
   **Seen**, a line in "Your pending tasks", and an e-mail (Notification log). The call page shows each change,
   who was told and when each pressed Seen; History of the call and the deputation says the same.
 - **Late cancellation.** A deputation due today, or tomorrow after the cut-off time (Settings, starting

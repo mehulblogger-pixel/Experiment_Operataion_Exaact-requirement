@@ -32,7 +32,16 @@
 <?php //  Owner, 4 Dec 2026 (picture 2m223KMK v2): one colour per stage, each counted over ALL the calls
       //  under the current search (never only the page on screen). Overdue stays a separate chip.
       $stageCounts = $stageCounts ?? []; $fStage = $fStage ?? '';
-      $keep = array_intersect_key($_GET, ['q' => 1, 'mincost' => 1, 'contract' => 1, 'quote' => 1, 'per' => 1, 'f' => 1]);
+      $keep = array_intersect_key($_GET, ['q' => 1, 'mincost' => 1, 'contract' => 1, 'quote' => 1, 'per' => 1, 'f' => 1,
+                                          'oid' => 1, 'oas' => 1, 'dbasis' => 1, 'month' => 1, 'from' => 1, 'to' => 1]);
+      //  Owner, 6 Dec 2026 — "You are seeing: …": whose calls this list can hold and which filters are on.
+      $regF = $regF ?? (function_exists('call_reg_filters') ? call_reg_filters() : null);
+      $seeing = ($regF && function_exists('call_reg_seeing')) ? call_reg_seeing($regF) : null; ?>
+<?php if ($seeing): ?>
+<p class="reg-seeing"><b>You are seeing:</b> <?= e($seeing['reach']) ?> · <?= $seeing['filters'] ? 'filter: ' . e(implode(' · ', $seeing['filters'])) : 'no filter' ?>
+  <?php if ($seeing['filters']): ?> <a class="btn small secondary" href="/calls">Clear filters</a><?php endif; ?></p>
+<?php endif; ?>
+<?php 
       $chipUrl = fn($st) => '/calls' . (($qs = http_build_query(array_filter(array_merge($keep, ['st' => $st]), fn($v) => $v !== '' && $v !== null))) !== '' ? '?' . $qs : ''); ?>
 <nav class="stg-chips" aria-label="Filter by stage">
   <a class="stg-chip<?= $fStage === '' ? ' on' : '' ?>" href="<?= e($chipUrl('')) ?>"<?= $fStage === '' ? ' aria-current="true"' : '' ?>><span class="stg-l">All</span><b><?= (int)($allCount ?? 0) ?></b></a>
@@ -46,8 +55,29 @@
   <?php if ($fStage !== ''): ?><input type="hidden" name="st" value="<?= e($fStage) ?>"><?php endif; ?>
   <input class="form-control" type="text" name="q" value="<?= e($q) ?>" placeholder="🔍 Search call no., client, vendor or PO…">
   <input class="form-control" type="number" name="mincost" value="<?= e($minCost ?? '') ?>" placeholder="Min cost <?= e(cur_sym()) ?>" style="max-width:140px">
+  <?php //  Owner, 6 Dec 2026 — office (for those who see more than one), month, or From–To; by received or inspection date. ?>
+  <?php if ($regF && count($regF['offices']) > 1): ?>
+    <select class="form-control" name="oid" aria-label="Office" style="max-width:190px">
+      <option value="">All offices</option>
+      <?php foreach ($regF['offices'] as $o): ?><option value="<?= (int)$o['id'] ?>"<?= $regF['oid'] === (int)$o['id'] ? ' selected' : '' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
+    </select>
+    <select class="form-control" name="oas" aria-label="Office as" style="max-width:220px">
+      <option value="any"<?= $regF['oas'] === 'any' ? ' selected' : '' ?>>contracting or executing</option>
+      <option value="contracting"<?= $regF['oas'] === 'contracting' ? ' selected' : '' ?>>contracting office only</option>
+      <option value="executing"<?= $regF['oas'] === 'executing' ? ' selected' : '' ?>>executing office only</option>
+    </select>
+  <?php endif; ?>
+  <?php if ($regF): ?>
+    <select class="form-control" name="dbasis" aria-label="Which date" style="max-width:170px">
+      <option value="received"<?= $regF['basis'] === 'received' ? ' selected' : '' ?>>Date received</option>
+      <option value="inspection"<?= $regF['basis'] === 'inspection' ? ' selected' : '' ?>>Inspection date</option>
+    </select>
+    <label class="calls-per">Month <input class="form-control" type="month" name="month" value="<?= e($regF['month']) ?>" style="max-width:160px"></label>
+    <label class="calls-per">or from <input class="form-control" type="date" name="from" value="<?= e($regF['month'] === '' ? $regF['from'] : '') ?>" style="max-width:160px"></label>
+    <label class="calls-per">to <input class="form-control" type="date" name="to" value="<?= e($regF['month'] === '' ? $regF['to'] : '') ?>" style="max-width:160px"></label>
+  <?php endif; ?>
   <button class="btn secondary" type="submit">Search</button>
-  <?php if ($q || ($minCost ?? '') !== ''): ?><a class="btn secondary" href="/calls">Clear</a><?php endif; ?>
+  <?php if ($q || ($minCost ?? '') !== '' || ($regF['active'] ?? false)): ?><a class="btn secondary" href="/calls">Clear</a><?php endif; ?>
   <?php //  Owner, 4 Dec 2026 — "a drop down to select 10, 20 … 100 calls in one screen"; remembered per person. ?>
   <label class="calls-per">Show <select class="form-control" name="per" onchange="this.form.submit()" aria-label="Calls per page">
     <?php foreach (($perSizes ?? range(10, 100, 10)) as $ps): ?><option value="<?= (int)$ps ?>"<?= (int)($per ?? 20) === (int)$ps ? ' selected' : '' ?>><?= (int)$ps ?></option><?php endforeach; ?>

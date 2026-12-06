@@ -221,14 +221,30 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   deputation another office carried out for it in the Billing snapshot, the Invoice tracker, "To bill"
   and "closed deputations to invoice" (`billing_scope_clause()`: executing office OR contracting
   office; business-unit scope unchanged; the same `data.credit` / `finance.reconcile` gates as before).
+  **Owner, 6 Dec 2026 — test results on 2026.11.43 (answers 1 B, 2 "all three by coordinators or asst. Manager
+  only", 3 "Yes and that can even be delegated"). ONE right is ADDED: `ops.call.hold` "Hold, resume or cancel
+  inspection calls".** (1) It is held by the **Coordinator** and the **Assistant Manager** (role defaults, and
+  owner grant `CALL-HOLD-SWITCH-2026-12-06` for saved grids); **not** by the Operation Manager, Branch Manager,
+  SBU Head, Business Director or the company Admin (`ADMIN` starts with every right except this one). The
+  **Master Admin** always may, and may give it to anyone with a per-person tick in Who can do what (the
+  existing per-person access — that is the delegation). Used only within the office holding the contract
+  (`call_edit_scope_allows()`; `cc_can()`). (2) The "Seen" card goes to the engineer(s) and the executing
+  office's **Coordinators** only (the allocator too when a Coordinator); the executing office's Operation
+  Manager and Branch Manager only when the setting "Also tell the Operation Manager and Branch Manager"
+  (`cc_tell_managers`, Settings, starts **off**) is on. (3) The call register's office / month / From–To
+  filters and the "You are seeing: …" line grant nothing: the office list is the person's own reach
+  (`scope_offices()`), shown only when that is more than one office. (4) A lead or deal that may not be deleted
+  now says why on its page instead of showing a Delete button — the delete rule itself is unchanged. (5) The
+  portal invitation link is e-mailed to the person invited (`portal_send_invite()`), as a sign-in message
+  whose link the e-mail log does not keep — who may invite is unchanged.
+
   **Owner, 6 Dec 2026 — Cancel · Hold · Resume an inspection call ("All as recommended"). One right is
   REMOVED; nothing is added.** (1) **"Delete calls" (`ops.call.delete`) no longer exists** — nobody, the Master
   Admin included, deletes an inspection call (`call-delete` refuses everyone). Only the Delete goes: the Edit on Calls that right carried (Delete implies Edit) stays with
   whoever had it — the Branch Application Manager keeps Edit on Calls, and a saved access that still lists the old
   right is read as Edit (`perm_legacy_right_grants()`). (2) **Cancel / Put on hold /
-  Resume**: the office holding the contract (the raising office, `call_edit_scope_allows()`), coordinator level
-  and above (`is_coordinator_level()`), and the Master Admin — the same people who may edit the call
-  (`cc_can()`); the executing office and the engineer only see the status. (3) The "Seen" card is shown only to
+  Resume**: superseded the same day — see "test results" below (the right `ops.call.hold`); the executing
+  office and the engineer only see the status. (3) The "Seen" card is shown only to
   the people a change was sent to. (4) "Late cancellation to bill" is shown to whoever may already add a charge
   (`billunit_can_adjust()`).
   **Owner, 6 Dec 2026 — leave, ₹0 calls, deleting leads and deals, GST. No permission is added or widened;

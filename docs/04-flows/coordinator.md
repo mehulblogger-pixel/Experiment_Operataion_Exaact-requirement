@@ -124,6 +124,13 @@ and may counter it.
   no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Owner, 6 Dec 2026 — test results.** Only you (Coordinator) or your Assistant Manager — and the Master Admin,
+  or someone the Master Admin gave the right to — use **Put on hold / ▶ Resume / ✕ Cancel**, now real buttons on
+  the call page; the deputation page shows "This inspection call is on hold" with Resume. The "Seen" card goes
+  to the engineer and the executing office's Coordinators (Operation / Branch Manager only if Settings says so).
+  The call register: separate **On hold** and **Cancelled** chips, and — if you see more than one office —
+  Office, Month and From–To filters; the line "You are seeing: …" says whose calls are listed and which filters
+  are on (Clear filters). Inviting a client contact to the portal now e-mails them the link.
 - **Cancel · Hold · Resume (owner, 6 Dec 2026).** The call page (Overview) has **Put on hold**, **Resume**
   and **Cancel inspection call** — reason and who asked, every time; there is no Delete. Cancel takes the
   allocated deputations with it; if a day was already worked it is refused (use Change dates → End early). On
