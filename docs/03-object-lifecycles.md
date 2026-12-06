@@ -302,6 +302,33 @@ What changed (`lib/callcancel.php`, approved "All as recommended"):
   the note **"Make again from a call"** and cannot be resumed.
 - (f) Old ₹0 calls stay as they are.
 
+### Owner, 6 Dec 2026 — copy a quotation or a call, reopen a closed deputation, a group company's contract (decisions I, J, K; "All as recommended")
+
+- **Copy as a new quotation.** A new quotation, not a revision: a new number, **Rev 00**, status **Draft**,
+  every line, site and billing milestone copied, for the same client or another one picked; it goes
+  through its own approval. Nothing of the original's progress travels (enquiry, lead, contract, order,
+  approvals, sending, answer). (m) Its project costing is copied too, as a new **Draft** costing with its
+  own number (Rev 00). The original quotation and costing are not touched; both Histories say so. No
+  status is added.
+- **Copy this call.** Opens the New inspection call form filled from the call (same contract, quotation
+  line, vendor, site, offices, rate, unit, engagement shape); the dates are typed new; a new call number
+  is given on save; every check of the form applies. The new call starts like any new call.
+- **Reopen a closed deputation — a new transition, Closed → Open** (the Job diagram below). Operation
+  Manager, Branch Manager and above, and the Master Admin — never the deputation's own engineer; a
+  reason is required; only while it is **not invoiced** (an invoice line that is not cancelled, or a
+  booked inter-office credit: "Cancel the invoice or raise a credit note first"). `closed_flag` goes back
+  to 0 and the deputation is back in the open lists; the close stays in History with
+  "Reopened by … because …" and the date it had been closed; a billing candidate still waiting from the
+  close is withdrawn and made again at the next close. A deputation past its close-by date is given the
+  usual window to close (the "days to close" setting), as an Unlock records it. It is closed again the
+  normal way, with every check of the close. Hold → Resume is unchanged (call status + Change dates →
+  Resume).
+- **A group company's own contract (fault 7).** A call raised on a group company's contract registered
+  under the same rate quotation is checked at allocation, and on the call page, against **that**
+  contract's end date and quantity (`contract_state($quoteId, null, $call)`), not only the quotation's
+  main contract. Without a quantity of its own, the quotation's quantity is shared as before. No state
+  is added.
+
 ### Combined visit — several calls at one vendor, one trip (owner, 5–6 Dec 2026; D1–D3, Q1–Q4)
 
 **No status is added and none is changed.** A combined visit is not a new object with its own
@@ -418,6 +445,7 @@ stateDiagram-v2
   ReportPending --> ReportApproved : report-approve (approve) · can_approve_report (workforce.php:700-704)
   ReportPending --> ReportRejected : report-approve (reject) · can_approve_report (workforce.php:700-704)
   Closed --> Invoiced : job-bill/job-invoice · finance.reconcile/invoicing/master; needs Closed (ops.php:5514,5518)
+  Closed --> Open : job-reopen · OM / BM / Admin / Master Admin, never its own engineer; reason; not invoiced (owner, 6 Dec 2026, J)
   Invoiced --> [*]
 ```
 

@@ -115,3 +115,10 @@ of approval.
 - Offices tab: choose **At vendor / manufacturer works** (add one or more vendors — each gets its own site row with its address; the first is the vendor carried to the inspection call) or **At the client's own premises** (no vendor; the client's address becomes the site).
 - Line items start with the header's business unit; change it on a line if needed.
 - Another office's vendor is picked by name; type its works address (its address stays with its own office).
+
+### Owner, 6 Dec 2026 — copy as a new quotation
+
+- On a quotation's **Actions**, **Copy as a new quotation** → pick the same client or another → **Make the
+  copy**. You get a new quotation: its own number, Rev 00, a draft with every line and site copied, which
+  goes through its own approval. Its project costing is copied too, as a new draft (if you prepare
+  costings). The quotation you copied from is not changed.

@@ -620,6 +620,7 @@ function nav_sales_place($route) {
         'quote-new'        => ['quotes', 'New ' . $T('quote', 'quote')],
         'quote-edit'       => ['quotes', 'Edit ' . $T('quote', 'quote')],
         'quote-revise'     => ['quotes', 'Revise ' . $T('quote', 'quote')],
+        'quote-copy'       => ['quotes', 'Copy ' . $T('quote', 'quote')],
         'quote-external'   => ['quotes', 'External ' . $T('quote', 'quote')],
         'inquiries'        => $reg['inquiries'],
         'inquiry'          => ['inquiries', ucfirst($T('inquiry', 'inquiry'))],

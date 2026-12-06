@@ -1417,17 +1417,33 @@ function pc_copy_for_revision($fromQuoteId, $newQuoteId) {
             if (pc_prices_quote($c, (int)$fromQuoteId)) { $src = $c; break; }
         if (!$src) return null;
         if (pc_quote_lock_reason($src) === '') return null;      // not held by its quotation: change it directly
+        return pc_copy_costing($src, $newQuoteId, false);
+    } catch (Throwable $e) { return null; }
+}
+//  THE ONE COSTING COPIER — every setting and every role, as a DRAFT linked to $newQuoteId.
+//  $asNew = false: the same costing's next revision (Rev 01, 02 … — a quotation revision).
+//  $asNew = true:  a costing of its own, a new number at Rev 00 — for "Copy as a new quotation"
+//  (owner, 6 Dec 2026, decision I (m)); it belongs to the new quotation only, so the original's
+//  enquiry, lead and deal links are not carried, and $set may name another client.
+function pc_copy_costing(array $src, $newQuoteId, $asNew = false, array $set = []) {
+    try {
+        pc_migrate();
         $pdo = db(); $me = current_user();
         $skip = ['id', 'code', 'base_code', 'rev', 'status', 'quote_id', 'approved_by', 'approved_at', 'approval_ref', 'reject_note', 'created_by', 'created_by_user_id', 'created_at', 'updated_at'];
+        if ($asNew) $skip = array_merge($skip, ['inquiry_id', 'lead_id', 'opportunity_id', 'requisition_id'], array_keys($set));
         $cols = array_values(array_diff(array_keys($src), $skip));
-        //  the same number, the next revision (owner, 14 Nov 2026: "Rev. 01, 02 etc.")
-        $baseNo = pc_base_of($src);
-        $cRev = 1 + (int) ops_val("SELECT MAX(COALESCE(rev,0)) FROM project_costings WHERE base_code=? OR code=?", [$baseNo, $baseNo]);
+        if ($asNew) {
+            $baseNo = pc_new_number((int)($src['office_id'] ?? 0)); $cRev = 0;
+        } else {
+            //  the same number, the next revision (owner, 14 Nov 2026: "Rev. 01, 02 etc.")
+            $baseNo = pc_base_of($src);
+            $cRev = 1 + (int) ops_val("SELECT MAX(COALESCE(rev,0)) FROM project_costings WHERE base_code=? OR code=?", [$baseNo, $baseNo]);
+        }
         $code = pc_code_for($baseNo, $cRev);
         $rev = (int) ops_val("SELECT rev FROM quotations WHERE id=?", [(int)$newQuoteId]);
-        $allCols = array_merge(['code', 'base_code', 'rev', 'status', 'quote_id', 'created_by', 'created_by_user_id', 'created_at', 'updated_at'], $cols);
+        $allCols = array_merge(['code', 'base_code', 'rev', 'status', 'quote_id', 'created_by', 'created_by_user_id', 'created_at', 'updated_at'], $cols, array_keys($set));
         $vals = array_merge([$code, $baseNo, $cRev, 'DRAFT', (int)$newQuoteId, user_name($me), (int)($me['id'] ?? 0) ?: null, date('c'), date('c')],
-            array_map(fn($c) => $c === 'title' ? preg_replace('/ \(revision \d+\)$/', '', (string)$src[$c]) : $src[$c], $cols));
+            array_map(fn($c) => $c === 'title' ? preg_replace('/ \(revision \d+\)$/', '', (string)$src[$c]) : $src[$c], $cols), array_values($set));
         $pdo->prepare("INSERT INTO project_costings (" . implode(',', $allCols) . ") VALUES (" . implode(',', array_fill(0, count($allCols), '?')) . ")")->execute($vals);
         $nid = (int)$pdo->lastInsertId();
         foreach (ops_all("SELECT * FROM project_costing_lines WHERE costing_id=? ORDER BY id", [(int)$src['id']]) ?: [] as $l) {
@@ -1436,8 +1452,9 @@ function pc_copy_for_revision($fromQuoteId, $newQuoteId) {
                 ->execute(array_merge([$nid], array_map(fn($c) => $l[$c], $lc)));
         }
         $qno = (string) ops_val("SELECT quote_no FROM quotations WHERE id=?", [(int)$newQuoteId]);
-        pc_trail($nid, 'Costing ' . $code . ' copied from ' . $src['code'] . ' by ' . user_name($me) . ' for ' . $qno . ' revision ' . $rev, 'A draft — change the figures, then submit it for approval.');
-        pc_trail((int)$src['id'], 'Copied to ' . $code . ' for ' . $qno . ' revision ' . $rev . ' by ' . user_name($me) . ' — this costing stays as the record of the earlier price');
+        $for = $asNew ? 'the new ' . Tl('quote') . ' ' . $qno : $qno . ' revision ' . $rev;
+        pc_trail($nid, 'Costing ' . $code . ' copied from ' . $src['code'] . ' by ' . user_name($me) . ' for ' . $for, 'A draft — change the figures, then submit it for approval.');
+        pc_trail((int)$src['id'], 'Copied to ' . $code . ' for ' . $for . ' by ' . user_name($me) . ($asNew ? ' — this costing is unchanged' : ' — this costing stays as the record of the earlier price'));
         return ['id' => $nid, 'code' => $code];
     } catch (Throwable $e) { return null; }
 }

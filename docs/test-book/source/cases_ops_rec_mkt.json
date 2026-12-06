@@ -2061,7 +2061,7 @@
    },
    {
     "do": "Tab 2 (old page): press 'Close job & send closure email'.",
-    "expect": "Warning: 'Job JOB-… is already closed (date). Nothing was recorded twice. To correct the expenses, edit them on the job below; to reopen it, use Unlock.'"
+    "expect": "Warning: 'Job JOB-… is already closed (date). Nothing was recorded twice. To correct the expenses, edit them on the job below; to reopen it, a manager uses \"Reopen\" on the job below, while it is not invoiced.'"
    },
    {
     "do": "Open the job → Expenses.",

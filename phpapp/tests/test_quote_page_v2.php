@@ -132,9 +132,14 @@ try {
         //  … and nothing hidden appears.
         $newL = array_values(array_diff(array_unique($nw['hrefs']), $o['hrefs'], ['#next-step']));
         t_eq($newL, [], "$pg — no link the old page did not give this person");
-        $newF = array_values(array_diff(array_unique(array_map(fn($s) => qp2_split($s)[0], $nw['forms'])), array_map(fn($s) => qp2_split($s)[0], $o['forms'])));
+        //  Owner, 6 Dec 2026 (decision I) — the one form added since: "Copy as a new quotation", for exactly
+        //  the people who may create a quotation (crm_quote_can_create), on the current revision.
+        $copyF = array_values(array_filter($nw['forms'], fn($s) => strpos($s, 'post /quote-copy?id=') === 0));
+        t_eq(count($copyF), qp2_as($uid, fn() => crm_quote_can_create()) ? 1 : 0, "$pg — \"Copy as a new quotation\" exactly for those who may create a quotation");
+        $nwF = array_values(array_filter($nw['forms'], fn($s) => strpos($s, 'post /quote-copy?id=') !== 0));
+        $newF = array_values(array_diff(array_unique(array_map(fn($s) => qp2_split($s)[0], $nwF)), array_map(fn($s) => qp2_split($s)[0], $o['forms'])));
         t_eq($newF, [], "$pg — no form the old page did not give this person");
-        t_eq(count($nw['forms']), count($o['forms']), "$pg — the same number of forms (" . count($o['forms']) . ')');
+        t_eq(count($nwF), count($o['forms']), "$pg — the same number of forms (" . count($o['forms']) . ')');
         //  The jump to "Next step" from the Approval chain is there exactly when Approve / Reject are.
         $jump = in_array('#next-step', $nw['hrefs'], true);
         $hasDec = (bool) array_filter($nw['forms'], fn($s) => strpos($s, 'post /quote-approve?id=') === 0);

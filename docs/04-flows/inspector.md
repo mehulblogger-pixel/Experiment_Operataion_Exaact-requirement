@@ -103,3 +103,9 @@ and body pre-populated from the job).
 - **A call you are on is cancelled or put on hold (owner, 6 Dec 2026).** Your Home shows a red card
   "Cancelled — do not go to site" (or "On hold") with the reason, and you get an e-mail. Press **Seen** — the
   office sees that you have read it. If it was cancelled on the day, you may still claim that day's travel.
+
+
+### Owner, 6 Dec 2026 — a closed deputation is reopened by a manager
+
+- You cannot reopen your own closed deputation. If something must be corrected after you closed it, ask
+  the Operation Manager or Branch Manager — they reopen it with a reason, while it is not invoiced.

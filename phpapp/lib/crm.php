@@ -1232,6 +1232,68 @@ function crm_quote_make_revision(array $q, $summary) {
     crm_log_change($nid, 'Revision ' . $newRev . ' created by ' . user_name(current_user()) . ' on ' . date('d M Y, H:i') . ' from rev ' . (int)$q['rev'] . ' — ' . $summary);
     return ['id' => $nid, 'rev' => $newRev, 'lines' => $srcLines, 'locs' => $srcLocs, 'locmap' => $locMap];
 }
+// ============================================================================
+//  COPY AS A NEW QUOTATION (owner, 6 Dec 2026, decision I — "All as recommended"). Not a
+//  revision: a quotation of its own — a new number, Rev 00, a Draft that goes through its own
+//  approval — with every line, site and billing milestone of the one it is copied from, for the
+//  same client or another one picked. Nothing of the original's progress travels (its enquiry,
+//  lead, contract, order, approvals, sending, answer). (m) Its project costing is copied too, as a
+//  new draft costing with its own number (pc_copy_costing). The original is not touched.
+//  Returns ['id', 'quote_no', 'lines', 'locs', 'costing' => ['id','code']|null, 'costing_from' => code].
+// ============================================================================
+function crm_quote_make_copy(array $q, $clientId = null) {
+    $pdo = db();
+    $src = ops_all("SELECT * FROM quotations WHERE id=?", [(int)$q['id']])[0];
+    $srcLines = crm_quote_lines($q['id']);
+    $srcLocs  = crm_quote_locations($q['id']);
+    $clientId = (int)$clientId ?: null;
+    $other = $clientId && $clientId !== (int)($src['client_id'] ?? 0);
+    //  Everything except what identifies the original, its progress, and what belongs to its own
+    //  enquiry, lead, contract and order — the same "all columns but these" rule as a revision.
+    $skip = ['id', 'quote_no', 'rev', 'parent_id', 'is_current',
+             'status', 'submitted_at', 'sent_at', 'accepted_date', 'lost_reason', 'lost_reason_other',
+             'rejected_by', 'rejected_at', 'reject_remarks', 'locked', 'unlocked_until',
+             'preorder_checklist', 'preorder_waiver', 'preorder_waived_by', 'preorder_waived_at',
+             'inquiry_id', 'lead_id', 'contract_id', 'contract_number', 'po_number', 'po_date', 'engagement_id', 'books_ref',
+             'owner_id', 'created_by', 'created_at', 'updated_at'];
+    //  Another client: their name, and none of the first client's contact or billing address.
+    if ($other) $skip = array_merge($skip, ['client_id', 'client_name', 'contact_name', 'contact_email', 'contact_mobile', 'billing_address_id']);
+    $carry = array_values(array_diff(array_keys($src), $skip));
+    $no = crm_next_quote_no();
+    $me = current_user();
+    $cols = array_merge(['quote_no', 'rev', 'parent_id', 'is_current', 'status', 'owner_id', 'created_by', 'created_at', 'updated_at'], $carry);
+    $vals = array_merge([$no, 0, null, 1, 'DRAFT', (int)($me['id'] ?? 0) ?: null, user_name($me), date('c'), date('c')],
+        array_map(fn($c) => $src[$c], $carry));
+    if ($other) { $cols[] = 'client_id'; $vals[] = $clientId; $cols[] = 'client_name'; $vals[] = crm_client_name($clientId); }
+    $pdo->prepare("INSERT INTO quotations (" . implode(',', $cols) . ") VALUES (" . implode(',', array_fill(0, count($cols), '?')) . ")")->execute($vals);
+    $nid = (int)$pdo->lastInsertId();
+    $locMap = [];
+    if ($srcLocs) {
+        $lcCols = array_values(array_diff(array_keys($srcLocs[0]), ['id', 'quote_id']));
+        $li = $pdo->prepare("INSERT INTO quote_locations (quote_id," . implode(',', $lcCols) . ") VALUES (?," . implode(',', array_fill(0, count($lcCols), '?')) . ")");
+        foreach ($srcLocs as $L) { $li->execute(array_merge([$nid], array_map(fn($c) => $L[$c], $lcCols))); $locMap[(int)$L['id']] = (int)$pdo->lastInsertId(); }
+    }
+    if ($srcLines) {
+        $liCols = array_values(array_diff(array_keys($srcLines[0]), ['id', 'quote_id']));
+        $lins = $pdo->prepare("INSERT INTO quote_lines (quote_id," . implode(',', $liCols) . ") VALUES (?," . implode(',', array_fill(0, count($liCols), '?')) . ")");
+        foreach ($srcLines as $l)
+            $lins->execute(array_merge([$nid], array_map(fn($c) => ($c === 'location_id' && $l[$c] !== null && isset($locMap[(int)$l[$c]])) ? $locMap[(int)$l[$c]] : $l[$c], $liCols)));
+    }
+    if (function_exists('ms_copy_quote')) ms_copy_quote((int)$q['id'], $nid);
+    crm_quote_recalc($nid);
+    $from = quote_label($src);
+    crm_log_created($nid, 'copied from ' . Tl('quote') . ' ' . $from . ($other ? ' (made for ' . crm_client_name($clientId) . ' instead of ' . ($src['client_name'] ?: 'its ' . Tl('client')) . ')' : '')
+        . ' — ' . count($srcLines) . ' line(s) and ' . count($srcLocs) . ' site(s) copied');
+    crm_log_change((int)$q['id'], 'Copied as a new ' . Tl('quote') . ' ' . $no . ' by ' . user_name($me) . ' on ' . date('d M Y, H:i') . ' — this one is unchanged.');
+    //  (m) its costing too, as a new draft costing — only for someone who may already prepare
+    //  costings (pc_can_edit): nobody gains a right through the copy.
+    $pcSrc = crm_quote_costing($src);
+    $pcNew = ($pcSrc && function_exists('pc_copy_costing') && function_exists('pc_can_edit') && pc_can_edit())
+           ? pc_copy_costing($pcSrc, $nid, true, $other ? ['client_id' => $clientId] : []) : null;
+    if ($pcNew) crm_log_change($nid, 'Costing ' . $pcNew['code'] . ' made for this ' . Tl('quote') . ' from ' . $pcSrc['code'] . ' — a new draft, to be changed and approved.');
+    return ['id' => $nid, 'quote_no' => $no, 'lines' => $srcLines, 'locs' => $srcLocs, 'costing' => $pcNew,
+            'costing_from' => $pcSrc['code'] ?? '', 'other_client' => $other];
+}
 function crm_log_change($qid, $summary, $detail = null) {
     $q = crm_quote_get((int)$qid); if (!$q) return;
     $base = (int)($q['parent_id'] ?: $q['id']);
@@ -3191,6 +3253,8 @@ function ops_crm_quotes($route, $method) {
             // be gated on the lock that sending puts in place — that would leave
             // the only correct action greyed out.
             'canRevise' => (can('crm.quote.create') || can('mod.quotes.edit') || is_master_of('quotes')) && crm_quote_can_work($q),
+            //  Owner, 6 Dec 2026 (decision I) — whoever may create a quotation may copy one.
+            'canCopy' => crm_quote_can_create(), 'copyClients' => crm_quote_can_create() ? clients_list() : [],
             'canRetract' => quote_can_retract($q) && quote_my_approved_step($q['id']) !== null,
             'lockReason' => quote_lock_reason($q),
             'locked' => quote_is_locked($q), 'editReq' => quote_edit_request_open($q['id']),
@@ -3569,6 +3633,24 @@ function ops_crm_quotes($route, $method) {
             . ($pcNew ? ' Its costing ' . $pcNew['code'] . ' was made from ' . $pcSrc['code'] . ' as a draft — change it in the Costing tab here, then submit it for approval.'
                       : ($pcLocked ? ' It stands on costing ' . $pcSrc['code'] . ' as approved; to change the figures, use the Costing tab here.' : ($pcSrc ? ' Its costing ' . $pcSrc['code'] . ' is in the Costing tab here.' : ''))));
         redirect('/quote-edit?id=' . $nid);
+    }
+    //  Copy as a new quotation (owner, 6 Dec 2026, decision I): the right to create a quotation is
+    //  the right to copy one — no new permission. Any revision, any status; the copy is a Draft.
+    if ($route === 'quote-copy' && $method === 'POST') {
+        $q = crm_quote_get((int)($_GET['id'] ?? 0)); if (!$q) { http_response_code(404); view('notfound'); return; }
+        ops_require(crm_quote_can_create(), 'You cannot create quotations, so you cannot copy one.');
+        $cid = (int)($_POST['client_id'] ?? 0) ?: (int)($q['client_id'] ?? 0);
+        if (!$cid && trim((string)($q['client_name'] ?? '')) === '') { flash('Pick the ' . Tl('client') . ' the new ' . Tl('quote') . ' is for. Nothing was copied.', 'error'); redirect('/quote?id=' . $q['id']); }
+        //  Only a client this person may see (the same list the picker offers — clients_list()).
+        if ($cid && $cid !== (int)($q['client_id'] ?? 0) && !ops_val("SELECT 1 FROM business_partners WHERE id=? AND is_client=1 AND " . partner_office_sql(), [$cid])) { flash('That ' . Tl('client') . ' was not found. Nothing was copied.', 'error'); redirect('/quote?id=' . $q['id']); }
+        //  D-12 — a blacklisted, inactive, on-hold or blocked customer gets no quotation, copied or not.
+        if ($cid && ($tb = partner_trade_block($cid)) !== '') { flash($tb . ' Nothing was copied.', 'error'); redirect('/quote?id=' . $q['id']); }
+        $made = crm_quote_make_copy($q, $cid ?: null);
+        flash($made['quote_no'] . ' made as a copy of ' . quote_label($q) . ' — a draft with ' . count($made['lines']) . ' line(s) and ' . count($made['locs']) . ' site(s). '
+            . ($made['other_client'] ? 'It is for ' . crm_client_name($cid) . ' — check the contact, the sites and the rates. ' : 'Check it, then submit it for approval. ')
+            . ($made['costing'] ? 'Its costing ' . $made['costing']['code'] . ' was copied from ' . $made['costing_from'] . ' as a new draft — change it in the Costing tab, then submit it for approval.'
+                                : ($made['costing_from'] !== '' ? 'Its costing ' . $made['costing_from'] . ' was not copied — that needs someone who prepares costings.' : '')), 'success');
+        redirect('/quote-edit?id=' . $made['id']);
     }
     if ($route === 'quote-doc') {
         $q = crm_quote_get((int)($_GET['id'] ?? 0)); if (!$q) { http_response_code(404); view('notfound'); return; }

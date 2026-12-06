@@ -337,7 +337,12 @@ function quote_qty_used($quoteId) {
 // ---------------------------------------------------------------------------
 //  The status of the commercial cover behind a quotation
 // ---------------------------------------------------------------------------
-function contract_state($quoteId, $today = null) {
+//  $own (fault 7, owner 6 Dec 2026, decision K — "as recommended"): the call (or contract row) the
+//  question is asked for. A call raised on a GROUP COMPANY's own contract — registered under the
+//  same rate quotation (crm_add_group_contract), with its own partner_contracts row, dates and
+//  quantity — is judged by THAT contract, not only by the quotation's main one. Without $own, or
+//  when the call names no other contract, nothing changes.
+function contract_state($quoteId, $today = null, $own = null) {
     $today = $today ?: date('Y-m-d');
     $quoteId = (int)$quoteId;
     $out = ['state' => 'NONE', 'end_date' => '', 'days_left' => null,
@@ -353,6 +358,10 @@ function contract_state($quoteId, $today = null) {
     if (!$c && $out['contract_number'] !== '' && !empty($q['client_id']))
         $c = ops_one("SELECT * FROM partner_contracts WHERE partner_id=? AND contract_number=?",
                      [(int)$q['client_id'], $out['contract_number']]);
+    //  K — the call's own contract, when it is another one than the quotation's main contract.
+    $mine = is_array($own) ? contract_named_by($own) : null;
+    $isOwn = $mine && (!$c || (int)$mine['id'] !== (int)$c['id']);
+    if ($isOwn) { $c = $mine; $out['contract_number'] = (string)($mine['contract_number'] ?? ''); $out['own_contract'] = true; }
     if ($c) {
         $out['contract_id'] = (int)$c['id'];
         $out['end_date'] = (string)($c['end_date'] ?? '');
@@ -365,11 +374,28 @@ function contract_state($quoteId, $today = null) {
     $cQty = $c ? ($c['qty_total'] ?? null) : null;
     $qtyTotal = ($cQty !== null && $cQty !== '') ? (float)$cQty : quote_qty_total($quoteId);
     $out['qty_total'] = $qtyTotal;
-    $out['qty_used']  = quote_qty_used($quoteId);
+    //  A group company's contract with a quantity of its own counts the work done under it;
+    //  without one, the rate quotation's quantity is shared, as before.
+    $out['qty_used']  = ($isOwn && $cQty !== null && $cQty !== '') ? contract_qty_used_own($c) : quote_qty_used($quoteId);
     if ($qtyTotal !== null) $out['qty_left'] = round($qtyTotal - $out['qty_used'], 2);
 
     if ($out['end_date'] !== '') $out['days_left'] = days_between($today, $out['end_date']);
     return contract_classify($out);
+}
+//  The contract a call (or a contract row) names: by its id when it carries one, else by its
+//  contract number for the call's own client (a number belongs to one client — contract_no_clash).
+function contract_named_by(array $x) {
+    if (!empty($x['contract_id'])) return ops_one("SELECT * FROM partner_contracts WHERE id=?", [(int)$x['contract_id']]) ?: null;
+    $no = trim((string)($x['contract_number'] ?? ''));
+    $pid = (int)($x['client_id'] ?? $x['partner_id'] ?? 0);
+    if ($no === '' || !$pid) return null;
+    return ops_one("SELECT * FROM partner_contracts WHERE contract_number=? AND partner_id=? ORDER BY id DESC LIMIT 1", [$no, $pid]) ?: null;
+}
+//  Man-days booked under one contract: the deputations of the calls raised on it for its client.
+function contract_qty_used_own(array $c) {
+    $no = trim((string)($c['contract_number'] ?? '')); if ($no === '') return 0.0;
+    return (float) ops_val("SELECT COALESCE(SUM(j.mandays),0) FROM jobs j JOIN calls cl ON cl.id=j.call_id
+                            WHERE cl.contract_number=? AND cl.client_id=?", [$no, (int)($c['partner_id'] ?? 0)]);
 }
 // The pure verdict — extracted so every surface (the scheduling gate via
 // contract_state(), and the Contract 360 via contract_state_row()) reads the
@@ -396,7 +422,8 @@ function contract_classify($out) {
 // exact one scheduling uses); a contract recorded directly on the client has no
 // quote, so we feed the row's own end_date/qty through the SAME classifier.
 function contract_state_row($c) {
-    if (!empty($c['quotation_id'])) return contract_state((int)$c['quotation_id']);
+    //  K (owner, 6 Dec 2026) — a group company's contract under the quotation is judged by itself.
+    if (!empty($c['quotation_id'])) return contract_state((int)$c['quotation_id'], null, !empty($c['id']) ? ['contract_id' => (int)$c['id']] : null);
     $out = ['state' => 'NONE', 'end_date' => (string)($c['end_date'] ?? ''), 'days_left' => null,
             'qty_total' => null, 'qty_used' => 0.0, 'qty_left' => null,
             'contract_id' => (int)($c['id'] ?? 0), 'contract_number' => (string)($c['contract_number'] ?? ''), 'quotation_id' => 0];
@@ -643,8 +670,9 @@ function override_open($quoteId, $kind) {
 }
 // The single question a scheduling screen needs answered.
 //   ['allowed'=>bool, 'state'=>..., 'reason'=>text, 'override'=>row|null, 'pending'=>row|null]
-function contract_gate($quoteId) {
-    $st = contract_state($quoteId);
+//  $call — the call being scheduled: its own contract (a group company's) is the one checked (K).
+function contract_gate($quoteId, $call = null) {
+    $st = contract_state($quoteId, null, is_array($call) ? $call : null);
     $res = ['allowed' => true, 'state' => $st['state'], 'info' => $st, 'override' => null, 'pending' => null, 'reason' => ''];
     if (!contract_state_blocks($st['state'])) return $res;
     $kind = $st['state'] === 'EXPIRED' ? 'EXPIRED' : 'EXHAUSTED';
@@ -653,7 +681,8 @@ function contract_gate($quoteId) {
     $res['allowed'] = false;
     $res['pending'] = override_open($quoteId, $kind);
     $res['reason'] = $st['state'] === 'EXPIRED'
-        ? 'The contract behind this order expired on ' . fdate($st['end_date'], 'an earlier date') . '.'
+        ? (!empty($st['own_contract']) ? 'Contract ' . $st['contract_number'] . ', the one this ' . Tl('call') . ' is raised on,' : 'The contract behind this order')
+          . ' expired on ' . fdate($st['end_date'], 'an earlier date') . '.'
         : 'The quantity sold on this order has been used up (' . rtrim(rtrim(nf((float)$st['qty_used'], 2), '0'), '.')
           . ' of ' . rtrim(rtrim(nf((float)$st['qty_total'], 2), '0'), '.') . ').';
     return $res;

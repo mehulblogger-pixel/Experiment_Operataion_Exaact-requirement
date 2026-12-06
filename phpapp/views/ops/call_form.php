@@ -71,6 +71,12 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <?php endif; ?>
 
+<?php if (!$isEdit && !empty($call['_copy_of'])): //  "Copy this call" (owner, 6 Dec 2026, decision I) ?>
+<div class="panel" role="status" style="border-left:4px solid var(--brand)">
+  Copied from <?= e(Tl('call')) ?> <b><?= e($call['_copy_of']) ?></b> — the same <?= e(Tl('client')) ?>, contract, line, vendor, site, offices, rate and unit.
+  <b>Type the new dates.</b> A new number is given when you save, and every check of this form applies.
+</div>
+<?php endif; ?>
 <form method="post" action="<?= $isEdit ? '/call-edit?id=' . (int)$call['id'] : '/call-new' ?>" class="panel">
 <?php // R9 — optimistic-lock baseline: the row version this form was opened against, so
       // a concurrent save by someone else is refused instead of silently overwritten. ?>

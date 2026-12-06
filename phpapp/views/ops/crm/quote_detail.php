@@ -411,6 +411,10 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
   <?php if (!empty($canRevise) && in_array($st, ['SENT','APPROVED','LOST','REJECTED','EXPIRED'], true) && (int)($q['is_current'] ?? 1) === 1): ?>
     <button class="btn small secondary" type="button" onclick="document.getElementById('revbox').style.display='block'" style="margin-left:auto">Revise (new rev)</button>
   <?php endif; ?>
+  <?php //  Owner, 6 Dec 2026 (decision I): a new quotation of its own from this one — any status. ?>
+  <?php if (!empty($canCopy)): ?>
+    <button class="btn small secondary" type="button" onclick="document.getElementById('copybox').style.display='block';document.getElementById('copybox').scrollIntoView({behavior:'smooth'})">Copy as a new <?= e(Tl('quote')) ?></button>
+  <?php endif; ?>
 <?php $qActs = trim((string)ob_get_clean());
       if (strpos($qActs, '<button') !== false || strpos($qActs, '<a ') !== false || strpos($qActs, '<form') !== false): ?>
 <div class="q2-acts" id="actions">
@@ -714,6 +718,22 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
       <button class="btn secondary" type="button" onclick="document.getElementById('revbox').style.display='none'">Cancel</button></div>
   </form>
 </div>
+
+<?php if (!empty($canCopy)): ?>
+<div id="copybox" class="panel" style="display:none;border:1px solid var(--line)">
+  <form method="post" action="/quote-copy?id=<?= (int)$q['id'] ?>">
+    <h3 class="tab-sub" style="margin-top:0">Copy as a new <?= e(Tl('quote')) ?></h3>
+    <p class="sub">Makes a new <?= e(Tl('quote')) ?> with its own number (Rev 00), as a draft, with every line and site of <?= e(quote_label($q)) ?>. It needs its own approval. Its costing is copied too, as a new draft. <?= e(quote_label($q)) ?> stays as it is.</p>
+    <div class="ff ff-wide"><label>For which <?= e(Tl('client')) ?>?</label>
+      <select class="form-control" name="client_id">
+        <option value="">The same <?= e(Tl('client')) ?><?= ($q['client_name'] ?? '') !== '' ? ' — ' . e($q['client_name']) : '' ?></option>
+        <?php foreach (($copyClients ?? []) as $c) if ((int)$c['id'] !== (int)($q['client_id'] ?? 0)): ?><option value="<?= (int)$c['id'] ?>"><?= e(($c['display_name'] ?? '') ?: $c['legal_name']) ?></option><?php endif; ?>
+      </select></div>
+    <div style="margin-top:10px"><button class="btn" type="submit">Make the copy</button>
+      <button class="btn secondary" type="button" onclick="document.getElementById('copybox').style.display='none'">Cancel</button></div>
+  </form>
+</div>
+<?php endif; ?>
 
 <div class="panel-split" data-tab="Overview">
   <div class="panel">
