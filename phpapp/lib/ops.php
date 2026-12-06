@@ -6342,6 +6342,15 @@ function ops_calls($route, $method) {
                 ];
             }
         }
+        //  Owner, 6 Dec 2026 — a client's portal request (?from_request=) or a won deal's
+        //  "Raise order" (?from_opp=) opens THIS form, filled in; the form's own checks apply
+        //  and the request / deal is linked when it is saved (call_new_link_origin()).
+        if ($route === 'call-new' && $method !== 'POST' && (!empty($_GET['from_request']) || !empty($_GET['from_opp']))) {
+            $oKind = !empty($_GET['from_request']) ? 'request' : 'opp';
+            [$oCall, $oErr] = call_origin_prefill($oKind, (int)($_GET['from_request'] ?? $_GET['from_opp']));
+            if ($oErr !== '') { flash($oErr, 'error'); redirect($oKind === 'request' ? '/portal-users' : '/opportunity?id=' . (int)$_GET['from_opp']); }
+            if (is_array($oCall)) $call = $oCall;
+        }
         // Raised FROM a contract (the normal path). Acceptance is given to the
         // quotation; the contract number is registered off that acceptance; then
         // inspection / deputation calls are raised from the contract — often on a
@@ -6792,7 +6801,8 @@ function ops_calls($route, $method) {
                 if (function_exists('custid_call_set_location') && array_key_exists('billing_address_id', $b)) custid_call_set_location((int)$id, (int)$b['billing_address_id']);
                 $coordNamed = (int)($b['coordinator_id'] ?? 0) > 0;
                 if ($execOffice || $coordNamed) send_forward_email($id);
-                flash("$code created." . ($execOffice ? ' Forwarded to the branch — email sent.'
+                $originMsg = call_new_link_origin((int)$id, $b);   // owner, 6 Dec 2026 — portal request / deal
+                flash("$code created." . $originMsg . ($execOffice ? ' Forwarded to the branch — email sent.'
                     : ($coordNamed ? ' Forwarded to the coordinator — email sent.' : ' Now allocate a job.')));
                 redirect('/call?id=' . $id);
             }
@@ -7159,6 +7169,109 @@ function call_save_fields() {
         'force_dates','manmonth_basis','manmonth_min_days',
         'reporting_frequency','report_custom_days','deliverables','is_outstation','chargeable_heads',
         'client_call_ref','supply_po_ref','offered_scope','credit_override_reason'];
+}
+// ===========================================================================
+//  Owner, 6 Dec 2026 — "no ₹0 call": the doors that used to make a call by
+//  themselves (the client's portal request, a deal's "Raise order", a repeating
+//  schedule) now go through the normal New inspection call form, pre-filled, or —
+//  for a schedule — copy a complete call and pass the same checks the form asks.
+// ===========================================================================
+// The fields a new call made FROM an existing call carries: everything the call
+// form saves except its own dates, the client's call number for that one request,
+// and what is worked out from the dates (quantity, value). No id, call number or
+// status. Used by "Repeat this call" (recurring schedules) and "Copy this call".
+function call_prefill_from_call($callId) {
+    $c = ops_one("SELECT * FROM calls WHERE id=?", [(int)$callId]);
+    if (!$c) return [];
+    $skip = ['call_received_date', 'inspection_required_date', 'inspection_dates', 'schedule_end_date', 'force_dates',
+             'billable_qty', 'billable_value', 'client_call_ref', 'credit_override_reason'];
+    $out = [];
+    foreach (call_save_fields() as $f) {
+        if (in_array($f, $skip, true) || !array_key_exists($f, $c)) continue;
+        $out[$f] = $c[$f];
+    }
+    return $out;
+}
+// One line for the call's notes from what the client asked through the portal.
+function call_portal_request_brief(array $r) {
+    $bits = [];
+    foreach (['subject', 'detail'] as $k) if (trim((string)($r[$k] ?? '')) !== '') $bits[] = trim(preg_replace('/\s+/', ' ', (string)$r[$k]));
+    if ((int)($r['site_address_id'] ?? 0) > 0) {
+        $sa = ops_one("SELECT label, line1, city FROM partner_addresses WHERE id=?", [(int)$r['site_address_id']]);
+        if ($sa) $bits[] = 'Site: ' . trim(implode(', ', array_filter([(string)$sa['label'], (string)$sa['line1'], (string)$sa['city']])));
+    } elseif (trim((string)($r['site'] ?? '')) !== '') $bits[] = 'Site: ' . trim((string)$r['site']);
+    if (trim((string)($r['vendor_other'] ?? '')) !== '')
+        $bits[] = 'Other ' . Tl('vendor') . ' named by the ' . Tl('client') . ': ' . trim((string)$r['vendor_other']) . ' (set it up under ' . T('vendor') . 's)';
+    $contact = trim(($r['contact_name'] ?? '') . ' ' . ($r['contact_phone'] ?? ''));
+    if ($contact !== '') $bits[] = ucfirst(Tl('client')) . ' contact: ' . $contact;
+    return 'From the portal request #' . (int)($r['id'] ?? 0) . ' — ' . implode(' · ', $bits);
+}
+// What the New inspection call form opens with for a client's portal request.
+function call_prefill_from_request(array $r) {
+    $pid = (int)($r['partner_id'] ?? 0);
+    $out = ['client_id' => $pid, 'from_request' => (int)$r['id'], 'notes' => call_portal_request_brief($r)];
+    if (trim((string)($r['wanted_on'] ?? '')) !== '') $out['inspection_required_date'] = substr((string)$r['wanted_on'], 0, 10);
+    if ((int)($r['vendor_id'] ?? 0) > 0) $out['vendor_id'] = (int)$r['vendor_id'];
+    if (trim((string)($r['inspection_type'] ?? '')) !== '') $out['inspection_type'] = (string)$r['inspection_type'];
+    $ct = (int)($r['contract_id'] ?? 0) ? ops_one("SELECT * FROM partner_contracts WHERE id=? AND partner_id=?", [(int)$r['contract_id'], $pid]) : null;
+    if ($ct) {
+        $out['contract_number'] = (string)$ct['contract_number'];
+        if ((int)($ct['quotation_id'] ?? 0)) $out['quotation_id'] = (int)$ct['quotation_id'];
+        if (trim((string)($ct['sbu'] ?? '')) !== '') $out['sbu'] = (string)$ct['sbu'];
+        if ((int)($ct['coordinator_id'] ?? 0)) $out['coordinator_id'] = (int)$ct['coordinator_id'];
+        if ((int)($ct['branch_id'] ?? 0)) $out['ibo_office_id'] = (int)$ct['branch_id'];
+        $ln = (int)($r['quote_line_id'] ?? 0) && (int)($ct['quotation_id'] ?? 0)
+            ? ops_one("SELECT id, sbu, activity_id FROM quote_lines WHERE id=? AND quote_id=?", [(int)$r['quote_line_id'], (int)$ct['quotation_id']]) : null;
+        if ($ln) {
+            $out['quote_line_id'] = (int)$ln['id'];
+            if ((int)($ln['activity_id'] ?? 0)) $out['activity_id'] = (int)$ln['activity_id'];
+            if (empty($out['sbu']) && trim((string)($ln['sbu'] ?? '')) !== '') $out['sbu'] = (string)$ln['sbu'];
+        }
+    }
+    //  The contracting office: the office holding the contract, else the client's home branch.
+    if (empty($out['ibo_office_id'])) {
+        $home = (int)($r['office_id'] ?? 0) ?: (int)ops_val("SELECT home_branch_id FROM business_partners WHERE id=?", [$pid]);
+        if ($home) $out['ibo_office_id'] = $home;
+    }
+    return $out;
+}
+// ?from_request= / ?from_opp= on /call-new: [fields to pre-fill, error]. The request
+// must be one this person's office may answer, and neither may already have its call.
+function call_origin_prefill($kind, $id) {
+    if ($kind === 'request') {
+        $r = function_exists('portal_staff_request') ? portal_staff_request((int)$id) : null;
+        if (!$r) return [null, 'That request is not from one of your office’s clients.'];
+        if ((int)($r['call_id'] ?? 0)) return [null, 'An ' . Tl('call') . ' is already raised from that request.'];
+        if (function_exists('partner_trade_block') && ($tb = partner_trade_block((int)$r['partner_id'])) !== '') return [null, $tb];
+        return [call_prefill_from_request($r), ''];
+    }
+    if ($kind === 'opp' && function_exists('opp_order_prefill')) {
+        $p = opp_order_prefill((int)$id, ['executing_office_id' => $_GET['opp_exec'] ?? '', 'contract_number' => $_GET['opp_cn'] ?? '',
+                                          'inspection_required_date' => $_GET['opp_wanted'] ?? '']);
+        if (!empty($p['err'])) return [null, $p['err']];
+        return [$p['call'], ''];
+    }
+    return [null, ''];
+}
+// On saving a NEW call that was opened from a portal request or a deal: link the two,
+// exactly as the old direct doors did (portal_requests.call_id; opportunities.call_id).
+// Only a request / deal that has no call yet, and only for the same client.
+function call_new_link_origin($callId, array $b) {
+    $callId = (int)$callId; if (!$callId) return '';
+    $cli = (int)($b['client_id'] ?? 0); $said = '';
+    $rid = (int)($b['from_request'] ?? 0);
+    if ($rid) {
+        $r = ops_one("SELECT * FROM portal_requests WHERE id=?", [$rid]);
+        if ($r && !(int)($r['call_id'] ?? 0) && (int)$r['partner_id'] === $cli) {
+            db()->prepare("UPDATE portal_requests SET status='CONVERTED', call_id=?, handled_by=?, handled_at=? WHERE id=?")
+                ->execute([$callId, current_user() ? user_name(current_user()) : '', date('c'), $rid]);
+            if (function_exists('idems_log')) { try { idems_log('call', $callId, 'FROM_PORTAL', ['reason' => 'request #' . $rid]); } catch (Throwable $e) {} }
+            $said = ' Linked to the ' . Tl('client') . '’s portal request.';
+        }
+    }
+    $oid = (int)($b['from_opp'] ?? 0);
+    if ($oid && function_exists('opp_link_order')) $said .= opp_link_order($oid, $callId, $cli, (int)($b['quotation_id'] ?? 0));
+    return $said;
 }
 function job_save_fields() {
     return ['executing_office_id','inspector_id','subcon_id','job_type','stage','scheduled_date',
@@ -11633,6 +11746,20 @@ function ops_pending_tasks() {
         $mpW = 0; try { $mpW = count(mp_waiting_for_me()); } catch (Throwable $e) {}
         $add($mpW, '⏱', $mpW === 1 ? 'missed punch to approve' : 'missed punches to approve',
             'an engineer asked to add a forgotten arrival or departure', '/missed-punches', 'warn', 'do');
+    }
+
+    // ---- Owner, 6 Dec 2026: a client's portal request — only to the coordinators of the
+    //      office it was routed to (the office holding its contract, else the client's home branch) ----
+    if (function_exists('portal_request_waiting_for_me')) {
+        $prW = []; try { $prW = portal_request_waiting_for_me(); } catch (Throwable $e) {}
+        $add(count($prW), '📨', count($prW) === 1 ? 'client request to arrange' : 'client requests to arrange',
+            'asked through the client portal — open it, and the ' . Tl('call') . ' form fills in', '/portal-users', 'warn', 'do');
+    }
+    // ---- Owner, 6 Dec 2026: a repeating schedule that could not make its call — and why ----
+    if (function_exists('tosrm_recurring_problems_for_me')) {
+        $rpW = []; try { $rpW = tosrm_recurring_problems_for_me(); } catch (Throwable $e) {}
+        $add(count($rpW), '🔁', count($rpW) === 1 ? 'repeating ' . Tl('call') . ' not made' : 'repeating ' . Tlp('call') . ' not made',
+            $rpW ? 'why: ' . $rpW[0]['last_problem'] : '', '/recurring', 'bad', 'do');
     }
 
     // ---- Nonconformity / customer work assigned to ME ----------------------

@@ -100,7 +100,7 @@ try {
     // an earlier version of this test looked only in portal.php and reported
     // two of them missing when the live probe had just seen them on screen.
     $where = [
-        ['/portal/request',       'lib/portal.php',              'Tell us what you need and where'],
+        ['/portal/request',       'lib/portal.php',              'Pick what is to be inspected'],   // owner, 6 Dec 2026 — drop-downs
         ['/portal/complaint-new', 'lib/reportreview.php',        'Please give it a one-line subject'],
         ['/portal/roster',        'lib/connect_client_bench.php','Add a professional from the pool'],
         ['/portal/bench',         'lib/connect_bench.php',       'A name is required'],

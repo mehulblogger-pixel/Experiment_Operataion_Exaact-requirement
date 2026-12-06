@@ -322,6 +322,37 @@
   </div>
 </div>
 
+<?php //  Owner, 6 Dec 2026 — "Repeat this call": a repeating schedule made from THIS complete call.
+      //  Each date makes a full copy with its own number, after the same checks as the call form.
+      //  Offered to whoever may raise calls for the office that raised this one (OK-07). ?>
+<?php if ($canEditCall && (can('ops.call.create') || is_master()) && function_exists('tosrm_recurring_source_problem')):
+        tosrm_migrate_d();
+        $rpWhy = tosrm_recurring_source_problem($call);
+        $rpOn = ops_all("SELECT id, frequency, interval_n, next_run, end_date, active FROM recurring_services WHERE source_call_id=? ORDER BY id", [(int)$call['id']]) ?: []; ?>
+<details class="fold" id="repeat" data-tab="Overview"<?= $rpOn ? ' open' : '' ?>>
+  <summary>🔁 Repeat this <?= e(Tl('call')) ?> <span class="sub">a weekly, monthly … copy of it, made by itself</span></summary>
+  <div class="fold-body">
+  <?php foreach ($rpOn as $rp): ?>
+    <p class="muted" style="margin:0 0 6px">Repeats <?= e(strtolower(TOSRM_RECUR_FREQ[$rp['frequency']] ?? $rp['frequency'])) ?><?= (int)$rp['interval_n'] > 1 ? ' ×' . (int)$rp['interval_n'] : '' ?> —
+      <?= $rp['active'] ? 'next on ' . e(fdate($rp['next_run'])) : 'paused' ?><?= ($rp['end_date'] ?? '') !== '' ? ', until ' . e(fdate($rp['end_date'])) : '' ?>. <a href="/recurring">See the schedules →</a></p>
+  <?php endforeach; ?>
+  <?php if ($rpWhy !== ''): ?>
+    <p class="msg msg-warning" style="margin:0"><?= e($rpWhy) ?></p>
+  <?php else: ?>
+    <p class="muted" style="margin:0 0 10px">On each date a copy of this <?= e(Tl('call')) ?> is made — same <?= e(Tl('client')) ?>, <?= e(Tl('vendor')) ?>, <?= e(Tlp('office')) ?>, contract, rate and shape — with its own number and the new dates. If the contract has expired, its quantity is used up or the rate is <?= e(cur_sym()) ?>0, nothing is made and you are told why in "Your pending tasks".</p>
+    <form method="post" action="/recurring" class="form-grid" style="gap:10px 14px">
+      <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="do" value="new"><input type="hidden" name="source_call_id" value="<?= (int)$call['id'] ?>">
+      <div class="ff"><label>How often</label><select class="form-control" name="frequency"><?php foreach (TOSRM_RECUR_FREQ as $fk => $fv): ?><option value="<?= e($fk) ?>"<?= $fk === 'MONTHLY' ? ' selected' : '' ?>><?= e($fv) ?></option><?php endforeach; ?></select></div>
+      <div class="ff"><label>Every (days, for daily / custom)</label><input class="form-control" type="number" name="interval_n" min="1" value="1"></div>
+      <div class="ff"><label>First repeat on</label><input class="form-control" type="date" name="start_date" required value="<?= e(date('Y-m-d', strtotime('+1 month'))) ?>"></div>
+      <div class="ff"><label>Last date <span class="muted">(optional)</span></label><input class="form-control" type="date" name="end_date"></div>
+      <div class="ff ff-wide"><button class="btn" type="submit">Repeat this <?= e(Tl('call')) ?></button></div>
+    </form>
+  <?php endif; ?>
+  </div>
+</details>
+<?php endif; ?>
+
 <?php //  Owner, 29 Nov 2026 ("under Money it's all zero"): the Money tab held only this
       //  folded box, so the tab looked empty until the fold was clicked. Inside its own
       //  tab it now opens by itself (same for Timing & SLA below). ?>

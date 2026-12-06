@@ -958,7 +958,25 @@ function opp_order_quote($oppId) {
     return $qs[count($qs) - 1];
 }
 
+//  Owner, 6 Dec 2026 ("no ₹0 call"): "Raise order" no longer inserts a work order by
+//  itself. It checks the deal may become an order and returns the address of the normal
+//  New inspection call form, filled in from the deal (opp_order_prefill()); the form's
+//  own checks apply (unit rate above 0 and the rest) and the deal is linked to the call
+//  when it is saved (opp_link_order(), called from call_new_link_origin()).
 function opp_raise_order($oppId, array $b = []) {
+    $p = opp_order_prefill($oppId, $b);
+    if (!empty($p['err'])) return $p;
+    $q = ['from_opp' => (int)$oppId];
+    if ((int)($b['executing_office_id'] ?? 0)) $q['opp_exec'] = (int)$b['executing_office_id'];
+    if (trim((string)($b['contract_number'] ?? '')) !== '') $q['opp_cn'] = trim((string)$b['contract_number']);
+    if (trim((string)($b['inspection_required_date'] ?? '')) !== '') $q['opp_wanted'] = substr(trim((string)$b['inspection_required_date']), 0, 10);
+    return ['ok' => true, 'url' => '/call-new?' . http_build_query($q), 'call' => $p['call'], 'quote' => $p['quote']];
+}
+// What the New inspection call form opens with for a won deal: ['call' => fields, 'quote' => row]
+// or ['err' => why]. The customer, the quotation (accepted, else the newest) with its contract
+// number, the deal's branch as the contracting office, the executing branch chosen on the deal,
+// the business unit, the wanted-by date, and — when the quotation has one line — that line.
+function opp_order_prefill($oppId, array $b = []) {
     opp_migrate();
     $o = opp_row($oppId);
     if (!$o) return ['err' => 'That ' . Tl('opportunity') . ' no longer exists.'];
@@ -967,49 +985,50 @@ function opp_raise_order($oppId, array $b = []) {
     if ($why !== '') return ['err' => $why];
     // D-12 — no new work order for a customer who is blocked.
     if (!empty($o['partner_id']) && function_exists('partner_trade_block') && ($tb = partner_trade_block((int)$o['partner_id'])) !== '') return ['err' => $tb];
-
     $q = opp_order_quote((int)$o['id']);
-    $pdo = db();
-    try {
-        $code = function_exists('call_code_next') ? call_code_next((int)($o['office_id'] ?? 0), (int)$o['partner_id']) : ops_next_code('calls', 'call_code', 'CALL');   // release 3 — the call number layout
-        $pdo->prepare("INSERT INTO calls
-            (call_code, client_id, quotation_id, contract_number, executing_office_id,
-             sbu, billable_value, call_received_date, inspection_required_date,
-             notes, status, created_by, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?, 'OPEN', ?,?)")
-          ->execute([$code, (int)$o['partner_id'],
-                     $q ? (int)$q['id'] : null,
-                     // The contract number the customer gave: whatever was typed
-                     // on the order, else the one already registered on the quote,
-                     // so it is entered once and reaches operations either way.
-                     (string)($b['contract_number'] ?? '') ?: (string)($q['contract_number'] ?? ''),
-                     (int)($b['executing_office_id'] ?? 0) ?: ($o['office_id'] ?: null),
-                     (string)$o['sbu'],
-                     // The work-order's billable value is the EX-GST base (the call
-                     // screen labels it "Billable (ex-GST)" and the invoice adds GST
-                     // on top of it). Carrying the quote's GST-inclusive total here
-                     // charged the customer GST twice on every won deal — the invoice
-                     // grossed up a figure that was already gross. Use the quote's
-                     // subtotal; only fall back to the deal estimate if there is no quote.
-                     (float)($q['subtotal'] ?? $o['value']),
-                     date('Y-m-d'),
-                     (string)($b['inspection_required_date'] ?? ''),
-                     trim('Raised from ' . Tl('opportunity') . ' ' . $o['ref'] . ' — ' . $o['name'] . "\n" . (string)$o['requirement']),
-                     user_name(current_user()), date('c')]);
-        $callId = (int)$pdo->lastInsertId();
-    } catch (Throwable $e) {
-        return ['err' => 'The order could not be raised: ' . $e->getMessage()];
+    $call = ['client_id' => (int)$o['partner_id'], 'from_opp' => (int)$o['id'],
+             'sbu' => (string)($o['sbu'] ?? ''),
+             'notes' => trim('Raised from ' . Tl('opportunity') . ' ' . $o['ref'] . ' — ' . $o['name'] . ' ' . preg_replace('/\s+/', ' ', (string)($o['requirement'] ?? '')))];
+    if ((int)($o['office_id'] ?? 0)) $call['ibo_office_id'] = (int)$o['office_id'];
+    $ex = (int)($b['executing_office_id'] ?? 0) ?: (int)($o['office_id'] ?? 0);
+    if ($ex) $call['executing_office_id'] = $ex;
+    $cn = trim((string)($b['contract_number'] ?? '')) ?: trim((string)($q['contract_number'] ?? ''));
+    if ($cn !== '') $call['contract_number'] = $cn;
+    $want = substr(trim((string)($b['inspection_required_date'] ?? '')), 0, 10);
+    if ($want !== '') $call['inspection_required_date'] = $want;
+    if ($q) {
+        $call['quotation_id'] = (int)$q['id'];
+        if (!empty($q['vendor_id'])) $call['vendor_id'] = (int)$q['vendor_id'];
+        $lines = ops_all("SELECT id, sbu, activity_id, rate, unit FROM quote_lines WHERE quote_id=? ORDER BY line_no, id", [(int)$q['id']]) ?: [];
+        if (count($lines) === 1) {
+            $l = $lines[0];
+            $call['quote_line_id'] = (int)$l['id'];
+            if ((int)($l['activity_id'] ?? 0)) $call['activity_id'] = (int)$l['activity_id'];
+            if ($call['sbu'] === '' && trim((string)$l['sbu']) !== '') $call['sbu'] = (string)$l['sbu'];
+            if ((float)$l['rate'] > 0) $call['billable_rate'] = (float)$l['rate'];
+            $u = strtoupper(trim((string)$l['unit']));
+            if (isset(CREDIT_TYPES[$u])) $call['billable_basis'] = $u;
+        }
     }
-
-    $pdo->prepare("UPDATE opportunities SET call_id=?, won_quotation_id=?, updated_at=? WHERE id=?")
-       ->execute([$callId, $q ? (int)$q['id'] : null, date('c'), (int)$o['id']]);
+    return ['ok' => true, 'call' => $call, 'quote' => $q];
+}
+// The deal is linked to the work order saved from its pre-filled form — as the old direct
+// door did: opportunities.call_id + won_quotation_id, and a line on both timelines. Only a
+// won deal with no order yet, for the same customer. Returns words for the save message.
+function opp_link_order($oppId, $callId, $clientId, $quoteId = 0) {
+    $o = opp_row($oppId);
+    if (!$o || opp_order_block($o) !== '' || (int)$o['partner_id'] !== (int)$clientId) return '';
+    $code = (string)ops_val("SELECT call_code FROM calls WHERE id=?", [(int)$callId]);
+    $qid = (int)$quoteId ?: (int)(opp_order_quote((int)$o['id'])['id'] ?? 0);
+    db()->prepare("UPDATE opportunities SET call_id=?, won_quotation_id=?, updated_at=? WHERE id=?")
+       ->execute([(int)$callId, $qid ?: null, date('c'), (int)$o['id']]);
     if (function_exists('act_log')) {
         act_log('OPPORTUNITY', (int)$o['id'], 'SYSTEM', 'Order ' . $code . ' raised from this deal',
                 ['auto' => 1, 'partner_id' => $o['partner_id'] ?: null]);
-        act_log('CALL', $callId, 'SYSTEM', 'Raised from ' . Tl('opportunity') . ' ' . $o['ref'],
+        act_log('CALL', (int)$callId, 'SYSTEM', 'Raised from ' . Tl('opportunity') . ' ' . $o['ref'],
                 ['auto' => 1, 'partner_id' => $o['partner_id'] ?: null]);
     }
-    return ['ok' => true, 'call_id' => $callId, 'code' => $code, 'quote' => $q];
+    return ' Linked to ' . Tl('opportunity') . ' ' . $o['ref'] . '.';
 }
 
 // ---- Direct win (no quotation) → Accounts registers the contract ------------
@@ -1578,10 +1597,11 @@ function ops_opportunities($route, $method) {
             'Raising the work order is for Operations (the Work orders right). Send the won deal to Accounts instead.');
         $r = opp_raise_order($id, $_POST);
         if (!empty($r['err'])) { flash($r['err'], 'error'); redirect('/opportunity?id=' . $id); }
-        flash('Order ' . $r['code'] . ' raised'
-            . ($r['quote'] ? ', carrying quotation ' . $r['quote']['quote_no'] : ', with no quotation attached — set the rate on the order')
-            . '. Now allocate the work.');
-        redirect('/call?id=' . $r['call_id']);
+        //  Owner, 6 Dec 2026 — the normal New inspection call form, filled in from the deal.
+        flash('Complete the ' . Tl('call') . ' and save it'
+            . ($r['quote'] ? ' — it carries quotation ' . $r['quote']['quote_no'] : ' — no quotation is attached, so type the unit rate')
+            . '. The deal is linked to it when you save.');
+        redirect($r['url']);
     }
 
     // Sales hand a direct win (no quotation) to Accounts to register the contract.

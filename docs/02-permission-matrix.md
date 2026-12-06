@@ -246,6 +246,24 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   (`contracts_value_may_include_gst()`) is on `/contracts-to-register`, behind the right that screen already
   needs (`crm.contract.register` or master) and the contract register's office scope. It is read-only; the
   correction is the existing amendment (Edit contract → endorse → approve).
+
+  **Owner, 6 Dec 2026 — the doors that make a call, and the client portal (decisions E and H). No permission
+  is added or widened; two things are NARROWED.** (1) The client portal's "Accept & raise the call"
+  (`/portal-request`, `mod.portal.edit`) and the deal's "Raise order" (`/opportunity-raise-order`, Work orders
+  edit) no longer insert a call: they open the New inspection call form (`/call-new?from_request=` /
+  `?from_opp=`), which keeps its own gate (`ops.call.create`) and every check of a save (unit rate above 0,
+  contract, offices, client hold); the request / deal is linked on save (`call_new_link_origin()`).
+  (2) **"Repeat this call"** (call page) is offered to, and accepted from, only whoever may raise calls for the
+  office that raised the call (`ops.call.create` or master, and `call_edit_scope_allows()`); the Recurring
+  screen's own gate is unchanged. The free "New recurring schedule" form is gone. (3) A client's portal request
+  is answered — and its e-mail and "Your pending tasks" item go — only to the office it is routed to (the office
+  holding its contract, else the client's home branch: `portal_staff_request_sql()`,
+  `portal_request_recipients()` = that office's Coordinators, else its coordinator-level people). Before, any
+  office of the client's home branch saw it and every Coordinator/Admin was e-mailed. `coordinator_emails()`
+  itself is unchanged for its other callers. (4) The client (portal `request` right, unchanged) asks only from
+  drop-downs of its own data (`portal_req_contracts()`, `portal_req_lines()`, `portal_req_vendor_ids()`,
+  `portal_req_sites()`; "Other vendor — type the name" allowed); it never picks an office. Guard rail
+  `tests/test_call_doors_1206b.php`.
   **Combined visit — several calls at one vendor in one trip (owner, 5–6 Dec 2026: "there is no option
   to combine the two inspection calls either of same or different client at the same manufacturer or
   vendor"; answers D1–D3, Q1–Q4). No permission is added and none is widened.** **(1) Who may combine,

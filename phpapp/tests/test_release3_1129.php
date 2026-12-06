@@ -43,8 +43,11 @@ try {
     t_ok(preg_match(CALL_NUMBER_RE, call_code_next($oA, $cli)) !== 1, 'B · "Classic" keeps the old CALL-00001 layout');
     $ops = (string) file_get_contents($root . '/lib/ops.php');
     t_ok(strpos($ops, "call_code_next((int)(\$mngOffice ?? 0), (int)(\$b['client_id'] ?? 0))") !== false, 'B · a new call takes its number from the contracting office and the client');
-    t_ok(strpos((string) file_get_contents($root . '/lib/portal.php'), 'call_code_next(') !== false && strpos((string) file_get_contents($root . '/lib/opportunities.php'), 'call_code_next(') !== false,
-         'B · so do a portal request and a won deal\'s order');
+    //  Owner, 6 Dec 2026: a portal request and a won deal's order now open the New inspection call form
+    //  (/call-new — numbered above); a repeating schedule numbers its copy the same way.
+    t_ok(strpos((string) file_get_contents($root . '/lib/portal.php'), '/call-new?from_request=') !== false && strpos((string) file_get_contents($root . '/lib/opportunities.php'), "'/call-new?'") !== false
+         && strpos((string) file_get_contents($root . '/lib/tosrm.php'), 'call_code_next(') !== false,
+         'B · so do a portal request and a won deal\'s order (through the call form) and a repeating schedule');
     $set = (string) file_get_contents($root . '/views/ops/settings.php');
     t_ok(strpos($set, 'name="num_CALL_layout"') !== false && strpos($set, 'name="num_CALL_reset_month"') !== false, 'B · Settings shows the layout and the restart month');
 } finally {

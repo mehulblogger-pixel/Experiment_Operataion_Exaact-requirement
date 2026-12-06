@@ -75,6 +75,16 @@ function portal_migrate() {
         status VARCHAR(20) DEFAULT 'NEW', handled_by VARCHAR(150) DEFAULT '',
         handled_at VARCHAR(30) DEFAULT '', reply VARCHAR(1000) DEFAULT '',
         call_id INT NULL, created_at VARCHAR(30) DEFAULT '')");
+    //  Owner, 6 Dec 2026 — the request is made from drop-downs of the client's own
+    //  data (contract, its line, vendor, that vendor's address), and is routed to the
+    //  office holding the contract (else the client's home branch).
+    ensure_column('portal_requests', 'contract_id', 'INT NULL');
+    ensure_column('portal_requests', 'quote_line_id', 'INT NULL');
+    ensure_column('portal_requests', 'inspection_type', "VARCHAR(60) DEFAULT ''");
+    ensure_column('portal_requests', 'vendor_id', 'INT NULL');
+    ensure_column('portal_requests', 'vendor_other', "VARCHAR(200) DEFAULT ''");
+    ensure_column('portal_requests', 'site_address_id', 'INT NULL');
+    ensure_column('portal_requests', 'office_id', 'INT NULL');
     // Every page a client opened. Cheap, and it answers "who downloaded that
     // report" without anybody having to remember.
     $pdo->exec("CREATE TABLE IF NOT EXISTS portal_audit (
@@ -590,6 +600,119 @@ function portal_dashboard() {
 //  accepts it and raises the call, because scheduling, pricing and who goes are
 //  ours to decide.
 // ============================================================================
+//  Owner, 6 Dec 2026 — "Client portal shall have access to only their own data … All
+//  data related to them shall be autofilled or drop down. Even they cannot see the
+//  different vendors in the list … cannot select the executing offices … their call
+//  shall come to first contracting office coordinator only." Every list below is read
+//  with the partner id from the SESSION (portal_partner_id()), never from the form.
+
+// The client's own OPEN contracts that are still in date — the "contract / order" list.
+function portal_req_contracts() {
+    $pid = portal_partner_id();
+    if (!$pid) return [];
+    return portal_try(fn() => ops_all(
+        "SELECT id, contract_number, title, end_date, quotation_id, branch_id FROM partner_contracts
+         WHERE partner_id = ? AND COALESCE(open_status,'OPEN') = 'OPEN' AND COALESCE(is_active,1) = 1
+           AND (COALESCE(end_date,'') = '' OR end_date >= ?)
+         ORDER BY id DESC", [$pid, date('Y-m-d')]), []) ?: [];
+}
+// "What to inspect": each contract's own lines (the lines of the quotation it was made
+// from). Description only — never a rate. [contract id => [[id, label], …]].
+function portal_req_lines(array $contracts) {
+    $out = [];
+    foreach ($contracts as $c) {
+        $cid = (int)$c['id']; $out[$cid] = [];
+        if (!(int)($c['quotation_id'] ?? 0)) continue;
+        foreach (portal_try(fn() => ops_all("SELECT id, description, service_type FROM quote_lines WHERE quote_id = ? ORDER BY line_no, id",
+                                            [(int)$c['quotation_id']]), []) ?: [] as $l) {
+            $lab = trim((string)$l['description']) ?: trim((string)$l['service_type']);
+            $out[$cid][] = ['id' => (int)$l['id'], 'label' => $lab !== '' ? $lab : 'Line ' . (count($out[$cid]) + 1)];
+        }
+    }
+    return $out;
+}
+// "What to inspect" when there is no contract: the company's list of inspection types.
+function portal_req_types() {
+    $o = function_exists('lk_options_or') ? lk_options_or('inspection_type', INSPECTION_TYPES) : INSPECTION_TYPES;
+    unset($o['OTHER']);
+    return $o;
+}
+// The vendors (manufacturers / sites) THIS client has used: on its quotations and their
+// sites, on its contracts' quotations, and on its past calls. Nobody else's.
+function portal_req_vendor_ids() {
+    $pid = portal_partner_id();
+    if (!$pid) return [];
+    $ids = [];
+    $add = function ($sql) use (&$ids, $pid) {
+        foreach (portal_try(fn() => ops_all($sql, [$pid]), []) ?: [] as $r) if ((int)$r['v'] > 0) $ids[(int)$r['v']] = true;
+    };
+    $add("SELECT DISTINCT vendor_id v FROM quotations WHERE client_id = ? AND vendor_id IS NOT NULL");
+    $add("SELECT DISTINCT l.vendor_id v FROM quote_locations l JOIN quotations q ON q.id = l.quote_id WHERE q.client_id = ? AND l.vendor_id IS NOT NULL");
+    $add("SELECT DISTINCT q.vendor_id v FROM partner_contracts c JOIN quotations q ON q.id = c.quotation_id WHERE c.partner_id = ? AND q.vendor_id IS NOT NULL");
+    $add("SELECT DISTINCT vendor_id v FROM calls WHERE client_id = ? AND vendor_id IS NOT NULL");
+    return array_keys($ids);
+}
+function portal_req_vendors() {
+    $ids = portal_req_vendor_ids();
+    if (!$ids) return [];
+    return portal_try(fn() => ops_all(
+        "SELECT id, COALESCE(NULLIF(display_name,''), legal_name) name FROM business_partners
+         WHERE id IN (" . implode(',', array_map('intval', $ids)) . ") ORDER BY name"), []) ?: [];
+}
+// That vendor's addresses — [vendor id => [[id, label], …]], only for this client's vendors.
+function portal_req_sites($vendorIds = null) {
+    $ids = array_values(array_intersect(array_map('intval', (array)($vendorIds ?? portal_req_vendor_ids())), portal_req_vendor_ids()));
+    $out = [];
+    if (!$ids) return $out;
+    foreach (portal_try(fn() => ops_all(
+        "SELECT id, partner_id, label, line1, city FROM partner_addresses
+         WHERE partner_id IN (" . implode(',', $ids) . ") ORDER BY is_primary DESC, id"), []) ?: [] as $a)
+        $out[(int)$a['partner_id']][] = ['id' => (int)$a['id'],
+            'label' => trim(implode(', ', array_filter([trim((string)$a['label']), trim((string)$a['line1']), trim((string)$a['city'])]))) ?: 'Address ' . (int)$a['id']];
+    return $out;
+}
+// Who is asking, from the login: the name, and the telephone on the contact record it is linked to.
+function portal_req_contact() {
+    $u = portal_user();
+    if (!$u) return ['name' => '', 'phone' => ''];
+    $pc = (int)($u['contact_id'] ?? 0)
+        ? portal_try(fn() => ops_one("SELECT name, mobile, phone FROM partner_contacts WHERE id = ? AND partner_id = ?",
+                                     [(int)$u['contact_id'], (int)$u['partner_id']]), null) : null;
+    return ['name' => (string)(($u['name'] ?? '') ?: ($pc['name'] ?? '')),
+            'phone' => (string)(($pc['mobile'] ?? '') ?: ($pc['phone'] ?? ''))];
+}
+// The office a request goes to: the one holding the contract, else the client's home branch.
+function portal_req_office($contract, $partnerId) {
+    $o = (int)($contract['branch_id'] ?? 0);
+    return $o ?: (int) ops_val("SELECT home_branch_id FROM business_partners WHERE id = ?", [(int)$partnerId]);
+}
+// The people told about a new request: the coordinators posted to that office; if the
+// office has no one with the Coordinator role, its coordinator-level people
+// (office_coordinators()). Never the whole company.
+function portal_request_recipients($officeId) {
+    $officeId = (int)$officeId;
+    if (!$officeId) return [];
+    $rows = ops_all("SELECT id, first_name, last_name, username, email, role, home_office_id FROM users
+                     WHERE is_active = 1 AND home_office_id = ? AND role = 'COORDINATOR' ORDER BY first_name, last_name, username", [$officeId]) ?: [];
+    return $rows ?: (function_exists('office_coordinators') ? office_coordinators($officeId) : []);
+}
+
+// The requests waiting on the signed-in staff member: not declined, no call yet, routed to
+// an office whose request recipients (portal_request_recipients()) include them.
+function portal_request_waiting_for_me() {
+    $me = function_exists('current_user') ? current_user() : null;
+    if (!$me || !portal_can_manage()) return [];
+    $rows = portal_try(fn() => ops_all(
+        "SELECT r.id, r.subject, COALESCE(r.office_id, p.home_branch_id) office FROM portal_requests r
+         LEFT JOIN business_partners p ON p.id = r.partner_id
+         WHERE r.status IN ('NEW','ACCEPTED') AND COALESCE(r.call_id,0) = 0
+           AND (r.office_id = ? OR (r.office_id IS NULL AND p.home_branch_id = ?))
+         ORDER BY r.id", [(int)($me['home_office_id'] ?? 0), (int)($me['home_office_id'] ?? 0)]), []) ?: [];
+    if (!$rows) return [];
+    $mine = in_array((int)$me['id'], array_map('intval', array_column(portal_request_recipients((int)$me['home_office_id']), 'id')), true);
+    return $mine ? $rows : [];
+}
+
 function portal_request_create($post) {
     $pid = portal_partner_id();
     $u = portal_user();
@@ -601,74 +724,89 @@ function portal_request_create($post) {
     // gives the user the sentence that tells them who to ask.)
     if (!pcan('request')) return 'Your access here does not include asking for new work. '
         . 'Ask your main contact at ' . portal_client_name() . ' to have it added.';
-    $subject = trim((string)($post['subject'] ?? ''));
-    $detail  = trim((string)($post['detail'] ?? ''));
-    if ($subject === '' || $detail === '') return 'Tell us what you need and where — a line each is enough.';
+    // Contract / order — one of this client's own open contracts, or none (new work).
+    $ct = null; $cid = (int)($post['contract_id'] ?? 0);
+    if ($cid) {
+        foreach (portal_req_contracts() as $c) if ((int)$c['id'] === $cid) $ct = $c;
+        if (!$ct) return 'Pick one of your own open contracts from the list.';
+    }
+    // What to inspect — the contract's own line, else an inspection type from the list.
+    $subject = ''; $lineId = 0; $itype = '';
+    $lines = $ct ? (portal_req_lines([$ct])[$cid] ?? []) : [];
+    if ($lines) {
+        $want = (int)($post['quote_line_id'] ?? 0);
+        foreach ($lines as $l) if ($l['id'] === $want) { $lineId = $want; $subject = $l['label']; }
+        if (!$lineId) return 'Pick what is to be inspected from your contract’s list.';
+    } else {
+        $itype = (string)($post['inspection_type'] ?? '');
+        $types = portal_req_types();
+        if ($itype === '' || !isset($types[$itype])) return 'Pick what is to be inspected from the list.';
+        $subject = (string)$types[$itype];
+    }
+    // Vendor — only this client's own vendors, or "Other vendor — type the name".
+    $vsel = (string)($post['vendor_id'] ?? ''); $vid = 0; $vother = '';
+    if ($vsel === 'OTHER') {
+        $vother = trim((string)($post['vendor_other'] ?? ''));
+        if ($vother === '') return 'Type the name of the other ' . Tl('vendor') . '.';
+    } elseif ((int)$vsel > 0 && in_array((int)$vsel, portal_req_vendor_ids(), true)) {
+        $vid = (int)$vsel;
+    } else return 'Pick the ' . Tl('vendor') . ' from the list, or choose “Other ' . Tl('vendor') . ' — type the name”.';
+    // Site — one of that vendor's own addresses (optional: a vendor may have none on record).
+    $sid = (int)($post['site_address_id'] ?? 0); $siteTxt = '';
+    if ($sid) {
+        $ok = false;
+        foreach ((portal_req_sites($vid ? [$vid] : [])[$vid] ?? []) as $s) if ($s['id'] === $sid) { $ok = true; $siteTxt = $s['label']; }
+        if (!$ok) return 'Pick the site from the ' . Tl('vendor') . '’s own addresses.';
+    }
+    $vname = $vid ? (string) ops_val("SELECT COALESCE(NULLIF(display_name,''), legal_name) FROM business_partners WHERE id = ?", [$vid]) : $vother;
+    // The date.
+    $wanted = substr(trim((string)($post['wanted_on'] ?? '')), 0, 10);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $wanted) || strtotime($wanted) === false) return 'Pick the date you want it inspected by.';
+    if ($wanted < date('Y-m-d')) return 'The date cannot be in the past.';
+    $detail = trim((string)($post['detail'] ?? ''));
+    $who = portal_req_contact();
+    $office = portal_req_office($ct, $pid);
+    $site = trim($vname . ($siteTxt !== '' ? ' — ' . $siteTxt : ''));
     db()->prepare("INSERT INTO portal_requests (partner_id,client_user_id,subject,detail,site,wanted_on,
-                   contact_name,contact_phone,status,created_at) VALUES (?,?,?,?,?,?,?,?,'NEW',?)")
-        ->execute([$pid, (int)$u['id'], substr($subject, 0, 255), $detail,
-                   substr(trim((string)($post['site'] ?? '')), 0, 255),
-                   (string)($post['wanted_on'] ?? ''),
-                   substr(trim((string)($post['contact_name'] ?? '')) ?: (string)$u['name'], 0, 150),
-                   substr(trim((string)($post['contact_phone'] ?? '')), 0, 60), date('c')]);
+                   contact_name,contact_phone,status,created_at,contract_id,quote_line_id,inspection_type,
+                   vendor_id,vendor_other,site_address_id,office_id) VALUES (?,?,?,?,?,?,?,?,'NEW',?,?,?,?,?,?,?,?)")
+        ->execute([$pid, (int)$u['id'], substr($subject, 0, 255), $detail, substr($site, 0, 255), $wanted,
+                   substr($who['name'], 0, 150), substr($who['phone'], 0, 60), date('c'),
+                   $ct ? $cid : null, $lineId ?: null, $itype, $vid ?: null, substr($vother, 0, 200), $sid ?: null, $office ?: null]);
     portal_log('REQUEST', $subject);
-    // Tell the desk. A request nobody sees is worse than no portal at all — the
-    // client believes they have asked, and nothing happens for a week.
-    $to = function_exists('coordinator_emails') ? coordinator_emails() : '';
+    // Tell the desk — ONLY the coordinators of the office holding the contract (else the
+    // client's home branch). It also waits in their "Your pending tasks" until arranged.
+    // An office with nobody to tell falls back to every coordinator, so it is never lost.
+    $to = implode(',', array_filter(array_column(portal_request_recipients($office), 'email')));
+    if ($to === '' && function_exists('coordinator_emails')) $to = coordinator_emails();
     if ($to !== '' && function_exists('ops_mail'))
         ops_mail($to, 'Inspection request from ' . portal_client_name(),
             "A client has asked for an inspection through the portal.\n\n"
-            . "From: " . $u['name'] . " (" . $u['email'] . ")\n"
-            . "Subject: " . $subject . "\n"
-            . "Site: " . ((string)($post['site'] ?? '') ?: '-') . "\n"
-            . "Wanted by: " . ((string)($post['wanted_on'] ?? '') ?: '-') . "\n\n"
-            . $detail
-            . "\n\nOpen the portal register to accept or decline it.\n\n" . app_name(),
+            . "From: " . $who['name'] . " (" . $u['email'] . ($who['phone'] !== '' ? ', ' . $who['phone'] : '') . ")\n"
+            . ($ct ? "Contract: " . $ct['contract_number'] . "\n" : "Contract: none — new work\n")
+            . "What: " . $subject . "\n"
+            . "Vendor / site: " . ($site !== '' ? $site : '-') . ($vother !== '' ? ' (not yet set up — please add this vendor)' : '') . "\n"
+            . "Wanted by: " . $wanted . "\n\n"
+            . ($detail !== '' ? $detail . "\n\n" : '')
+            . "Open the portal register to accept it — the inspection call form opens filled in.\n\n" . app_name(),
             '', 'portal');
     return '';
 }
 
 // Turn an accepted request into an actual inspection call, and link the two so
-// the client's ask and the resulting work are the same thread. Deliberately
-// minimal: it carries across only what the client gave us — who they are, what
-// and where, and when they wanted it — folded into the call's notes, and leaves
-// it OPEN so a coordinator sets scope, price, the executing office and who goes,
-// which are ours to decide. Idempotent: a request already linked to a call is
-// never converted twice. Returns [call_id, error].
+// the client's ask and the resulting work are the same thread. Idempotent: a
+// request already linked to a call is never converted twice.
+//  Owner, 6 Dec 2026 ("no ₹0 call"): nothing is inserted here any more. Returns
+//  [existing call id, error, address of the New inspection call form filled in from the
+//  request] — the form's own checks apply (unit rate above 0 and the rest), and the
+//  request is linked to the call when the form is saved (call_new_link_origin()).
 function portal_request_to_call($r) {
-    if (!$r) return [0, 'That request no longer exists.'];
-    if (!empty($r['call_id'])) return [(int)$r['call_id'], '']; // already raised — reuse it
-    if (!function_exists('ops_next_code')) return [0, 'The call register is not available on this install.'];
-    // DEF-FLOW-007 — the hold rule (D-12) on this door too. Every other door
-    // that raises new work for a client asks partner_trade_block(); this one did
-    // not, so a client on hold still got a work order through the portal. Asked
-    // HERE, in the write, so no caller can skip it; the request stays open.
+    if (!$r) return [0, 'That request no longer exists.', ''];
+    if (!empty($r['call_id'])) return [(int)$r['call_id'], '', '/call?id=' . (int)$r['call_id']]; // already raised — reuse it
     if (function_exists('partner_trade_block') && ($tb = partner_trade_block((int)($r['partner_id'] ?? 0))) !== '')
-        return [0, $tb];
-
-    // Fold everything the client told us into a readable brief on the call.
-    $lines = [];
-    if (trim((string)($r['subject'] ?? '')) !== '') $lines[] = trim((string)$r['subject']);
-    if (trim((string)($r['detail'] ?? '')) !== '')  $lines[] = trim((string)$r['detail']);
-    if (trim((string)($r['site'] ?? '')) !== '')    $lines[] = 'Site: ' . trim((string)$r['site']);
-    $contact = trim(($r['contact_name'] ?? '') . ' ' . ($r['contact_phone'] ?? ''));
-    if ($contact !== '') $lines[] = 'Client contact: ' . $contact;
-    $note = "Raised from a portal request.\n" . implode("\n", $lines);
-
-    //  Release 3 — the call number layout; a portal request belongs to the client's own branch.
-    $code = function_exists('call_code_next') ? call_code_next((int) ops_val("SELECT home_branch_id FROM business_partners WHERE id=?", [(int)$r['partner_id']]), (int)$r['partner_id']) : ops_next_code('calls', 'call_code', 'CALL');
-    try {
-        db()->prepare("INSERT INTO calls (call_code, client_id, call_received_date, inspection_required_date,
-                       notes, status, created_by, created_at) VALUES (?,?,?,?,?,'OPEN',?,?)")
-            ->execute([$code, (int)$r['partner_id'], date('Y-m-d'),
-                       (string)($r['wanted_on'] ?? ''), $note,
-                       function_exists('user_name') ? user_name(current_user()) : 'Portal', date('c')]);
-    } catch (Throwable $e) { return [0, 'The call could not be created: ' . $e->getMessage()]; }
-    $callId = (int)db()->lastInsertId();
-    if (function_exists('idems_log')) try { idems_log('call', $callId, 'FROM_PORTAL', ['reason' => 'request #' . $r['id']]); } catch (Throwable $e) {}
-    return [$callId, ''];
+        return [0, $tb, ''];
+    return [0, '', '/call-new?from_request=' . (int)$r['id']];
 }
-
 // ============================================================================
 //  Staff side — inviting a client, and answering requests
 // ============================================================================
@@ -887,8 +1025,15 @@ function portal_accept($token, $password, $confirm) {
 // the portal people register (portal_staff_partner_sql(), CP-021). Company-wide
 // roles see every request; a client with no home branch stays visible to all.
 // The Directory tile's "new requests" count asks this same function.
+//  Owner, 6 Dec 2026 — a request is answered by the office it was routed to (the office
+//  holding its contract, else the client's home branch: portal_requests.office_id); an older
+//  request with no office recorded follows the client's home branch as before.
+function portal_staff_request_sql() {
+    if (function_exists('is_master') && is_master()) return '1=1';
+    return function_exists('partner_office_sql') ? partner_office_sql('COALESCE(r.office_id, p.home_branch_id)') : '1=1';
+}
 function portal_requests_all($status = '') {
-    $w = "WHERE " . portal_staff_partner_sql('p');
+    $w = "WHERE " . portal_staff_request_sql();
     $a = [];
     if ($status !== '') { $w .= " AND r.status = ?"; $a[] = $status; }
     return portal_try(fn() => ops_all(
@@ -902,7 +1047,7 @@ function portal_requests_all($status = '') {
 function portal_staff_request($id) {
     return portal_try(fn() => ops_one(
         "SELECT r.* FROM portal_requests r LEFT JOIN business_partners p ON p.id = r.partner_id
-         WHERE r.id = ? AND " . portal_staff_partner_sql('p'), [(int)$id]), null) ?: null;
+         WHERE r.id = ? AND " . portal_staff_request_sql(), [(int)$id]), null) ?: null;
 }
 
 function portal_can_manage() { return is_master() || can('mod.portal.edit'); }
@@ -1280,7 +1425,12 @@ function portal_route($route, $method) {
                     redirect('/portal/request');
                 }
             }
-            portal_view('request', ['rows' => portal_requests_mine(), 'err' => $err]);
+            //  Owner, 6 Dec 2026 — drop-downs of this client's own data only.
+            $rqContracts = portal_req_contracts();
+            $rqVendors = portal_req_vendors();
+            portal_view('request', ['rows' => portal_requests_mine(), 'err' => $err, 'posted' => $method === 'POST' ? $_POST : [],
+                'contracts' => $rqContracts, 'lines' => portal_req_lines($rqContracts), 'types' => portal_req_types(),
+                'vendors' => $rqVendors, 'sites' => portal_req_sites(array_column($rqVendors, 'id')), 'who' => portal_req_contact()]);
             exit;
 
         // Connect K2b — the client posts a technical-manpower requirement to the
@@ -1860,14 +2010,22 @@ function ops_portal_admin($route, $method) {
                         ->execute([substr($reply, 0, 1000), user_name(current_user()), date('c'), (int)$r['id']]);
                     redirect('/portal-users');
                 }
-                [$callId, $err] = portal_request_to_call($r);
+                [$callId, $err, $formUrl] = portal_request_to_call($r);
                 // Refused (a client on hold, DEF-FLOW-007) or failed: nothing is
                 // recorded, so the request stays open to be answered again.
                 if ($err) { flash($err . ' The request is still open.', 'error'); redirect('/portal-users'); }
-                db()->prepare("UPDATE portal_requests SET status='CONVERTED', call_id=?, reply=?, handled_by=?, handled_at=? WHERE id=?")
-                    ->execute([$callId, substr($reply, 0, 1000), user_name(current_user()), date('c'), (int)$r['id']]);
-                flash('Request accepted and ' . Tl('call') . ' raised — complete the scheduling below.');
-                redirect('/call-edit?id=' . $callId);
+                if ($callId) {   // raised already — just record the answer
+                    db()->prepare("UPDATE portal_requests SET status='CONVERTED', reply=?, handled_by=?, handled_at=? WHERE id=?")
+                        ->execute([substr($reply !== '' ? $reply : (string)($r['reply'] ?? ''), 0, 1000), user_name(current_user()), date('c'), (int)$r['id']]);
+                    redirect('/call?id=' . $callId);
+                }
+                //  Owner, 6 Dec 2026 — no call is made here. The request is "Accepted — being
+                //  arranged" and the New inspection call form opens filled in from it; saving
+                //  that form makes the call and marks the request Arranged.
+                db()->prepare("UPDATE portal_requests SET status='ACCEPTED', reply=?, handled_by=?, handled_at=? WHERE id=?")
+                    ->execute([substr($reply !== '' ? $reply : (string)($r['reply'] ?? ''), 0, 1000), user_name(current_user()), date('c'), (int)$r['id']]);
+                flash('Request accepted. Complete the ' . Tl('call') . ' below and save it — the request is linked to it when you save.');
+                redirect($formUrl);
             }
             db()->prepare("UPDATE portal_requests SET status=?, reply=?, handled_by=?, handled_at=? WHERE id=?")
                 ->execute([$to, substr($reply, 0, 1000), user_name(current_user()), date('c'), (int)$r['id']]);

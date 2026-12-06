@@ -85,8 +85,9 @@ try {
     t_ok($cid === 0 && $err === partner_trade_block($held), 'portal_request_to_call() refuses a client on hold with the hold message');
     t_eq((int) ops_val("SELECT COUNT(*) FROM calls WHERE client_id=?", [$held]), 0, 'and creates nothing');
     db()->prepare("UPDATE business_partners SET hold_status='' WHERE id=?")->execute([$held]);
-    [$cid2, $err2] = portal_request_to_call($req);
-    t_ok($cid2 > 0 && $err2 === '', 'once the hold is cleared the same request raises its call');
+    [$cid2, $err2, $url2] = portal_request_to_call($req);
+    //  Owner, 6 Dec 2026 — it opens the New inspection call form filled in from the request (no ₹0 call made here).
+    t_ok($cid2 === 0 && $err2 === '' && $url2 === '/call-new?from_request=' . (int) $req['id'], 'once the hold is cleared the same request opens the call form, filled in');
 } finally {
     if ($own && db()->inTransaction()) db()->rollBack();
 }

@@ -90,6 +90,16 @@ guarded by `connect_enabled()`, so a staff-only / fresh install is unaffected.
   internal money/cost figures. Marketplace postings are scoped to the poster party
   (`cx_requirements_for_party`); an agency's bench and allocations are scoped to its
   org id.
+- **Owner, 6 Dec 2026 — the doors that make a call, and the client portal.** "Ask us for an inspection" is
+  drop-downs of the client's own data only: its own open contract / order (or "a new piece of work"); what to
+  inspect = that contract's own lines (else the inspection-type list); the vendor = only the vendors on this
+  client's own quotations (and their sites), contracts and past calls, plus **"Other vendor — type the name"**
+  (the coordinator sets it up); the site = that vendor's own addresses; the wanted-by date; an optional note.
+  Contact name and telephone come from the login. There is no executing office. The request goes only to the
+  coordinators of the office holding the contract (else the client's home branch). Every list is read with the
+  client from the session — a vendor, contract, line or site of another client typed into the post is refused.
+  Checked page by page: calls, a call and its deputations, reports, invoices, requests and the new lists show
+  only this client's data (guard rail `tests/test_call_doors_1206b.php`).
 
 ## Vendor portal
 - **Engine:** `lib/cvp.php`; screens `views/vendor/*`; logins in `vendor_users`.
