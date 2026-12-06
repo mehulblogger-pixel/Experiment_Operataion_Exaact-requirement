@@ -88,7 +88,10 @@ function opp_can_delete() { return is_master() || can('crm.deal.delete'); }
 //  attached, or raised off the deal's lead — count, so the page and the delete rule never disagree.
 function opp_commercial_links($o) {
     $id = (int)($o['id'] ?? 0); $out = [];
-    $q = function_exists('opp_quotes') ? count(opp_quotes($id)) : (int)ops_val("SELECT COUNT(*) FROM opportunity_quotes WHERE opportunity_id=?", [$id]);
+    //  Both kinds count: the quotations the page lists, and every explicit link (even one whose
+    //  quotation can no longer be read) — the larger of the two, so nothing linked is ever missed.
+    $q = max(function_exists('opp_quotes') ? count(opp_quotes($id)) : 0,
+             (int)ops_val("SELECT COUNT(*) FROM opportunity_quotes WHERE opportunity_id=?", [$id]));
     if ($q > 0) $out[] = $q . ' ' . ($q === 1 ? 'quotation' : 'quotations');
     try { $c = (int)ops_val("SELECT COUNT(*) FROM project_costings WHERE opportunity_id=?", [$id]); if ($c > 0) $out[] = $c . ' project costing' . ($c === 1 ? '' : 's'); } catch (Throwable $e) {}
     if ((int)($o['call_id'] ?? 0) > 0) $out[] = 'an order (' . Tl('call') . ')';
