@@ -1710,6 +1710,50 @@ function ops_contract_overrides($route, $method) {
 }
 
 // ---------------------------------------------------------------------------
+//  Owner, 6 Dec 2026 (G-h): "No GST is at all included anywhere." From that day a PO's value and
+//  the contract value rolled up from it are summed BEFORE GST (index.php). Values saved earlier
+//  may still carry GST. Finance gets this list to check them and correct each through the normal
+//  amendment (Edit contract on the contract page → two signatures). Nothing is changed here.
+//  A contract is listed when its PO lines carry GST (their totals differ from the amounts before
+//  GST) and either the contract value equals the POs' totals WITH GST, or a PO's own value does.
+//  Read-only; scoped like the contract register (the contract's branch, else its client's).
+// ---------------------------------------------------------------------------
+function contracts_value_may_include_gst() {
+    $base = "CASE WHEN COALESCE(li.base_amount,0)>0 THEN li.base_amount ELSE COALESCE(li.total_amount,0)-COALESCE(li.tax_amount,0) END";
+    try {
+        $pos = ops_all("SELECT o.id, o.po_number, o.contract_id, COALESCE(o.value,0) value,
+                               COALESCE(SUM($base),0) base_sum, COALESCE(SUM(COALESCE(li.total_amount,0)),0) gross_sum
+                          FROM partner_purchase_orders o JOIN po_line_items li ON li.purchase_order_id=o.id
+                         WHERE COALESCE(o.contract_id,0)>0 GROUP BY o.id, o.po_number, o.contract_id, o.value") ?: [];
+    } catch (Throwable $e) { return []; }
+    $by = [];
+    foreach ($pos as $p) $by[(int)$p['contract_id']][] = $p;
+    if (!$by) return [];
+    $near = fn($a, $b) => abs((float)$a - (float)$b) < 1.0;
+    $out = [];
+    foreach ($by as $cid => $list) {
+        $b = 0.0; $g = 0.0; $why = [];
+        foreach ($list as $p) {
+            $b += (float)$p['base_sum']; $g += (float)$p['gross_sum'];
+            if ((float)$p['gross_sum'] - (float)$p['base_sum'] >= 1.0 && $near($p['value'], $p['gross_sum']))
+                $why[] = 'order ' . ($p['po_number'] ?: '#' . $p['id']) . ' is worth ' . fmoney($p['value']) . ' — its lines with GST; before GST they come to ' . fmoney($p['base_sum']);
+        }
+        $c = ops_one("SELECT pc.id, pc.contract_number, pc.title, COALESCE(pc.value,0) value, pc.branch_id, pc.open_status,
+                             COALESCE(bp.display_name, bp.legal_name) client_name, bp.home_branch_id client_branch
+                        FROM partner_contracts pc LEFT JOIN business_partners bp ON bp.id=pc.partner_id WHERE pc.id=?", [$cid]);
+        if (!$c) continue;
+        if ($g - $b >= 1.0 && $near($c['value'], $g))
+            array_unshift($why, 'the contract value ' . fmoney($c['value']) . ' equals its orders\' totals with GST; before GST they come to ' . fmoney($b));
+        if (!$why) continue;
+        $off = ($c['branch_id'] ?? null) ?: (($c['client_branch'] ?? null) ?: null);
+        if (!is_master() && function_exists('scope_office_allows') && !scope_office_allows($off)) continue;
+        $out[] = $c + ['before_gst' => round($b, 2), 'with_gst' => round($g, 2), 'why' => $why, 'pos' => $list];
+    }
+    usort($out, fn($x, $y) => strcmp((string)$x['contract_number'], (string)$y['contract_number']));
+    return $out;
+}
+
+// ---------------------------------------------------------------------------
 //  Contract 360 — one screen that shows EVERYTHING about a contract: its
 //  commercial terms and opening trail, the quotation it came from, its purchase
 //  orders, every inspection call raised under it, the jobs on those calls, the

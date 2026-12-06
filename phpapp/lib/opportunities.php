@@ -1184,6 +1184,8 @@ function ops_contracts_to_register($method) {
         'deals' => $deals, 'quotes' => $quotes,
         'offices' => function_exists('offices_list') ? (offices_list() ?: []) : [],
         'ruleWords' => function_exists('contract_rule_sentence') ? contract_rule_sentence() : '',
+        //  Owner, 6 Dec 2026 (G-h): contracts whose value may include GST — to correct by amendment.
+        'gstRows' => function_exists('contracts_value_may_include_gst') ? contracts_value_may_include_gst() : [],
     ]);
     return true;
 }

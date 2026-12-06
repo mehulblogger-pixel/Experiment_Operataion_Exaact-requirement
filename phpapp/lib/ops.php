@@ -11502,6 +11502,13 @@ function ops_pending_tasks() {
     // contract (Finance / admin).
     if (function_exists('quotes_awaiting_contract_count') && (can('crm.contract.register') || is_master()))
         $add(quotes_awaiting_contract_count(), '📄', 'contracts to register', 'accepted quotes waiting for a contract number', '/quotes?mine=contract', 'warn');
+    //  Owner, 6 Dec 2026 (G-h): contracts whose value may still include GST — Finance checks and
+    //  corrects each by amendment (the list is on Accounts' own contract screen).
+    if (function_exists('contracts_value_may_include_gst') && (can('crm.contract.register') || is_master())) {
+        $gstN = 0; try { $gstN = count(contracts_value_may_include_gst()); } catch (Throwable $e) {}
+        $add($gstN, '₹', $gstN === 1 ? 'contract whose value may include GST' : 'contracts whose value may include GST',
+             'saved before the no-GST rule — check and correct by amendment', '/contracts-to-register#gst', 'warn', 'money');
+    }
     //  A contract opened, and nobody has raised its first work order: the coordinator's
     //  cue (it used to arrive by e-mail only). One contract → straight to its form.
     if (function_exists('contracts_awaiting_first_call') && (can('ops.call.create') || is_master())) {
@@ -11613,6 +11620,14 @@ function ops_pending_tasks() {
                 'for your information — open it to see what changed', $dcD ? dc_request_link($dcD[0]) : '/jobs', 'info', 'do'); }
     }
 
+    // ---- Owner, 6 Dec 2026 (d): leave marked on a day the engineer is already allocated — the
+    //      executing office's coordinator changes the engineer. One card per deputation; gone once
+    //      the engineer is changed for those days or the leave is taken off (read live).
+    if (function_exists('leave_clashes_for_me')) {
+        $lvC = []; try { $lvC = leave_clashes_for_me(); } catch (Throwable $e) {}
+        foreach ($lvC as $lc) $add(count($lc['dates']), '🏖', e(leave_clash_text($lc)),
+            'the leave was marked after the allocation — open the ' . Tl('job') . ' and use Change engineer', leave_clash_link($lc), 'bad', 'do');
+    }
     // ---- Owner, 5 Dec 2026: missed arrivals / departures waiting for MY decision ----
     if (function_exists('mp_waiting_for_me')) {
         $mpW = 0; try { $mpW = count(mp_waiting_for_me()); } catch (Throwable $e) {}

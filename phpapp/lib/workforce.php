@@ -725,6 +725,31 @@ function availability_can_set($inspId) {
     return $h === 0 || in_array($h, array_map('intval', (array)$s), true);
 }
 
+//  Mark one engineer's day kind for every day From … To … (owner, 6 Dec 2026: "mark On leave for
+//  a From … To … range in one go, in advance"; the same for the other day kinds). AVAILABLE and
+//  ON_JOB clear the mark (the system derives those); any other kind stores one row a day.
+//  A day already allocated is still marked; the clashes come back (leave_allocation_clashes()).
+//  The 366-day ceiling is a typing-slip guard, not a rule about leave.
+function availability_mark_days($inspectorId, $from, $to, $status, $note = '') {
+    $id = (int)$inspectorId;
+    $ok = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$d) && strtotime((string)$d) !== false;
+    if (!$ok($from) || !$ok($to)) return ['error' => 'Type the From and To dates.'];
+    if ($to < $from) return ['error' => 'The To date is before the From date.'];
+    $n = (int)round((strtotime($to) - strtotime($from)) / 86400) + 1;
+    if ($n > 366) return ['error' => 'That is ' . $n . ' days — a range can be at most a year. Check the dates.'];
+    if (!isset(avail_status_options()[$status])) $status = 'AVAILABLE';
+    $pdo = db(); $by = function_exists('user_name') ? user_name(current_user()) : '';
+    for ($i = 0; $i < $n; $i++) {
+        $d = date('Y-m-d', strtotime($from . ' +' . $i . ' day'));
+        $pdo->prepare("DELETE FROM inspector_day_status WHERE inspector_id=? AND day=?")->execute([$id, $d]);
+        if ($status !== 'AVAILABLE' && $status !== 'ON_JOB')
+            $pdo->prepare("INSERT INTO inspector_day_status (inspector_id,day,status,note,set_by,created_at) VALUES (?,?,?,?,?,?)")
+                ->execute([$id, $d, $status, (string)$note, $by, date('c')]);
+    }
+    $clashes = ($status === 'LEAVE' && function_exists('leave_allocation_clashes')) ? leave_allocation_clashes($id, $from, $to) : [];
+    return ['days' => $n, 'from' => $from, 'to' => $to, 'clashes' => $clashes];
+}
+
 // -------------------------------------------------------------------------
 //  Handler: set one inspector's status (AJAX / form post) + full board page
 // -------------------------------------------------------------------------
@@ -737,24 +762,32 @@ function ops_inspector_availability($method) {
         $status = $_POST['status'] ?? 'AVAILABLE';
         $note = trim($_POST['note'] ?? '');
         if (!isset(avail_status_options()[$status])) $status = 'AVAILABLE';
-        if ($id && !availability_can_set($id)) {
-            if (!empty($_POST['ajax'])) { header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => 'Another office\'s ' . Tl('engineer') . ' — their own office sets their day.']); return true; }
-            flash('Another office\'s ' . Tl('engineer') . ' — their own office sets their day.', 'error');
-            redirect('/availability?day=' . urlencode($day));
-        }
+        $ajax = !empty($_POST['ajax']);
+        //  Owner, 6 Dec 2026: a From … To … range in one go (in advance) — the range form sends
+        //  from / to; the per-person select sends the board's day only.
+        $from = trim((string)($_POST['from'] ?? '')) ?: $day;
+        $to   = trim((string)($_POST['to'] ?? '')) ?: $from;
+        $back = '/availability?day=' . urlencode($day) . (!empty($_POST['range']) ? '#rcRange' : '');
+        $fail = function ($msg) use ($ajax, $back) {
+            if ($ajax) { header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => $msg]); return true; }
+            flash($msg, 'error'); redirect($back);
+        };
+        if ($id && !availability_can_set($id)) return $fail('Another office\'s ' . Tl('engineer') . ' — their own office sets their day.');
+        if (!empty($_POST['range']) && !$id) return $fail('Pick the ' . Tl('engineer') . '.');
+        $res = ['days' => 0, 'clashes' => []];
         if ($id) {
-            $pdo = db();
-            // AVAILABLE / ON_JOB clear the manual override (system derives these);
-            // any other status stores an explicit row.
-            $pdo->prepare("DELETE FROM inspector_day_status WHERE inspector_id=? AND day=?")->execute([$id, $day]);
-            if ($status !== 'AVAILABLE' && $status !== 'ON_JOB') {
-                $pdo->prepare("INSERT INTO inspector_day_status (inspector_id,day,status,note,set_by,created_at) VALUES (?,?,?,?,?,?)")
-                    ->execute([$id, $day, $status, $note, user_name(current_user()), date('c')]);
-            }
+            $res = availability_mark_days($id, $from, $to, $status, $note);
+            if (!empty($res['error'])) return $fail($res['error']);
         }
-        if (!empty($_POST['ajax'])) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'status' => $status, 'label' => avail_label($status)]); return true; }
-        flash('Availability updated.');
-        redirect('/availability?day=' . urlencode($day));
+        $warn = '';
+        if ($res['clashes']) $warn = 'Saved — but ' . implode('; ', array_map('leave_clash_text', $res['clashes']))
+            . '. It stays in "Your pending tasks" for the coordinator of the executing office until the ' . Tl('engineer') . ' is changed or the leave is taken off.';
+        if ($ajax) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'status' => $status, 'label' => avail_label($status), 'warn' => $warn]); return true; }
+        $who = $id ? (string)(ops_val("SELECT name FROM inspectors WHERE id=?", [$id]) ?: '') : '';
+        $span = $res['days'] > 1 ? fdate($res['from']) . ' to ' . fdate($res['to']) . ' (' . $res['days'] . ' days)' : fdate($res['from'] ?? $from);
+        flash($id ? ($status === 'AVAILABLE' ? 'Marks cleared for ' : avail_label($status) . ' saved for ') . $who . ', ' . $span . '.' : 'Availability updated.');
+        if ($warn !== '') flash($warn, 'warning');
+        redirect($back);
     }
     res_office_default();   // B3 — own office first for a manager with the other-offices right
     $offices = availability_scope_offices();
@@ -873,6 +906,7 @@ function ops_inspector_availability($method) {
         'qualOpts' => function_exists('rc_qual_options') ? rc_qual_options($quals) : ['skills' => [], 'certs' => []],
         'windows' => $windows, 'canAlloc' => $canAlloc, 'allocPerson' => $allocPerson, 'allocCalls' => $allocCalls,
         'scopeOffices' => function_exists('rc_office_options') ? rc_office_options($offices) : offices_list(),
+        'markFor' => (int)($_GET['mark'] ?? 0),   // owner, 6 Dec 2026 — "Several days" on a card opens the range form for that person
     ]);
     return true;
 }

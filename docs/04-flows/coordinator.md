@@ -395,3 +395,15 @@ The three resource screens are in the Operations-home look, with one tab strip: 
   approved by …"; it counts in the timesheet, marked. The deputation cannot be closed while one is
   waiting. Nobody approves their own. Coordinators see the requests on the deputation but do not
   decide them.
+
+## Owner, 6 Dec 2026 — leave for a range, half day, contracts with GST
+- **Leave for several days, in advance.** Availability → **Mark leave or another day for several days — From … To …**
+  (or **Several days** on a person's card in Everyone): pick the engineer, On leave (or Half day, Training, In office,
+  Work from home, On travel; Available takes the marks off), From, To, an optional note → **Save for these days**.
+  Only your own office's people are offered.
+- **Leave on a day already allocated.** The leave is saved and the message names the deputation. Until you change
+  the engineer for those days (open the deputation → Plan & changes → **Change engineer**) or the leave is taken off,
+  "JOB-… — Ravi on leave on 10 Dec 2026, change the engineer" stays in **Your pending tasks** and at the top of
+  **Today's priorities** on your Home.
+- **Half day.** An engineer marked Half day can be booked only up to the half-day hours (Settings → "Hours on the
+  half day", or the person's own figure on their login). Type the hours a day on the allocation; a full day is refused.

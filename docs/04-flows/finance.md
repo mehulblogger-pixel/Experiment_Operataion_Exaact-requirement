@@ -89,3 +89,12 @@ check before adding a second one. The playbook lower down no longer repeats a "R
 button. You are not offered a link to the deal or the lead the quotation came from — Accounts may
 not open the sales pipeline, so the reference is shown as plain text and Back goes to the quotation
 register. Same right as before (`crm.contract.register`), same approval afterwards.
+
+### Owner, 6 Dec 2026 — leave for a range, half day, contracts with GST
+
+**Contracts to register** now ends with **Contracts whose value may include GST**: contracts saved before the
+no-GST rule whose value (or one of whose client POs' values) equals the PO lines' totals WITH GST. Each row
+shows the value now, the value before GST and why it is listed. **Open & correct** opens the contract; correct the
+value with **Edit contract** — on an open contract that is an amendment with a reason and the usual signatures.
+Nothing is changed by itself. "Your pending tasks" shows how many are waiting. Same right as before
+(`crm.contract.register`).
