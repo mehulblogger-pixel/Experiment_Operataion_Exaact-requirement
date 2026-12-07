@@ -143,7 +143,7 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   **Master Admin** reopens it, with a reason. `/inter-office-credit` (the credit table and
 >   the calls behind each amount) opens for `data.credit`, `finance.reconcile` or Master
 >   Admin (`credit_page_can()`), each office seeing its own offices' rows; the invoicing
->   screen's **Revenue** column shows only to `can_see_revenue()`. No new permission.** **Since 4 Dec 2026 (owner, deputation changes)** the "Plan & changes" card
+>   screen's **Revenue** column shows only to `can_see_revenue()`. No new permission.** **Owner, 7 Dec 2026 — My site work:** a desk login linked to a team record that can be sent to site sees its own site work (My jobs, My vouchers, My reports) in a "My site work" menu group and a Home card — its OWN records only, as those screens already allow; no new permission. **Since 4 Dec 2026 (owner, deputation changes)** the "Plan & changes" card
 >   (`/dep-change`, `lib/depchange.php`): **extend, suspend / resume, end early** and
 >   **instructing an extra engineer** belong to the **contracting office** —
 >   `dc_can_contract()` = the right that closes / coordinates deputations (`ops.job.close` or

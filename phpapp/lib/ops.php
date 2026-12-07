@@ -805,6 +805,47 @@ function is_inspector() { return user_role() === 'INSPECTOR'; }
 // Head — and replaced their whole menu with My jobs / My vouchers: no Sales, no
 // Money, nothing they were hired to do. A custom role built on Inspector still
 // counts (user_role() reads the role's base).
+//  Owner, 7 Dec 2026 — a person in any desk role (Manager, Coordinator, …) whose login is linked to a
+//  team record that can be sent to site (field, or back office who can be deputed — never "never sent
+//  to site") also gets their own site work: a "My site work" group in the menu and, when they have
+//  work, a "Your site work" card on Home. Their own menu and Home stay as they are. Grants nothing:
+//  My jobs and My vouchers already show only that person's own records.
+function site_work_person($u = null) {
+    $u = $u ?: (function_exists('current_user') ? current_user() : null);
+    if (!$u || is_field_inspector()) return false;
+    $iid = (int)($u['inspector_id'] ?? 0); if ($iid <= 0) return false;
+    static $memo = [];
+    if (!array_key_exists($iid, $memo)) {
+        $i = ops_one("SELECT status, team_role FROM inspectors WHERE id=?", [$iid]);
+        $memo[$iid] = $i && strtoupper((string)($i['status'] ?? 'ACTIVE')) === 'ACTIVE' && team_role_deputable($i['team_role'] ?? 'FIELD');
+    }
+    return $memo[$iid];
+}
+//  The person's own open assignments from today on (for the Home card): [job rows], earliest first.
+function site_work_upcoming($limit = 5) {
+    $iid = (int)(current_user()['inspector_id'] ?? 0); if ($iid <= 0) return [];
+    $today = date('Y-m-d');
+    return ops_all("SELECT j.id, j.job_code, j.inspection_start_date, j.inspection_end_date, j.scheduled_date, c.call_code,
+            COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client FROM jobs j LEFT JOIN calls c ON c.id=j.call_id
+            LEFT JOIN business_partners bp ON bp.id=c.client_id
+            WHERE j.inspector_id=? AND COALESCE(j.closed_flag,0)=0 AND " . (function_exists('opk_job_live_sql') ? opk_job_live_sql('j') : "COALESCE(j.stage,'')<>'CANCELLED'") . "
+              AND COALESCE(NULLIF(j.inspection_end_date,''), j.scheduled_date, '9999') >= ?
+            ORDER BY COALESCE(NULLIF(j.inspection_start_date,''), j.scheduled_date) LIMIT " . (int)$limit, [$iid, $today]) ?: [];
+}
+//  The Home card (home screens only).
+function site_work_card() {
+    if (!site_work_person()) return '';
+    $path = rtrim((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'), '/');
+    if (!in_array($path, ['', '/dashboard', '/home', '/my-work'], true)) return '';
+    $rows = site_work_upcoming(5); if (!$rows) return '';
+    $h = '<div class="panel sw-card"><div class="sw-hd"><h3 style="margin:0">Your site work</h3><a class="btn small secondary" href="/my-jobs">My ' . e(Tlp('job')) . '</a></div><ul class="sw-list">';
+    foreach ($rows as $r) {
+        $a = (string)($r['inspection_start_date'] ?: $r['scheduled_date']); $b = (string)($r['inspection_end_date'] ?: $a);
+        $h .= '<li><a href="/job?id=' . (int)$r['id'] . '"><b>' . e($r['job_code']) . '</b></a> · ' . e((string)$r['client'] ?: '—')
+            . ' <span class="muted">· ' . e(fdate($a)) . ($b !== '' && $b !== $a ? ' – ' . e(fdate($b)) : '') . ($r['call_code'] ? ' · ' . e(Tl('call')) . ' ' . e($r['call_code']) : '') . '</span></li>';
+    }
+    return $h . '</ul></div>';
+}
 function is_field_inspector() {
     return in_array(user_role(), ['INSPECTOR', 'SR_INSPECTOR'], true);
 }

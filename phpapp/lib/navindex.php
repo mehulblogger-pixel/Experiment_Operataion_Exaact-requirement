@@ -73,6 +73,11 @@ function ops_nav_index($fresh = false) {
         }
         $add('My ' . $thp('voucher'), '/vouchers', 'My work', '🧾', 'Your field expenses.');
     }
+    //  Owner, 7 Dec 2026 — a desk person who can also be sent to site: their own site work.
+    if (!$isInsp && $fx('site_work_person') && site_work_person()) {
+        $add('My ' . $thp('job'), '/my-jobs', 'My site work', '🗂', 'Your own site assignments.');
+        $add('My ' . $thp('voucher'), '/vouchers', 'My site work', '🧾', 'Your own expenses.');
+    }
     // Batch 2 (owner, 17 Nov 2026): every individual raises their own expense
     // voucher — a desk login linked to a team-member record finds it here even
     // without the Vouchers module (the list then shows only their own, plus any

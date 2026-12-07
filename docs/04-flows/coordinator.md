@@ -124,6 +124,11 @@ and may counter it.
   no permission or status is added; the register's own gate and branch scope are unchanged.
 - **At invoicing** the invoicing list and the deputation's Money tab show the invoice value, the
   credit to the executing office and (for people who see revenue) the revenue left.
+- **Owner, 7 Dec 2026 — My site work.** Anyone whose login is linked to a team record that can be sent
+  to site (field, or back office who can be deputed — any role: a Manager, a Coordinator…) gets a
+  "My site work" group in the left menu (My jobs, My vouchers / Expenses, My reports if they may see
+  reports) and, when they have an assignment from today on, a "Your site work" card on Home. Their own
+  menu and Home stay as they are; site check-in already appears for them on the day.
 - **Owner, 7 Dec 2026 — extra engineer.** When your office does the work and needs an extra engineer,
   press **Ask for an extra engineer**, pick the person, the dates and why. The contracting office sees
   the name and presses Agree — the person is added and e-mailed the call details; nothing more to do.

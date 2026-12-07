@@ -129,6 +129,14 @@
         <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">🧾</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
         <?php if (function_exists('custom_forms_nav')) custom_forms_nav('My work'); ?>
       <?php else: ?>
+        <?php //  Owner, 7 Dec 2026 — a desk person who can also be sent to site sees their own site work. ?>
+        <?php if (function_exists('site_work_person') && site_work_person()): ?>
+          <div class="s-group" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px">My site work</div>
+          <a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🗂</span><span>My <?= e(Tlp('job')) ?></span></a>
+          <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">🧾</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
+          <?php if (can('mod.idems.view')): ?><a class="s-item<?= $navOn(['documents','document','document-edit','document-fill']) ?>" href="/documents"><span class="s-ic">📄</span><span>My <?= e(Tlp('report')) ?></span></a><?php endif; ?>
+          <div style="height:1px;background:var(--border);margin:6px 12px"></div>
+        <?php endif; ?>
         <?php // Every area below is a flat link to its Home (a page that lays out
               //  the area's screens as tiles), not a folding accordion. Visibility
               //  and the highlight route-set both come from lib/areas.php, so the
@@ -559,6 +567,7 @@
           // Renders to nothing for anyone who is not a field engineer. ?>
     <?php if (function_exists('punch_bar')) echo punch_bar(); ?>
     <main class="container">
+    <?php if (function_exists('site_work_card')) echo site_work_card(); ?>
 <?php // A role that has been told to use two-step sign-in but has not set it up
       // is nudged on every screen. Not locked out — an inspector who cannot reach
       // Monday's jobs because of a security setting will simply stop using the app. ?>
