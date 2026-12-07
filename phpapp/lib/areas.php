@@ -710,6 +710,7 @@ function route_doors() {
         'sbu-pl'              => function () { return can('data.profitability') || (function_exists('can_see_salary') && can_see_salary()) || (function_exists('is_admin_level') && is_admin_level()); },
         'sales-visit'         => $f('sv_can_log'),                               // lib/sitevisit.php
         'site-visits'         => $f('sv_can_open'),
+        'asset-register'      => $f('asset_can_view'),                           // lib/assets.php (owner, 7 Dec 2026: ticks)
         'ai-forms'            => $c('settings.manage'),                          // lib/ai_formgen.php
         'adspro'              => $f('ads_can_view'),                             // lib/adspro.php (read-only for lead viewers)
         'revenue-reconciliation' => function () { return (function_exists('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || (function_exists('is_master') && is_master()); },

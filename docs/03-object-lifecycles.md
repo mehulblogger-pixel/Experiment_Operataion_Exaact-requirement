@@ -498,6 +498,15 @@ No new status. Code: `lib/specialdays.php`.
   Settings or the quotation later never alters a call or deputation already made. Every change is
   in History (`SPECIAL_DAY_RATES`).
 
+## Asset issue (`asset_issues.status`) — owner, 7 Dec 2026
+
+`ISSUED` → `RETURNED` | `LOST` | `DAMAGED` (Return / write off, unchanged) · `ISSUED` → **`CANCELLED`** (new, owner's
+answer 7 Dec 2026: "Cancel with reason"). Cancel is for a line entered by mistake; it needs a reason (at least a few
+words), records who and when (`cancelled_by`, `cancelled_on`, `cancel_reason`), is written to History, and the line
+stays in the register shown as *Cancelled (entered by mistake)*. Only an `ISSUED` line can be cancelled; nothing
+leaves `CANCELLED`. Who: the tick "Issue, acknowledge, return and cancel assets" (`assets.manage`). There is no
+delete: the old hidden `/asset-issue-delete` (no button, erased the row) is removed.
+
 ## Job
 
 The real job lifecycle is driven by **`closed_flag`** (`ops.php:163`) +

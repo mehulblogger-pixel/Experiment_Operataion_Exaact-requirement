@@ -261,6 +261,11 @@ $BASELINE = [
     // "Close a visit day" tick, asked only inside Jobs routes behind the Operations gate (Category B).
     // Same answer for a master as before (is_coordinator_level() was true for a master).
     'hiring_can_edit', 'hiring_can_view', 'job_dayactions_can',
+    // Owner, 7 Dec 2026 (marketing site visits). sv_can_log / sv_can_open / sv_can_see_all answer who may
+    // record and read site visits; they are asked only inside /sales-visit and /site-visits, whose handler
+    // first refuses without the Sales licence, and for tiles in the Sales area, which is licence-gated
+    // (ops_area_licence_ok) — Category B. A new screen, so there is no "before" to differ from.
+    'sv_can_log', 'sv_can_open', 'sv_can_see_all',
 ];
 $unclassified = array_values(array_diff($open, $BASELINE));
 t_ok(!$unclassified,

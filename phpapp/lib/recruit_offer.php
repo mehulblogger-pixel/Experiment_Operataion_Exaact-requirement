@@ -595,7 +595,7 @@ function ops_candidate_offer($route, $method) {
             }
         }
         elseif ($do === 'submit') { [$ok, $m] = offer_submit((int)($_POST['offer_id'] ?? 0), (string)($_POST['margin_note'] ?? '')); flash($m, $ok ? 'success' : 'error'); }
-        elseif ($do === 'approve') { ops_require(is_admin_level(), 'Only a manager can approve an offer.'); [$ok, $m] = offer_approve((int)($_POST['offer_id'] ?? 0)); flash($m, $ok ? 'success' : 'error'); }
+        elseif ($do === 'approve') { ops_require(is_master() || can('hiring.offer.approve'), 'Approving an offer needs the "Approve a job offer" tick (Who can do what).'); [$ok, $m] = offer_approve((int)($_POST['offer_id'] ?? 0)); flash($m, $ok ? 'success' : 'error'); }
         elseif ($do === 'issue') { [$ok, $m] = offer_issue((int)($_POST['offer_id'] ?? 0)); flash($m, $ok ? 'success' : 'error'); }
         elseif ($do === 'accept') { [$ok, $m] = offer_accept((int)($_POST['offer_id'] ?? 0)); flash($m, $ok ? 'success' : 'error'); }
         elseif ($do === 'decline') { [$ok, $m] = offer_decline((int)($_POST['offer_id'] ?? 0), $_POST['reason'] ?? ''); flash($m, $ok ? 'success' : 'error'); }
@@ -619,7 +619,7 @@ function recruit_offer_panel($cand) {
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $cur = _off_cur();
     $can = hiring_can_edit();
-    $canApprove = function_exists('is_admin_level') && is_admin_level();
+    $canApprove = is_master() || can('hiring.offer.approve');   // owner, 7 Dec 2026: a tick, not the job title
     $seeSal = function_exists('can_see_salary') ? can_see_salary() : $can;
     $sal = sal_current($cid); $hrds = hrd_list($cid); $offer = offer_current($cid);
     $comp = sal_components();

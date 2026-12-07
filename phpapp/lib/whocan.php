@@ -186,7 +186,7 @@ function whocan_fine_home() {
     return [
         'ops.call.create' => 'calls', 'ops.call.hold' => 'calls', 'ops.job.dayactions' => 'jobs',
         'ops.job.allocate' => 'jobs', 'ops.job.close' => 'jobs',
-        'hiring.admin' => 'hiring', 'hiring.material_change.propose' => 'hiring',
+        'hiring.admin' => 'hiring', 'hiring.offer.approve' => 'hiring', 'hiring.material_change.propose' => 'hiring',
         'idems.type.manage' => 'idems', 'idems.timestamp.edit' => 'idems', 'idems.template.approve' => 'idems',
         'person.iddoc.view' => 'identity', 'person.iddoc.manage' => 'identity',
         'master.manage' => 'masters',

@@ -1,5 +1,5 @@
 <?php
-  $stPill = ['ISSUED'=>'p-warn','RETURNED'=>'p-ok','LOST'=>'p-bad','DAMAGED'=>'p-bad'];
+  $stPill = ['ISSUED'=>'p-warn','RETURNED'=>'p-ok','LOST'=>'p-bad','DAMAGED'=>'p-bad','CANCELLED'=>'p-mut'];
   $selPerson = null;
   foreach ($people as $p) if ((int)$p['id'] === (int)$fPerson) $selPerson = $p;
 ?>
@@ -127,7 +127,8 @@
             <?php elseif ($issued): ?><span class="pill p-warn">not yet</span>
             <?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td><span class="pill <?= $stPill[$r['status']] ?? 'p-mut' ?>"><?= e($statuses[$r['status']] ?? $r['status']) ?></span>
-          <?php if (!$issued && $r['returned_on']): ?><div class="muted" style="font-size:12px"><?= e($r['returned_on']) ?></div><?php endif; ?></td>
+          <?php if (!$issued && $r['returned_on']): ?><div class="muted" style="font-size:12px"><?= e($r['returned_on']) ?></div><?php endif; ?>
+          <?php if (($r['status'] ?? '') === 'CANCELLED'): ?><div class="muted" style="font-size:12px">by <?= e((string)($r['cancelled_by'] ?? '')) ?> · <?= e(substr((string)($r['cancelled_on'] ?? ''), 0, 10)) ?> — <?= e((string)($r['cancel_reason'] ?? '')) ?></div><?php endif; ?></td>
         <?php if ($canManage): ?>
         <td style="min-width:230px">
           <?php if ($issued): ?>
@@ -148,6 +149,12 @@
                 <select class="form-control" style="width:110px" name="condition_returned"><option value="">condition…</option><?php foreach ($conditions as $k=>$v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select>
                 <input class="form-control" style="width:150px" name="return_note" placeholder="note">
                 <button class="btn small" type="submit">Save</button></form></details>
+            <details style="margin-top:4px"><summary class="btn small secondary">Cancel (entered by mistake)</summary>
+              <form method="post" action="/asset-issue-cancel" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">
+                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="person" value="<?= (int)$fPerson ?>">
+                <input class="form-control" style="width:220px" name="reason" required minlength="5" maxlength="400" placeholder="Why — e.g. entered against the wrong person">
+                <button class="btn small" type="submit">Cancel this record</button></form>
+              <p class="muted" style="font-size:12px;margin:4px 0 0">The line stays in the register, marked Cancelled, with your name and reason.</p></details>
           <?php else: ?><span class="muted">closed</span><?php endif; ?>
         </td>
         <?php endif; ?>

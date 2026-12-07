@@ -214,6 +214,12 @@ const PERMISSIONS = [
     // appoint a Recruitment Manager who configures their hiring product without
     // any system-wide administrator powers.
     'hiring.admin'    => 'Configure the recruitment module',
+    //  Owner, 7 Dec 2026 — approving an offer where no approval chain is set was any manager title;
+    //  the asset register (view; issue / acknowledge / return / cancel) was any coordinator or manager.
+    //  Each is now a tick, given on day one to exactly those people.
+    'hiring.offer.approve' => 'Approve a job offer (when no approval chain is set)',
+    'assets.view'     => 'See the asset issuance register',
+    'assets.manage'   => 'Issue, acknowledge, return and cancel assets',
     //  GATE 2 · C46 — propose a change to an ALREADY-APPROVED requirement.
     //
     //  Held apart from hiring.admin and from ordinary editing on purpose: raising
@@ -302,14 +308,14 @@ const PERMISSIONS = [
 function permission_groups() {
     return [
         'Dashboards & sensitive figures' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability'],
-        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.job.dayactions','ops.call.hold','workforce.availability','workforce.report.approve'],
+        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.job.dayactions','ops.call.hold','assets.view','assets.manage','workforce.availability','workforce.report.approve'],
         'Inspection documentation (IDEMS)' => ['idems.finalize','idems.type.manage','idems.timestamp.edit','idems.audit.view'],
         'Money'                          => ['finance.reconcile','data.customer_money'],
         'Marketing & Sales (CRM)'        => ['crm.quote.create','crm.quote.approve','crm.quote.send','crm.followup.manage','crm.contract.register','crm.template.manage',
                                              'crm.sales.see_all','crm.targets.set','crm.deal.view','crm.deal.edit','crm.pipeline.manage',
                                              'crm.lead.export','crm.deal.export','crm.quote.export','crm.settings.manage','crm.deal.add_customer','crm.deal.delete'],
         'Project costing'                => ['costing.view','costing.prepare','costing.heads.manage'],
-        'Recruitment'                    => ['hiring.admin','hiring.material_change.propose','hiring.review.clear'],
+        'Recruitment'                    => ['hiring.admin','hiring.offer.approve','hiring.material_change.propose','hiring.review.clear'],
         'Identity documents (personal data)' => ['person.iddoc.view','person.iddoc.manage'],
         'Complaints & appeals'           => ['complaints.decide','capa.close','ncr.close'],
         'Administration'                 => ['master.manage','users.manage.branch','users.manage.global','org.hierarchy.view','settings.manage'],
@@ -417,13 +423,13 @@ function permission_nav_groups() {
                                       'crm.sales.see_all','crm.targets.set','crm.deal.view','crm.deal.edit','crm.pipeline.manage',
                                       'crm.lead.export','crm.deal.export','crm.quote.export','crm.settings.manage','crm.deal.add_customer','crm.deal.delete',
                                       'costing.view','costing.prepare','costing.heads.manage'],
-        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.job.dayactions','ops.call.hold','workforce.availability','workforce.report.approve'],
+        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.job.dayactions','ops.call.hold','assets.view','assets.manage','workforce.availability','workforce.report.approve'],
         //  R-14, second half. module_groups() gave recruitment its own heading on
         //  the ROLE screen, but this map feeds the PER-USER screen and was not
         //  touched — so these three landed in "Other" and the module stayed under
         //  Operations. A business UAT screenshot of Edit user > Permissions showed
         //  exactly that. One name, one place, on both screens.
-        'Recruitment'             => ['hiring.admin','hiring.material_change.propose','hiring.review.clear'],
+        'Recruitment'             => ['hiring.admin','hiring.offer.approve','hiring.material_change.propose','hiring.review.clear'],
         'Reporting'               => ['idems.finalize','idems.type.manage','idems.timestamp.edit','idems.template.approve'],
         'Money'                   => ['data.credit','data.revenue','data.salary','data.profitability','finance.reconcile','data.customer_money'],
         'Quality & Accreditation' => ['idems.audit.view','person.iddoc.view','person.iddoc.manage','complaints.decide','capa.close','ncr.close'],
@@ -521,6 +527,9 @@ function perm_label($key, $fallback = '') {
         'ops.job.close'          => 'Close ' . Tlp('job'),
         'ops.call.hold'          => 'Hold, resume or cancel ' . Tlp('call'),
         'ops.job.dayactions'     => 'Close a visit day (no inspection, advance, expense line)',
+        'hiring.offer.approve'   => 'Approve a job offer',
+        'assets.view'            => 'See the asset issuance register',
+        'assets.manage'          => 'Issue, acknowledge, return and cancel assets',
         'workforce.availability' => 'Manage the ' . Tl('engineer') . ' availability board',
     ];
     return $m[$key] ?? ($fallback !== '' ? $fallback : (PERMISSIONS[$key] ?? $key));
@@ -564,6 +573,9 @@ function perm_help($key) {
             'ops.job.close'    => 'Close a ' . $job . ' — record days & expenses and lock it. Who: coordinators (and the assigned ' . $eng . ' for their own ' . $job . ').',
             'ops.call.hold'    => 'Put a ' . $call . ' on hold, resume it or cancel it — with a reason; everyone on it is told. Who: coordinators and assistant managers of the office that holds the contract, and the Master Admin, who may give it to anyone else (owner, 6 Dec 2026).',
             'ops.job.dayactions' => 'On a ' . $job . ': close a visit day, mark a day "No inspection" (with a reason), record that the client\'s advance came in, and delete an expense line. An ' . $eng . ' always closes their own day without this tick. Who: coordinators, assistant managers and every manager role (owner, 7 Dec 2026).',
+            'hiring.offer.approve' => 'Approve a job offer when no approval chain is set for offers (Admin → Approvals). Where a chain is set, the people in the chain approve. Who: every manager role (owner, 7 Dec 2026).',
+            'assets.view'      => 'Open the asset issuance register — stamps, diaries, safety gear and devices given to staff. Who: coordinators, assistant managers and every manager role.',
+            'assets.manage'    => 'Issue an asset, record its acknowledgement and return, or cancel a wrong entry with a reason (the record is kept). Who: coordinators, assistant managers and every manager role.',
             'workforce.availability'   => 'Manage the ' . $eng . ' availability board (who is free when). Who: coordinators and resourcing.',
             'workforce.report.approve' => 'Approve ' . $rep . 's as the reporting manager. Who: managers who sign off their ' . $eng . 's’ work.',
             // --- Reporting (IDEMS) ---
@@ -1547,22 +1559,22 @@ function role_defaults_base($role) {
             //  Manager's (and the Master Admin's, who may give it to anyone) — not the company Admin's.
             return ['perms' => array_values(array_diff($all, ['ops.call.hold'])), 'offices' => 'ALL', 'sbus' => 'ALL'];
         case 'BUSINESS_DIRECTOR':
-            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','org.hierarchy.view','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'ALL'];
+            return ['perms' => ['assets.view','assets.manage','hiring.offer.approve','ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','org.hierarchy.view','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'ALL'];
         case 'SBU_HEAD':
-            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','workforce.report.approve','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'OWN'];
+            return ['perms' => ['assets.view','assets.manage','hiring.offer.approve','ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','workforce.report.approve','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'OWN'];
         case 'BRANCH_MANAGER':
-            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','master.manage','users.manage.branch','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
+            return ['perms' => ['assets.view','assets.manage','hiring.offer.approve','ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','master.manage','users.manage.branch','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'BRANCH_APP_MANAGER':
             // The Branch Application Manager is the only role that may edit locked timestamps.
-            return ['perms' => ['ops.job.dayactions','dash.operations','dash.utilization','users.manage.branch','master.manage','org.hierarchy.view','idems.type.manage','idems.timestamp.edit','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
+            return ['perms' => ['assets.view','assets.manage','hiring.offer.approve','ops.job.dayactions','dash.operations','dash.utilization','users.manage.branch','master.manage','org.hierarchy.view','idems.type.manage','idems.timestamp.edit','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'OPERATION_MANAGER':
             // "manager under the branch manager" — may see contract profitability
-            return ['perms' => ['ops.job.dayactions','dash.operations','dash.utilization','data.revenue','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','idems.finalize'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['assets.view','assets.manage','hiring.offer.approve','ops.job.dayactions','dash.operations','dash.utilization','data.revenue','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','idems.finalize'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'ASST_MANAGER':
-            return ['perms' => ['ops.job.dayactions','dash.operations','ops.call.create','ops.job.allocate','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['assets.view','assets.manage','ops.job.dayactions','dash.operations','ops.call.create','ops.job.allocate','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'COORDINATOR':
             // per decision: Operations + read-only revenue (financial section visible, but no salary/profit)
-            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','data.credit','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['assets.view','assets.manage','ops.job.dayactions','dash.operations','dash.financial','data.credit','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'BUSINESS_DEV_MANAGER': case 'KEY_ACCOUNTS_MANAGER':
             return ['perms' => ['dash.operations','dash.financial','data.credit','crm.quote.create','crm.quote.send','crm.followup.manage'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'MARKETING_MANAGER':
@@ -1646,6 +1658,10 @@ function access_owner_grants() {
                                          'roles' => array_merge(MGMT_ROLES, ['ASST_MANAGER', 'COORDINATOR'])],
         //  Recruitment actions (move a candidate, requisitions, interviews, offers, documents):
         //  every coordinator-level role that can open Recruitment at all.
+        //  Approve a job offer (no chain set): every manager title. Asset register: coordinator level.
+        'OFFER-APPROVE-TICK-2026-12-07' => ['perms' => ['hiring.offer.approve'], 'roles' => MGMT_ROLES],
+        'ASSETS-TICKS-2026-12-07'       => ['perms' => ['assets.view', 'assets.manage'],
+                                            'roles' => array_merge(MGMT_ROLES, ['ASST_MANAGER', 'COORDINATOR'])],
         'HIRING-EDIT-TICK-2026-12-07' => ['perms' => ['mod.hiring.view', 'mod.hiring.add', 'mod.hiring.edit'],
                                           'roles' => array_merge(MGMT_ROLES, ['ASST_MANAGER', 'COORDINATOR']),
                                           'rule'  => fn($h) => $h('mod.hiring.view')],

@@ -36,6 +36,8 @@ const ASSET_STATUS = [
     'RETURNED' => 'Returned',
     'LOST'     => 'Lost',
     'DAMAGED'  => 'Damaged / written off',
+    //  Owner, 7 Dec 2026: a wrong entry is cancelled with a reason — never deleted. The line stays.
+    'CANCELLED' => 'Cancelled (entered by mistake)',
 ];
 const ASSET_CONDITIONS = ['NEW' => 'New', 'GOOD' => 'Good', 'USED' => 'Used', 'DAMAGED' => 'Damaged'];
 
@@ -43,8 +45,10 @@ function asset_types()      { return lk_options_or('asset_type', ASSET_TYPES); }
 // Gear issued to field engineers is part of Operations: a company that has not
 // bought Operations has no engineers to issue it to (owner, test book ONB-041).
 function asset_ops_on()     { return !function_exists('licence_enabled') || licence_enabled('operations'); }
-function asset_can_view()   { return asset_ops_on() && (is_coordinator_level() || is_master()); }
-function asset_can_manage() { return asset_ops_on() && (is_coordinator_level() || is_master()); }
+//  Owner, 7 Dec 2026 — ticks, not the job title: "See the asset issuance register" and "Issue, acknowledge,
+//  return and cancel assets" (given on day one to every coordinator-level role, who had it before).
+function asset_can_view()   { return asset_ops_on() && (is_master() || can('assets.view') || can('assets.manage')); }
+function asset_can_manage() { return asset_ops_on() && (is_master() || can('assets.manage')); }
 
 function assets_migrate() {
     static $doneAt = -1; if ($doneAt === db_epoch()) return; $doneAt = db_epoch();
@@ -62,6 +66,25 @@ function assets_migrate() {
         condition_returned VARCHAR(20) DEFAULT '', return_note VARCHAR(400) DEFAULT '',
         status VARCHAR(20) DEFAULT 'ISSUED', notes VARCHAR(400) DEFAULT '',
         created_by VARCHAR(150) DEFAULT '', created_at VARCHAR(30) DEFAULT '')");
+    if (function_exists('ensure_column')) {
+        ensure_column('asset_issues', 'cancelled_on', "VARCHAR(30) DEFAULT ''");
+        ensure_column('asset_issues', 'cancelled_by', "VARCHAR(150) DEFAULT ''");
+        ensure_column('asset_issues', 'cancel_reason', "VARCHAR(400) DEFAULT ''");
+    }
+}
+//  Cancel a wrong entry (owner, 7 Dec 2026): only an ISSUED line, only with a reason; the line stays,
+//  marked Cancelled, with who / when / why, and is written to the History. Returns '' or the refusal.
+function asset_cancel($id, $reason) {
+    $a = asset_row((int) $id); if (!$a) return 'That asset record was not found.';
+    if (($a['status'] ?? '') !== 'ISSUED') return 'Only an asset still shown as issued can be cancelled — this one is already ' . strtolower((string) (ASSET_STATUS[$a['status']] ?? $a['status'])) . '.';
+    $reason = mb_substr(trim((string) $reason), 0, 400);
+    if (mb_strlen($reason) < 5) return 'Write why it is cancelled (e.g. "entered against the wrong person").';
+    $u = function_exists('current_user') ? current_user() : null; $by = $u ? user_name($u) : 'system';
+    db()->prepare("UPDATE asset_issues SET status='CANCELLED', cancelled_on=?, cancelled_by=?, cancel_reason=? WHERE id=? AND status='ISSUED'")
+        ->execute([date('c'), $by, $reason, (int) $a['id']]);
+    if (function_exists('idems_log')) { try { idems_log('asset', (int) $a['id'], 'ASSET_CANCELLED', ['reason' => $reason, 'old' => 'ISSUED', 'new' => 'CANCELLED']); } catch (Throwable $e) {} }
+    if (function_exists('act_log')) { try { act_log('', 0, 'NOTE', 'Asset record cancelled — ' . ($a['asset_name'] ?: $a['asset_type']) . ': ' . $reason, ['auto' => 1]); } catch (Throwable $e) {} }
+    return '';
 }
 
 function asset_missing_table(Throwable $e) {
@@ -228,11 +251,13 @@ function ops_assets($route, $method) {
         flash($err !== '' ? $err : 'Return recorded.', $err !== '' ? 'error' : 'success');
         redirect('/asset-register' . (!empty($_POST['person']) ? '?person=' . (int)$_POST['person'] : ''));
     }
-    if ($route === 'asset-issue-delete' && $method === 'POST') {
-        ops_require(is_admin_level() || is_master(), 'Only an administrator can delete an asset record.');
-        $a = asset_row((int)($_POST['id'] ?? 0));
-        if ($a) { db()->prepare("DELETE FROM asset_issues WHERE id=?")->execute([(int)$a['id']]); flash('Asset record removed.'); }
-        redirect('/asset-register');
+    //  Owner, 7 Dec 2026 — nothing is deleted: the old hidden delete is gone; a wrong entry is cancelled
+    //  with a reason and stays in the register.
+    if ($route === 'asset-issue-cancel' && $method === 'POST') {
+        ops_require(asset_can_manage(), 'Cancelling an asset record needs the "Issue, acknowledge, return and cancel assets" tick.');
+        $err = asset_cancel((int)($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
+        flash($err !== '' ? $err : 'Asset record cancelled — it stays in the register, marked Cancelled, with your reason.', $err !== '' ? 'error' : 'success');
+        redirect('/asset-register' . (!empty($_POST['person']) ? '?person=' . (int)$_POST['person'] : ''));
     }
 
     // The register.
