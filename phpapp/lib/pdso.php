@@ -730,33 +730,72 @@ function pdso_qa_checks($doc, $fields = null, $data = null) {
 // ---------------------------------------------------------------------------
 //  Read helpers for surfaces (list of deputations = deputation-type jobs).
 // ---------------------------------------------------------------------------
+//  The end date a deputation runs to — the date Change dates / Extend moves.
+function pdso_end_sql($a = 'j') { return "COALESCE(NULLIF($a.schedule_end_date,''), NULLIF($a.inspection_end_date,''), $a.scheduled_date)"; }
+//  A long-term deputation is a Resident / site posting — a job or a call of that type, and
+//  nothing else. Owner, 5 Dec 2026 (Q4) put the job page on this rule; the Projects list now
+//  asks the same thing (7 Dec 2026): a status on an ordinary inspection (Suspend writes one,
+//  dc_status_event()) no longer makes a man-day inspection look like a deputation.
+function pdso_type_sql($j = 'j', $c = 'c') { return "($c.inspection_type='DEPUTATION' OR $j.job_type='DEPUTATION')"; }
+//  The window choices of "Ending within" — viewing choices, not business rules.
+function pdso_ending_windows() { return [7 => '7 days', 15 => '15 days', 30 => '30 days', 60 => '60 days']; }
+
 function pdso_deputations($filter = []) {
-    // A deputation is a job of the DEPUTATION type or one carrying a lifecycle
-    // status. Reuses the existing jobs register; adds nothing to it. Names are
-    // resolved from the existing inspector + client masters (not re-stored).
-    $w = ["(j.dep_status<>'' OR c.inspection_type='DEPUTATION' OR j.job_type='DEPUTATION')"]; $a = [];
+    // Reuses the existing jobs register; adds nothing to it. Names are resolved from the
+    // existing inspector, client, office and discipline masters (not re-stored).
+    $end = pdso_end_sql('j');
+    $w = [pdso_type_sql()]; $a = [];
     if (!empty($filter['status'])) { $w[] = "j.dep_status=?"; $a[] = $filter['status']; }
     if (!empty($filter['inspector_id'])) { $w[] = "j.inspector_id=?"; $a[] = (int)$filter['inspector_id']; }
-    if (!empty($filter['open'])) { $w[] = "COALESCE(NULLIF(j.dep_status,''),'') NOT IN ('CLOSED','CANCELLED','DEMOBILIZED')"; }
-    //  DEF-OPS-037 (branch batch B3, owner 16 Nov 2026) — the deputation register
-    //  and its dashboard listed every branch's deputations. A deputation is a job,
-    //  so it follows the work-order rule (call_office_clause()): the office that
-    //  carries it out or the office that contracted it; a person with no branch
-    //  sees none; company-wide roles and runs with nobody signed in are unscoped.
+    if (!empty($filter['client_id'])) { $w[] = "c.client_id=?"; $a[] = (int)$filter['client_id']; }
+    if (!empty($filter['trade_id'])) { $w[] = "i.trade_id=?"; $a[] = (int)$filter['trade_id']; }
+    if (!empty($filter['office_id'])) {
+        $w[] = "COALESCE(j.executing_office_id, c.executing_office_id, c.ibo_office_id)=?"; $a[] = (int)$filter['office_id'];
+    }
+    $openSql = "COALESCE(j.closed_flag,0)=0 AND COALESCE(NULLIF(j.dep_status,''),'') NOT IN ('CLOSED','CANCELLED','DEMOBILIZED')";
+    if (!empty($filter['open'])) $w[] = $openSql;
+    if (!empty($filter['ending'])) {
+        $w[] = $openSql; $w[] = "$end BETWEEN ? AND ?";
+        $a[] = date('Y-m-d'); $a[] = date('Y-m-d', strtotime('+' . (int)$filter['ending'] . ' days'));
+    }
+    if (!empty($filter['overdue'])) { $w[] = $openSql; $w[] = "COALESCE($end,'')<>'' AND $end < ?"; $a[] = date('Y-m-d'); }
+    if (!empty($filter['from'])) { $w[] = "COALESCE($end,'9999-12-31') >= ?"; $a[] = (string)$filter['from']; }
+    if (!empty($filter['to']))   { $w[] = "COALESCE(j.inspection_start_date,'') <= ?"; $a[] = (string)$filter['to']; }
+    if (!empty($filter['q'])) {
+        $like = '%' . str_replace(['%', '_'], ['\%', '\_'], (string)$filter['q']) . '%';
+        $w[] = "(j.job_code LIKE ? OR c.call_code LIKE ? OR i.name LIKE ? OR bp.display_name LIKE ? OR bp.legal_name LIKE ? OR j.dep_site LIKE ?)";
+        array_push($a, $like, $like, $like, $like, $like, $like);
+    }
+    //  DEF-OPS-037 (branch batch B3, owner 16 Nov 2026) — a deputation is a job, so it follows
+    //  the work-order rule (call_office_clause()): the office that carries it out or the office
+    //  that contracted it; a person with no branch sees none; company-wide roles and runs with
+    //  nobody signed in are unscoped.
     if (function_exists('call_office_clause')) {
         [$sw, $sa] = call_office_clause('COALESCE(j.executing_office_id, c.executing_office_id, c.ibo_office_id)',
                                         'COALESCE(j.contracting_office_id, c.contracting_office_id, c.ibo_office_id)');
         $w[] = $sw; $a = array_merge($a, $sa);
     }
-    $sql = "SELECT j.*, c.client_id, c.inspection_type, c.call_code,
-                   i.name AS person_name,
-                   COALESCE(NULLIF(bp.display_name,''), bp.legal_name) AS client_name
+    $sql = "SELECT j.*, c.client_id, c.inspection_type, c.call_code, c.id AS call_id_ref,
+                   i.name AS person_name, i.trade_id AS person_trade_id,
+                   COALESCE(NULLIF(bp.display_name,''), bp.legal_name) AS client_name,
+                   COALESCE(j.executing_office_id, c.executing_office_id, c.ibo_office_id) AS run_office_id,
+                   o.name AS office_name, $end AS end_date
             FROM jobs j
             LEFT JOIN calls c ON c.id=j.call_id
             LEFT JOIN inspectors i ON i.id=j.inspector_id
             LEFT JOIN business_partners bp ON bp.id=c.client_id
-            WHERE " . implode(' AND ', $w) . " ORDER BY j.id DESC";
-    try { return ops_all($sql, $a) ?: []; } catch (Throwable $e) { return []; }
+            LEFT JOIN offices o ON o.id=COALESCE(j.executing_office_id, c.executing_office_id, c.ibo_office_id)
+            WHERE " . implode(' AND ', $w) . " ORDER BY CASE WHEN $openSql THEN 0 ELSE 1 END, COALESCE($end,'9999-12-31'), j.id DESC";
+    try { $rows = ops_all($sql, $a) ?: []; } catch (Throwable $e) { return []; }
+    $trades = function_exists('trade_options') ? trade_options() : [];
+    $today = strtotime(date('Y-m-d'));
+    foreach ($rows as &$r) {
+        $r['discipline'] = (string)($trades[(int)($r['person_trade_id'] ?? 0)] ?? '');
+        $r['is_open'] = (int)($r['closed_flag'] ?? 0) === 0 && !in_array((string)($r['dep_status'] ?? ''), ['CLOSED','CANCELLED','DEMOBILIZED'], true);
+        $r['days_left'] = ($r['end_date'] ?? '') !== '' ? (int)round((strtotime((string)$r['end_date']) - $today) / 86400) : null;
+    }
+    unset($r);
+    return $rows;
 }
 
 // ---------------------------------------------------------------------------
@@ -782,7 +821,7 @@ function pdso_portal_deputations($clientId, array $siteIds = []) {
     return ops_all("SELECT j.id, j.job_code, j.dep_status, j.dep_site,
                         j.inspection_start_date, j.inspection_end_date, i.name AS person_name
                     FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN inspectors i ON i.id=j.inspector_id
-                    WHERE c.client_id=? AND (j.dep_status<>'' OR c.inspection_type='DEPUTATION' OR j.job_type='DEPUTATION')
+                    WHERE c.client_id=? AND (c.inspection_type='DEPUTATION' OR j.job_type='DEPUTATION')
                       AND " . pdso_portal_site_sql($siteIds, 'c') . "
                     ORDER BY j.id DESC", [$clientId]) ?: [];
 }
@@ -957,21 +996,75 @@ function ops_pdso($route, $method) {
     ops_require(pdso_enabled(), 'The Deputation service is not active for this installation. Switch it on under Settings → Service scope.');
     ops_require(pdso_can_view(), 'You do not have access to deputation.');
     pdso_migrate();
-    $status = (string)($_GET['status'] ?? '');
-    $rows = pdso_deputations($status !== '' ? ['status' => $status] : []);
-    // Client list for the manpower-plan add form (reuse the app's own helper).
+    //  Owner, 7 Dec 2026 — the Operations "Projects" tab. Filters are viewing choices; the last
+    //  "Ending within" a person used is remembered for them.
+    $g = fn($k) => trim((string)($_GET[$k] ?? ''));
+    $f = ['status' => $g('status'), 'client_id' => (int)$g('client'), 'inspector_id' => (int)$g('person'),
+          'trade_id' => (int)$g('discipline'), 'office_id' => (int)$g('office'), 'q' => substr($g('q'), 0, 80),
+          'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $g('from')) ? $g('from') : '',
+          'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $g('to')) ? $g('to') : '',
+          'show' => in_array($g('show'), ['open', 'ending', 'ended', 'all'], true) ? $g('show') : 'open'];
+    $win = (int)$g('within');
+    if (!isset(pdso_ending_windows()[$win])) $win = (int)($_SESSION['dep_within'] ?? 30);
+    if (!isset(pdso_ending_windows()[$win])) $win = 30;
+    $_SESSION['dep_within'] = $win;
+    $q = $f;
+    if ($f['show'] === 'open') $q['open'] = 1;
+    if ($f['show'] === 'ending') $q['ending'] = $win;
+    if ($f['show'] === 'ended') $q['overdue'] = 1;
+    $rows = pdso_deputations($q);
+    //  The four counts are of the open deputations in view, whatever the chip.
+    $all = pdso_deputations(['open' => 1] + array_intersect_key($q, array_flip(['client_id', 'inspector_id', 'trade_id', 'office_id', 'q'])));
+    $cnt = ['open' => count($all), 'ending' => 0, 'ended' => 0];
+    foreach ($all as $r) {
+        if ($r['days_left'] !== null && $r['days_left'] >= 0 && $r['days_left'] <= $win) $cnt['ending']++;
+        if ($r['days_left'] !== null && $r['days_left'] < 0) $cnt['ended']++;
+    }
+    $relief = function_exists('dep_relief_open_rows') ? dep_relief_open_rows() : [];
+    if (($_GET['export'] ?? '') === 'csv') return pdso_export_csv($rows);
+    // Client list for the filters and the manpower-plan add form (reuse the app's own helper).
     $clientsForPlan = [];
     if (function_exists('clients_list')) {
         foreach (clients_list() as $c)
             $clientsForPlan[] = ['id' => (int)$c['id'], 'name' => ($c['display_name'] ?? '') !== '' ? $c['display_name'] : ($c['legal_name'] ?? '')];
     }
+    $people = []; foreach ($all as $r) if ((int)$r['inspector_id']) $people[(int)$r['inspector_id']] = (string)$r['person_name'];
+    foreach ($rows as $r) if ((int)$r['inspector_id']) $people[(int)$r['inspector_id']] = (string)$r['person_name'];
+    asort($people);
+    $offices = function_exists('scope_offices') && is_array(scope_offices()) && scope_offices()
+        ? (ops_all("SELECT id, name FROM offices WHERE id IN (" . implode(',', array_map('intval', scope_offices())) . ") ORDER BY name") ?: [])
+        : (ops_all("SELECT id, name FROM offices WHERE COALESCE(is_active,1)=1 ORDER BY name") ?: []);
     view('ops/deputations', [
         'd'             => pdso_dashboard(),
         'rows'          => $rows,
+        'cnt'           => $cnt,
+        'f'             => $f,
+        'win'           => $win,
+        'relief'        => $relief,
+        'people'        => $people,
+        'offices'       => $offices,
+        'trades'        => function_exists('trade_options') ? trade_options() : [],
         'statuses'      => pdso_statuses(),
-        'status'        => $status,
+        'status'        => $f['status'],
         'manpower'      => pdso_manpower(0, null),
         'clientsForPlan'=> $clientsForPlan,
+        'canAct'        => function_exists('can') && can('mod.jobs.edit'),
     ]);
+    return true;
+}
+//  Download (Excel): what is on screen, with a guard against spreadsheet formulas.
+function pdso_export_csv(array $rows) {
+    $cell = function ($v) { $v = (string)$v; return ($v !== '' && strpos('=+-@', $v[0]) !== false) ? "'" . $v : $v; };
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="project-deputations-' . date('Y-m-d') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, ['Deputation', 'Call', 'Client', 'Site', 'Person', 'Discipline', 'From', 'To', 'Days left', 'Office', 'Status']);
+    $st = pdso_statuses();
+    foreach ($rows as $r) fputcsv($out, array_map($cell, [
+        $r['job_code'], $r['call_code'], $r['client_name'], $r['dep_site'], $r['person_name'], $r['discipline'],
+        $r['inspection_start_date'], $r['end_date'], $r['days_left'] === null ? '' : $r['days_left'], $r['office_name'],
+        $r['is_open'] ? ($st[$r['dep_status']] ?? ($r['dep_status'] ?: 'Open')) : 'Closed']));
+    fclose($out);
     return true;
 }

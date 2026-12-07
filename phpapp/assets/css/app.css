@@ -3256,3 +3256,27 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
   .sv-reg .sv-tbl td{display:block;border:0;padding:3px 0}
   .sv-reg .sv-tbl td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 }
+
+/* Owner, 7 Dec 2026 — Operations → Projects (long-term deputations) + person leaving. */
+.dp-reg .dp-h{font-size:15px;font-weight:700;margin:0 0 10px}
+.dp-reg .dp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.dp-reg .dp-chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--card)}
+.dp-reg .dp-chip b{margin-left:4px}
+.dp-reg .dp-chip.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.dp-reg .dp-tbl td{vertical-align:top}
+.dp-reg .dp-act{white-space:nowrap}
+.dp-reg .dp-act .btn{margin:0 4px 4px 0}
+.dp-reg .dp-foot{margin-top:8px}
+.dr-panel .dr-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:end}
+.dr-panel .dr-row{border-top:1px solid var(--border);padding:10px 0}
+.dr-panel .dr-row:first-of-type{border-top:0}
+.dr-panel .dr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dr-panel .dr-acts form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (max-width:640px){
+  .dp-reg .dp-tbl{min-width:0;width:100%}
+  .dp-reg .dp-tbl thead{display:none}
+  .dp-reg .dp-tbl tr{display:block;border-bottom:1px solid var(--border);padding:10px 0}
+  .dp-reg .dp-tbl td{display:block;border:0;padding:3px 0}
+  .dp-reg .dp-tbl td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .dp-reg .dp-act{white-space:normal}
+}

@@ -73,6 +73,11 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
   <section class="rc-col today">
     <div class="rc-head"><h2>Today</h2><span class="sub">needs action</span></div>
     <?php $rtAnyToday = ($rd['counts']['today'] ?? 0) > 0; ?>
+    <?php // Owner, 7 Dec 2026: a person leaving a long-term deputation reaches Recruitment only
+          // after the deputation's manager approved the replacement (lib/deprelief.php).
+      if (!empty($rd['t_dep_repl'])): $rtGrp('🔄', 'Deputation replacements — approved, to recruit', count($rd['t_dep_repl']));
+      foreach ($rd['t_dep_repl'] as $r) $rtRow('/hiring-request?id=' . (int)$r['hiring_request_id'], ($r['req_no'] ?: 'Replacement') . ' · ' . ($r['job_title'] ?: ''),
+             trim(($r['client_name'] ?? '') . ' · ' . ($r['leaving_name'] ? $r['leaving_name'] . ' leaving ' . date('d M', strtotime((string)$r['last_day'])) : ''), ' ·'), ['approved', 'p-ok']); endif; ?>
     <?php if (!empty($rd['t_reqs'])): $rtGrp('📋', TP('requisition') . ' to work', count($rd['t_reqs']));
       foreach ($rd['t_reqs'] as $r) {
         //  PHASE 5 — the APPROVED number, not the original ask. A requirement for
@@ -97,11 +102,6 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
     <?php if (!empty($rd['t_followups'])): $rtGrp('🔔', 'Follow-ups (no movement 7d+)', count($rd['t_followups']));
       foreach ($rd['t_followups'] as $r) $rtRow('/candidate?id=' . (int)$r['id'], $r['nm'] ?: $r['cand_code'],
              ($r['designation'] ?: '') . ' · since ' . $rtFdate($r['since']), ['stalled', 'p-mut']); endif; ?>
-    <?php if (!empty($rd['t_expiring'])): $rtGrp('⏳', 'Deployments ending ≤30d', count($rd['t_expiring']));
-      foreach ($rd['t_expiring'] as $r) { $dt = $rtDays($r['endd']);
-        $rtRow('/job?id=' . (int)$r['id'], ($r['inspector'] ?: $r['job_code']),
-             ($r['client'] ? $r['client'] . ' · ' : '') . 'ends ' . $rtFdate($r['endd']),
-             [$dt !== null ? $dt . 'd' : '—', $dt !== null && $dt <= 7 ? 'p-bad' : 'p-warn']); } endif; ?>
     <?php if (!$rtAnyToday): ?><div class="rc-empty">Nothing outstanding today — a clean desk.</div><?php endif; ?>
   </section>
 
@@ -116,10 +116,6 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
     <?php if (!empty($rd['r_reqs'])): $rtGrp('⚠️', TP('requisition') . ' at risk (14d+, no pipeline)', count($rd['r_reqs']));
       foreach ($rd['r_reqs'] as $r) $rtRow('/requisition?id=' . (int)$r['id'], $r['req_code'] . ' · ' . $rtDesig($r['designation']),
              ($r['office'] ?: '') . ' · ' . (int)$r['cands'] . ' candidate' . ((int)$r['cands'] === 1 ? '' : 's'), ['aging', 'p-bad']); endif; ?>
-    <?php if (!empty($rd['r_urgent'])): $rtGrp('🚨', 'Deployment ending ≤7d', count($rd['r_urgent']));
-      foreach ($rd['r_urgent'] as $r) { $dt = $rtDays($r['endd']);
-        $rtRow('/job?id=' . (int)$r['id'], ($r['inspector'] ?: $r['job_code']), 'ends ' . $rtFdate($r['endd']),
-             [$dt !== null ? $dt . 'd' : '—', 'p-bad']); } endif; ?>
     <?php if (!empty($rd['r_certs'])): $rtGrp('📜', 'Certificates expiring ≤30d', count($rd['r_certs']));
       foreach ($rd['r_certs'] as $r) $rtRow('/competence', ($r['inspector'] ?: '—'), $r['cert'] . ' · ' . $rtFdate($r['valid_to']), ['expiring', 'p-warn']); endif; ?>
     <?php if (!empty($rd['r_dormant'])): $rtGrp('💤', 'Candidates dormant (14d+)', count($rd['r_dormant']));
@@ -134,13 +130,8 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
     <?php $anyOpp = ($rd['counts']['opps'] ?? 0) > 0; ?>
     <?php if (!empty($rd['o_available'])): $rtGrp('🟢', 'Available now — ready to deploy', count($rd['o_available']));
       foreach ($rd['o_available'] as $r) $rtRow('/availability', $r['name'] ?: '—', $r['designation'] ?: '', ['free', 'p-ok']); endif; ?>
-    <?php if (!empty($rd['o_freeing'])): $rtGrp('📆', 'Freeing up ≤14d', count($rd['o_freeing']));
-      foreach ($rd['o_freeing'] as $r) $rtRow('/job?id=' . (int)$r['id'], $r['inspector'] ?: $r['job_code'], 'frees ' . $rtFdate($r['endd']), null); endif; ?>
     <?php if (!empty($rd['o_match'])): $rtGrp('🎯', 'Dormant candidates match an open role', count($rd['o_match']));
       foreach ($rd['o_match'] as $r) $rtRow('/candidate?id=' . (int)$r['id'], $r['nm'] ?: $r['cand_code'], $r['designation'] ?: '', ['re-engage', 'p-info']); endif; ?>
-    <?php if (!empty($rd['o_extensions'])): $rtGrp('🔁', 'Assignments up for extension', count($rd['o_extensions']));
-      foreach ($rd['o_extensions'] as $r) $rtRow('/job?id=' . (int)$r['id'], $r['inspector'] ?: $r['job_code'],
-             ($r['client'] ? $r['client'] . ' · ' : '') . 'ends ' . $rtFdate($r['endd']), ['extend?', 'p-info']); endif; ?>
     <?php if (!$anyOpp): ?><div class="rc-empty">No idle capacity or dormant matches right now.</div><?php endif; ?>
   </section>
 

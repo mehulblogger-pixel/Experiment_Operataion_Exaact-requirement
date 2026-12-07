@@ -122,6 +122,10 @@ function ops_nav_index($fresh = false) {
         if ($fx('contract_is_signer') && contract_is_signer())
             $add('Contract openings', '/contract-openings', $A, '✍', 'Endorse / approve won orders so they open to operations.');
         if ($fx('can_manage_availability') && can_manage_availability()) $add(($fx('TH') ? TH('engineer') : 'Engineer') . ' availability', '/availability', $A, '🟢', 'Daily availability board — a tab of the scheduling board.');
+        //  Owner, 7 Dec 2026 — the Operations "Projects" tab: every long-term deputation (Resident /
+        //  site posting) with client, person, discipline, from, to, days left, and who is leaving.
+        if ($fx('pdso_enabled') && pdso_enabled() && $fx('pdso_can_view') && pdso_can_view())
+            $add('Project deputations', '/deputations', $A, '🏗️', 'Long-term deputations — client, person, discipline, from, to, ending soon, and anyone leaving.');
         if ($can('mod.reconcile.view')) $add('Attendance reconciliation', '/attendance-recon', $A, '✅', 'Entry / exit vs billed.');
         if ($fx('timesheet_can') && timesheet_can()) $add('Timesheet', '/timesheet', $A, '⏱️', 'Hours logged against jobs.');
         if ($can('mod.vouchers.view')) $add($thp('voucher'), '/vouchers', $A, '🧾', 'Field expenses raised against a job.');

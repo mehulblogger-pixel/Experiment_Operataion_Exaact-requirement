@@ -30,12 +30,13 @@ $tile = function ($key) use ($byKey) { return count($byKey[$key]['items'] ?? [])
       : 'Everything waiting on your decision, in one place.', 'lock', $right); ?>
 
   <?php if ($waiting): ?>
-  <div class="sxw-kp" style="--n:<?= min(5, 1 + count(array_filter(['quotes', 'costings', 'gates', 'lead_reassign'], fn($k) => isset($byKey[$k])))) ?>">
+  <div class="sxw-kp" style="--n:<?= min(5, 1 + count(array_filter(['quotes', 'costings', 'gates', 'lead_reassign', 'dep_relief'], fn($k) => isset($byKey[$k])))) ?>">
     <?php sxw_kpi('warn', 'lock', 'Waiting on you', 'Waiting on you', (string)$waiting, $quoteSum > 0 ? fmoney_short($quoteSum) . ' of ' . Tlp('quote') . ' before GST' : 'across every queue');
           if (isset($byKey['quotes'])) sxw_kpi('info', 'file', 'Quotations', THP('quote'), (string)$tile('quotes'), 'at your level', '#ap-quotes');
           if (isset($byKey['costings'])) sxw_kpi('info', 'calc', 'Costings', 'Costings', (string)$tile('costings'), 'waiting on you', '#ap-costings');
           if (isset($byKey['gates'])) sxw_kpi('teal', 'brief', 'Deal stage moves', 'Deal stage moves', (string)$tile('gates'), 'held for approval', '#ap-gates');
-          if (isset($byKey['lead_reassign'])) sxw_kpi('grey', 'user', 'Lead hand-overs', 'Lead hand-overs', (string)$tile('lead_reassign'), 'reassignment requests', '#ap-lead_reassign'); ?>
+          if (isset($byKey['lead_reassign'])) sxw_kpi('grey', 'user', 'Lead hand-overs', 'Lead hand-overs', (string)$tile('lead_reassign'), 'reassignment requests', '#ap-lead_reassign');
+          if (isset($byKey['dep_relief'])) sxw_kpi('warn', 'user', 'Deputation replacements', 'Deputation replacements', (string)$tile('dep_relief'), 'waiting for your OK', '#ap-dep_relief'); ?>
   </div>
   <?php endif; ?>
 
@@ -71,6 +72,16 @@ foreach ($sections as $sec):
                   <input class="form-control" id="lrn-<?= (int)$row['req'] ?>" name="note" placeholder="Note (required to reject)" maxlength="500">
                   <button class="btn small" name="decision" value="approve">Approve</button>
                   <button class="btn small secondary" name="decision" value="reject">Reject</button>
+                </form>
+              <?php elseif ($sec['key'] === 'dep_relief'): ?>
+                <?php // Owner, 7 Dec 2026: the deputation's manager decides here (dep_relief_decide()). ?>
+                <form method="post" action="/dep-relief-decide" class="sxap-f">
+                  <input type="hidden" name="id" value="<?= (int)$row['req'] ?>">
+                  <input type="hidden" name="back" value="approvals">
+                  <label class="sr-only" for="drn-<?= (int)$row['req'] ?>">Note</label>
+                  <input class="form-control" id="drn-<?= (int)$row['req'] ?>" name="note" placeholder="Note (required to refuse)" maxlength="400">
+                  <button class="btn small" name="decision" value="approve" type="submit">Approve hiring</button>
+                  <button class="btn small secondary" name="decision" value="reject" type="submit">Refuse</button>
                 </form>
               <?php elseif ($sec['key'] === 'quotes'): $mySt = crm_quote_my_open_step((int)$it['id']); ?>
                 <?php // Stage 4 (item 12): decided here, by the quotation's own handler and rules; back to this inbox. ?>

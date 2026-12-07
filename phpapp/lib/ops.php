@@ -4118,6 +4118,9 @@ function ops_route_module_map() {
         'connect-capabilities'=>'settings',
         'service-scope'=>'settings','service-formats'=>'settings',
         'deputations'=>'jobs',
+        //  Owner, 7 Dec 2026 — person leaving a deputation. Deciding ('dep-relief-decide') is not
+        //  a module right: it asks WHO you are for that deputation (dep_relief_may_decide()).
+        'dep-relief-raise'=>'jobs','dep-relief-cover'=>'jobs','dep-relief-cancel'=>'jobs',
         'billable-events'=>'invoicing','billable-sync'=>'invoicing','billable-approve'=>'invoicing',
         'billable-invoice'=>'invoicing','job-billing'=>'invoicing','contract-billing'=>'invoicing',
         'billable-cancel'=>'invoicing','billable-dispute'=>'invoicing','billable-bill'=>'invoicing','billable-bill-partial'=>'invoicing',
@@ -5160,6 +5163,9 @@ function ops_dispatch($route, $method) {
             return svc_report_admin($method);
         case $route === 'deputations':
             return ops_pdso($route, $method);
+        case in_array($route, ['dep-relief-raise','dep-relief-decide','dep-relief-cover','dep-relief-cancel'], true):
+            if (!function_exists('ops_dep_relief')) return false;
+            ops_dep_relief($route, $method); return true;
         // Shared client autofill: primary contact + address for a picked customer,
         // used by the lead and opportunity forms (and anywhere else). Any signed-in
         // user may call it; it exposes only what is already on the client card.

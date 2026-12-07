@@ -713,6 +713,7 @@ function route_doors() {
         'sales-visit'         => $f('sv_can_log'),                               // lib/sitevisit.php
         'site-visits'         => $f('sv_can_open'),
         'asset-register'      => $f('asset_can_view'),
+        'deputations'         => function () { return function_exists('pdso_enabled') && pdso_enabled() && function_exists('pdso_can_view') && pdso_can_view(); },   // lib/pdso.php ops_pdso
         'operations'          => $f('menu_shows_operations'),                    // lib/tosrm.php ops_operations_home                           // lib/assets.php (owner, 7 Dec 2026: ticks)
         'ai-forms'            => $c('settings.manage'),                          // lib/ai_formgen.php
         'adspro'              => $f('ads_can_view'),                             // lib/adspro.php (read-only for lead viewers)
@@ -796,7 +797,7 @@ function area_bar_order($area) {
     $T = fn($k, $d) => function_exists('THP') ? THP($k) : $d;
     if ($area === 'operations') return [
         ['/operations', 'Operations home'], ['/calls', (function_exists('call_register_label') ? call_register_label() : $T('call', 'Calls'))], ['/jobs', $T('job', 'Jobs')],   // owner, 4 Dec 2026: "Call Register"
-        ['/schedule', 'Scheduling board'], ['/availability', 'Availability'], ['/recurring', 'Recurring'],
+        ['/schedule', 'Scheduling board'], ['/availability', 'Availability'], ['/deputations', 'Projects'], ['/recurring', 'Recurring'],   // owner, 7 Dec 2026: "operations project tab"
         ['/inter-office-credit', 'Inter-office credit'],   // owner, 4 Dec 2026: it had no visible way in
         ['/contract-overrides', 'Contract exceptions'], ['/contract-openings', 'Contract openings'],
         ['/attendance-recon', 'Attendance'], ['/timesheet', 'Timesheet'], ['/vouchers', $T('voucher', 'Vouchers')],
@@ -814,7 +815,7 @@ function area_bar_order($area) {
 function area_bar_groups($area) {
     if ($area !== 'operations') return [];
     return [
-        'Work'      => ['/calls', '/jobs', '/schedule', '/availability', '/recurring', '/inter-office-credit'],
+        'Work'      => ['/calls', '/jobs', '/schedule', '/availability', '/deputations', '/recurring', '/inter-office-credit'],
         'Field'     => ['/attendance-recon', '/timesheet', '/vouchers', '/expediting'],
         'Quality'   => ['/issues', '/ratings', '/analytics'],
         'Contracts' => ['/contract-overrides', '/contract-openings'],

@@ -498,6 +498,19 @@ No new status. Code: `lib/specialdays.php`.
   Settings or the quotation later never alters a call or deputation already made. Every change is
   in History (`SPECIAL_DAY_RATES`).
 
+## Person leaving a deputation (`dep_relief.status`) — owner, 7 Dec 2026
+
+One row per person leaving a long-term deputation (Resident / site posting), `lib/deprelief.php`.
+
+| From | To | Who | Effect |
+|---|---|---|---|
+| — | **OPEN** | Edit jobs tick, deputation in their offices | Who, last day, why, and how it is filled: *Reliever from our own team* or *Recruit a new person*. The deputation's status becomes **Replacement required** (existing `REPLACEMENT_REQ`). *Recruit* raises a Replacement hiring request (SUBMITTED) waiting on the call's coordinator or the raiser's reporting manager. |
+| OPEN | OPEN | That coordinator / manager | Approve → the hiring request is APPROVED and appears on Recruitment ("Deputation replacements — approved, to recruit") until a requisition is made from it. Refuse (reason required) → REJECTED; Operations puts a reliever on or cancels. |
+| OPEN | **COVERED** | Edit jobs tick | Who takes over and from when (not the leaver); a RELIEVER line in the site history; the deputation returns to **Active** when nothing else is open. The engineer on the job itself is changed with the existing Change engineer / Re-assign. |
+| OPEN | **CANCELLED** | Edit jobs tick | Reason required. A waiting or approved hiring request is withdrawn (CANCELLED) — refused if Recruitment has already opened a requisition from it (Recruitment closes that first). The deputation returns to **Active** when nothing else is open. |
+
+COVERED and CANCELLED are final; nothing is deleted.
+
 ## Asset issue (`asset_issues.status`) — owner, 7 Dec 2026
 
 `ISSUED` → `RETURNED` | `LOST` | `DAMAGED` (Return / write off, unchanged) · `ISSUED` → **`CANCELLED`** (new, owner's

@@ -1023,7 +1023,6 @@ function recruit_data() {
     $today = date('Y-m-d');
     $in30  = date('Y-m-d', strtotime('+30 days'));
     $in7   = date('Y-m-d', strtotime('+7 days'));
-    $in14  = date('Y-m-d', strtotime('+14 days'));
     $ago7  = date('Y-m-d', strtotime('-7 days'));
     $ago14 = date('Y-m-d', strtotime('-14 days'));
 
@@ -1032,7 +1031,6 @@ function recruit_data() {
     $rows = function ($sql, $a = []) { try { return ops_all($sql, $a) ?: []; } catch (Throwable $e) { return []; } };
 
     [$rw, $ra]   = function_exists('scope_clause') ? scope_clause('r.office_id', 'r.sbu') : ['1=1', []];
-    [$jw, $ja]   = function_exists('scope_clause') ? scope_clause('j.executing_office_id', "''") : ['1=1', []];
     //  DEF-REC-003 — Today / Risks / the KPI counts are this office's own work.
     [$cw, $ca]   = recruit_worklist_clause('c');
     //  B6 — the re-approach list below is the shared POOL, not a to-do list.
@@ -1052,8 +1050,6 @@ function recruit_data() {
                               AND COALESCE(c.interview_date,'')<>'' AND COALESCE(c.interview_done_date,'')=''
                               AND c.interview_date>=? AND c.interview_date<=? AND $cw", array_merge([$today,$in7], $ca));
     $d['offers']      = $one("SELECT COUNT(*) n FROM candidates c $KJ WHERE $KK='offer' AND $cw", $ca);
-    $d['expiring']    = $one("SELECT COUNT(*) n FROM jobs j WHERE COALESCE(j.closed_flag,0)=0 AND j.inspector_id IS NOT NULL
-                              AND COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) BETWEEN ? AND ? AND $jw", array_merge([$today,$in30], $ja));
     $d['available']   = $one("SELECT COUNT(*) n FROM inspector_day_status s WHERE s.day=? AND s.status='AVAILABLE'", [$today]);
 
     // ---------- TODAY — needs action ----------
@@ -1079,13 +1075,12 @@ function recruit_data() {
     $d['t_joinings'] = $rows("SELECT c.id, c.cand_code, (c.first_name||' '||c.last_name) nm, c.designation, c.proposed_site
                               FROM candidates c $KJ WHERE $KE='FILLED' AND c.inspector_id IS NULL AND $cw
                               ORDER BY c.decided_at DESC LIMIT 6", $ca);
-    $d['t_expiring'] = $rows("SELECT j.id, j.job_code, i.name inspector, bp.display_name client,
-                                     COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) endd
-                              FROM jobs j LEFT JOIN inspectors i ON i.id=j.inspector_id
-                              LEFT JOIN calls cl ON cl.id=j.call_id LEFT JOIN business_partners bp ON bp.id=cl.client_id
-                              WHERE COALESCE(j.closed_flag,0)=0 AND j.inspector_id IS NOT NULL
-                                AND COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) BETWEEN ? AND ? AND $jw
-                              ORDER BY endd LIMIT 6", array_merge([$today,$in30], $ja));
+    //  Owner, 7 Dec 2026: "It shall be in operations project tab not in Recruitment." The
+    //  lists of deployments ending / freeing up / up for extension read every open job — every
+    //  man-day inspection — and are gone from Recruitment. A long-term deputation lives in
+    //  Operations → Projects (/deputations). What Recruitment gets from a deputation is the one
+    //  thing it acts on: a replacement the deputation's manager has APPROVED (lib/deprelief.php).
+    $d['t_dep_repl'] = function_exists('dep_relief_for_recruitment') ? dep_relief_for_recruitment(6) : [];
 
     // ---------- RISKS ----------
     // Interviews whose date has passed with no outcome — chased nowhere else.
@@ -1102,12 +1097,6 @@ function recruit_data() {
                                AND COALESCE(NULLIF(c.decided_at,''),c.cv_received_date,'')<>''
                                AND COALESCE(NULLIF(c.decided_at,''),c.cv_received_date) < ? AND $cw
                              ORDER BY since LIMIT 6", array_merge([$ago14], $ca));
-    $d['r_urgent'] = $rows("SELECT j.id, j.job_code, i.name inspector,
-                                   COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) endd
-                            FROM jobs j LEFT JOIN inspectors i ON i.id=j.inspector_id
-                            WHERE COALESCE(j.closed_flag,0)=0 AND j.inspector_id IS NOT NULL
-                              AND COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) BETWEEN ? AND ? AND $jw
-                            ORDER BY endd LIMIT 6", array_merge([$today,$in7], $ja));
     $d['r_certs'] = $rows("SELECT ic.id, i.name inspector, ic.name cert, ic.valid_to
                            FROM inspector_certs ic JOIN inspectors i ON i.id=ic.inspector_id
                            WHERE COALESCE(ic.valid_to,'')<>'' AND ic.valid_to BETWEEN ? AND ?
@@ -1117,12 +1106,6 @@ function recruit_data() {
     $d['o_available'] = $rows("SELECT s.inspector_id, i.name, i.designation
                                FROM inspector_day_status s JOIN inspectors i ON i.id=s.inspector_id
                                WHERE s.day=? AND s.status='AVAILABLE' ORDER BY i.name LIMIT 6", [$today]);
-    $d['o_freeing'] = $rows("SELECT j.id, j.job_code, i.name inspector,
-                                    COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) endd
-                             FROM jobs j JOIN inspectors i ON i.id=j.inspector_id
-                             WHERE COALESCE(j.closed_flag,0)=0
-                               AND COALESCE(NULLIF(j.schedule_end_date,''),j.inspection_end_date,j.scheduled_date) BETWEEN ? AND ? AND $jw
-                             ORDER BY endd LIMIT 6", array_merge([$today,$in14], $ja));
     //  Candidates we did NOT proceed with, whose designation matches a live open
     //  requirement — a genuine re-approach opportunity.
     //
@@ -1137,12 +1120,11 @@ function recruit_data() {
                            WHERE $KE='LOST' AND COALESCE(c.designation,'')<>''
                              AND EXISTS (SELECT 1 FROM requisitions r WHERE r.status='OPEN' AND r.designation=c.designation)
                              AND $pw ORDER BY c.id DESC LIMIT 6", $pa);
-    $d['o_extensions'] = $d['t_expiring'];   // same set, framed as an extension opportunity
 
     $d['counts'] = [
-        'today' => count($d['t_reqs']) + count($d['t_followups']) + count($d['t_interviews']) + count($d['t_offers']) + count($d['t_joinings']) + count($d['t_expiring']),
-        'risks' => count($d['r_reqs']) + count($d['r_dormant']) + count($d['r_urgent']) + count($d['r_certs']),
-        'opps'  => count($d['o_available']) + count($d['o_freeing']) + count($d['o_match']),
+        'today' => count($d['t_reqs']) + count($d['t_followups']) + count($d['t_interviews']) + count($d['t_offers']) + count($d['t_joinings']) + count($d['t_dep_repl']),
+        'risks' => count($d['r_reqs']) + count($d['r_dormant']) + count($d['r_certs']),
+        'opps'  => count($d['o_available']) + count($d['o_match']),
     ];
     return $d;
 }

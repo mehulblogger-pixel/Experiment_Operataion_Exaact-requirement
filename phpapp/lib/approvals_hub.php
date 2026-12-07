@@ -99,6 +99,19 @@ function approvals_hub_sections() {
             'items' => $items,
         ];
     }
+    //  Replacement hires for a person leaving a long-term deputation, waiting on THIS person as
+    //  that deputation's coordinator or the raiser's reporting manager (owner, 7 Dec 2026).
+    //  Decided right here: the manager may hold no recruitment right at all.
+    if (function_exists('dep_relief_waiting_on_me')) {
+        $items = dep_relief_waiting_on_me();
+        if ($items) $out[] = [
+            'key'   => 'dep_relief',
+            'title' => 'Deputation replacements',
+            'sub'   => 'Someone on a long-term deputation is leaving. Recruitment starts hiring a replacement only after your OK.',
+            'act'   => '',
+            'items' => $items,
+        ];
+    }
     //  Contract openings waiting for THIS person's signature (Stage 4, backend item 13,
     //  owner 21 Nov 2026). The same list and the same signing rules as the Contract
     //  openings screen; listed here so nobody has to know which screen to look on.
@@ -153,6 +166,7 @@ function approvals_hub_can_view() {
     if (function_exists('pc_waiting_on_me') && pc_waiting_on_me()) return true;
     if (function_exists('voucher_waiting_on_me') && voucher_waiting_on_me()) return true;
     if (approvals_hub_contracts_waiting()) return true;   // Stage 4, item 13
+    if (function_exists('dep_relief_waiting_on_me') && dep_relief_waiting_on_me()) return true;   // owner, 7 Dec 2026
     return function_exists('lead_reassign_waiting_on_me') && (bool) lead_reassign_waiting_on_me();
 }
 
@@ -208,6 +222,17 @@ function approvals_hub_row($sectionKey, array $r) {
             'when'  => (string)substr((string)($r['submitted_at'] ?? ''), 0, 10),
             'rule'  => (string)($r['_warning'] ?? ''),
             'url'   => '/voucher?id=' . (int)$r['id'],
+        ];
+    }
+    if ($sectionKey === 'dep_relief') {
+        return [
+            'what'  => 'Replacement for ' . (string)($r['leaving_name'] ?? '') . ' — ' . (string)($r['job_code'] ?? '') . ' · ' . (string)($r['client_name'] ?? ''),
+            'kind'  => 'Leaving ' . (($r['last_day'] ?? '') !== '' ? date('d M Y', strtotime((string)$r['last_day'])) : '—') . ' · ' . ((function_exists('dep_relief_reasons') ? dep_relief_reasons()[$r['reason'] ?? ''] ?? '' : '')),
+            'who'   => (string)($r['created_by'] ?? ''),
+            'when'  => (string)substr((string)($r['created_at'] ?? ''), 0, 10),
+            'rule'  => (string)($r['note'] ?? ''),
+            'url'   => '',
+            'req'   => (int)($r['id'] ?? 0),
         ];
     }
     if ($sectionKey === 'lead_reassign') {

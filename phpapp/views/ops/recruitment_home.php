@@ -89,7 +89,6 @@ $grp = function ($icon, $title, $n) use ($e) {
   <a class="kpi" href="/candidates"><span class="k">In pipeline</span><span class="v"><?= (int)($d['pipeline'] ?? 0) ?></span></a>
   <a class="kpi" href="/candidates"><span class="k">Interviews ≤7d</span><span class="v"><?= (int)($d['interviews'] ?? 0) ?></span></a>
   <a class="kpi tone-warn" href="/candidates"><span class="k"><?= e(TP('offer')) ?> out</span><span class="v"><?= (int)($d['offers'] ?? 0) ?></span></a>
-  <a class="kpi tone-warn" href="/deputations"><span class="k">Expiring ≤30d</span><span class="v"><?= (int)($d['expiring'] ?? 0) ?></span></a>
   <a class="kpi tone-ok" href="/availability"><span class="k">Available now</span><span class="v"><?= (int)($d['available'] ?? 0) ?></span></a>
 </div>
 
@@ -115,6 +114,11 @@ $grp = function ($icon, $title, $n) use ($e) {
     <?php if (!empty($d['t_interviews'])): $grp('🗓️', 'Interviews', count($d['t_interviews']));
       foreach ($d['t_interviews'] as $r) $row('/candidate?id=' . (int)$r['id'], $r['nm'] ?: $r['cand_code'],
              ($r['designation'] ?: '') . ' · ' . $fdate($r['interview_date']), null); endif; ?>
+    <?php // Owner, 7 Dec 2026: a person leaving a long-term deputation reaches Recruitment only
+          // after the deputation's manager approved the replacement (lib/deprelief.php).
+      if (!empty($d['t_dep_repl'])): $grp('🔄', 'Deputation replacements — approved, to recruit', count($d['t_dep_repl']));
+      foreach ($d['t_dep_repl'] as $r) $row('/hiring-request?id=' . (int)$r['hiring_request_id'], ($r['req_no'] ?: 'Replacement') . ' · ' . ($r['job_title'] ?: ''),
+             trim(($r['client_name'] ?? '') . ' · ' . ($r['leaving_name'] ? $r['leaving_name'] . ' leaving ' . date('d M', strtotime((string)$r['last_day'])) : ''), ' ·'), ['approved', 'p-ok']); endif; ?>
     <?php if (!empty($d['t_offers'])): $grp('✉️', 'Offers out — awaiting reply', count($d['t_offers']));
       foreach ($d['t_offers'] as $r) $row('/candidate?id=' . (int)$r['id'], $r['nm'] ?: $r['cand_code'], $r['designation'] ?: '', ['offered', 'p-warn']); endif; ?>
     <?php if (!empty($d['t_joinings'])): $grp('🎯', 'Hired — to onboard / mobilise', count($d['t_joinings']));
@@ -123,11 +127,6 @@ $grp = function ($icon, $title, $n) use ($e) {
     <?php if (!empty($d['t_followups'])): $grp('🔔', 'Follow-ups (no movement 7d+)', count($d['t_followups']));
       foreach ($d['t_followups'] as $r) $row('/candidate?id=' . (int)$r['id'], $r['nm'] ?: $r['cand_code'],
              ($r['designation'] ?: '') . ' · since ' . $fdate($r['since']), ['stalled', 'p-mut']); endif; ?>
-    <?php if (!empty($d['t_expiring'])): $grp('⏳', 'Deployments ending ≤30d', count($d['t_expiring']));
-      foreach ($d['t_expiring'] as $r) { $dt = $daysTo($r['endd']);
-        $row('/job?id=' . (int)$r['id'], ($r['inspector'] ?: $r['job_code']),
-             ($r['client'] ? $r['client'] . ' · ' : '') . 'ends ' . $fdate($r['endd']),
-             [$dt !== null ? $dt . 'd' : '—', $dt !== null && $dt <= 7 ? 'p-bad' : 'p-warn']); } endif; ?>
     <?php if (!$anyToday): ?><div class="rc-empty">Nothing outstanding today — a clean desk.</div><?php endif; ?>
   </section>
 
@@ -142,10 +141,6 @@ $grp = function ($icon, $title, $n) use ($e) {
     <?php if (!empty($d['r_reqs'])): $grp('⚠️', TP('requisition') . ' at risk (14d+, no pipeline)', count($d['r_reqs']));
       foreach ($d['r_reqs'] as $r) $row('/requisition?id=' . (int)$r['id'], $r['req_code'] . ' · ' . $desig($r['designation']),
              ($r['office'] ?: '') . ' · ' . (int)$r['cands'] . ' candidate' . ((int)$r['cands'] === 1 ? '' : 's'), ['aging', 'p-bad']); endif; ?>
-    <?php if (!empty($d['r_urgent'])): $grp('🚨', 'Deployment ending ≤7d', count($d['r_urgent']));
-      foreach ($d['r_urgent'] as $r) { $dt = $daysTo($r['endd']);
-        $row('/job?id=' . (int)$r['id'], ($r['inspector'] ?: $r['job_code']), 'ends ' . $fdate($r['endd']),
-             [$dt !== null ? $dt . 'd' : '—', 'p-bad']); } endif; ?>
     <?php if (!empty($d['r_certs'])): $grp('📜', 'Certificates expiring ≤30d', count($d['r_certs']));
       foreach ($d['r_certs'] as $r) $row('/competence', ($r['inspector'] ?: '—'), $r['cert'] . ' · ' . $fdate($r['valid_to']), ['expiring', 'p-warn']); endif; ?>
     <?php if (!empty($d['r_dormant'])): $grp('💤', 'Candidates dormant (14d+)', count($d['r_dormant']));
@@ -160,13 +155,8 @@ $grp = function ($icon, $title, $n) use ($e) {
     <?php $anyOpp = ($d['counts']['opps'] ?? 0) > 0; ?>
     <?php if (!empty($d['o_available'])): $grp('🟢', 'Available now — ready to deploy', count($d['o_available']));
       foreach ($d['o_available'] as $r) $row('/availability', $r['name'] ?: '—', $r['designation'] ?: '', ['free', 'p-ok']); endif; ?>
-    <?php if (!empty($d['o_freeing'])): $grp('📆', 'Freeing up ≤14d', count($d['o_freeing']));
-      foreach ($d['o_freeing'] as $r) $row('/job?id=' . (int)$r['id'], $r['inspector'] ?: $r['job_code'], 'frees ' . $fdate($r['endd']), null); endif; ?>
     <?php if (!empty($d['o_match'])): $grp('🎯', 'Dormant candidates match an open role', count($d['o_match']));
       foreach ($d['o_match'] as $r) $row('/candidate?id=' . (int)$r['id'], $r['nm'] ?: $r['cand_code'], $r['designation'] ?: '', ['re-engage', 'p-info']); endif; ?>
-    <?php if (!empty($d['o_extensions'])): $grp('🔁', 'Assignments up for extension', count($d['o_extensions']));
-      foreach ($d['o_extensions'] as $r) $row('/job?id=' . (int)$r['id'], $r['inspector'] ?: $r['job_code'],
-             ($r['client'] ? $r['client'] . ' · ' : '') . 'ends ' . $fdate($r['endd']), ['extend?', 'p-info']); endif; ?>
     <?php if (!$anyOpp): ?><div class="rc-empty">No idle capacity or dormant matches right now.</div><?php endif; ?>
   </section>
 

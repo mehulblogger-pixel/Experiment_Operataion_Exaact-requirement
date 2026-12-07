@@ -369,7 +369,38 @@ function hreq_label($what = 'request', $plural = false) {
 //  Asking can() rather than a role band also means the request layer now obeys
 //  the module licence, which a role-name check never did.
 function hreq_can_view()   { return function_exists('can') && can('mod.hiring.view'); }
-function hreq_can_create() { return function_exists('can') && can('mod.hiring.edit'); }
+function hreq_can_create() { return hreq_deputation_write() || (function_exists('can') && can('mod.hiring.edit')); }
+
+//  Owner, 7 Dec 2026 — a person leaving a long-term deputation. The replacement request is
+//  RAISED FROM OPERATIONS by someone holding the "Edit jobs" tick on that deputation
+//  (dep_relief_raise(), lib/deprelief.php), who may hold no recruitment tick at all. For the
+//  length of that one call — and only inside the two functions below — the request layer
+//  accepts the write; every other rule of hreq_save()/hreq_submit() (scope, validation,
+//  snapshot, audit) still runs. The flag is never set by a route and is off by default.
+function hreq_deputation_write($on = null) { static $f = false; if ($on !== null) $f = (bool) $on; return $f; }
+//  Create, link (callback, so the link exists before submit) and submit. [ok, msg, id].
+function hreq_raise_for_deputation(array $post, callable $link) {
+    hreq_deputation_write(true);
+    try {
+        [$ok, $msg, $id] = hreq_save(0, $post);
+        if (!$ok) return [false, $msg, 0];
+        $link((int) $id);
+        if (function_exists('act_log'))
+            act_log('HIRING_REQUEST', (int) $id, 'SYSTEM', 'Raised from a long-term deputation (person leaving) — decided by the deputation\'s manager', ['auto' => 1]);
+        [$ok2, $msg2] = hreq_submit((int) $id);
+        return $ok2 ? [true, $msg2, (int) $id] : [false, $msg2, (int) $id];
+    } finally { hreq_deputation_write(false); }
+}
+//  Withdraw it when the person is not leaving after all — never once Recruitment has opened
+//  a requisition from it (that is Recruitment's to close).
+function hreq_cancel_for_deputation($id, $note) {
+    $r = hreq_get($id); if (!$r) return [true, 'Already gone.'];
+    if (in_array(strtoupper((string) $r['status']), ['CANCELLED', 'REJECTED'], true)) return [true, 'Nothing to withdraw.'];
+    $rq = hreq_requisitions((int) $id);
+    if ($rq) return [false, 'Recruitment has already opened ' . ($rq[0]['req_code'] ?? 'a requisition') . ' for this replacement — ask Recruitment to close it first, then cancel here.'];
+    hreq_deputation_write(true);
+    try { return hreq_cancel((int) $id, $note); } finally { hreq_deputation_write(false); }
+}
 
 //  Approval authority is held APART from creation authority on purpose — that
 //  separation is the whole point of a request layer. Deciding therefore stays
@@ -1332,7 +1363,11 @@ function hreq_submit($id) {
     // starts only where an administrator has configured a rule that matches; if
     // none does, the request stays SUBMITTED and is decided directly, exactly as
     // M4 behaved. Nothing is forced on a workspace that has configured nothing.
-    if ($next === 'SUBMITTED' && function_exists('appr_start')) {
+    //  Owner, 7 Dec 2026: a replacement for a person leaving a long-term deputation is decided
+    //  by that deputation's manager ONLY (dep_relief_decide()); the general chain is not run.
+    $depLinked = function_exists('dep_relief_for_hreq') && dep_relief_for_hreq((int) $id);
+    //  It stays SUBMITTED, waiting on that manager.
+    if ($next === 'SUBMITTED' && !$depLinked && function_exists('appr_start')) {
         $fresh = hreq_get($id) ?: $r;
         [$started, $apprId] = appr_start('HIRING_REQUEST', (int) $id, hreq_appr_ctx($fresh),
                                          'Hiring request ' . (string) $r['req_no'] . ' — ' . (string) $r['job_title'],
@@ -1525,6 +1560,8 @@ function hreq_decide($id, $approve, $note = '') {
     // pending against a request that had already moved.
     $open = function_exists('appr_open') ? appr_open('HIRING_REQUEST', (int) $id) : null;
     if ($open) return [false, 'This request is with its approvers. Decide it from My approvals.'];
+    if (function_exists('dep_relief_for_hreq') && dep_relief_for_hreq((int) $id))
+        return [false, 'This replacement is decided by the manager of its deputation (Approvals, or Operations → Projects).'];
     return hreq_apply_decision($id, $approve ? 'APPROVED' : 'REJECTED', hreq_who(), $note, 'DIRECT');
 }
 
