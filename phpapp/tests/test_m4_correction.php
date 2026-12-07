@@ -438,7 +438,9 @@ foreach (glob(__DIR__ . '/../lib/*.php') as $lf) {
     }
 }
 unset($callers['hreq_apply_decision']);
-$expected = ['hreq_decide', 'appr_callback'];
+//  Owner, 7 Dec 2026: a third audited gate — a deputation replacement, decided only by that
+//  deputation's manager (hreq_decide_for_deputation(): identity + segregation, asserted below).
+$expected = ['hreq_decide', 'appr_callback', 'hreq_decide_for_deputation'];
 sort($expected); $got = array_keys($callers); sort($got);
 t_eq(implode(',', $got), implode(',', $expected),
      'D · the one decision writer is reached ONLY from audited authority gates');
@@ -446,6 +448,10 @@ $apdStart = strpos($src, 'function hreq_apply_decision(');
 $apdBody = substr($src, $apdStart, min($writes['hreq_apply_decision']) - $apdStart);
 t_ok(strpos($apdBody, "'SUBMITTED', 'UNDER_REVIEW'") !== false,
      'D · hreq_apply_decision — state validated before it writes, whichever route decided');
+$gStart = strpos($src, 'function hreq_decide_for_deputation(');
+$gBody = substr($src, $gStart, strpos($src, 'hreq_apply_decision(', $gStart) - $gStart);
+t_ok(strpos($gBody, 'dep_relief_may_decide($rel)') !== false && strpos($gBody, 'hreq_segregation_blocks($r)') !== false,
+     'D · hreq_decide_for_deputation — the deputation manager and segregation of duties asked before it delegates');
 t_ok(strpos(substr($src, strpos($src, 'function hreq_save(')), 'hreq_can_decide()') === false
      || strpos($chain['hreq_save'][0], 'decide') === false,
      'D · creating never asks for, or grants, the decide right');

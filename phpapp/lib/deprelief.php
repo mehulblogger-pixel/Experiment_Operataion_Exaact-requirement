@@ -227,8 +227,8 @@ function dep_relief_decide($id, $approve, $note = '') {
         return [false, 'Only the coordinator of this deputation or the reporting manager of the person who raised it may decide — and not the person who raised it.'];
     $note = trim((string)$note);
     if (!$approve && $note === '') return [false, 'Say why you are refusing — the person who raised it reads it.'];
-    if (!function_exists('hreq_apply_decision')) return [false, 'Hiring requests are not available here.'];
-    [$ok, $msg] = hreq_apply_decision((int)$rel['hiring_request_id'], $approve ? 'APPROVED' : 'REJECTED', dep_relief_who(), $note, 'DEPUTATION MANAGER');
+    if (!function_exists('hreq_decide_for_deputation')) return [false, 'Hiring requests are not available here.'];
+    [$ok, $msg] = hreq_decide_for_deputation((int)$rel['hiring_request_id'], $approve, $note);
     if (!$ok) return [false, $msg];
     if (function_exists('act_log')) try {
         act_log('JOB', (int)$rel['job_id'], 'SYSTEM', 'Replacement hire ' . ($approve ? 'approved' : 'refused') . ' by ' . dep_relief_who() . ($note !== '' ? ': ' . $note : ''));
@@ -316,7 +316,7 @@ function dep_relief_decorate(array $rows) {
         $j = ops_one("SELECT j.job_code, j.dep_site, COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name
                       FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN business_partners bp ON bp.id=c.client_id WHERE j.id=?", [(int)$r['job_id']]) ?: [];
         $r['job_code'] = (string)($j['job_code'] ?? ''); $r['client_name'] = (string)($j['client_name'] ?? ''); $r['dep_site'] = (string)($j['dep_site'] ?? '');
-        $r['hreq'] = (int)$r['hiring_request_id'] ? ops_one("SELECT id, req_no, status, decided_by, decision_note FROM hiring_requests WHERE id=?", [(int)$r['hiring_request_id']]) : null;
+        $r['hreq'] = (int)$r['hiring_request_id'] && function_exists('hreq_brief') ? hreq_brief((int)$r['hiring_request_id']) : null;
         $r['stage'] = dep_relief_stage($r);
     }
     unset($r);
@@ -331,7 +331,7 @@ function dep_relief_stage(array $r) {
     if ($st === 'SUBMITTED' || $st === 'UNDER_REVIEW' || $st === 'DRAFT') return ['Waiting for the deputation manager\'s OK', 'p-warn'];
     if ($st === 'REJECTED') return ['Replacement refused — put a reliever on, or cancel', 'p-bad'];
     if ($st === 'APPROVED') {
-        $req = (int)ops_val("SELECT COUNT(*) FROM requisitions WHERE hiring_request_id=?", [(int)$r['hiring_request_id']]);
+        $req = function_exists('hreq_requisitions') ? count(hreq_requisitions((int)$r['hiring_request_id'])) : 0;
         return [$req ? 'Recruitment is sourcing' : 'Approved — with Recruitment', 'p-info'];
     }
     return ['Recruit a new person', 'p-info'];
@@ -340,27 +340,34 @@ function dep_relief_stage(array $r) {
 //  Approvals inbox: replacements waiting on THIS person.
 function dep_relief_waiting_on_me() {
     $me = function_exists('current_user') ? (int)(current_user()['id'] ?? 0) : 0;
-    if (!$me) return [];
+    if (!$me || !function_exists('hreq_brief')) return [];
     dep_relief_migrate();
-    try {
-        $rows = ops_all("SELECT r.* FROM dep_relief r JOIN hiring_requests h ON h.id=r.hiring_request_id
-                         WHERE r.status='OPEN' AND r.mode='RECRUIT' AND h.status IN ('SUBMITTED','UNDER_REVIEW') ORDER BY r.last_day") ?: [];
-    } catch (Throwable $e) { return []; }
-    return dep_relief_decorate(array_values(array_filter($rows, fn($r) => isset(dep_relief_deciders($r)[$me]))));
+    try { $rows = ops_all("SELECT * FROM dep_relief WHERE status='OPEN' AND mode='RECRUIT' AND hiring_request_id IS NOT NULL ORDER BY last_day") ?: []; }
+    catch (Throwable $e) { return []; }
+    $rows = array_values(array_filter($rows, function ($r) use ($me) {
+        $h = hreq_brief((int)$r['hiring_request_id']);
+        return $h && in_array(strtoupper((string)$h['status']), ['SUBMITTED', 'UNDER_REVIEW'], true) && isset(dep_relief_deciders($r)[$me]);
+    }));
+    return dep_relief_decorate($rows);
 }
 
 //  Recruitment's Today list: replacements APPROVED by the deputation's manager and not yet
-//  turned into a requisition, in the recruiter's own offices.
+//  turned into a requisition, in the recruiter's own offices (the request layer's own scope rule).
 function dep_relief_for_recruitment($limit = 6) {
+    if (!function_exists('hreq_brief')) return [];
     dep_relief_migrate();
-    [$w, $a] = function_exists('scope_clause') ? scope_clause('h.office_id', "''") : ['1=1', []];
-    try {
-        $rows = ops_all("SELECT r.*, h.req_no, h.job_title FROM dep_relief r JOIN hiring_requests h ON h.id=r.hiring_request_id
-                         WHERE r.status='OPEN' AND r.mode='RECRUIT' AND h.status='APPROVED' AND $w
-                           AND NOT EXISTS (SELECT 1 FROM requisitions q WHERE q.hiring_request_id=h.id)
-                         ORDER BY r.last_day LIMIT " . max(1, (int)$limit), $a) ?: [];
-    } catch (Throwable $e) { return []; }
-    return dep_relief_decorate($rows);
+    try { $rows = ops_all("SELECT * FROM dep_relief WHERE status='OPEN' AND mode='RECRUIT' AND hiring_request_id IS NOT NULL ORDER BY last_day") ?: []; }
+    catch (Throwable $e) { return []; }
+    $out = [];
+    foreach ($rows as $r) {
+        $h = hreq_brief((int)$r['hiring_request_id']);
+        if (!$h || strtoupper((string)$h['status']) !== 'APPROVED') continue;
+        if (function_exists('hreq_in_scope') && !hreq_in_scope($h)) continue;
+        if (function_exists('hreq_requisitions') && hreq_requisitions((int)$h['id'])) continue;
+        $out[] = $r + ['req_no' => $h['req_no'], 'job_title' => $h['job_title']];
+        if (count($out) >= max(1, (int)$limit)) break;
+    }
+    return dep_relief_decorate($out);
 }
 
 // ---- Routes ------------------------------------------------------------------------

@@ -391,6 +391,29 @@ function hreq_raise_for_deputation(array $post, callable $link) {
         return $ok2 ? [true, $msg2, (int) $id] : [false, $msg2, (int) $id];
     } finally { hreq_deputation_write(false); }
 }
+//  THE THIRD AUDITED DECISION GATE (owner, 7 Dec 2026). A replacement for a person leaving a
+//  long-term deputation is decided by that deputation's manager ONLY — the coordinator named on
+//  the call or the raiser's reporting manager (dep_relief_may_decide()). Authority here is WHO
+//  you are for that deputation, not a tick; segregation of duties is the same rule as the other
+//  two gates; the writer is the one writer, hreq_apply_decision().
+function hreq_decide_for_deputation($id, $approve, $note = '') {
+    hreq_migrate();
+    $r = hreq_get($id); if (!$r) return [false, 'That hiring request no longer exists.'];
+    $rel = function_exists('dep_relief_for_hreq') ? dep_relief_for_hreq((int) $id) : null;
+    if (!$rel) return [false, 'This hiring request is not a deputation replacement.'];
+    if (!function_exists('dep_relief_may_decide') || !dep_relief_may_decide($rel))
+        return [false, 'Only the coordinator of this deputation or the reporting manager of the person who raised it may decide — and not the person who raised it.'];
+    if (hreq_segregation_blocks($r)) return [false, 'You raised this request, so somebody else has to decide it.'];
+    return hreq_apply_decision($id, $approve ? 'APPROVED' : 'REJECTED', hreq_who(), $note, 'DEPUTATION MANAGER');
+}
+//  The few facts a deputation screen shows about its replacement request — read here, in the
+//  layer that owns the table, so no other file reads hiring_requests (M4 §D).
+function hreq_brief($id) {
+    if ((int) $id <= 0) return null;
+    hreq_migrate();
+    try { return ops_one("SELECT id, req_no, status, decided_by, decision_note, job_title, office_id FROM hiring_requests WHERE id=?", [(int) $id]) ?: null; }
+    catch (Throwable $e) { return null; }
+}
 //  Withdraw it when the person is not leaving after all — never once Recruitment has opened
 //  a requisition from it (that is Recruitment's to close).
 function hreq_cancel_for_deputation($id, $note) {
