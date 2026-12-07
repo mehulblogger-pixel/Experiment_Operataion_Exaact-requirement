@@ -512,7 +512,9 @@ function ops_area_tile_count($area) {
 //  rule lives here, asked by the menu and the Home strip alike.
 function menu_shows_operations() {
     return (!function_exists('licence_enabled') || licence_enabled('operations'))
-        && (can('mod.calls.view') || can('mod.jobs.view') || can('mod.vouchers.view') || can('mod.reconcile.view'))
+        //  The Operations home's own door (lib/tosrm.php ops_operations_home): Inspection calls or assignments,
+        //  or the Operations desk. Vouchers / reconciliation alone opened a menu link that the page refused.
+        && (can('mod.calls.view') || can('mod.jobs.view') || (function_exists('tosrm_ops_desk_can') && tosrm_ops_desk_can()))
         && (!function_exists('connect_cap_owner_shows') || connect_cap_owner_shows('operations'));
 }
 function home_area_list() {
@@ -531,7 +533,7 @@ function home_area_list() {
         $out[] = ['area' => $a, 'icon' => $ic, 'label' => $label, 'href' => $href, 'n' => ops_area_tile_count($a)];
     }
     if (function_exists('can') && can('mod.hiring.view') && (!function_exists('connect_cap_owner_shows') || connect_cap_owner_shows('hr')))
-        $out[] = ['area' => 'recruitment', 'icon' => '🧑‍💼', 'label' => 'Recruitment', 'href' => '/recruitment-cc', 'n' => null];
+        $out[] = ['area' => 'recruitment', 'icon' => '🧑‍💼', 'label' => 'Recruitment', 'href' => '/recruitment', 'n' => null];
     return $out;
 }
 //  The strip at the foot of Home: one box per area, opening that area's page of screens.
@@ -710,7 +712,8 @@ function route_doors() {
         'sbu-pl'              => function () { return can('data.profitability') || (function_exists('can_see_salary') && can_see_salary()) || (function_exists('is_admin_level') && is_admin_level()); },
         'sales-visit'         => $f('sv_can_log'),                               // lib/sitevisit.php
         'site-visits'         => $f('sv_can_open'),
-        'asset-register'      => $f('asset_can_view'),                           // lib/assets.php (owner, 7 Dec 2026: ticks)
+        'asset-register'      => $f('asset_can_view'),
+        'operations'          => $f('menu_shows_operations'),                    // lib/tosrm.php ops_operations_home                           // lib/assets.php (owner, 7 Dec 2026: ticks)
         'ai-forms'            => $c('settings.manage'),                          // lib/ai_formgen.php
         'adspro'              => $f('ads_can_view'),                             // lib/adspro.php (read-only for lead viewers)
         'revenue-reconciliation' => function () { return (function_exists('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || (function_exists('is_master') && is_master()); },
@@ -744,7 +747,7 @@ function route_door_ok($route) {
 //  screen links are judged — a link to one record (?id=, ?job=, …) is left to that record's own rules.
 function links_only_open($html) {
     if (!function_exists('current_user') || !current_user() || (function_exists('is_master') && is_master())) return $html;
-    $safeQ = ['f', 'st', 'tab', 'status', 'view', 'month', 'from', 'to', 'q', 'page', 'per', 'mine', 'area', 'sort', 'show', 'export', 'key', 'sbu', 'branch', 'year', 'period'];
+    $safeQ = ['f', 'st', 'tab', 'status', 'view', 'month', 'from', 'to', 'q', 'page', 'per', 'mine', 'area', 'sort', 'show', 'export', 'key', 'sbu', 'branch', 'year', 'period', 'office', 'm', 'fy'];
     return preg_replace_callback('~<a\b([^>]*?)\shref="(/[a-z0-9][a-z0-9\-/]*)(\?[^"#]*)?(#[^"]*)?"([^>]*)>(.*?)</a>~si',
         function ($m) use ($safeQ) {
             $route = $m[2];
@@ -768,7 +771,7 @@ function area_screen_tiles($area) {
     //  Test-book findings F-01 / F-02 (21 Nov 2026): a tile whose screen would refuse this person
     //  at the door is left out — the dispatcher's own first question, the route's module gate
     //  (ops_route_module_map).
-    $modOk = 'area_route_open';
+    $modOk = fn($r) => area_route_open($r) && (!function_exists('route_door_ok') || route_door_ok($r));   // and the screen's own door
     $t = [];
     if ($area === 'operations') {
         foreach ((function_exists('ops_nav_index') ? ops_nav_index() : []) as $e)
