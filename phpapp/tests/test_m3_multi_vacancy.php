@@ -202,7 +202,7 @@ $rfSrc = preg_replace('#^\s*//.*$#m', '', file_get_contents(__DIR__ . '/../lib/r
 $fp = strpos($rfSrc, 'function ops_requisition_cancel_vacancies(');
 $head = substr($rfSrc, $fp, 600);
 t_ok(strpos($head, 'req_scope_gate()') !== false, 'it runs the SAME branch-scope gate the other requisition routes use');
-t_ok(strpos($head, 'is_coordinator_level()') !== false, 'and the same permission bar');
+t_ok(strpos($head, 'hiring_can_edit()') !== false, 'and the same permission bar (the Recruitment edit tick, owner 7 Dec 2026)');
 $gate = strpos($head, 'req_scope_gate()');
 $read = strpos($head, "\$_GET['id']");
 t_ok($gate !== false && $read !== false && $gate < $read, 'the gate runs BEFORE the id is read');

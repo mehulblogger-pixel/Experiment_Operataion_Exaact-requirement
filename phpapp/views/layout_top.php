@@ -119,9 +119,12 @@
               // person who writes every report had a two-item menu. ?>
         <?php // Owner's pictures, 2 Dec 2026: the engineer's menu is flat — Home, My Jobs,
               //  My Work, Voucher, Reports — nothing folded away. ?>
-        <a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🗂</span><span>My <?= e(Tlp('job')) ?></span></a>
+        <?php //  Owner, 7 Dec 2026: My jobs and the reports show while there is site work (a deputation
+              //  today or coming up, or a report to finish) — the same rule for every designation. ?>
+        <?php $siteNow = function_exists('site_work_now') && site_work_now(); ?>
+        <?php if ($siteNow): ?><a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🗂</span><span>My <?= e(Tlp('job')) ?></span></a><?php endif; ?>
         <a class="s-item<?= $navOn(['my-work']) ?>" href="/my-work"><span class="s-ic">📝</span><span>My Work</span></a>
-        <?php if (can('mod.idems.view')): ?>
+        <?php if ($siteNow && can('mod.idems.view')): ?>
           <a class="s-item<?= $navOn(['documents','document','document-edit','document-fill']) ?>" href="/documents"><span class="s-ic">📄</span><span>My <?= e(Tlp('report')) ?></span></a>
           <?php if (can('mod.idems.edit')): ?><a class="s-item<?= $navOn(['document-new']) ?>" href="/document-new"><span class="s-ic">➕</span><span><?= e(ucfirst(T_NEW('report'))) ?></span></a><?php endif; ?>
           <a class="s-item<?= $navOn(['endorsements','endorsement','endorsement-new','endorsement-edit']) ?>" href="/endorsements"><span class="s-ic">✅</span><span><?= e(THP('endorsement')) ?></span></a>
@@ -138,13 +141,15 @@
         <?php endif; ?>
       <?php else: ?>
         <?php //  Owner, 7 Dec 2026 — a desk person who can also be sent to site sees their own site work. ?>
-        <?php if (function_exists('site_work_person') && site_work_person()): ?>
-          <div class="s-group" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px">My site work</div>
+        <?php //  Owner, 7 Dec 2026: shown only while this person has site work (deputed today / coming up,
+              //  or a report to finish); "My vouchers" is for every designation, always. ?>
+        <?php if (function_exists('site_work_person') && site_work_person() && function_exists('site_work_now') && site_work_now()): ?>
+          <div class="s-group" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px">Today's work</div>
           <a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🦺</span><span>My <?= e(Tlp('job')) ?></span></a>
-          <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">💳</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
           <?php if (can('mod.idems.view')): ?><a class="s-item<?= $navOn(['documents','document','document-edit','document-fill']) ?>" href="/documents"><span class="s-ic">📃</span><span>My <?= e(Tlp('report')) ?></span></a><?php endif; ?>
           <div style="height:1px;background:var(--border);margin:6px 12px"></div>
         <?php endif; ?>
+        <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">💳</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
         <?php // Every area below is a flat link to its Home (a page that lays out
               //  the area's screens as tiles), not a folding accordion. Visibility
               //  and the highlight route-set both come from lib/areas.php, so the

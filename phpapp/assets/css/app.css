@@ -3238,3 +3238,21 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 .hs-box .hs-tx b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs-box small{color:var(--muted);font-size:12px}
 @media (max-width:480px){.hs-grid{grid-template-columns:1fr 1fr}.hs-box{padding:10px}}
+/* Owner, 7 Dec 2026 — marketing site visits (form + register). */
+.sv-form .sv-h{font-size:14px;font-weight:700;margin:0 0 10px}
+.sv-form .sv-pre{margin:0 0 10px}
+.sv-form .sv-chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px;font-weight:500}
+.sv-form .sv-loc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.sv-reg .sv-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.sv-reg .sv-kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}
+.sv-reg .sv-kpi b{font-size:20px}
+.sv-reg .sv-kpi span{color:var(--muted);font-size:12px}
+.sv-reg .sv-tbl td{vertical-align:top}
+.sv-reg tr.sv-new td{background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+@media (max-width:640px){
+  .sv-reg .sv-tbl{min-width:0;width:100%}
+  .sv-reg .sv-tbl thead{display:none}
+  .sv-reg .sv-tbl tr{display:block;border-bottom:1px solid var(--border);padding:10px 0}
+  .sv-reg .sv-tbl td{display:block;border:0;padding:3px 0}
+  .sv-reg .sv-tbl td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+}

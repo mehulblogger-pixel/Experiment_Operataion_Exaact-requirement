@@ -255,6 +255,12 @@ $BASELINE = [
     // client list (their own office scope) in those forms. Category B: asked only on Sales
     // forms behind the Sales licence. Same answer for a master as before (is_master()).
     'partner_match_can',
+    // Owner, 7 Dec 2026 ("tick = what a person sees and does"). hiring_can_edit() / hiring_can_view()
+    // are the Recruitment edit / view ticks (is_master() || can(...)), asked only inside Recruitment
+    // routes the M5 gate refuses without the hiring licence (Category B). job_dayactions_can() is the
+    // "Close a visit day" tick, asked only inside Jobs routes behind the Operations gate (Category B).
+    // Same answer for a master as before (is_coordinator_level() was true for a master).
+    'hiring_can_edit', 'hiring_can_view', 'job_dayactions_can',
 ];
 $unclassified = array_values(array_diff($open, $BASELINE));
 t_ok(!$unclassified,

@@ -287,6 +287,17 @@
     </ul>
   <?php endif; ?>
 </details>
+<?php if (!empty($siteVisits)): //  Owner, 7 Dec 2026 — marketing site visits in this claim's dates. ?>
+<div class="panel" style="margin-top:14px">
+  <h3 class="tab-sub" style="margin-top:0">Site visits in these dates (<?= count($siteVisits) ?>)</h3>
+  <p class="muted" style="margin:0 0 8px;font-size:12.5px">Travel to these visits is claimed as an ordinary line on its day. The full record is in Sales → Site visits.</p>
+  <ul class="vhist">
+    <?php foreach ($siteVisits as $sv): ?>
+      <li><b><?= e(fdate($sv['visit_date'])) ?></b> · <?= e($sv['time_in']) ?><?= $sv['time_out'] !== '' ? '–' . e($sv['time_out']) : '' ?> · <?= e($sv['company_name']) ?><?= $sv['place'] !== '' ? ' <span class="muted">· ' . e($sv['place']) . '</span>' : '' ?> <span class="muted">· <?= e(function_exists('sv_purpose_label') ? sv_purpose_label($sv['purpose']) : $sv['purpose']) ?></span></li>
+    <?php endforeach; ?>
+  </ul>
+</div>
+<?php endif; ?>
 <style>
   .vc-top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 12px}
   .vc-total{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}

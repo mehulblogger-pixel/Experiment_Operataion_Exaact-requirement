@@ -139,7 +139,7 @@ try {
     t_ok(stripos(implode(' | ', $r['flash'] ?? []), 'needs its own report') !== false, '… and says the day needs its own report');
     $ops = file_get_contents(__DIR__ . '/../lib/ops.php');
     $a = strpos($ops, "if (\$route === 'job-visit-no-inspection' && \$method === 'POST')");
-    t_ok($a !== false && strpos(substr($ops, $a, 900), "ops_require(is_coordinator_level() || is_master() || \$ownDay, 'You cannot close a visit day.')") !== false,
+    t_ok($a !== false && strpos(substr($ops, $a, 900), "ops_require(job_dayactions_can() || \$ownDay, ") !== false,   // owner 7 Dec 2026: the "Close a visit day" tick
          'the No-inspection route uses exactly the Close-day gate (no new permission)');
 } finally {
     try { db()->prepare("DELETE FROM job_visits WHERE job_id IN (SELECT id FROM jobs WHERE call_id=?)")->execute([$f['call']]); } catch (Throwable $e) {}

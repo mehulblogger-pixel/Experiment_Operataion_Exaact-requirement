@@ -23,7 +23,7 @@ try {
     t_ok(!$sat && !$dis && !$site, 'Finance: no Quality screens through the client register / billing view of jobs');
     t_ok(can('mod.jobs.view') && !can('mod.jobs.edit') && !can('mod.jobs.delete'), 'Finance: Jobs = View, with no Edit or Delete implied');
     t_eq(perm_route_verb('expense-delete'), 'view', 'expense-delete is not verb-gated — its handler admits accounts (finance.reconcile)');
-    t_ok(strpos((string) file_get_contents(__DIR__ . '/../lib/ops.php'), "ops_require(is_coordinator_level() || can('finance.reconcile') || is_master(),") !== false, '…and that handler check is still there');
+    t_ok(strpos((string) file_get_contents(__DIR__ . '/../lib/ops.php'), "ops_require(job_dayactions_can() || can('finance.reconcile'),") !== false, '…and that handler check is still there');
 
     foreach (['COORDINATOR', 'OPERATION_MANAGER', 'BRANCH_MANAGER', 'SBU_HEAD', 'BUSINESS_DIRECTOR'] as $r) {
         $as($r); [, $sat, $dis, $site] = $gates();

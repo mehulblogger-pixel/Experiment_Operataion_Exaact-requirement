@@ -101,7 +101,8 @@ $src = preg_replace('~^\s*//.*$~m', '', $src);          // a pin must never matc
 //  than before: the order inside the writer as well as inside the gate.
 $chk = substr($src, strpos($src, 'function rasg_may_touch('), 1400);
 t_ok(strpos($chk, 'licence_blocks') !== false, 'C1 · the door asks the licence');
-t_ok(strpos($chk, 'licence_blocks') < strpos($chk, 'is_coordinator_level'),
+//  Owner, 7 Dec 2026: the permission is the Recruitment edit tick (hiring_can_edit), no longer the job title.
+t_ok(strpos($chk, 'licence_blocks') < strpos($chk, 'hiring_can_edit'),
      'C2 · *** entitlement is asked BEFORE permission — an unlicensed workspace is refused first ***');
 t_ok(strpos($chk, 'is_master') === false,
      'C3 · *** there is no master bypass in the door ***');

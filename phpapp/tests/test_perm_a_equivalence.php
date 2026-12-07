@@ -79,6 +79,11 @@ try {
             $tiles = [];
             foreach ((ops_area_def('sales')['sections'] ?? []) as $s) foreach ($s['tiles'] as $t) $tiles[] = $t['route'];
             $g['tiles'] = implode(' ', $tiles);
+            //  Owner, 7 Dec 2026 — the Sales screens whose own door refuses this person now (route_door_ok):
+            //  a tile to one of them would lead to a refusal, so it is not drawn.
+            $g['refused'] = implode(' ', array_filter(['/sales-home', '/sales-today', '/sales-board', '/sales-dashboard', '/sales-lead', '/sales-orders', '/sales-renewals',
+                '/sales-targets', '/clients?view=sales', '/leads', '/opportunities', '/inquiries', '/quotes', '/project-costings', '/approvals', '/pipelines'],
+                fn($r) => function_exists('route_door_ok') && !route_door_ok($r)));
             $can = [];
             foreach ($oldKeys as $k) $can[$k] = $b(can($k));
             $out[$u['u']] = ['g' => $g, 'can' => $can];
@@ -136,6 +141,23 @@ try {
                 if ($k === 'tiles' && !(int) ($w['can']['mod.leads.add'] ?? 0) && !(int) ($w['can']['mod.leads.edit'] ?? 0) && empty($w['g']['master'])
                     && array_values(array_diff(array_filter(explode(' ', (string) $v)), array_filter(explode(' ', (string) $now)))) === ['/sales-lead']
                     && !array_diff(array_filter(explode(' ', (string) $now)), array_filter(explode(' ', (string) $v)))) { $intended++; continue; }
+                //  Owner, 7 Dec 2026: three new Sales tiles — New site visit, Site visits (the marketing visit
+                //  record) and the read-only Ads Pro page for lead viewers. A tile list may GAIN exactly these
+                //  and nothing else, and lose nothing.
+                //  A tile may also go when its screen's own door refuses the person (no link to a refused
+                //  screen — owner, 7 Dec 2026), and the earlier intended losses still apply.
+                if ($k === 'tiles') {
+                    $vb = array_values(array_filter(explode(' ', (string) $v))); $nb = array_values(array_filter(explode(' ', (string) $now)));
+                    $refused = array_filter(explode(' ', (string) ($gg['g']['refused'] ?? '')));
+                    $okLost = true;
+                    foreach (array_diff($vb, $nb) as $lt) {
+                        if (in_array($lt, $refused, true)) continue;
+                        if ($isFin && in_array('tiles', $mayLoseF['g'], true)) continue;
+                        if ($lt === '/sales-lead' && !(int) ($w['can']['mod.leads.add'] ?? 0) && !(int) ($w['can']['mod.leads.edit'] ?? 0) && empty($w['g']['master'])) continue;
+                        $okLost = false;
+                    }
+                    if ($okLost && !array_diff(array_diff($nb, $vb), ['/sales-visit', '/site-visits', '/adspro'])) { $intended++; continue; }
+                }
                 $bad[] = "$user · $k: before " . var_export($v, true) . ', now ' . var_export($now, true);
             }
             foreach ($w['can'] as $k => $v) {
@@ -147,10 +169,14 @@ try {
                 //  Owner, 6 Dec 2026 ("Cancel and hold shall be there, no delete option"): the right to
                 //  delete a call is withdrawn from everyone — it may only go from yes to no. Edit stays.
                 if (in_array($k, ['ops.call.delete', 'mod.calls.delete'], true) && (int) $v === 1 && $now === 0) { $narrowed++; continue; }
+                //  Owner, 7 Dec 2026 ("Recruitment for Director / SBU Head — use Recruitment: edit"): the
+                //  Recruitment work they did by job title is now the tick — it may only go from no to yes, for them.
+                if (in_array($k, ['mod.hiring.add', 'mod.hiring.edit'], true) && (int) $v === 0 && $now === 1
+                    && in_array($roleOf[$user] ?? '', ['BUSINESS_DIRECTOR', 'SBU_HEAD'], true)) { $intended++; continue; }
                 $bad[] = "$user · can($k): before $v, now " . ($gg['can'][$k] ?? '?');
             }
         }
-        t_ok(!$bad, $label . ($bad ? ' — ' . count($bad) . ' differences: ' . implode(' | ', array_slice($bad, 0, 12)) : ''));
+        t_ok(!$bad, $label . ($bad ? ' — ' . count($bad) . ' differences: ' . implode(' | ', array_slice($bad, 0, 40)) : ''));
     };
     $result = ['keys' => $oldKeys];
     foreach (['A' => '', 'B' => json_encode($fx['grid'])] as $sc => $grid) {
@@ -224,7 +250,7 @@ try {
             if (in_array($roleOf[$ru] ?? '', $finance, true) && in_array($rt, ['sales-targets', 'sales-home'], true) && strpos((string) ($rr[$k] ?? ''), '|refused|') !== false) { $narrowed++; continue; }
             $bad[] = "$k: before $v, now " . ($rr[$k] ?? '?');
         }
-        t_ok(!$bad, count($rr) . ' screens and downloads opened as real sign-ins (' . count($routeUsers) . ' people × ' . count($routes) . ' routes) — the same outcome as before' . ($bad ? ': ' . implode(' | ', array_slice($bad, 0, 12)) : ''));
+        t_ok(!$bad, count($rr) . ' screens and downloads opened as real sign-ins (' . count($routeUsers) . ' people × ' . count($routes) . ' routes) — the same outcome as before' . ($bad ? ': ' . implode(' | ', array_slice($bad, 0, 40)) : ''));
         t_ok($intended > 0, "the owner's 21 Nov change is really there: $intended intended gains, all for the Branch Manager / SBU Head (leads and deals) and the Marketing Manager (targets, DEF-11), nobody else");
         t_ok($narrowed > 0, "D1 is really there: $narrowed answers narrowed, all for Finance (Sales workspace, deals, Sales reports, Orders / contracts), nobody else");
     } else {

@@ -121,7 +121,8 @@ t_section('The policy the audit read is still the policy in force');
 // right, but REOPENING a closed nonconformity needs only the generic edit tick,
 // because there is no "activate" right to ask for. That is R-20 in one line.
 $POLICY = [
-  'inquiry-delete'     => ["lib/crm.php",        "is_admin_level() || is_master()"],
+  //  Owner, 7 Dec 2026: deleting an enquiry is the Enquiries delete tick (no longer any manager title).
+  'inquiry-delete'     => ["lib/crm.php",        "is_master() || can('mod.inquiries.delete')"],
   //  Owner, 24 Nov 2026 (docs/02 19y7): deleting a deal is the switch "Delete deals".
   'opportunity-delete' => ["lib/opportunities.php", "ops_require(opp_can_delete(),"],
   'contract-delete'    => ["lib/contracts.php",  "can('crm.contract.register') || is_master()"],

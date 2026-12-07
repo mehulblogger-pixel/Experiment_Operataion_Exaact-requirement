@@ -69,7 +69,9 @@ if (isset(LEAD_CONTACT_METHODS[$lfAsk])) $lfSel = $lfAsk;
         <?php endif; ?>
       </div>
     </details>
-    <div class="form-actions"><button class="btn" type="submit">Save this contact</button></div>
+    <div class="form-actions"><button class="btn" type="submit">Save this contact</button>
+      <?php //  Owner, 7 Dec 2026 — a visit at the customer is recorded in full (whom, times, place, location). ?>
+      <?php if (function_exists('sv_can_log') && sv_can_log()): ?><a class="btn secondary" href="/sales-visit?<?= $lf['kind'] === 'LEAD' ? 'lead' : 'deal' ?>=<?= (int) $lf['id'] ?>">📍 Record a full site visit</a><?php endif; ?></div>
   </form>
 </details>
 <script>

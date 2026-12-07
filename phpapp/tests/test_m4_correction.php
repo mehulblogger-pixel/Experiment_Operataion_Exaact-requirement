@@ -121,6 +121,9 @@ t_section('B · requestor authorization');
 foreach ([[951, 'M4c Branch A'], [952, 'M4c Branch B']] as $o) {
     try { $pdo->prepare("INSERT INTO offices (id,name,is_active) VALUES (?,?,1)")->execute($o); $mine['o'][] = $o[0]; } catch (Throwable $e) {}
 }
+//  The owner's one-time carry-overs (access_owner_grants) belong to the upgrade, not to people set up
+//  afterwards: run them now, on the existing database, so the four below are exactly as configured.
+if (function_exists('access_apply_owner_grants')) access_apply_owner_grants(true);
 // Four people, chosen to separate the RIGHT from the ROLE NAME:
 $uCap   = $mkUser('m4c_cap',   'INSPECTOR',    0, 951, 'mod.hiring.view,mod.hiring.edit');  // holds the right, junior role
 $uCoord = $mkUser('m4c_coord', 'COORDINATOR',  0, 951, 'mod.hiring.view');                  // named Coordinator, no create right
@@ -283,8 +286,9 @@ t_section('C · direct requisition path');
 $opsSrc = file_get_contents(__DIR__ . '/../lib/ops.php');
 t_ok(strpos($opsSrc, "'requisition-new'") !== false,
      'C1 · the direct route still exists — M4 removed nothing');
-t_ok(strpos($opsSrc, "ops_require(is_coordinator_level(), 'Only coordinators / managers can raise requisitions.')") !== false,
-     'C1 · and its own gate is unchanged by this correction');
+//  Owner, 7 Dec 2026: the direct requisition gate moved from the job title to the Recruitment edit tick.
+t_ok(strpos($opsSrc, "ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to raise requisitions.')") !== false,
+     'C1 · and its own gate is the Recruitment edit tick');
 
 $pdo->prepare("INSERT INTO requisitions (req_code,quantity,status,created_at) VALUES ('M4C-DIRECT',4,'OPEN',?)")->execute([date('c')]);
 $direct = (int) $pdo->lastInsertId(); $mine['r'][] = $direct;

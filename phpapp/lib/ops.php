@@ -841,13 +841,47 @@ function site_work_upcoming($limit = 5) {
               AND COALESCE(NULLIF(j.inspection_end_date,''), j.scheduled_date, '9999') >= ?
             ORDER BY COALESCE(NULLIF(j.inspection_start_date,''), j.scheduled_date) LIMIT " . (int)$limit, [$iid, $today]) ?: [];
 }
+//  Owner, 7 Dec 2026 ("if anyone is deputed at site for inspection or long-term deputation all the
+//  things shall be on the dashboard — your today's work — and if not, it will not show anything"):
+//  does this person — ANY designation — have site work right now? A deputation today or coming up,
+//  or a report of theirs still to finish (draft or sent back). The menu's My jobs / My reports and
+//  Home's "Your today's work" box ask exactly this; nothing is decided by the job title.
+function site_work_reports_open($iid = null) {
+    $iid = (int)($iid ?? (current_user()['inspector_id'] ?? 0)); if ($iid <= 0) return 0;
+    try { return (int) ops_val("SELECT COUNT(*) FROM report_docs WHERE inspector_id=? AND COALESCE(deleted,0)=0 AND COALESCE(NULLIF(status,''),'DRAFT') IN ('DRAFT','REJECTED')", [$iid]); }
+    catch (Throwable $e) { return 0; }
+}
+function site_work_now() {
+    $u = function_exists('current_user') ? current_user() : null;
+    $iid = (int)($u['inspector_id'] ?? 0); if ($iid <= 0) return false;
+    static $memo = [];
+    if (!array_key_exists($iid, $memo)) $memo[$iid] = (bool) site_work_upcoming(1) || site_work_reports_open($iid) > 0;
+    return $memo[$iid];
+}
+//  Owner, 7 Dec 2026 ("every designation must have the option to create vouchers"): a person whose
+//  login has no team-member record gets one the first time they open their vouchers — kind "Back office
+//  — never sent to site", so it never appears on an allocation. The same creator the user form uses
+//  (team_member_create: duplicate check, employee code); recorded in History. 0 = could not (the
+//  reason is in team_member_last_refusal()).
+function voucher_ensure_own_team_record() {
+    $u = function_exists('current_user') ? current_user() : null;
+    if (!$u) return 0;
+    $iid = (int)($u['inspector_id'] ?? 0); if ($iid > 0) return $iid;
+    $name = function_exists('user_display_name') ? user_display_name($u) : (string)($u['username'] ?? '');
+    $id = (int) team_member_create($name, 'NOSITE', (int)($u['home_office_id'] ?? 0) ?: null, (string)($u['email'] ?? ''));
+    if ($id <= 0) return 0;
+    db()->prepare("UPDATE users SET inspector_id=? WHERE id=? AND COALESCE(inspector_id,0)=0")->execute([$id, (int)$u['id']]);
+    if (function_exists('act_log')) { try { act_log('INSPECTOR', $id, 'NOTE', 'Team record created for ' . $name . ' on first opening My vouchers (Back office — never sent to site)'); } catch (Throwable $e) {} }
+    if (function_exists('current_user')) current_user(true);
+    return $id;
+}
 //  The Home card (home screens only).
 function site_work_card() {
     if (!site_work_person()) return '';
     $path = rtrim((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'), '/');
     if (!in_array($path, ['', '/dashboard', '/home', '/my-work'], true)) return '';
     $rows = site_work_upcoming(5); if (!$rows) return '';
-    $h = '<div class="panel sw-card"><div class="sw-hd"><h3 style="margin:0">Your site work</h3><a class="btn small secondary" href="/my-jobs">My ' . e(Tlp('job')) . '</a></div><ul class="sw-list">';
+    $h = '<div class="panel sw-card"><div class="sw-hd"><h3 style="margin:0">Your today\'s work</h3><a class="btn small secondary" href="/my-jobs">My ' . e(Tlp('job')) . '</a></div><ul class="sw-list">';
     foreach ($rows as $r) {
         $a = (string)($r['inspection_start_date'] ?: $r['scheduled_date']); $b = (string)($r['inspection_end_date'] ?: $a);
         $h .= '<li><a href="/job?id=' . (int)$r['id'] . '"><b>' . e($r['job_code']) . '</b></a> · ' . e((string)$r['client'] ?: '—')
@@ -5044,6 +5078,8 @@ function ops_dispatch($route, $method) {
             return ops_stage_gates($route, $method);
         case $route === 'crm-dashboard':
             return ops_crmdash($route, $method);
+        case in_array($route, ['sales-visit', 'site-visits', 'site-visit-card'], true):   // marketing site visits (owner, 7 Dec 2026)
+            return ops_sales_visits($route, $method);
         case in_array($route, ['sales-lead', 'sales-log', 'sales-orders', 'sales-renewals', 'sales-targets', 'sales-settings'], true):   // plan 42 step C parts 2–3
             return ops_sales_more($route, $method);
         case in_array($route, ['sales-home', 'sales-today', 'sales-board', 'sales-dashboard'], true):   // plan 42 step C
@@ -9337,7 +9373,12 @@ function ops_vouchers($route, $method) {
     $pdo = db();
 
     if ($route === 'vouchers') {
-        if (is_field_inspector() && !my_inspector_id()) { flash(inspector_link_msg(), 'error'); redirect('/'); }
+        //  Owner, 7 Dec 2026: every designation raises its own vouchers — a login with no team record gets one now.
+        if (!my_inspector_id() && current_user() && !voucher_ensure_own_team_record()) {
+            $why = function_exists('team_member_last_refusal') ? (string) team_member_last_refusal() : '';
+            if (is_field_inspector()) { flash(inspector_link_msg(), 'error'); redirect('/'); }
+            if ($why !== '') flash($why . ' Until an administrator links your login to your team record, you cannot raise a ' . Tl('voucher') . '.', 'warning');
+        }
         $rows = voucher_register_rows();
         $myIns = (int)my_inspector_id();
         $others = array_filter($rows, fn($r) => (int)$r['inspector_id'] !== $myIns);
@@ -9364,7 +9405,7 @@ function ops_vouchers($route, $method) {
             // owner 17 Nov 2026: every individual raises their own).
             // V2 (owner, 17 Nov 2026): your OWN claim only — nobody, the Master
             // Admin included, opens one FOR someone else any more.
-            $insId = (int)my_inspector_id();
+            $insId = (int)my_inspector_id() ?: (int) voucher_ensure_own_team_record();
             if (!$insId) { flash(inspector_link_msg(), 'error'); redirect('/vouchers'); }
             if ((int)($_GET['ins'] ?? 0) && (int)$_GET['ins'] !== $insId) { flash('You can open only your own claim. Every person raises their own.', 'error'); redirect('/vouchers'); }
             // Expenses Phase 1 — the claim holding a DATE (its period: weekly,
@@ -9419,7 +9460,10 @@ function ops_vouchers($route, $method) {
         }
         $nonJob = can_edit_voucher($v) ? exp_allowed_heads((int)$v['inspector_id'], $vps, ['BILL', 'NOBILL'], 'NONJOB') : [];
         $legacyMonth = exp_is_legacy($v);
-        view('ops/voucher_detail', ['v' => $v, 'entries' => $entries, 'canEdit' => can_edit_voucher($v),
+        //  Owner, 7 Dec 2026 — the claimant's marketing site visits in this claim's dates, so travel is claimed against them.
+        $svUser = (int) ops_val("SELECT id FROM users WHERE inspector_id=? ORDER BY COALESCE(is_active,1) DESC, id LIMIT 1", [(int) $v['inspector_id']]);
+        $siteVisits = ($svUser && function_exists('sv_visits_between')) ? sv_visits_between($svUser, $vps, $vpe) : [];
+        view('ops/voucher_detail', ['v' => $v, 'entries' => $entries, 'canEdit' => can_edit_voucher($v), 'siteVisits' => $siteVisits,
             'period' => [$vps, $vpe], 'legacyMonth' => $legacyMonth, 'openDays' => $openDays, 'nonJob' => $nonJob,
             'warnings' => exp_warnings($v), 'groups' => exp_claim_groups($entries),
             'submitProblems' => $v['status'] === 'DRAFT' ? exp_submit_problems($v) : [],

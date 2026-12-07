@@ -54,7 +54,8 @@ $opp = (string)file_get_contents(__DIR__ . '/../lib/opportunities.php');
 
 // Inquiry delete: admin-only, blocked when a quote exists.
 t_ok(strpos($crm, "\$route === 'inquiry-delete'") !== false, 'the inquiry-delete route exists');
-t_ok(strpos($crm, "is_admin_level() || is_master()") !== false, 'delete is administrators-only');
+//  Owner, 7 Dec 2026: deleting an enquiry is the Enquiries delete tick (was: any manager title).
+t_ok(strpos($crm, "ops_require(is_master() || can('mod.inquiries.delete')") !== false, 'delete needs the Enquiries delete tick');
 t_ok(strpos($crm, "SELECT COUNT(*) FROM quotations WHERE inquiry_id=?") !== false,
     'an inquiry with a quotation is protected from deletion');
 

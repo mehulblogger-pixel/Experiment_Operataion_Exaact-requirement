@@ -44,7 +44,9 @@ t_ok(strpos(file_get_contents(__DIR__ . '/../views/dashboard.php'), 'is_field_in
 $ops = file_get_contents(__DIR__ . '/../lib/ops.php');
 // Batch 2 (17 Nov 2026): one register for everyone (own + chain); a field
 // inspector keeps the short "My vouchers" page and the unlinked-login message.
-t_ok(strpos($ops, "if (is_field_inspector() && !my_inspector_id())") !== false && strpos($ops, '$mine = is_field_inspector() && !$others;') !== false,
+//  Owner, 7 Dec 2026: a login with no team record gets one on first opening its vouchers; a field
+//  inspector for whom that cannot be done still gets the unlinked-login message.
+t_ok(strpos($ops, "if (is_field_inspector()) { flash(inspector_link_msg(), 'error'); redirect('/'); }") !== false && strpos($ops, '$mine = is_field_inspector() && !$others;') !== false,
     'the voucher route serves a field inspector their own voucher');
 t_ok(strpos(file_get_contents(__DIR__ . '/../lib/navindex.php'), 'is_field_inspector()') !== false,
     'the nav index keys off is_field_inspector');

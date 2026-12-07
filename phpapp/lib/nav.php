@@ -138,6 +138,8 @@ function nav_screen_label($route) {
         'sales-today'           => 'Today',
         'sales-lead'            => 'New lead',
         'sales-log'             => 'Log activity',
+        'sales-visit'           => 'New site visit',
+        'site-visits'           => 'Site visits',
         'sales-orders'          => 'Orders & payments',
         'sales-renewals'        => 'Renewals',
         'sales-targets'         => 'Targets',

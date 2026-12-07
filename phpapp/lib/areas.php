@@ -96,7 +96,7 @@ function ops_area_def($area) {
         case 'sales':
             $title = 'Sales'; $icon = '🎯';
             $sub = 'Leads, ' . Tlp('opportunity') . ', ' . strtolower(THP('inquiry')) . ', ' . strtolower(THP('quote')) . ' and the pipeline.';
-            $routes = ['sales','sales-home','sales-today','sales-board','sales-dashboard','sales-lead','sales-log','sales-orders','sales-renewals','sales-targets','sales-settings','leads','lead','opportunities','opportunity','inquiries','inquiry','quotes','quote','pipelines','pipeline','approvals','stage-gates','ads-roi','project-costings','project-costing','project-costing-heads','preorder-checklist','templates'];
+            $routes = ['sales','sales-home','sales-today','sales-board','sales-dashboard','sales-lead','sales-log','sales-visit','site-visits','sales-orders','sales-renewals','sales-targets','sales-settings','leads','lead','opportunities','opportunity','inquiries','inquiry','quotes','quote','pipelines','pipeline','approvals','stage-gates','ads-roi','project-costings','project-costing','project-costing-heads','preorder-checklist','templates'];
             //  Plan 42 step C (owner, 18 Nov 2026) — the owner's Excel CRM: start here.
             $sxOk = $fx('sx_can') && sx_can();
             $sec('Start here');
@@ -109,6 +109,9 @@ function ops_area_def($area) {
             $t($sxOk, '🔁', 'Renewals', '/sales-renewals', 'Contracts ending soon, by days left.');
             $t($sxOk, '🎯', 'Targets', '/sales-targets', 'Monthly target per person and what was won.');
             $t($sxOk && $fx('sx_settings_can') && sx_settings_can(), '⚙️', 'Sales settings', '/sales-settings', 'Follow-up days, weekly off, who gets new leads.');
+            //  Owner, 7 Dec 2026 — marketing site visits: record one (phone first) and the register management reads.
+            $t($fx('sv_can_log') && sv_can_log(), '📍', 'New site visit', '/sales-visit', 'At the customer: whom you met, when, why, what was said, next step.');
+            $t($fx('sv_can_open') && sv_can_open(), '🗺️', 'Site visits', '/site-visits', 'Every marketing visit — who went, whom they met, when, for how long, and what happens next.');
             //  Owner, 7 Dec 2026 — the Ads Pro page opens read-only for everyone who sees leads; its tile sat
             //  only under Admin (for those who change it), so they had no way to it. Shown here for them.
             $t($sxOk && $fx('ads_can_view') && ads_can_view() && !($fx('ads_can_manage') && ads_can_manage()), '📢', 'Ads Pro connection', '/adspro', 'Where advertising leads come from and when they last synced.');
@@ -493,15 +496,11 @@ function ops_area_def($area) {
 
 // Total visible tiles across all sections.
 function ops_area_tile_count($area) {
-    //  Asked by the menu AND the Home strip on one page — worked out once per person per request.
-    static $memo = [];
-    $u = function_exists('current_user') ? current_user() : null;
-    $k = ($u ? (int) ($u['id'] ?? 0) : 0) . '|' . $area;
-    if (isset($memo[$k])) return $memo[$k];
+    //  Not cached: the licence or a person's ticks can change within one request (and do, in the tests).
     $d = ops_area_def($area);
-    if (!$d) return $memo[$k] = 0;
+    if (!$d) return 0;
     $n = 0; foreach ($d['sections'] as $s) $n += count($s['tiles']);
-    return $memo[$k] = $n;
+    return $n;
 }
 
 //  Owner, 7 Dec 2026 — "once we tick any accessibility to any person … it should show that screen on
@@ -709,6 +708,8 @@ function route_doors() {
         'report-types'        => $c('idems.type.manage', 'master.manage'),       // ops_idems_report_types
         'cost-run'            => function () { return (function_exists('can_see_salary') && can_see_salary()) || (function_exists('is_admin_level') && is_admin_level()); },
         'sbu-pl'              => function () { return can('data.profitability') || (function_exists('can_see_salary') && can_see_salary()) || (function_exists('is_admin_level') && is_admin_level()); },
+        'sales-visit'         => $f('sv_can_log'),                               // lib/sitevisit.php
+        'site-visits'         => $f('sv_can_open'),
         'ai-forms'            => $c('settings.manage'),                          // lib/ai_formgen.php
         'adspro'              => $f('ads_can_view'),                             // lib/adspro.php (read-only for lead viewers)
         'revenue-reconciliation' => function () { return (function_exists('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || (function_exists('is_master') && is_master()); },
@@ -721,7 +722,10 @@ function route_door_ok($route) {
     $base = trim((string) strtok((string) $route, '?#'), '/');
     if ($base === '') return true;
     $u = function_exists('current_user') ? current_user() : null;
-    $k = ($u ? (int) ($u['id'] ?? 0) : 0) . '|' . $base;
+    //  Remembered per person AND per what they hold: ticks change within one request (an admin saving
+    //  access, the one-time carry-overs, the tests), and a stale "yes" would draw a link that refuses.
+    $fp = function_exists('ua') ? md5(serialize(ua())) : '';
+    $k = ($u ? (int) ($u['id'] ?? 0) : 0) . '|' . $fp . '|' . (function_exists('db_epoch') ? db_epoch() : 0) . '|' . $base;
     if (isset($memo[$k])) return $memo[$k];
     $ok = true;
     $mod = function_exists('ops_route_module_map') ? (ops_route_module_map()[$base] ?? null) : null;
@@ -797,7 +801,7 @@ function area_bar_order($area) {
     return [['/sales-home', 'Sales home'], ['/sales-today', 'Today'], ['/sales-board', 'Pipeline board'], ['/sales-dashboard', 'Sales dashboard'],
             ['/leads', 'Leads'], ['/opportunities', function_exists('TP') ? TP('opportunity') : 'Deals'], ['/quotes', $T('quote', 'Quotes')],
             ['/inquiries', $T('inquiry', 'Inquiries')], ['/sales-orders', 'Orders & payments'], ['/sales-renewals', 'Renewals'],
-            ['/sales-targets', 'Targets'], ['/clients?view=sales', function_exists('T_REG') ? T_REG('client') : 'Client register'],
+            ['/sales-targets', 'Targets'], ['/site-visits', 'Site visits'], ['/clients?view=sales', function_exists('T_REG') ? T_REG('client') : 'Client register'],
             ['/sales-settings', 'Sales settings']];
 }
 // The Operations menu groups (owner, 29 Nov 2026). Every route of

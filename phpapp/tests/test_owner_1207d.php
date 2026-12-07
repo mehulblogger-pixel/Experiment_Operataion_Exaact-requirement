@@ -26,11 +26,13 @@ try {
     $pdo->prepare("INSERT INTO jobs (job_code, inspector_id, scheduled_date, inspection_start_date, inspection_end_date, inspection_dates, closed_flag, stage, created_at) VALUES (?,?,?,?,?,?,0,'ALLOCATED',?)")
         ->execute(["SWJ-$tag", $iOm, $d, $d, $d, $d, date('c')]); $ids['job'][] = (int) $pdo->lastInsertId();
     $card = site_work_card();
-    t_ok(strpos($card, 'Your site work') !== false && strpos($card, "SWJ-$tag") !== false && strpos($card, 'href="/my-jobs"') !== false, 'with an assignment tomorrow → "Your site work" lists it, with a link to My ' . Tlp('job'));
+    //  Owner, 7 Dec 2026 (later the same day): the box is "Your today's work".
+    t_ok(strpos($card, 'Your today\'s work') !== false && strpos($card, "SWJ-$tag") !== false && strpos($card, 'href="/my-jobs"') !== false, 'with an assignment tomorrow → "Your site work" lists it, with a link to My ' . Tlp('job'));
     $_SERVER['REQUEST_URI'] = '/calls'; t_eq(site_work_card(), '', '… on Home only, not on every screen');
     $_SERVER['REQUEST_URI'] = '/';
     $t = $src('views/layout_top.php');
-    t_ok(strpos($t, "site_work_person()): ?>") !== false && strpos($t, '>My site work</div>') !== false && strpos($t, 'href="/my-jobs"') !== false && strpos($t, 'href="/vouchers"') !== false,
+    //  Owner, 7 Dec 2026 (later): the group shows only while there is site work ("Today's work"); My vouchers is on every menu.
+    t_ok(strpos($t, "site_work_person() && function_exists('site_work_now') && site_work_now()): ?>") !== false && strpos($t, ">Today's work</div>") !== false && strpos($t, 'href="/my-jobs"') !== false && strpos($t, 'href="/vouchers"') !== false,
          'the menu group "My site work": My ' . Tlp('job') . ', My ' . Tlp('voucher') . ' / Expenses (and My ' . Tlp('report') . ' when they may see reports)');
     t_ok(strpos($t, "echo site_work_card();") !== false, 'the Home card sits at the top of the Home page');
     t_ok(strpos($src('../docs/04-flows/coordinator.md') . $src('../docs/02-permission-matrix.md'), 'My site work') !== false, 'Docs record it');
