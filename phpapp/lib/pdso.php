@@ -996,9 +996,16 @@ function ops_pdso($route, $method) {
     ops_require(pdso_enabled(), 'The Deputation service is not active for this installation. Switch it on under Settings → Service scope.');
     ops_require(pdso_can_view(), 'You do not have access to deputation.');
     pdso_migrate();
-    //  Owner, 7 Dec 2026 — the Operations "Projects" tab. Filters are viewing choices; the last
-    //  "Ending within" a person used is remembered for them.
-    $g = fn($k) => trim((string)($_GET[$k] ?? ''));
+    $vd = pdso_view_data($_GET);
+    if (($_GET['export'] ?? '') === 'csv') return pdso_export_csv($vd['rows']);
+    view('ops/deputations', $vd);
+    return true;
+}
+//  Everything the Projects page shows, from the query string — one builder for the screen and
+//  its tests. Owner, 7 Dec 2026 — the Operations "Projects" tab. Filters are viewing choices;
+//  the last "Ending within" a person used is remembered for them.
+function pdso_view_data(array $get) {
+    $g = fn($k) => trim((string)($get[$k] ?? ''));
     $f = ['status' => $g('status'), 'client_id' => (int)$g('client'), 'inspector_id' => (int)$g('person'),
           'trade_id' => (int)$g('discipline'), 'office_id' => (int)$g('office'), 'q' => substr($g('q'), 0, 80),
           'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $g('from')) ? $g('from') : '',
@@ -1021,7 +1028,6 @@ function ops_pdso($route, $method) {
         if ($r['days_left'] !== null && $r['days_left'] < 0) $cnt['ended']++;
     }
     $relief = function_exists('dep_relief_open_rows') ? dep_relief_open_rows() : [];
-    if (($_GET['export'] ?? '') === 'csv') return pdso_export_csv($rows);
     // Client list for the filters and the manpower-plan add form (reuse the app's own helper).
     $clientsForPlan = [];
     if (function_exists('clients_list')) {
@@ -1034,7 +1040,7 @@ function ops_pdso($route, $method) {
     $offices = function_exists('scope_offices') && is_array(scope_offices()) && scope_offices()
         ? (ops_all("SELECT id, name FROM offices WHERE id IN (" . implode(',', array_map('intval', scope_offices())) . ") ORDER BY name") ?: [])
         : (ops_all("SELECT id, name FROM offices WHERE COALESCE(is_active,1)=1 ORDER BY name") ?: []);
-    view('ops/deputations', [
+    return [
         'd'             => pdso_dashboard(),
         'rows'          => $rows,
         'cnt'           => $cnt,
@@ -1049,8 +1055,7 @@ function ops_pdso($route, $method) {
         'manpower'      => pdso_manpower(0, null),
         'clientsForPlan'=> $clientsForPlan,
         'canAct'        => function_exists('can') && can('mod.jobs.edit'),
-    ]);
-    return true;
+    ];
 }
 //  Download (Excel): what is on screen, with a guard against spreadsheet formulas.
 function pdso_export_csv(array $rows) {

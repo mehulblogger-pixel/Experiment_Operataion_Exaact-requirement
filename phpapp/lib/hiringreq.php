@@ -420,7 +420,7 @@ function hreq_cancel_for_deputation($id, $note) {
     $r = hreq_get($id); if (!$r) return [true, 'Already gone.'];
     if (in_array(strtoupper((string) $r['status']), ['CANCELLED', 'REJECTED'], true)) return [true, 'Nothing to withdraw.'];
     $rq = hreq_requisitions((int) $id);
-    if ($rq) return [false, 'Recruitment has already opened ' . ($rq[0]['req_code'] ?? 'a requisition') . ' for this replacement — ask Recruitment to close it first, then cancel here.'];
+    if ($rq) return [false, 'Recruitment has already opened ' . (string) ($rq[0]['req_code'] ?? '') . ' (' . (function_exists('Tl') ? Tl('requisition') : '') . ') for this replacement — ask Recruitment to close it first, then cancel here.'];
     hreq_deputation_write(true);
     try { return hreq_cancel((int) $id, $note); } finally { hreq_deputation_write(false); }
 }

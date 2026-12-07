@@ -175,9 +175,10 @@ ok($dash['manpower_gap'] === 2, 'dashboard rolls up the manpower gap (2)');
 ok($dash['overdue_actions'] >= 1, 'dashboard counts overdue site actions');
 ok($dash['conflict_people'] >= 1, 'dashboard counts double-booked people');
 // Render the register/dashboard view without error.
-$vd = pdso_dashboard(); $rows = pdso_deputations(); $statuses = pdso_statuses(); $status = ''; $manpower = pdso_manpower(0, null);
-ob_start(); $d = $vd; require __DIR__ . '/../views/ops/deputations.php'; $html = ob_get_clean();
-ok(strpos($html, 'kpi-row') !== false && strpos($html, 'Active postings') !== false, 'deputation dashboard view renders the KPI row');
+//  Owner, 7 Dec 2026: the page is now Operations → Projects, built by pdso_view_data() — the KPI
+//  cards (Running · Ending soon · End date passed · Person leaving) replace the old KPI row.
+$html = (function () { extract(pdso_view_data(['show' => 'all'])); ob_start(); require __DIR__ . '/../views/ops/deputations.php'; return ob_get_clean(); })();
+ok(strpos($html, 'Project deputations') !== false && strpos($html, 'Ending soon') !== false && strpos($html, 'Manpower plan') !== false, 'deputation dashboard view renders the KPI cards and keeps the manpower plan');
 ok(strpos($html, 'JOB-DEP-1') !== false || strpos($html, 'Deputations') !== false, 'the register lists the deputation postings');
 
 // ---------------------------------------------------------------------------
