@@ -1111,7 +1111,7 @@ function rpipe_reconcile_run($limit = 200, $apply = false, $actor = 'migration')
 
 // The candidate-flow route: advance / back / jump within the pipeline.
 function ops_recruit_candidate_flow($route, $method) {
-    ops_require(is_coordinator_level(), 'Only coordinators and admins can move a candidate.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to move a candidate.');
     $id = (int)($_GET['id'] ?? 0);
     $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
     if (!$cand) { http_response_code(404); view('notfound'); return true; }
@@ -1295,7 +1295,7 @@ function recruitpipe_candidate_panel($cand) {
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $tabSt = rpipe_current_state($cand);
     $closed = $tabSt && $tabSt['class'] === 'LOST';
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = hiring_can_edit();
     $cur = $eff[$idx] ?? null;
     //  Visibility only — the workflow screen and the switch action each ask the
     //  same question again on the server, so this decides what is DRAWN, never
@@ -1360,7 +1360,7 @@ function recruitpipe_candidate_panel($cand) {
 //  to (not just against the candidate as a whole).
 // ============================================================================
 function ops_recruit_candidate_stage($route, $method) {
-    ops_require(is_coordinator_level(), 'Only coordinators and admins can update a stage.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to update a stage.');
     $id = (int)($_GET['id'] ?? 0);
     $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
     if (!$cand) { http_response_code(404); view('notfound'); return true; }
@@ -1391,7 +1391,7 @@ function recruitpipe_stage_tab($cand) {
     [$pipe, $eff, $idx] = recruitpipe_cand_state($cand);
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     if (!$pipe || !$eff) { echo '<div class="panel"><p class="muted">No hiring workflow applies to this candidate yet. Once a ' . (function_exists('Tl') ? Tl('requisition') : 'requisition') . ' is linked, its workflow appears here.</p></div>'; return; }
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = hiring_can_edit();
     $wfSt = rpipe_current_state($cand);
     $closed = $wfSt && $wfSt['class'] === 'LOST';
     $kinds = defined('RPIPE_STAGE_KINDS') ? RPIPE_STAGE_KINDS : [];

@@ -603,7 +603,7 @@ function ops_capa($route, $method) {
     }
 
     if ($route === 'capa-settings' && $method === 'POST') {
-        ops_require(is_admin_level() || is_master(), 'Only an administrator can change these.');
+        ops_require(is_master() || can('settings.manage'), 'Changing these settings needs the "Manage system settings" tick.');
         $d = (int)($_POST['capa_due_days'] ?? 0); $v = (int)($_POST['capa_verify_days'] ?? 0);
         if ($d > 0) setting_set('capa_due_days', (string)$d);
         if ($v > 0) setting_set('capa_verify_days', (string)$v);

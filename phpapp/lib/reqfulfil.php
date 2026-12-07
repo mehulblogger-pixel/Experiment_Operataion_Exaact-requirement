@@ -292,8 +292,8 @@ function reqf_summary_text($req) {
 // ---- Route: give up on the vacancies nobody filled ------------------------
 function ops_requisition_cancel_vacancies($route, $method) {
     if (function_exists('req_scope_gate')) req_scope_gate();   // M14 — branch scope, before anything reads an id
-    ops_require(function_exists('is_coordinator_level') && is_coordinator_level(),
-                'Only coordinators / managers can close vacancies.');
+    ops_require(hiring_can_edit(),
+                'Closing vacancies needs the Recruitment edit tick (Who can do what).');
     $id = (int) ($_GET['id'] ?? 0);
     $req = reqf_row($id);
     if (!$req) { http_response_code(404); view('notfound'); return true; }

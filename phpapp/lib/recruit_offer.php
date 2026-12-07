@@ -566,7 +566,7 @@ function ops_candidate_offer($route, $method) {
         return true;
     }
 
-    ops_require(is_coordinator_level(), 'Only coordinators / administrators can manage offers.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to manage offers.');
     //  B6 — salary, HR discussion, draft, submit, issue, accept, decline: none of
     //  it by an office other than the one running this candidate's process.
     if ($method === 'POST' && function_exists('cand_other_office_require')) cand_other_office_require($cand);
@@ -618,7 +618,7 @@ function recruit_offer_panel($cand) {
     $cid = (int)$cand['id'];
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $cur = _off_cur();
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = hiring_can_edit();
     $canApprove = function_exists('is_admin_level') && is_admin_level();
     $seeSal = function_exists('can_see_salary') ? can_see_salary() : $can;
     $sal = sal_current($cid); $hrds = hrd_list($cid); $offer = offer_current($cid);

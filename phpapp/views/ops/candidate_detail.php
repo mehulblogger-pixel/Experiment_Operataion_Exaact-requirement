@@ -136,7 +136,7 @@ if ($personApps):
   <p class="muted" style="font-size:12px;margin:0 0 8px">One human, several applications — each is kept as its own record so no history is lost. Matched by <?= $myRef !== '' ? 'an explicit link' : 'phone / e-mail' ?>.</p>
   <div style="overflow-x:auto">
   <table class="grid" style="min-width:640px">
-    <thead><tr><th>Application</th><th>Role</th><th>Against</th><th>Stage</th><th>When</th><?php if (is_coordinator_level() && $myRef === ''): ?><th></th><?php endif; ?></tr></thead>
+    <thead><tr><th>Application</th><th>Role</th><th>Against</th><th>Stage</th><th>When</th><?php if (hiring_can_edit() && $myRef === ''): ?><th></th><?php endif; ?></tr></thead>
     <tbody>
       <?php foreach ($personApps as $a): $an = trim(($a['first_name'] ?? '') . ' ' . ($a['last_name'] ?? '')); ?>
       <tr>
@@ -145,7 +145,7 @@ if ($personApps):
         <td><?= $a['req_code'] ? e($a['req_code']) : e($a['client_name'] ?: '—') ?></td>
         <td><span class="pill <?= $stTone($a['stage']) ?>" style="font-size:11px"><?= e($stageOpt[$a['stage']] ?? $a['stage']) ?></span></td>
         <td class="muted" style="font-size:12px"><?= e(substr((string)($a['created_at'] ?? ''),0,10) ?: '—') ?></td>
-        <?php if (is_coordinator_level() && $myRef === ''): ?>
+        <?php if (hiring_can_edit() && $myRef === ''): ?>
         <td style="text-align:right">
           <?php if (trim((string)($a['person_ref'] ?? '')) === ''): ?>
           <form method="post" action="/candidate-link-person?id=<?= (int)$cand['id'] ?>" style="display:inline" onsubmit="return confirm('Record these two applications as the same person?')">
@@ -169,7 +169,7 @@ $linkedProId = $proLink ? (int)$proLink['professional_id'] : 0;
 if ($proMatches || $proLink):
   $rLabel = ['mobile' => 'same mobile', 'email' => 'same e-mail', 'name' => 'same name'];
   $rTone  = ['mobile' => 'p-ok', 'email' => 'p-ok', 'name' => 'p-warn'];
-  $canLink = is_coordinator_level();
+  $canLink = hiring_can_edit();
 ?>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Also on the marketplace
@@ -332,7 +332,7 @@ if (!empty($asgComm) && !empty($linkReq) && $seeSal):
         return isset($asgWas[$k]) && $asgWas[$k] !== '' ? (string)$asgWas[$k] : $fallback;
     };
   ?>
-  <?php if (is_coordinator_level()): ?>
+  <?php if (hiring_can_edit()): ?>
   <details style="margin-top:10px"<?= ($C['status']==='' || $asgWas) ? ' open' : '' ?>>
     <summary style="cursor:pointer;font-weight:600;font-size:13px"><?= $C['approved'] ? 'Revise approved commercials' : 'Approve the commercials for this placement' ?></summary>
     <form method="post" action="/candidate-commercial?id=<?= (int)$cand['id'] ?>" style="margin-top:8px">
@@ -400,7 +400,7 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
   <?php else: ?>
     <p class="sub">No keywords yet — upload the CV (.docx / .txt) or paste the text below and analyse.</p>
   <?php endif; ?>
-  <?php if (is_coordinator_level()): ?>
+  <?php if (hiring_can_edit()): ?>
   <form method="post" action="/candidate-cv?id=<?= (int)$cand['id'] ?>" enctype="multipart/form-data" style="margin-top:8px">
     <div class="form-grid">
       <div class="ff"><label>Upload CV (.docx / .txt / .pdf)</label><input class="form-control" type="file" name="cv_file" accept=".docx,.txt,.pdf"></div>
@@ -414,7 +414,7 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
 </section>
 <section data-tab="Recruitment">
 <!-- §20 client submission & interview tracking -->
-<?php if (is_coordinator_level()): $fb = $cand['client_feedback'] ?? ''; $io = $cand['interview_outcome'] ?? ''; ?>
+<?php if (hiring_can_edit()): $fb = $cand['client_feedback'] ?? ''; $io = $cand['interview_outcome'] ?? ''; ?>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Client submission &amp; interview</h3>
   <?php // §12 — this same person already submitted to this client?
@@ -508,7 +508,7 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
           <input class="form-control" type="date" name="joined_on" max="<?= e(date('Y-m-d')) ?>" value="<?= e($joinDefault) ?>"></div>
         <button class="btn btn-sm btn-primary" type="submit">Mark as joined</button>
       </form>
-      <?php if (is_coordinator_level()): $rccDR = $rccDropReasons ?? (function_exists('rcc_drop_reasons') ? rcc_drop_reasons() : []); ?>
+      <?php if (hiring_can_edit()): $rccDR = $rccDropReasons ?? (function_exists('rcc_drop_reasons') ? rcc_drop_reasons() : []); ?>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">They did not join…</summary>
         <form method="post" action="/candidate-stage?id=<?= (int)$cand['id'] ?>" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px"
               onsubmit="return confirm('Close this hire as did not join? Their team record is closed and the seat goes back to the requirement.')">
@@ -524,7 +524,7 @@ if (!empty($asgPacket) && $seeSal && !empty($asgPacket['checks'])): $P = $asgPac
 <?php endif; ?>
 
 
-<?php if (is_coordinator_level() && !in_array($cur, ['ACCEPTED','WITHDRAWN'], true)): ?>
+<?php if (hiring_can_edit() && !in_array($cur, ['ACCEPTED','WITHDRAWN'], true)): ?>
 <div class="panel">
   <h3 class="tab-sub">Move this candidate</h3>
   <form method="post" action="/candidate-stage?id=<?= (int)$cand['id'] ?>">

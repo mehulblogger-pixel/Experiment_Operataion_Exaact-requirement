@@ -1,6 +1,6 @@
 <?php
 // Position master — list + add/edit form (desk-first). Data: $positions, $sel, $offices.
-// Gated is_coordinator_level() in the handler. CSRF auto-stamped.
+// Gated by the Recruitment edit tick (hiring_can_edit) in the handler. CSRF auto-stamped.
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 $positions = $positions ?? []; $offices = $offices ?? []; $sel = $sel ?? null;
 $posName = [];

@@ -20,7 +20,7 @@
       <button class="btn secondary" type="submit">🧑‍🏭 Post this to the Marketplace</button>
     </form>
     <?php endif; endif; ?>
-  <?php if (is_coordinator_level()): ?><a class="btn secondary" href="/requisition-edit?id=<?= (int)$req['id'] ?>">Edit</a><?php endif; ?>
+  <?php if (hiring_can_edit()): ?><a class="btn secondary" href="/requisition-edit?id=<?= (int)$req['id'] ?>">Edit</a><?php endif; ?>
   </div>
 </div>
 
@@ -98,7 +98,7 @@ if (function_exists('reqf_counts')):
       </div>
     <?php endforeach; ?>
     <div style="flex:1;min-width:220px" class="muted"><?= e(reqf_summary_text($req)) ?></div>
-    <?php if ($fc['remaining'] > 0 && is_coordinator_level()): ?>
+    <?php if ($fc['remaining'] > 0 && hiring_can_edit()): ?>
       <form method="post" action="/requisition-cancel-vacancies?id=<?= (int) $req['id'] ?>" style="display:flex;gap:6px;align-items:center">
         <?= function_exists('csrf_field') ? csrf_field() : '' ?>
         <input class="form-control" type="number" name="qty" min="1" max="<?= (int) $fc['remaining'] ?>" value="<?= (int) $fc['remaining'] ?>" style="width:74px">

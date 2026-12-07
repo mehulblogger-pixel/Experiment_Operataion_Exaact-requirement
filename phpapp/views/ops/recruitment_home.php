@@ -58,7 +58,7 @@ $grp = function ($icon, $title, $n) use ($e) {
     ?>
     <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span class="pill p-info" style="font-size:11px" title="How this installation engages people">Engagement: <?= $e($modeShort[$mode] ?? $mode) ?></span>
-      <?php if (function_exists('is_admin_level') && is_admin_level()): ?>
+      <?php if (is_master() || can('hiring.admin')): ?>
       <details style="display:inline-block">
         <summary style="cursor:pointer;font-size:12px;color:var(--muted)">change</summary>
         <form method="post" action="/recruit-config" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">

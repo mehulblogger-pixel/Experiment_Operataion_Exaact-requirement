@@ -68,7 +68,7 @@
   </table>
 </div>
 
-<?php if (is_admin_level() || is_master()): ?>
+<?php if (is_master() || can('settings.manage')): ?>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Our own deadlines, and what we publish</h3>
   <p class="sub" style="margin-top:0">The standard does not set the number of days — you do, and then you are held

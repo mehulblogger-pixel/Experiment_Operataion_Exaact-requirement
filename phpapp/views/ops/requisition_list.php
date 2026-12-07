@@ -1,7 +1,7 @@
 <div class="master-head">
   <div><h1><?= e(T_REG('requisition')) ?></h1>
     <p class="sub" style="margin:2px 0 0">Management-approved positions (new or replacement). Every hire must be raised against one of these.</p></div>
-  <?php if (is_coordinator_level()): ?><a class="btn" href="/requisition-new">➕ <?= e(function_exists('T_NEW') ? ucfirst(T_NEW('requisition')) : 'New requisition') ?></a><?php endif; ?>
+  <?php if (hiring_can_edit()): ?><a class="btn" href="/requisition-new">➕ <?= e(function_exists('T_NEW') ? ucfirst(T_NEW('requisition')) : 'New requisition') ?></a><?php endif; ?>
 </div>
 <form method="get" action="/requisitions" class="filter-bar">
   <input class="form-control" type="text" name="q" value="<?= e($q) ?>" placeholder="🔍 Search code / designation / site…">
@@ -10,7 +10,7 @@
 <div class="panel" style="padding:0;overflow:hidden">
   <?php if (!$rows): ?>
     <div style="text-align:center;padding:34px"><div style="font-size:32px">📋</div>
-      <p class="muted" style="margin:8px 0 0">No <?= e(function_exists('Tlp') ? Tlp('requisition') : 'requisitions') ?> yet. <?php if (is_coordinator_level()): ?><a href="/requisition-new">Raise the first</a>.<?php endif; ?></p></div>
+      <p class="muted" style="margin:8px 0 0">No <?= e(function_exists('Tlp') ? Tlp('requisition') : 'requisitions') ?> yet. <?php if (hiring_can_edit()): ?><a href="/requisition-new">Raise the first</a>.<?php endif; ?></p></div>
   <?php else: ?>
   <table class="dt">
     <thead><tr><th>Req</th><th>Position</th><th>Type</th><th>Office</th><th class="num">Budget</th><th>Status</th><th></th></tr></thead>

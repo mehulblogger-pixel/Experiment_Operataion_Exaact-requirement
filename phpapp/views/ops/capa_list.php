@@ -51,7 +51,7 @@
   </table>
 </div>
 
-<?php if (is_admin_level() || is_master()): ?>
+<?php if (is_master() || can('settings.manage')): ?>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Our own deadlines</h3>
   <form method="post" action="/capa-settings" class="inline-add">

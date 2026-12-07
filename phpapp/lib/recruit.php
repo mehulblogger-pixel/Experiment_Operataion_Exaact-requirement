@@ -2075,7 +2075,7 @@ function wf_inspector_applies($role) {
 function rcv_refusal_before_transaction(array $cand, array $opt = []) {
     $candId = (int)($cand['id'] ?? 0);
     if ($candId <= 0) return rcv_msg('NO_CANDIDATE');
-    if (function_exists('is_coordinator_level') && !is_coordinator_level()) return rcv_msg('NOT_ALLOWED');
+    if (function_exists('hiring_can_edit') && !hiring_can_edit()) return rcv_msg('NOT_ALLOWED');
     //  Scope: a record id is never proof of authorisation, and "not yours" is
     //  answered in the same words as "not there" so nothing can be enumerated.
     if (function_exists('connect_identity_scope_ok') && !connect_identity_scope_ok('candidate', $candId))
@@ -2138,7 +2138,7 @@ function rcv_convert($candId, array $opt = []) {
     };
 
     //  1 PERMISSION — asked here, not inherited from the route.
-    if (function_exists('is_coordinator_level') && !is_coordinator_level()) return $fail('NOT_ALLOWED');
+    if (function_exists('hiring_can_edit') && !hiring_can_edit()) return $fail('NOT_ALLOWED');
     //  2 TENANT — structural: db() is this tenant's database and nothing else is reachable.
     $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$candId]);
     if (!$cand) return $fail('NO_CANDIDATE');

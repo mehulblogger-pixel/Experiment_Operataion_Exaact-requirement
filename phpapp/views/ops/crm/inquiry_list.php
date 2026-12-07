@@ -12,7 +12,7 @@ $stOpts = function_exists('crm_inquiry_status_opts') ? crm_inquiry_status_opts()
 $funnel = $funnel ?? []; $dueCount = (int)($dueCount ?? 0); $sla = (int)($sla ?? 7); $total = (int)($total ?? count($rows));
 //  Owner, 27 Nov 2026 (decision 4a): the Branch Manager and SBU Head read and download; they do not change.
 $canAdd = can('mod.inquiries.edit') && crm_inquiry_can_write();
-$canDel = (is_admin_level() || is_master()) && crm_inquiry_can_write();
+$canDel = (is_master() || can('mod.inquiries.delete')) && crm_inquiry_can_write();
 
 //  Each inquiry's own current quotation (the accepted one first, then the newest) — for its button.
 $inqQuotes = [];

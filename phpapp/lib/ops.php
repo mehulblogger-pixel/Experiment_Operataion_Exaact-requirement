@@ -664,6 +664,15 @@ function partner_can_add() {
 // always can; so can any role granted the module-scoped `hiring.admin` permission
 // (a "Recruitment Manager" who configures hiring without system-wide powers).
 function hiring_admin_can() { return is_admin_level() || (function_exists('can') && can('hiring.admin')); }
+//  Owner, 7 Dec 2026 — "tick = what a person sees and does". Recruitment work (move a candidate,
+//  requisitions, interviews, offers, documents, positions) is the Recruitment edit tick; reading the
+//  pipeline is the Recruitment view tick. Before this it was every coordinator-level job title.
+function hiring_can_edit() { return (function_exists('is_master') && is_master()) || (function_exists('can') && can('mod.hiring.edit')); }
+function hiring_can_view() { return (function_exists('is_master') && is_master()) || (function_exists('can') && can('mod.hiring.view')); }
+//  The day-by-day actions on a job (close a visit day, no inspection, the client's advance, delete an
+//  expense line) — the tick "Close a visit day" (owner, 7 Dec 2026). An engineer closing their OWN day
+//  does not need it (checked where the action is).
+function job_dayactions_can() { return (function_exists('is_master') && is_master()) || (function_exists('can') && can('ops.job.dayactions')); }
 // R9 — optimistic locking. A call/job can be edited by a coordinator and a manager at
 // the same time; with last-write-wins the second save silently overwrites the first.
 // The edit form carries the row's `updated_at` as a baseline; on save we compare it
@@ -4572,7 +4581,8 @@ function ops_dispatch($route, $method) {
         case $route === 'project-costings' || strpos($route, 'project-costing') === 0:
             return ops_projcosting($route, $method);
         case $route === 'recruit-config':
-            ops_require(is_admin_level(), 'Only an administrator can change the engagement mode.');
+            //  Owner, 7 Dec 2026: a settings page — only those who configure Recruitment.
+            ops_require(is_master() || can('hiring.admin'), 'Changing the engagement mode needs the "Configure the recruitment module" tick.');
             if ($method === 'POST' && function_exists('setting_set')) {
                 $m = strtoupper((string)($_POST['engagement_mode'] ?? 'BOTH'));
                 if (!isset(RECRUIT_ENGAGEMENT_MODES[$m])) $m = 'BOTH';
@@ -4581,7 +4591,7 @@ function ops_dispatch($route, $method) {
             }
             redirect('/recruitment'); return true;
         case $route === 'req-ai-extract':
-            ops_require(is_coordinator_level());
+            ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what).');
             if ($method === 'POST' && function_exists('recruit_ai_extract')) { recruit_ai_extract(); return true; }
             header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => 'POST only']); return true;
         case $route === 'vouchers' || $route === 'voucher' || $route === 'voucher-generate' || $route === 'voucher-entry' || $route === 'voucher-save' || $route === 'voucher-header' || $route === 'voucher-status' || $route === 'voucher-print' || $route === 'voucher-file' || $route === 'voucher-csv' || $route === 'voucher-quick-add' || $route === 'voucher-line-receipt' || $route === 'voucher-day' || $route === 'voucher-line' || $route === 'voucher-rules':
@@ -5331,7 +5341,8 @@ function ops_dispatch($route, $method) {
         case $route === 'office-finance':
             ops_office_finance(); return true;
         case $route === 'masters':
-            ops_require(is_coordinator_level());
+            //  Owner, 7 Dec 2026: the Masters page is the Masters view tick (was: any coordinator-level title).
+            ops_require(is_master() || can('mod.masters.view'), 'Opening Masters needs the Masters view tick (Who can do what).');
             view('ops/masters', ['masters' => ops_masters()]); return true;
         case $route === 'lookups' || $route === 'lookup' || $route === 'custom-fields':
             lk_admin($route, $method); return true;
@@ -7629,7 +7640,7 @@ function ops_requisitions($route, $method) {
         view('ops/requisition_list', ['rows' => $rows, 'q' => $q]); return;
     }
     if ($route === 'requisition-new' || $route === 'requisition-edit') {
-        ops_require(is_coordinator_level(), 'Only coordinators / managers can raise requisitions.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to raise requisitions.');
         $req = null;
         if ($route === 'requisition-edit') { $req = ops_one("SELECT * FROM requisitions WHERE id=?", [(int)($_GET['id'] ?? 0)]); if (!$req) { http_response_code(404); view('notfound'); return; } }
         //  ADR-001 (decided) — say so BEFORE the form, not after five steps of it.
@@ -7987,7 +7998,7 @@ function ops_candidates($route, $method) {
 
     // stage transition (+ optional hire = create inspector)
     if ($route === 'candidate-cv' && $method === 'POST') {
-        ops_require(is_coordinator_level(), 'You cannot update CVs.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to update CVs.');
         $id = (int)($_GET['id'] ?? 0); $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
         if (!$cand) { http_response_code(404); view('notfound'); return; }
         $text = trim($_POST['cv_text'] ?? ''); $fileName = $cand['cv_file_name'] ?? ''; $note = '';
@@ -8001,7 +8012,7 @@ function ops_candidates($route, $method) {
         redirect('/candidate?id=' . $id);
     }
     if ($route === 'candidate-client' && $method === 'POST') {
-        ops_require(is_coordinator_level(), 'You cannot update client tracking.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to update client tracking.');
         $id = (int)($_GET['id'] ?? 0); $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
         if (!$cand) { http_response_code(404); view('notfound'); return; }
         $b = $_POST;
@@ -8024,7 +8035,7 @@ function ops_candidates($route, $method) {
         redirect('/candidate?id=' . $id);
     }
     if ($route === 'candidate-credential' && $method === 'POST') {
-        ops_require(is_coordinator_level(), 'You cannot send credential requests.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to send credential requests.');
         $id = (int)($_GET['id'] ?? 0); $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
         if (!$cand) { http_response_code(404); view('notfound'); return; }
         [$ok, $msg] = cv_send_credential_request($cand);
@@ -8046,7 +8057,7 @@ function ops_candidates($route, $method) {
     //  cannot be corrected is worse than no date at all.
     // ========================================================================
     if ($route === 'candidate-joined') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can record a joining.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to record a joining.');
         $id   = (int)($_GET['id'] ?? 0);
         $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
         if (!$cand) { http_response_code(404); view('notfound'); return; }
@@ -8203,7 +8214,7 @@ function ops_candidates($route, $method) {
     }
 
     if ($route === 'candidate-stage') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can move a candidate.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to move a candidate.');
         $id = (int)($_GET['id'] ?? 0);
         $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
         if (!$cand) { http_response_code(404); view('notfound'); return; }
@@ -8531,7 +8542,7 @@ function ops_candidates($route, $method) {
 
     // list + stage filter
     if ($route === 'candidates') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can view the hiring pipeline.');
+        ops_require(hiring_can_view(), 'Opening the hiring pipeline needs the Recruitment view tick (Who can do what).');
         $q = trim($_GET['q'] ?? ''); $stage = $_GET['stage'] ?? '';
         $where = '1=1'; $args = [];
         if ($stage !== '' && isset(lk_options_or('candidate_stage', CAND_STAGES)[$stage])) { $where .= ' AND c.stage=?'; $args[] = $stage; }
@@ -8556,7 +8567,7 @@ function ops_candidates($route, $method) {
 
     // new / edit
     if ($route === 'candidate-new' || $route === 'candidate-edit') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can add candidates.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to add candidates.');
         $cand = null;
         if ($route === 'candidate-edit') {
             $cand = ops_one("SELECT * FROM candidates WHERE id=?", [(int)($_GET['id'] ?? 0)]);
@@ -8836,7 +8847,7 @@ function ops_candidates($route, $method) {
     // detail
     // Phase 5 — approve / actualise this placement's commercials.
     if ($route === 'candidate-commercial') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can set assignment commercials.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to set assignment commercials.');
         if (function_exists('asg_migrate')) asg_migrate();
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
@@ -8881,7 +8892,7 @@ function ops_candidates($route, $method) {
     // ledger; its own audit, reversal and duplicate gaps are R18/R21 and are
     // deliberately not addressed here.
     if ($route === 'candidate-link-person') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can link applications.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to link applications.');
         $id    = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $other = (int)($_POST['other_id'] ?? 0);
         //  SCOPE — both applications must be ones this person may open. A record
@@ -8901,7 +8912,7 @@ function ops_candidates($route, $method) {
     // P11 — confirm a candidate and a marketplace professional are the same person
     // (additive, reversible; nothing merged). Coordinator-gated like the person link.
     if ($route === 'candidate-link-pro') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can confirm a marketplace match.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to confirm a marketplace match.');
         $id  = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $pro = (int)($_POST['pro_id'] ?? 0);
         //  Entitlement and scope are enforced by the ledger itself, so this route
@@ -8913,7 +8924,7 @@ function ops_candidates($route, $method) {
         redirect('/candidate?id=' . $id);
     }
     if ($route === 'candidate-unlink-pro') {
-        ops_require(is_coordinator_level(), 'Only coordinators and admins can remove a marketplace match.');
+        ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to remove a marketplace match.');
         $id   = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $link = (int)($_POST['link_id'] ?? 0);
         //  R24 — the posted link id is a REQUEST, not a permission. The ledger is
@@ -8929,7 +8940,7 @@ function ops_candidates($route, $method) {
     }
 
     if ($route === 'candidate') {
-        ops_require(is_coordinator_level());
+        ops_require(hiring_can_view(), 'Opening a candidate needs the Recruitment view tick (Who can do what).');
         // Self-heal: make sure the recruitment tables this screen reads exist,
         // even if a boot migration was skipped on this database.
         if (function_exists('recruit_iv_migrate')) recruit_iv_migrate();     // interviews + candidate_docs
@@ -10532,7 +10543,7 @@ function ops_jobs($route, $method) {
         return;
     }
     if ($route === 'job-advance' && $method === 'POST') {
-        ops_require(is_coordinator_level() || can('data.credit') || can('finance.reconcile'), 'You cannot update advance status.');
+        ops_require(job_dayactions_can() || can('data.credit') || can('finance.reconcile'), 'Recording the advance needs the "Close a visit day" tick (or credit / reconciliation rights).');
         $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$job) { http_response_code(404); view('notfound'); return; }
         if (($why = job_lock_block($job)) !== '') { flash($why, 'error'); redirect('/job?id=' . $job['id']); }
@@ -10632,8 +10643,8 @@ function ops_jobs($route, $method) {
     // the copies already on file have to be clearable — a claim that reads double
     // is worse than one with a line missing.
     if ($route === 'expense-delete') {
-        ops_require(is_coordinator_level() || can('finance.reconcile') || is_master(),
-            'Only a coordinator, accounts or an administrator can remove an expense line.');
+        ops_require(job_dayactions_can() || can('finance.reconcile'),
+            'Removing an expense line needs the "Close a visit day" tick (or credit reconciliation).');
         $row = ops_one("SELECT * FROM expenses WHERE id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$row) { flash('That expense line no longer exists.', 'warning'); redirect('/jobs'); }
         job_scope_require(ops_one("SELECT * FROM jobs WHERE id=?", [(int)$row['job_id']]), 'remove an expense line on');
@@ -10873,7 +10884,7 @@ function ops_jobs($route, $method) {
         if (!$job) { http_response_code(404); view('notfound'); return; }
         $vDate = substr((string)($_POST['date'] ?? ''), 0, 10);
         $ownDay = exp_visit_is_mine((int)my_inspector_id(), $job, $vDate);
-        ops_require(is_coordinator_level() || is_master() || $ownDay, 'You cannot close a visit day.');
+        ops_require(job_dayactions_can() || $ownDay, 'Closing someone else\'s visit day needs the "Close a visit day" tick (Who can do what).');
         if (!empty($job['closed_flag'])) { flash('This ' . Tl('job') . ' is already closed.', 'warning'); redirect('/job?id=' . $job['id'] . '#visits'); }
         $err = function_exists('job_visit_close') ? job_visit_close($job['id'], $_POST['date'] ?? '', $_POST['report_link'] ?? '', 0) : 'Per-day close is unavailable.';
         if ($err === '' && function_exists('billunit_on_job_changed')) billunit_on_job_changed((int)$job['id']);   // the closed day is an earned man-day
@@ -10884,13 +10895,13 @@ function ops_jobs($route, $method) {
     // TPIA Phase 1 / D8 (owner, 25 Nov 2026) — close a planned day as "No
     // inspection" with a reason, optionally moving the visit to a new date. The
     // SAME people who may close a visit day may do this (the gate above), no one
-    // else: a coordinator-level person, Master Admin, or the engineer on that day.
+    // else: whoever holds the "Close a visit day" tick (owner, 7 Dec 2026), or the engineer on that day.
     if ($route === 'job-visit-no-inspection' && $method === 'POST') {
         $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$job) { http_response_code(404); view('notfound'); return; }
         $vDate = substr((string)($_POST['date'] ?? ''), 0, 10);
         $ownDay = exp_visit_is_mine((int)my_inspector_id(), $job, $vDate);
-        ops_require(is_coordinator_level() || is_master() || $ownDay, 'You cannot close a visit day.');
+        ops_require(job_dayactions_can() || $ownDay, 'Closing someone else\'s visit day needs the "Close a visit day" tick (Who can do what).');
         if (!empty($job['closed_flag'])) { flash('This ' . Tl('job') . ' is already closed.', 'warning'); redirect('/job?id=' . $job['id'] . '#visit-close'); }
         $err = function_exists('job_visit_no_inspection')
             ? job_visit_no_inspection($job['id'], $vDate, $_POST['reason'] ?? '', $_POST['reason_note'] ?? '', $_POST['new_date'] ?? '')
@@ -11405,7 +11416,7 @@ function boss_profit($bossId) {
 //     has not entered real figures yet, so no branch is left without a number.
 // The office decides which it is on by whether it has entered anything.
 function ops_office_finance() {
-    ops_require(is_admin_level() || can('settings.manage'), 'You cannot edit office finance settings.');
+    ops_require(is_master() || can('settings.manage'), 'Office finance settings need the "Manage system settings" tick.');
     $pdo = db();
     $global = is_master() || can('users.manage.global') || can('settings.manage');
     $myOffice = current_user()['home_office_id'] ?? null;
@@ -11546,7 +11557,7 @@ function ops_profitability() {
 // P6 — Attendance reconciliation. Upload the HR payroll export (CSV); it is
 // parsed IN MEMORY ONLY and NEVER stored — we keep only the comparison result.
 function ops_attendance_recon() {
-    ops_require(is_coordinator_level(), 'You cannot run attendance reconciliation.');
+    ops_require(is_master() || can('mod.reconcile.view'), 'Attendance reconciliation needs the Reconciliation tick (Who can do what).');
     $month = preg_match('/^\d{4}-\d{2}$/', $_POST['month'] ?? '') ? $_POST['month'] : (preg_match('/^\d{4}-\d{2}$/', $_GET['month'] ?? '') ? $_GET['month'] : date('Y-m'));
     $result = null; $error = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

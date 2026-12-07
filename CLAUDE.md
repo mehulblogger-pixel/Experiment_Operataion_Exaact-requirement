@@ -24,6 +24,17 @@ Hard rules:
   The blueprint governs look/feel/interaction only — it grants no permissions and
   never overrides the permission matrix or object lifecycles above.
 
+## Ticks decide what a person sees — the owner's standing rule (7 Dec 2026)
+
+- **Tick a screen for a person (or their designation) in "Who can do what" → it shows in their left
+  menu and on their Home. Untick → it is gone from both.** Technical, techno-commercial and commercial
+  staff are only different sets of ticks; nothing is built per role or designation.
+- No screen opens by role level alone (Coordinator level / Admin level): every screen's door is a tick.
+- No link is ever drawn to a screen the person would be refused (`route_door_ok()` / `links_only_open()`
+  in lib/areas.php). A new screen registers its door there; its menu tile and Home box use the same check.
+- Moving a screen onto a tick must not take it from anyone silently: compare who opens it before and
+  after, and show the owner every name that would lose it before switching.
+
 ## Test copy and going live — the owner's standing instruction (24 Oct 2026)
 
 The owner tests every change on the TEST COPY (https://opstest.mghaiapps.com,

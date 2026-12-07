@@ -128,13 +128,21 @@
         <?php endif; ?>
         <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">🧾</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
         <?php if (function_exists('custom_forms_nav')) custom_forms_nav('My work'); ?>
+        <?php //  Owner, 7 Dec 2026 — "tick = in the menu": any other area this engineer has been given
+              //  (Quality, Reporting, …) is listed under the flat menu, by the same rule the desk menu uses. ?>
+        <?php $inspMore = function_exists('home_area_list') ? home_area_list() : []; if ($inspMore): ?>
+          <div class="s-group" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px">More</div>
+          <?php foreach ($inspMore as $im): ?>
+          <a class="s-item<?= $navOn(ops_area_routes($im['area'])) ?>" href="<?= e($im['href']) ?>"><span class="s-ic"><?= $im['icon'] ?></span><span><?= e($im['label']) ?></span></a>
+          <?php endforeach; ?>
+        <?php endif; ?>
       <?php else: ?>
         <?php //  Owner, 7 Dec 2026 — a desk person who can also be sent to site sees their own site work. ?>
         <?php if (function_exists('site_work_person') && site_work_person()): ?>
           <div class="s-group" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px">My site work</div>
-          <a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🗂</span><span>My <?= e(Tlp('job')) ?></span></a>
-          <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">🧾</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
-          <?php if (can('mod.idems.view')): ?><a class="s-item<?= $navOn(['documents','document','document-edit','document-fill']) ?>" href="/documents"><span class="s-ic">📄</span><span>My <?= e(Tlp('report')) ?></span></a><?php endif; ?>
+          <a class="s-item<?= $navOn(['my-jobs']) ?>" href="/my-jobs"><span class="s-ic">🦺</span><span>My <?= e(Tlp('job')) ?></span></a>
+          <a class="s-item<?= $navOn(['vouchers','voucher']) ?>" href="/vouchers"><span class="s-ic">💳</span><span>My <?= e(Tlp('voucher')) ?> / Expenses</span></a>
+          <?php if (can('mod.idems.view')): ?><a class="s-item<?= $navOn(['documents','document','document-edit','document-fill']) ?>" href="/documents"><span class="s-ic">📃</span><span>My <?= e(Tlp('report')) ?></span></a><?php endif; ?>
           <div style="height:1px;background:var(--border);margin:6px 12px"></div>
         <?php endif; ?>
         <?php // Every area below is a flat link to its Home (a page that lays out
@@ -168,7 +176,7 @@
               // its own rail item below; leaving it here made the Operations menu
               // appear on a Recruitment-only install (the modules-off leak). Operations
               // now shows only for real Operations work AND when the module is licensed. ?>
-        <?php if (licence_enabled('operations') && (can('mod.calls.view')||can('mod.jobs.view')||can('mod.vouchers.view')||can('mod.reconcile.view')) && (!function_exists('connect_cap_owner_shows')||connect_cap_owner_shows('operations'))): ?>
+        <?php if (function_exists('menu_shows_operations') && menu_shows_operations()): ?>
         <a class="s-item<?= $navOn(['operations','ops-desk','calls','call','jobs','job','deputations','availability','schedule','capacity-outlook','schedule-register','recurring','timesheet','ratings','vouchers','voucher','attendance-recon','contract-overrides']) ?>" href="/operations"><span class="s-ic">🛠️</span><span>Operations</span></a>
         <?php endif; ?>
 

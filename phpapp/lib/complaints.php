@@ -585,7 +585,7 @@ function ops_complaints($route, $method) {
     }
 
     if ($route === 'complaint-settings' && $method === 'POST') {
-        ops_require(is_admin_level() || is_master(), 'Only an administrator can change these.');
+        ops_require(is_master() || can('settings.manage'), 'Changing these settings needs the "Manage system settings" tick.');
         $a = (int)($_POST['complaint_ack_days'] ?? 0);
         $d = (int)($_POST['complaint_decide_days'] ?? 0);
         if ($a > 0) setting_set('complaint_ack_days', (string)$a);

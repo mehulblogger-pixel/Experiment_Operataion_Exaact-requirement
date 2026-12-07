@@ -409,7 +409,7 @@
             <?php elseif (!empty($x['no_insp'])): ?><span style="min-width:0">
               <span class="muted"><?= e(preg_replace('/^No inspection — /', '', (string)($x['status_label'] ?? ''))) ?></span>
               <?php if (!empty($x['closed_by'] ?? '')): ?> <span class="muted" style="font-size:11px">by <?= e($x['closed_by']) ?></span><?php endif; ?></span>
-            <?php elseif ($x['working'] && (is_coordinator_level() || (function_exists('exp_visit_is_mine') && exp_visit_is_mine((int)my_inspector_id(), $job, $x['date'])))): /* Expenses Phase 1 — his own day too */ ?>
+            <?php elseif ($x['working'] && (job_dayactions_can() || (function_exists('exp_visit_is_mine') && exp_visit_is_mine((int)my_inspector_id(), $job, $x['date'])))): /* Expenses Phase 1 — his own day too */ ?>
               <?php // one block, so the phone card (td = flex row) stacks it under its label ?>
               <div style="flex:1 1 auto;min-width:0;text-align:left">
               <form method="post" action="/job-visit-close?id=<?= (int)$job['id'] ?>" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -1180,7 +1180,7 @@ if (function_exists('hwp_for_job')):
 <?php $holds = function_exists('job_hold_reasons') ? job_hold_reasons($job) : []; if ($holds): ?>
 <div class="panel" data-tab="Reports &amp; QA" style="border:1px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)">
   <b style="color:var(--bad)">🚫 HOLD — do not issue the report / deliverable to the client:</b> <?= e(implode('; ', $holds)) ?>.
-  <?php if (!empty($job['adv_required']) && empty($job['adv_received']) && (is_coordinator_level() || can('data.credit') || can('finance.reconcile'))): ?>
+  <?php if (!empty($job['adv_required']) && empty($job['adv_received']) && (job_dayactions_can() || can('data.credit') || can('finance.reconcile'))): ?>
     <form method="post" action="/job-advance?id=<?= (int)$job['id'] ?>" style="margin-top:8px"><input type="hidden" name="adv_received" value="1"><button class="btn small" type="submit">Mark advance received</button></form>
   <?php endif; ?>
 </div>
@@ -1382,7 +1382,7 @@ if (function_exists('hwp_for_job')):
     <h3 class="tab-sub" style="margin-top:0">Expenses</h3>
     <?php // A line recorded twice can now be removed. New duplicates are refused
           // at submission, but the ones already on file need a way out.
-          $canDropExp = is_coordinator_level() || can('finance.reconcile') || is_master();
+          $canDropExp = job_dayactions_can() || can('finance.reconcile');
           $seenExp = []; ?>
     <table class="grid">
       <tr><th>Date</th><th><?= e(T("sbu")) ?></th><th>Travel</th><th>Local</th><th>Food</th><th>Lodging</th><th>Misc</th><th>Total</th><?php if ($canDropExp): ?><th></th><?php endif; ?></tr>

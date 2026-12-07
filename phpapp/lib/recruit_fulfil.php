@@ -346,7 +346,7 @@ function rful_summary($requisitionId) {
 function rful_may_touch($requisitionId, array $opt = []) {
     if (function_exists('licence_blocks') && licence_blocks('mod.hiring.view')) return 'NO_ENTITLEMENT';
     if (empty($opt['skip_permission'])) {
-        if (!function_exists('is_coordinator_level') || !is_coordinator_level()) return 'NO_PERMISSION';
+        if (!function_exists('hiring_can_edit') || !hiring_can_edit()) return 'NO_PERMISSION';
     }
     $rq = rful_id($requisitionId, $ok);
     if (!$ok || $rq === null) return 'NO_REQUISITION';

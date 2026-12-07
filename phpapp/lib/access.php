@@ -199,6 +199,11 @@ const PERMISSIONS = [
     'ops.engineer.all_offices' => 'See and depute other offices\' engineers',
     'ops.job.close'   => 'Close jobs',
     'ops.call.hold'   => 'Hold, resume or cancel work orders',
+    //  Owner, 7 Dec 2026 ("New tick 'Close a visit day'"): the day-by-day actions on a job —
+    //  close a visit day, mark a day "No inspection", record the client's advance, delete an
+    //  expense line — were open to every coordinator-level job title. They are now this tick,
+    //  given to exactly the same roles, so nobody gains or loses on the day it ships.
+    'ops.job.dayactions' => 'Close a visit day, mark no inspection, record the advance, delete an expense line',
     'master.manage'   => 'Manage master data',
     'finance.reconcile'=> 'Credit reconciliation',
     'users.manage.branch' => 'Manage users in own office',
@@ -297,7 +302,7 @@ const PERMISSIONS = [
 function permission_groups() {
     return [
         'Dashboards & sensitive figures' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability'],
-        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.hold','workforce.availability','workforce.report.approve'],
+        'Operations (calls & jobs)'      => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.job.dayactions','ops.call.hold','workforce.availability','workforce.report.approve'],
         'Inspection documentation (IDEMS)' => ['idems.finalize','idems.type.manage','idems.timestamp.edit','idems.audit.view'],
         'Money'                          => ['finance.reconcile','data.customer_money'],
         'Marketing & Sales (CRM)'        => ['crm.quote.create','crm.quote.approve','crm.quote.send','crm.followup.manage','crm.contract.register','crm.template.manage',
@@ -412,7 +417,7 @@ function permission_nav_groups() {
                                       'crm.sales.see_all','crm.targets.set','crm.deal.view','crm.deal.edit','crm.pipeline.manage',
                                       'crm.lead.export','crm.deal.export','crm.quote.export','crm.settings.manage','crm.deal.add_customer','crm.deal.delete',
                                       'costing.view','costing.prepare','costing.heads.manage'],
-        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.call.hold','workforce.availability','workforce.report.approve'],
+        'Operations'              => ['ops.call.create','ops.job.allocate','ops.engineer.all_offices','ops.job.close','ops.job.dayactions','ops.call.hold','workforce.availability','workforce.report.approve'],
         //  R-14, second half. module_groups() gave recruitment its own heading on
         //  the ROLE screen, but this map feeds the PER-USER screen and was not
         //  touched — so these three landed in "Other" and the module stayed under
@@ -515,6 +520,7 @@ function perm_label($key, $fallback = '') {
         'ops.engineer.all_offices' => 'See and depute other offices\' ' . Tlp('engineer'),
         'ops.job.close'          => 'Close ' . Tlp('job'),
         'ops.call.hold'          => 'Hold, resume or cancel ' . Tlp('call'),
+        'ops.job.dayactions'     => 'Close a visit day (no inspection, advance, expense line)',
         'workforce.availability' => 'Manage the ' . Tl('engineer') . ' availability board',
     ];
     return $m[$key] ?? ($fallback !== '' ? $fallback : (PERMISSIONS[$key] ?? $key));
@@ -557,6 +563,7 @@ function perm_help($key) {
             'ops.engineer.all_offices' => 'See every office\'s ' . $eng . 's on the availability board (who is free, with what discipline) and depute one from another office, with the inter-office credit. Without it an office sees and deputes only its own. Given by the admin only — no role has it by default; the admin may tick it for any role or person, a Coordinator included (owner, 5 Dec 2026). Whoever has it still opens the resource screens on their own office first.',
             'ops.job.close'    => 'Close a ' . $job . ' — record days & expenses and lock it. Who: coordinators (and the assigned ' . $eng . ' for their own ' . $job . ').',
             'ops.call.hold'    => 'Put a ' . $call . ' on hold, resume it or cancel it — with a reason; everyone on it is told. Who: coordinators and assistant managers of the office that holds the contract, and the Master Admin, who may give it to anyone else (owner, 6 Dec 2026).',
+            'ops.job.dayactions' => 'On a ' . $job . ': close a visit day, mark a day "No inspection" (with a reason), record that the client\'s advance came in, and delete an expense line. An ' . $eng . ' always closes their own day without this tick. Who: coordinators, assistant managers and every manager role (owner, 7 Dec 2026).',
             'workforce.availability'   => 'Manage the ' . $eng . ' availability board (who is free when). Who: coordinators and resourcing.',
             'workforce.report.approve' => 'Approve ' . $rep . 's as the reporting manager. Who: managers who sign off their ' . $eng . 's’ work.',
             // --- Reporting (IDEMS) ---
@@ -1027,8 +1034,13 @@ function module_defaults($role) {
     $all = array_keys(ACCESS_MODULES);
     switch ($role) {
         case 'MASTER_ADMIN': case 'ADMIN': $edit = $all; break;
-        case 'BUSINESS_DIRECTOR': $view = $all; break;
+        //  Owner, 7 Dec 2026 ("Use 'Recruitment: edit'"): the Business Director and the SBU Head
+        //  move candidates, raise requisitions and run interviews today (the job-title gate let
+        //  every coordinator-level role do it). That is now the Recruitment edit tick, so they
+        //  hold it — exactly what they could do before, now visible and untickable.
+        case 'BUSINESS_DIRECTOR': $view = $all; $edit = ['hiring']; break;
         case 'SBU_HEAD':
+            $edit = ['hiring'];
             $view = ['inquiries','quotes','crm_orders','crm_reports','idems','calls','jobs','vouchers','invoicing','profitability','hiring','reconcile','clients','vendors','masters','reports','complaints','capa','audits']; break;
         case 'BRANCH_MANAGER':
             $edit = ['calls','jobs','idems','vouchers','hiring','reconcile','clients','vendors','masters','reports','users','complaints','capa','audits','datacontrol','portal'];
@@ -1535,22 +1547,22 @@ function role_defaults_base($role) {
             //  Manager's (and the Master Admin's, who may give it to anyone) — not the company Admin's.
             return ['perms' => array_values(array_diff($all, ['ops.call.hold'])), 'offices' => 'ALL', 'sbus' => 'ALL'];
         case 'BUSINESS_DIRECTOR':
-            return ['perms' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','org.hierarchy.view','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'ALL'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','org.hierarchy.view','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'ALL'];
         case 'SBU_HEAD':
-            return ['perms' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','workforce.report.approve','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'OWN'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','workforce.report.approve','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'ALL', 'sbus' => 'OWN'];
         case 'BRANCH_MANAGER':
-            return ['perms' => ['dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','master.manage','users.manage.branch','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','dash.utilization','dash.people','data.credit','data.revenue','data.salary','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','master.manage','users.manage.branch','org.hierarchy.view','idems.finalize','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'BRANCH_APP_MANAGER':
             // The Branch Application Manager is the only role that may edit locked timestamps.
-            return ['perms' => ['dash.operations','dash.utilization','users.manage.branch','master.manage','org.hierarchy.view','idems.type.manage','idems.timestamp.edit','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','dash.utilization','users.manage.branch','master.manage','org.hierarchy.view','idems.type.manage','idems.timestamp.edit','idems.audit.view'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'OPERATION_MANAGER':
             // "manager under the branch manager" — may see contract profitability
-            return ['perms' => ['dash.operations','dash.utilization','data.revenue','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','idems.finalize'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','dash.utilization','data.revenue','data.profitability','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','workforce.report.approve','idems.finalize'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'ASST_MANAGER':
-            return ['perms' => ['dash.operations','ops.call.create','ops.job.allocate','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','ops.call.create','ops.job.allocate','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'COORDINATOR':
             // per decision: Operations + read-only revenue (financial section visible, but no salary/profit)
-            return ['perms' => ['dash.operations','dash.financial','data.credit','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
+            return ['perms' => ['ops.job.dayactions','dash.operations','dash.financial','data.credit','ops.call.create','ops.job.allocate','ops.job.close','workforce.availability','ops.call.hold'], 'offices' => 'OWN', 'sbus' => 'OWN'];
         case 'BUSINESS_DEV_MANAGER': case 'KEY_ACCOUNTS_MANAGER':
             return ['perms' => ['dash.operations','dash.financial','data.credit','crm.quote.create','crm.quote.send','crm.followup.manage'], 'offices' => 'OWN', 'sbus' => 'ALL'];
         case 'MARKETING_MANAGER':
@@ -1626,14 +1638,26 @@ function access_owner_grants() {
         //  Owner, 6 Dec 2026: "Hold, resume or cancel" — the Coordinator and the Assistant Manager only
         //  (the Master Admin always, who may give it to anyone in Who can do what). Reaches saved grids too.
         'CALL-HOLD-SWITCH-2026-12-06' => ['perms' => ['ops.call.hold'], 'roles' => ['COORDINATOR', 'ASST_MANAGER']],
+        //  Owner, 7 Dec 2026 — "tick = what a person sees and does". Two job-title doors became ticks;
+        //  a SAVED grid or a frozen per-person copy gets the tick for exactly the people the job
+        //  title let through, so nobody loses anything on the day it ships.
+        //  Close a visit day / no inspection / advance / expense line: every coordinator-level role.
+        'DAYACTIONS-TICK-2026-12-07' => ['perms' => ['ops.job.dayactions'],
+                                         'roles' => array_merge(MGMT_ROLES, ['ASST_MANAGER', 'COORDINATOR'])],
+        //  Recruitment actions (move a candidate, requisitions, interviews, offers, documents):
+        //  every coordinator-level role that can open Recruitment at all.
+        'HIRING-EDIT-TICK-2026-12-07' => ['perms' => ['mod.hiring.view', 'mod.hiring.add', 'mod.hiring.edit'],
+                                          'roles' => array_merge(MGMT_ROLES, ['ASST_MANAGER', 'COORDINATOR']),
+                                          'rule'  => fn($h) => $h('mod.hiring.view')],
     ];
 }
 //  Does owner grant $g apply to a set held by a person / role of base role $role?
 //  By its role list, or (a rule-based grant) by what the set already holds.
 function access_owner_grant_applies(array $g, $role, array $set) {
-    if (isset($g['roles'])) return in_array($role, $g['roles'], true);
+    //  Both may be given: the role list AND the rule must then hold (7 Dec 2026).
+    if (isset($g['roles']) && !in_array($role, $g['roles'], true)) return false;
     if (isset($g['rule']) && is_callable($g['rule'])) return (bool) ($g['rule'])(fn($p) => perm_set_has($set, $p));
-    return false;
+    return isset($g['roles']);
 }
 function access_apply_owner_grants($force = false) {
     static $ran = false;

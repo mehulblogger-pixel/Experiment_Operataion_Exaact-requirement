@@ -262,7 +262,7 @@ function rasg_may_touch($subject, $id, array $opt = []) {
     //  2 · PERMISSION — exactly the band the recruitment write routes already
     //  require. Nothing new is granted here and nothing is taken away.
     if (empty($opt['skip_permission'])) {
-        if (!function_exists('is_coordinator_level') || !is_coordinator_level()) return 'NO_PERMISSION';
+        if (!function_exists('hiring_can_edit') || !hiring_can_edit()) return 'NO_PERMISSION';
     }
 
     //  3 · THE RECORD. An id is not proof that a record exists, and a missing

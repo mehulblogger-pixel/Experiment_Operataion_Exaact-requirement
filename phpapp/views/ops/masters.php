@@ -80,7 +80,7 @@
   <?php endif; ?>
 </div>
 
-<?php if (is_admin_level()): ?>
+<?php if (is_master() || can('settings.manage')): /* master lists = a settings page (owner, 7 Dec 2026) */ ?>
 <h3 class="tab-sub" style="margin-top:26px;">2 · Dropdown lists</h3>
 <p class="sub">The choices behind every dropdown, <strong>grouped by the part of the system they belong to</strong>. Click a list to edit its choices, or use <strong>All master lists</strong> to add a new one and tick which forms it appears on.</p>
 <div class="card-grid" style="margin-bottom:6px">

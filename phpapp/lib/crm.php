@@ -2635,7 +2635,7 @@ function ops_crm_inquiries($route, $method) {
     // Deleting an inquiry — administrators only, and never once a quotation has
     // been raised against it (that would orphan the quote and lose the trail).
     if ($route === 'inquiry-delete' && $method === 'POST') {
-        ops_require(is_admin_level() || is_master(), 'Only an administrator can delete inquiries.');
+        ops_require(is_master() || can('mod.inquiries.delete'), 'Deleting an enquiry needs the Enquiries delete tick (Who can do what).');
         ops_require(crm_inquiry_can_write(), crm_inquiry_read_only_words());
         $id  = (int)($_POST['id'] ?? 0);
         $inq = $id ? crm_inquiry_get($id) : null;

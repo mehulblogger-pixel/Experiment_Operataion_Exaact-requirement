@@ -430,7 +430,7 @@ function search_sources() {
     //  both engines here: db.php sets PIPES_AS_CONCAT on every MySQL connection
     //  precisely so this dialect means the same thing on MariaDB as on SQLite.
     //  Do not "fix" it to CONCAT() — that would then break SQLite.
-    $add('candidates', THP('candidate'), '🧑‍💼', function_exists('is_coordinator_level') && is_coordinator_level(),
+    $add('candidates', THP('candidate'), '🧑‍💼', function_exists('hiring_can_view') && hiring_can_view(),
         function ($q, $n) use ($like) {
             $l = $like($q);
             //  Batch 2 — the shared pool (= rasg_cand_scope('c') with the switch
@@ -467,7 +467,7 @@ function search_sources() {
     //  tenant calls them. The module word is read from the term's own group,
     //  not hard-coded.
     $add('requisitions', (TERM_DEFAULTS['requisition'][2] ?? 'Recruitment') . ' · ' . THP('requisition'), '📋',
-        function_exists('is_coordinator_level') && is_coordinator_level(),
+        function_exists('hiring_can_view') && hiring_can_view(),
         function ($q, $n) use ($like) {
             $l = $like($q);
             [$sw, $sa] = function_exists('rcc_scope_req') ? rcc_scope_req('r') : ['1=1', []];

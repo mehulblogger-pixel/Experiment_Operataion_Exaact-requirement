@@ -533,7 +533,7 @@ function ops_audits($route, $method) {
     }
 
     if ($route === 'audit-settings' && $method === 'POST') {
-        ops_require(is_admin_level() || is_master(), 'Only an administrator can change this.');
+        ops_require(is_master() || can('settings.manage'), 'Changing these settings needs the "Manage system settings" tick.');
         $d = (int)($_POST['audit_cycle_days'] ?? 0);
         if ($d > 0) setting_set('audit_cycle_days', (string)$d);
         flash('Saved.');

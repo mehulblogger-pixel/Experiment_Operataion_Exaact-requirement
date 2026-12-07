@@ -1170,7 +1170,7 @@ function lk_sync_forms($type, $wanted) {
 
 // ---- Admin handlers (master-list & custom-field management) -----------------
 function lk_admin($route, $method) {
-    ops_require(is_admin_level(), 'Only admins can manage master lists.');
+    ops_require(is_master() || can('settings.manage'), 'Master lists need the "Manage system settings" tick.');
     $pdo = db();
 
     if ($route === 'lookups') {

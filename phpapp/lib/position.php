@@ -222,7 +222,7 @@ function position_manpower_check($pos, $qty, $reqType = 'NEW') {
 }
 
 // ============================================================================
-//  Admin screen — Position master (list + form), gated is_coordinator_level()
+//  Admin screen — Position master (list + form), gated by the Recruitment edit tick (hiring_can_edit)
 // ============================================================================
 function ops_positions($route, $method) {
     position_migrate();
@@ -233,7 +233,7 @@ function ops_positions($route, $method) {
         return true;
     }
 
-    ops_require(is_coordinator_level(), 'Only coordinators / administrators can manage positions.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to manage positions.');
 
     if ($route === 'positions-import') {
         // Downloadable CSV template.
@@ -289,7 +289,7 @@ function ops_positions($route, $method) {
 // Set / clear the position a requisition is raised against (from its detail).
 function ops_requisition_position($route, $method) {
     position_migrate();
-    ops_require(is_coordinator_level(), 'Only coordinators / administrators can set the position.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to set the position.');
     $id = (int)($_GET['id'] ?? 0);
     $req = ops_one("SELECT * FROM requisitions WHERE id=?", [$id]);
     if (!$req) { http_response_code(404); view('notfound'); return true; }
@@ -311,7 +311,7 @@ function position_requisition_panel($req) {
     $chk = position_manpower_check($pos, $qty, (string)($req['req_type'] ?? 'NEW'));
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $toneCol = ['ok' => 'var(--green)', 'warn' => 'var(--amber)', 'bad' => 'var(--red)', 'info' => 'var(--brand)'][$chk['tone']] ?? 'var(--muted)';
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = hiring_can_edit();
     $positions = positions_all(true);
     ?>
     <div class="panel" style="border-left:4px solid <?= $toneCol ?>;padding:13px 16px;margin-bottom:14px">

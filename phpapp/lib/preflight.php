@@ -95,7 +95,7 @@ function preflight_blockers() {
 }
 
 function ops_preflight() {
-    ops_require(is_admin_level() || is_master(), 'Only a manager can see the server check.');
+    ops_require(is_master() || can('settings.manage'), 'The server check needs the "Manage system settings" tick.');
     view('ops/preflight', [
         'checks'  => preflight_checks(),
         'version' => APP_VERSION,

@@ -34,6 +34,9 @@ function ops_area_def($area) {
         if (!$show) return;
         //  Plan 42 step A — a screen whose feature is switched off is not a tile.
         if (!$ext && function_exists('feat_on') && !feat_on($route)) return;
+        //  Owner, 7 Dec 2026 — a tile is drawn only if its screen lets this person in: the same door
+        //  check every link on the page passes (route_door_ok), so a tile can never lead to a refusal.
+        if (!$ext && function_exists('route_door_ok') && !(function_exists('is_master') && is_master()) && !route_door_ok($route)) return;
         if (empty($sections)) $sections[] = ['label' => '', 'tiles' => []];
         $sections[count($sections) - 1]['tiles'][] = [
             'icon' => $icon, 'label' => $label, 'route' => $route, 'desc' => $desc,
@@ -106,6 +109,9 @@ function ops_area_def($area) {
             $t($sxOk, '🔁', 'Renewals', '/sales-renewals', 'Contracts ending soon, by days left.');
             $t($sxOk, '🎯', 'Targets', '/sales-targets', 'Monthly target per person and what was won.');
             $t($sxOk && $fx('sx_settings_can') && sx_settings_can(), '⚙️', 'Sales settings', '/sales-settings', 'Follow-up days, weekly off, who gets new leads.');
+            //  Owner, 7 Dec 2026 — the Ads Pro page opens read-only for everyone who sees leads; its tile sat
+            //  only under Admin (for those who change it), so they had no way to it. Shown here for them.
+            $t($sxOk && $fx('ads_can_view') && ads_can_view() && !($fx('ads_can_manage') && ads_can_manage()), '📢', 'Ads Pro connection', '/adspro', 'Where advertising leads come from and when they last synced.');
             $sec('Records');
             //  The ONE client register (Directory → Clients), opened with Sales columns.
             $t($sxOk && can('mod.clients.view'), '🏢', T_REG('client'), '/clients?view=sales', 'The one customer list — open deals, won this year, owed, last contact.');
@@ -274,7 +280,7 @@ function ops_area_def($area) {
             }
             $t($fx('books_switch_ready') && books_switch_ready(), '📗', 'Accounts & GST ↗', ($fx('books_app_url') ? books_app_url() : '#'), 'Open MGH Books, already signed in.', null, '', true);
             // Revamp §29 — where the legacy invoice snapshot disagrees with the ledger.
-            $t(($fx('can_see_salary') && can_see_salary()) || can('finance.reconcile') || is_master(), '⚖️', 'Revenue reconciliation', '/revenue-reconciliation', 'Where a job’s legacy invoice figure disagrees with the books ledger.',
+            $t(($fx('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || is_master(), '⚖️', 'Revenue reconciliation', '/revenue-reconciliation', 'Where a job’s legacy invoice figure disagrees with the books ledger.',
                 $num(fn() => $fx('revrecon_count') ? revrecon_count() : 0), 'amber');
 
             // Costs & margins — moved here from Admin so all of money lives together.
@@ -283,7 +289,7 @@ function ops_area_def($area) {
             $t(can('mod.overheads.view'), '📐', TH('office') . ' costs & overheads', '/office-finance', 'Per-office cost model.');
             $t(can('mod.overheads.view'), '🧮', 'Month-end cost run', '/cost-run', 'Roll up costs for the month.');
             // Revamp P8 — where a job's legacy sub-contractor cost disagrees with what a committed cost run put in the ledger.
-            $t(($fx('can_see_salary') && can_see_salary()) || can('finance.reconcile') || is_master(), '⚖️', 'Cost reconciliation', '/cost-reconciliation', 'Where a job’s legacy sub-contractor cost disagrees with the committed cost ledger.',
+            $t(($fx('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || is_master(), '⚖️', 'Cost reconciliation', '/cost-reconciliation', 'Where a job’s legacy sub-contractor cost disagrees with the committed cost ledger.',
                 $num(fn() => $fx('costrecon_count') ? costrecon_count() : 0), 'amber');
             // Revamp P8 — reimbursables recorded on both doors (closure expenses + inspector voucher); reconcile before profit is trusted.
             $t(($fx('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('mod.profitability.view') || is_master_of(['profitability','reconcile']), '🧾', 'Reimbursable duplication', '/reimbursable-dedup', 'Jobs whose reimbursables are recorded on both doors — reconcile so profit is not double-charged.',
@@ -487,10 +493,60 @@ function ops_area_def($area) {
 
 // Total visible tiles across all sections.
 function ops_area_tile_count($area) {
+    //  Asked by the menu AND the Home strip on one page — worked out once per person per request.
+    static $memo = [];
+    $u = function_exists('current_user') ? current_user() : null;
+    $k = ($u ? (int) ($u['id'] ?? 0) : 0) . '|' . $area;
+    if (isset($memo[$k])) return $memo[$k];
     $d = ops_area_def($area);
-    if (!$d) return 0;
+    if (!$d) return $memo[$k] = 0;
     $n = 0; foreach ($d['sections'] as $s) $n += count($s['tiles']);
-    return $n;
+    return $memo[$k] = $n;
+}
+
+//  Owner, 7 Dec 2026 — "once we tick any accessibility to any person … it should show that screen on
+//  the dashboard and left navigation menu". The areas this person may open, in menu order, each with
+//  how many of its screens they hold. The SAME test the left menu uses (ops_area_has), so the Home
+//  strip and the menu can never disagree: tick a screen → its area appears in both; untick the last
+//  one → it goes from both.
+//  The Operations rail item has no tile list of its own (its Home is views/ops/operations_home.php), so its
+//  rule lives here, asked by the menu and the Home strip alike.
+function menu_shows_operations() {
+    return (!function_exists('licence_enabled') || licence_enabled('operations'))
+        && (can('mod.calls.view') || can('mod.jobs.view') || can('mod.vouchers.view') || can('mod.reconcile.view'))
+        && (!function_exists('connect_cap_owner_shows') || connect_cap_owner_shows('operations'));
+}
+function home_area_list() {
+    $T = fn($k, $d) => function_exists('TP') ? (TP($k) ?: $d) : $d;
+    $sales = (function_exists('sx_can') && sx_can() && (!function_exists('feat_on') || feat_on('/sales-home'))) ? '/sales-home' : '/sales';
+    $all = [
+        ['sales', '🎯', 'Sales', $sales], ['marketplace', '🧑‍🏭', 'Marketplace', '/marketplace'],
+        ['operations', '🛠️', 'Operations', '/operations'], ['quality', '🛡️', 'Quality & Accreditation', '/quality'],
+        ['reporting', '📑', 'Reporting', '/reporting'], ['money', '💰', 'Money', '/money'],
+        ['insights', '📊', 'Insights', '/insights'], ['directory', '🏢', 'Directory', '/directory'], ['admin', '⚙️', 'Admin', '/admin'],
+    ];
+    $out = [];
+    foreach ($all as [$a, $ic, $label, $href]) {
+        if ($a === 'operations') { if (menu_shows_operations()) $out[] = ['area' => $a, 'icon' => $ic, 'label' => $label, 'href' => $href, 'n' => null]; continue; }
+        try { if (!ops_area_has($a)) continue; } catch (Throwable $e) { continue; }
+        $out[] = ['area' => $a, 'icon' => $ic, 'label' => $label, 'href' => $href, 'n' => ops_area_tile_count($a)];
+    }
+    if (function_exists('can') && can('mod.hiring.view') && (!function_exists('connect_cap_owner_shows') || connect_cap_owner_shows('hr')))
+        $out[] = ['area' => 'recruitment', 'icon' => '🧑‍💼', 'label' => 'Recruitment', 'href' => '/recruitment-cc', 'n' => null];
+    return $out;
+}
+//  The strip at the foot of Home: one box per area, opening that area's page of screens.
+function home_screens_strip() {
+    if (!function_exists('current_user') || !current_user()) return '';
+    $path = rtrim((string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'), '/');
+    if (!in_array($path, ['', '/dashboard', '/home'], true)) return '';
+    $list = home_area_list(); if (!$list) return '';
+    $h = '<section class="panel hs-strip" aria-label="Your screens"><div class="hs-hd"><h3 style="margin:0">Your screens</h3>'
+       . '<span class="muted" style="font-size:12px">Everything you have been given, by area</span></div><div class="hs-grid">';
+    foreach ($list as $x)
+        $h .= '<a class="hs-box" href="' . e($x['href']) . '"><span class="hs-ic" aria-hidden="true">' . $x['icon'] . '</span><span class="hs-tx"><b>' . e($x['label']) . '</b>'
+            . ($x['n'] ? '<small>' . (int) $x['n'] . ' screen' . ((int) $x['n'] === 1 ? '' : 's') . '</small>' : '') . '</span></a>';
+    return $h . '</div></section>';
 }
 
 // Does this user have any access to the area? Drives both the rail link and the
@@ -630,6 +686,34 @@ function route_doors() {
         'sla-targets'         => $tosrm,
         'clients'             => $c('mod.clients.view'),       // index.php
         'vendors'             => $c('mod.vendors.view'),
+        //  Owner, 7 Dec 2026 — the screens that moved from a job title onto a tick.
+        'masters'             => $c('mod.masters.view'),
+        'lookups'             => $c('settings.manage'),
+        'lookup'              => $c('settings.manage'),
+        'custom-fields'       => $c('settings.manage'),
+        'preflight'           => $c('settings.manage'),
+        'office-finance'      => $c('settings.manage'),
+        'candidates'          => $c('mod.hiring.view'),
+        'candidate'           => $c('mod.hiring.view'),
+        'requisition-new'     => $c('mod.hiring.edit'),
+        'requisition-edit'    => $c('mod.hiring.edit'),
+        'positions-org'       => $c('mod.hiring.edit'),
+        'attendance-recon'    => $c('mod.reconcile.view'),
+        //  Screens whose own door the robot found links to for people it refuses (7 Dec 2026, depth-2 run).
+        'compliance'          => $c('settings.manage'),                          // lib/compliance.php
+        'settings'            => $c('settings.manage'),                          // ops_settings
+        'licence'             => $f('lk_can_manage'),                            // lib/licencekey.php
+        'mis'                 => $f('mis_can'),                                  // lib/mis.php
+        'audit-log'           => $c('idems.audit.view'),                         // ops_idems_audit
+        'phrase-library'      => $c('idems.type.manage', 'master.manage'),       // ops_idems_phrases
+        'report-types'        => $c('idems.type.manage', 'master.manage'),       // ops_idems_report_types
+        'cost-run'            => function () { return (function_exists('can_see_salary') && can_see_salary()) || (function_exists('is_admin_level') && is_admin_level()); },
+        'sbu-pl'              => function () { return can('data.profitability') || (function_exists('can_see_salary') && can_see_salary()) || (function_exists('is_admin_level') && is_admin_level()); },
+        'ai-forms'            => $c('settings.manage'),                          // lib/ai_formgen.php
+        'adspro'              => $f('ads_can_view'),                             // lib/adspro.php (read-only for lead viewers)
+        'revenue-reconciliation' => function () { return (function_exists('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || (function_exists('is_master') && is_master()); },
+        'cost-reconciliation'    => function () { return (function_exists('can_see_salary') && can_see_salary()) || can('finance.reconcile') || can('data.revenue') || (function_exists('is_master') && is_master()); },
+        'agency-staff'        => function () { return can('mod.identity.view') || (function_exists('iddoc_can_view') && iddoc_can_view()) || (function_exists('is_master') && is_master()); },
     ];
 }
 function route_door_ok($route) {
@@ -655,7 +739,7 @@ function route_door_ok($route) {
 //  screen links are judged — a link to one record (?id=, ?job=, …) is left to that record's own rules.
 function links_only_open($html) {
     if (!function_exists('current_user') || !current_user() || (function_exists('is_master') && is_master())) return $html;
-    $safeQ = ['f', 'st', 'tab', 'status', 'view', 'month', 'from', 'to', 'q', 'page', 'per', 'mine', 'area', 'sort', 'show'];
+    $safeQ = ['f', 'st', 'tab', 'status', 'view', 'month', 'from', 'to', 'q', 'page', 'per', 'mine', 'area', 'sort', 'show', 'export', 'key', 'sbu', 'branch', 'year', 'period'];
     return preg_replace_callback('~<a\b([^>]*?)\shref="(/[a-z0-9][a-z0-9\-/]*)(\?[^"#]*)?(#[^"]*)?"([^>]*)>(.*?)</a>~si',
         function ($m) use ($safeQ) {
             $route = $m[2];

@@ -77,9 +77,10 @@ t_ok(preg_match('/function hreq_search[\s\S]{0,300}?hreq_can_view\(\)/', $b8hr) 
      'C5b · …and refuses on its own when the reader may not see hiring requests');
 
 // ---- D · permission gates come from each register -------------------------
-t_ok(preg_match("/\\\$add\('candidates'[^\n]*is_coordinator_level/", $b8src) === 1,
+//  Owner, 7 Dec 2026: both registers moved from the job title to the Recruitment view tick (hiring_can_view).
+t_ok(preg_match("/\\\$add\('candidates'[^\n]*hiring_can_view/", $b8src) === 1,
      'D1 · candidates use the same gate as the candidate register');
-t_ok(preg_match("/\\\$add\('requisitions'[\s\S]{0,300}?is_coordinator_level/", $b8src) === 1,
+t_ok(preg_match("/\\\$add\('requisitions'[\s\S]{0,300}?hiring_can_view/", $b8src) === 1,
      'D2 · requisitions use the same gate as the requisition register');
 t_ok(preg_match("/\\\$add\('hiring_requests'[\s\S]{0,300}?hreq_can_view/", $b8src) === 1,
      'D3 · hiring requests use the register\'s own hreq_can_view()');

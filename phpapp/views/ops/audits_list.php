@@ -55,7 +55,7 @@
   </table>
 </div>
 
-<?php if ($canEdit && (is_admin_level() || is_master())): ?>
+<?php if ($canEdit && (is_master() || can('settings.manage'))): ?>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">The cycle</h3>
   <form method="post" action="/audit-settings" class="inline-add">

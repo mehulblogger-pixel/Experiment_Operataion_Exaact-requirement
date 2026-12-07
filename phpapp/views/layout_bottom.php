@@ -1,3 +1,4 @@
+<?php if (function_exists('home_screens_strip')) echo home_screens_strip(); /* owner, 7 Dec 2026 — tick = on Home */ ?>
 </main>
 <?php if (current_user()): ?>
   </div><!-- .main -->

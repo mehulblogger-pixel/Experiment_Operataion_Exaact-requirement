@@ -624,7 +624,7 @@ function doc_can_download($d) {
 // ============================================================================
 function ops_candidate_interview($route, $method) {
     recruit_iv_migrate();
-    ops_require(is_coordinator_level(), 'Only coordinators / administrators can manage interviews.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to manage interviews.');
     $id = (int)($_GET['id'] ?? 0);
     $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
     if (!$cand) { http_response_code(404); view('notfound'); return true; }
@@ -669,7 +669,7 @@ function ops_candidate_interview($route, $method) {
 
 function ops_candidate_doc($route, $method) {
     recruit_iv_migrate();
-    ops_require(is_coordinator_level(), 'Only coordinators / administrators can manage documents.');
+    ops_require(hiring_can_edit(), 'This needs the Recruitment edit tick (Who can do what) — to manage documents.');
     $id = (int)($_GET['id'] ?? 0);
     $cand = ops_one("SELECT * FROM candidates WHERE id=?", [$id]);
     if (!$cand) { http_response_code(404); view('notfound'); return true; }
@@ -696,7 +696,7 @@ function recruit_iv_panel($cand) {
     if (!is_array($cand) || empty($cand['id'])) return;
     $ivs = iv_list((int)$cand['id']);
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = hiring_can_edit();
     $ivUsers = $can ? iv_interviewers() : [];
     $ivDept  = strtolower(trim(iv_candidate_department($cand)));
     $pill = ['PASS'=>'p-ok','FAIL'=>'p-bad','HOLD'=>'p-warn','RE_INTERVIEW'=>'p-warn','NO_SHOW'=>'p-bad','CANCELLED'=>'p-mut','SCHEDULED'=>'p-info'];
@@ -884,7 +884,7 @@ function recruit_docs_panel($cand) {
     if (!is_array($cand) || empty($cand['id'])) return;
     $docs = docs_list((int)$cand['id']);
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = hiring_can_edit();
     $pill = ['VERIFIED'=>'p-ok','REJECTED'=>'p-bad','EXPIRED'=>'p-bad','RESUBMIT'=>'p-warn','UNDER_REVIEW'=>'p-info','UPLOADED'=>'p-info','REQUESTED'=>'p-warn','REQUIRED'=>'p-mut','NOT_REQUIRED'=>'p-mut'];
     ?>
     <div class="panel">

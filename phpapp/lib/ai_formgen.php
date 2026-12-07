@@ -160,8 +160,10 @@ function aifg_add_field($form, $label, $type, $required, $lookupTypeId = null) {
 
 // ---- Screen ---------------------------------------------------------------
 function ops_ai_forms($method) {
-    ops_require(is_master() || can('settings.manage') || can('mod.masters.view'),
-        'Only an administrator can build forms.');
+    //  Owner, 7 Dec 2026: a settings page — only "Manage system settings" (was: also anyone who could
+    //  see Masters, though no menu or tile ever led them here).
+    ops_require(is_master() || can('settings.manage'),
+        'Building forms needs the "Manage system settings" tick.');
     if (function_exists('licence_enabled') && !licence_enabled('hr')) {
         ops_require(false, 'The form builder is part of People & hiring, which is not enabled on this workspace.');
     }

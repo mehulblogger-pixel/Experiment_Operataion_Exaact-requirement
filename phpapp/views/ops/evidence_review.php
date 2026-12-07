@@ -67,7 +67,7 @@
 </div>
 <?php endif; ?>
 
-<?php if (is_admin_level() || is_master()): ?>
+<?php if (is_master() || can('settings.manage')): ?>
 <div class="panel">
   <h3 class="tab-sub" style="margin-top:0">Arriving and leaving</h3>
   <p class="sub" style="margin-top:0">Both are off by default, deliberately. A body whose engineers hand their

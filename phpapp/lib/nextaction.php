@@ -162,7 +162,7 @@ function na_requisition($row) {
 function na_candidate($row) {
     if (!function_exists('recruitpipe_cand_state')) return null;
     [$pipe, $eff, $idx] = recruitpipe_cand_state($row);
-    $can = function_exists('is_coordinator_level') && is_coordinator_level();
+    $can = function_exists('hiring_can_edit') && hiring_can_edit();
     $id  = (int) ($row['id'] ?? 0);
 
     //  GATE 1B — ASKED OF THE AUTHORITY, NOT OF THE LEGACY COLUMN.
@@ -219,7 +219,7 @@ function na_candidate($row) {
         'next' => 'Move to ' . (string) $nextStage['name'], 'cta' => 'Move to ' . (string) $nextStage['name'],
         'route' => '/candidate?id=' . $id, 'can' => $can,
         'note' => $can ? '' : 'A coordinator moves a candidate along.',
-        'src' => 'recruitpipe_cand_state() next effective stage + is_coordinator_level()']);
+        'src' => 'recruitpipe_cand_state() next effective stage + hiring_can_edit() (Recruitment edit tick)']);
 }
 
 // ---------------------------------------------------------------------------

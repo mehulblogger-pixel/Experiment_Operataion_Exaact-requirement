@@ -457,7 +457,7 @@ function crev_scope_ok($cand) {
 //  see the candidate. Visibility is not authority, so this is deliberately a
 //  weaker test than crev_can_clear().
 function crev_can_see($cand) {
-    return function_exists('is_coordinator_level') ? (bool) is_coordinator_level() : true;
+    return function_exists('hiring_can_view') ? hiring_can_view() : true;   // the Recruitment view tick (owner, 7 Dec 2026)
 }
 
 // ---------------------------------------------------------------------------

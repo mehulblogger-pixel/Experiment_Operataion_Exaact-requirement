@@ -1021,7 +1021,7 @@ function ops_trust($route, $method) {
     }
 
     if ($route === 'checkin-settings' && $method === 'POST') {
-        ops_require(is_admin_level() || is_master(), 'Only an administrator can change these.');
+        ops_require(is_master() || can('settings.manage'), 'Changing these settings needs the "Manage system settings" tick.');
         setting_set('checkin_entry_exit_required', !empty($_POST['entry_exit']) ? '1' : '0');
         setting_set('checkin_photo_required', !empty($_POST['photo']) ? '1' : '0');
         // Geofence: only punch in/out within range of the site, photo forced on.

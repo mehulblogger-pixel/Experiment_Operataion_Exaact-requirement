@@ -492,8 +492,8 @@ function ops_identity($route, $method) {
     // papers themselves), so a coordinator or manager can see it without the
     // identity-document permission. Filing a document still needs that permission.
     if ($route === 'agency-staff') {
-        ops_require(is_coordinator_level() || iddoc_can_view(),
-            'The agency-staff roster is for coordinators and managers.');
+        ops_require(is_master() || can('mod.identity.view') || iddoc_can_view(),
+            'The agency-staff roster needs the Identity documents view tick (Who can do what).');
         $fAgency = (int)($_GET['agency'] ?? 0);
         $onlyGap = ($_GET['gap'] ?? '') === '1';
         // Freelancers and sub-contractors — the people engaged through an agency.

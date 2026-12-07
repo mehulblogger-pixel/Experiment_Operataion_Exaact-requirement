@@ -193,7 +193,7 @@ function ops_cert_add($route, $method) {
 
 function ops_jd_generate($route, $method) {
     header('Content-Type: application/json');
-    if (!(function_exists('is_coordinator_level') && is_coordinator_level())) { echo json_encode(['ok' => false, 'error' => 'Not allowed.']); return true; }
+    if (!(function_exists('hiring_can_edit') && hiring_can_edit())) { echo json_encode(['ok' => false, 'error' => 'Not allowed.']); return true; }
     if (function_exists('csrf_ok') && !csrf_ok($_POST['_csrf'] ?? '')) { echo json_encode(['ok' => false, 'error' => 'Session expired — reload the page.']); return true; }
     $id = (int)($_POST['req_id'] ?? 0);
     $req = $id ? ops_one("SELECT * FROM requisitions WHERE id=?", [$id]) : null;
