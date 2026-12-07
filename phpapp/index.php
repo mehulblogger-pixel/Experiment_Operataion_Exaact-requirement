@@ -852,6 +852,8 @@ function view($name, $vars = []) {
     $__frame($__embed ? '/views/layout_embed_bottom.php' : '/views/layout_bottom.php',
         ['cur' => $__top['cur'] ?? $__route, 'isInsp' => $__top['isInsp'] ?? false]);
     $out = csrf_stamp_forms((string)ob_get_clean());
+    //  Owner, 7 Dec 2026 — no link to a screen this person would be refused (lib/areas.php).
+    if (function_exists('links_only_open')) $out = links_only_open($out);
     if ($__embed && function_exists('embed_stamp_forms')) $out = embed_stamp_forms($out);
     echo $out;
 }

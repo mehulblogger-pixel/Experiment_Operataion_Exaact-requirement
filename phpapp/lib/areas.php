@@ -600,6 +600,75 @@ function area_route_open($route) {
     if ($mod === null && function_exists('ops_module_family')) $mod = ops_module_family($base);
     return !$mod || can("mod.$mod.view");
 }
+//  Owner, 7 Dec 2026 ("if under who does what we allow something is not at all updated"): ONE answer
+//  to "would this person be let into this screen?", for every link the app draws. It asks what the
+//  screen itself asks at its door: the module right (area_route_open, the dispatcher's map), the
+//  licence, and — for a screen whose handler adds its own check — that very check (route_doors()).
+//  Grants nothing and takes nothing: a link is shown exactly when its screen would open.
+function route_doors() {
+    $f = fn($n) => function () use ($n) { return function_exists($n) && $n(); };
+    $c = fn(...$p) => function () use ($p) { foreach ($p as $x) if (function_exists('can') && can($x)) return true; return function_exists('is_master') && is_master(); };
+    $tosrm = function () { return (function_exists('can') && can('mod.calls.edit')) || (function_exists('is_coordinator_level') && is_coordinator_level()) || (function_exists('is_master') && is_master()); };
+    return [
+        'inter-office-credit' => $f('credit_page_can'),        // lib/settlement.php ops_inter_office_credit
+        'receivables'         => $f('ar_can'),                 // lib/receivables.php
+        'users'               => $c('users.manage.branch', 'users.manage.global'),
+        'user-new'            => $c('users.manage.branch', 'users.manage.global'),
+        'portal-users'        => $f('portal_can_manage'),
+        'vendor-users'        => $f('cvp_vendor_can_manage'),
+        'ratings'             => $f('rating_can'),
+        'activities'          => $f('act_can_view'),
+        'site-docs'           => $f('sitedocs_can_view'),
+        'duplicates'          => function () { return (function_exists('is_admin_level') && is_admin_level()) || can('mod.clients.edit') || can('mod.vendors.edit'); },
+        'system-status'       => $f('notifications_can_view'),
+        'billable-events'     => $f('billable_can'),
+        'command-centre'      => function () { return can('dash.operations') || can('dash.financial') || (function_exists('is_admin_level') && is_admin_level()); },
+        'stage-gates'         => $f('gate_can_manage'),
+        'to-bill'             => $f('books_can'),
+        'call-new'            => $c('ops.call.create'),
+        'recurring'           => $tosrm,                       // lib/tosrm.php ops_tosrm_admin
+        'sla-targets'         => $tosrm,
+        'clients'             => $c('mod.clients.view'),       // index.php
+        'vendors'             => $c('mod.vendors.view'),
+    ];
+}
+function route_door_ok($route) {
+    static $memo = [];
+    $base = trim((string) strtok((string) $route, '?#'), '/');
+    if ($base === '') return true;
+    $u = function_exists('current_user') ? current_user() : null;
+    $k = ($u ? (int) ($u['id'] ?? 0) : 0) . '|' . $base;
+    if (isset($memo[$k])) return $memo[$k];
+    $ok = true;
+    $mod = function_exists('ops_route_module_map') ? (ops_route_module_map()[$base] ?? null) : null;
+    if ($mod === null && function_exists('ops_module_family')) $mod = ops_module_family($base);
+    //  The dispatcher's own exception: a person's own vouchers open without the module.
+    $ownVoucher = $mod === 'vouchers' && function_exists('voucher_route_owner_safe') && voucher_route_owner_safe($base);
+    if ($mod && !$ownVoucher && !(function_exists('can') && can("mod.$mod.view"))) $ok = false;
+    if ($ok && function_exists('ops_module_gate') && !ops_module_gate($base, true)) $ok = false;
+    $d = route_doors();
+    if ($ok && isset($d[$base])) $ok = (bool) $d[$base]();
+    return $memo[$k] = $ok;
+}
+//  The page on its way out: a link to a screen this person would be refused is not drawn. A button,
+//  card or menu item goes; a link inside a sentence keeps its words, without the link. Only plain
+//  screen links are judged — a link to one record (?id=, ?job=, …) is left to that record's own rules.
+function links_only_open($html) {
+    if (!function_exists('current_user') || !current_user() || (function_exists('is_master') && is_master())) return $html;
+    $safeQ = ['f', 'st', 'tab', 'status', 'view', 'month', 'from', 'to', 'q', 'page', 'per', 'mine', 'area', 'sort', 'show'];
+    return preg_replace_callback('~<a\b([^>]*?)\shref="(/[a-z0-9][a-z0-9\-/]*)(\?[^"#]*)?(#[^"]*)?"([^>]*)>(.*?)</a>~si',
+        function ($m) use ($safeQ) {
+            $route = $m[2];
+            if ($m[3] !== '') {
+                parse_str(html_entity_decode(substr($m[3], 1)), $qs);
+                foreach (array_keys($qs) as $qk) if (!in_array($qk, $safeQ, true)) return $m[0];
+            }
+            if (route_door_ok($route)) return $m[0];
+            $attrs = $m[1] . ' ' . $m[5];
+            if (preg_match('/class="[^"]*\b(btn|kpi|tile|card|chip|sxw-bt|s-item|stg-chip|cd-|kb-|bn-|ox-)/i', $attrs)) return '';
+            return '<span>' . $m[6] . '</span>';
+        }, $html) ?? $html;
+}
 // The screens of one area this person may open, keyed by route:
 // route => ['label','route','section','count'?]. Cached per request and person.
 function area_screen_tiles($area) {
