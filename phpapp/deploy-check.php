@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.59 · 090594d0 · 2026-12-08 23:47 UTC · 786 files';
+$RELEASE = 'v2026.11.59 · 4f7cd401 · 2026-12-08 23:49 UTC · 786 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
@@ -680,7 +680,7 @@ $EXPECT  = [
     'views/ops/search.php' => ['s'=>5963,'h'=>'dd6a5c4fca87e87c'],
     'views/ops/service_formats.php' => ['s'=>2923,'h'=>'0da7c4881ffb154c'],
     'views/ops/service_scope.php' => ['s'=>8596,'h'=>'580a7c044d31aa3c'],
-    'views/ops/settings.php' => ['s'=>94574,'h'=>'c3e2d1e17b0190f3'],
+    'views/ops/settings.php' => ['s'=>94709,'h'=>'e2e6ad256639e4cc'],
     'views/ops/setup.php' => ['s'=>5663,'h'=>'f9d9e1cef4975535'],
     'views/ops/setup_questions.php' => ['s'=>2595,'h'=>'324bf9f30effcc08'],
     'views/ops/site_docs.php' => ['s'=>4927,'h'=>'f03c1d9c89e53436'],
