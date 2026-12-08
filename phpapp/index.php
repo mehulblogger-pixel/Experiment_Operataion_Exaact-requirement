@@ -243,7 +243,9 @@ require __DIR__ . '/lib/address.php';         // One address, one set of boxes: 
     require __DIR__ . '/lib/sales_simple.php';
 require __DIR__ . '/lib/sales_more.php';
     require __DIR__ . '/lib/sitevisit.php';     // marketing site visits + register (owner, 7 Dec 2026)   // plan 42 step C — Sales home, Today, Pipeline board, Dashboard (owner's Excel pattern)       // plan 42 step A — a switch for every screen (owner, 18 Nov 2026)
-    require __DIR__ . '/lib/deprelief.php';     // person leaving a long-term deputation: reliever or approved replacement (owner, 7 Dec 2026)
+    require __DIR__ . '/lib/deprelief.php';
+    require __DIR__ . '/lib/productitem.php';   // product to inspect: items under each product group (owner, 8 Dec 2026)
+    require __DIR__ . '/lib/portalvendor.php';  // client portal: new vendor and documents on a request (owner, 8 Dec 2026)     // person leaving a long-term deputation: reliever or approved replacement (owner, 7 Dec 2026)
     require __DIR__ . '/lib/navindex.php';
     require __DIR__ . '/lib/voucher_approval.php'; // branch batch R5 — expense voucher approval chain
     require __DIR__ . '/lib/expenses.php';        // Expenses Phase 1 (owner, 17 Nov 2026) — periods, day close, bands, deadlines
@@ -1618,9 +1620,27 @@ if ($route === 'partner-new') {
                . 'setTimeout(function(){try{window.close();}catch(e){}},200);</script>';
             exit;
         }
+        //  Owner, 8 Dec 2026 — a new vendor a client proposed on a portal request: its address is
+        //  added and the request now points at this vendor; back to the requests to raise the call.
+        if ((int)($b['from_request'] ?? 0) > 0 && function_exists('preq_vendor_created')) {
+            $nvName = preq_vendor_created((int)$id, (int)$b['from_request']);
+            if ($nvName !== '') {
+                flash("$code created from the client's portal request, with the address they gave. Now raise the " . Tl('call') . ' from the request.');
+                if (!empty($clash)) flash(partner_contact_clash_msg($clash), 'warning');
+                redirect('/portal-users#requests');
+            }
+        }
         flash("$code created." . ($note !== '' ? ' ' . $note : ''));
         if (!empty($clash)) flash(partner_contact_clash_msg($clash), 'warning');
         redirect("/partner?id=$id" . ($note !== '' ? '&tab=contacts' : ''));
+    }
+    //  Owner, 8 Dec 2026 — "Add to vendor master" from a client's portal request opens this one
+    //  form filled in from what the client typed; every check below runs on save as usual.
+    $fromReq = (int)($_GET['from_request'] ?? 0);
+    if ($fromReq > 0 && function_exists('portal_staff_request') && function_exists('preq_partner_form_old')
+        && ($pr = portal_staff_request($fromReq)) && ($pr['nv_status'] ?? '') === 'PENDING') {
+        return view('form', ['partner' => null, 'defaultRole' => 'is_vendor', 'error' => null, 'offices' => offices_list(), 'pcfvals' => [],
+                             'picker' => false, 'old' => preq_partner_form_old($pr)]);
     }
     return view('form', ['partner' => null, 'defaultRole' => $_GET['role'] ?? 'is_client', 'error' => null, 'offices' => offices_list(), 'pcfvals' => [], 'picker' => $picker]);
 }

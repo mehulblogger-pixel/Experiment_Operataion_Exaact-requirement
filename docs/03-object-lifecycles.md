@@ -498,6 +498,19 @@ No new status. Code: `lib/specialdays.php`.
   Settings or the quotation later never alters a call or deputation already made. Every change is
   in History (`SPECIAL_DAY_RATES`).
 
+## New vendor on a portal request (`portal_requests.nv_status`) — owner, 8 Dec 2026
+
+A client's "+ Add a new vendor" on the request form (`lib/portalvendor.php`). Nothing is written to the vendor register here.
+
+| From | To | Who | Effect |
+|---|---|---|---|
+| — | **PENDING** | Client user with "Ask for a new job" | The vendor's name, GSTIN, address, contact, location are kept on the request, checked as staff check them; a duplicate of the client's own vendor is refused; a register-wide match is noted for our coordinator only. |
+| PENDING | **LINKED** | Staff who may add vendors | "Use …": the request points at the vendor already on the register. Nothing is created. |
+| PENDING | **ADDED** | Staff who may add vendors | "Add to vendor master" opens Directory → New filled in; when it saves, the client's address is added to the new vendor and the request points at it. |
+
+LINKED and ADDED are final. The request's own status (NEW → ACCEPTED / CONVERTED / DECLINED) is unchanged; documents sent
+with the request move to the call when the call is raised from it.
+
 ## Person leaving a deputation (`dep_relief.status`) — owner, 7 Dec 2026
 
 One row per person leaving a long-term deputation (Resident / site posting), `lib/deprelief.php`.

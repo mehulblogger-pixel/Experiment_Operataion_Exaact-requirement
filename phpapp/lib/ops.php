@@ -3411,7 +3411,7 @@ function send_assignment_email($jobId) {
     $vc = $call ? partner_primary_contact($call['vendor_id']) : null;
     $va = $call ? partner_primary_address($call['vendor_id']) : null;
     $notes = $call['notes'] ?? '';
-    $product = $call ? ((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?? '')) : '';
+    $product = $call ? (function_exists('pitem_call_label') ? pitem_call_label($call) : ((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?? ''))) : '';
     $b  = "Dear {$j['inspector_name']},\n\nYou have been assigned the following inspection. Full details below.\n\n";
     $b .= "JOB: {$j['job_code']}   (Call {$j['call_code']})\n";
     $b .= "Type: " . (INSPECTION_TYPES[$call['inspection_type'] ?? ''] ?? '') . "\n";
@@ -4100,6 +4100,10 @@ function ops_route_module_map() {
         'portal-users'=>'portal','portal-user-toggle'=>'portal','portal-user-reinvite'=>'portal','portal-user-perms'=>'portal',
         'vendor-users'=>'portal','vendor-user-toggle'=>'portal','vendor-user-reinvite'=>'portal','vendor-settings'=>'portal','vendor-share'=>'portal',
         'portal-settings'=>'portal','portal-request'=>'portal',
+        //  Owner, 8 Dec 2026 — a client's new vendor (link to one we have). Their documents
+        //  ('portal-request-file') carry no module of their own: the request's office rule, or the
+        //  call's, decides (ops_portal_request_extra()), so whoever may open the call opens its files.
+        'portal-request-vendor'=>'portal',
         'masters'=>'masters','work-norms'=>'masters',
         'office-finance'=>'overheads','cost-run'=>'overheads',
         'sbu-pl'=>'profitability','call-profit'=>'profitability','mis'=>'reports',
@@ -4941,6 +4945,8 @@ function ops_dispatch($route, $method) {
              || $route === 'site-checkin' || $route === 'checkin-photo' || $route === 'checkin-settings'
              || $route === 'punch':
             return ops_trust($route, $method);
+        case in_array($route, ['portal-request-vendor', 'portal-request-file'], true):
+            return function_exists('ops_portal_request_extra') ? ops_portal_request_extra($route, $method) : false;
         case $route === 'portal-users' || $route === 'portal-user-toggle'
              || $route === 'portal-user-reinvite' || $route === 'portal-settings'
              || $route === 'portal-request' || $route === 'portal-user-perms':
@@ -5833,6 +5839,8 @@ function ops_inspectors($action, $method) {
         }
         if ($method === 'POST') {
             $b = $_POST;
+            //  Owner, 8 Dec 2026 — the product to inspect files the call under its own group.
+            if (function_exists('pitem_normalize')) $b = pitem_normalize($b);
             // certification sub-actions on the edit page
             if (($b['_do'] ?? '') === 'cert_add' && $ins) {
                 inspector_cert_add((int)$ins['id'], $b, 'cert_file');
@@ -7353,7 +7361,7 @@ function credit_override_log($entity, $id, array $b, $old = null) {
 function call_save_fields() {
     return ['client_id','vendor_id','ibo_office_id','executing_office_id','coordinator_id','region','sbu','activity_id',
         'inspection_type','inspection_type_other','service_code','site_address_id','po_id','po_line_item_id',
-        'product_category','product_other','deputation_type','expected_credit','credit_type',
+        'product_category','product_item_id','product_other','deputation_type','expected_credit','credit_type',
         'billable_value','billable_basis','billable_rate','billable_qty','credit_rate','call_received_date',
         'inspection_required_date','notes',
         'quotation_id','quote_line_id','contract_number','folder_link',
@@ -7407,6 +7415,10 @@ function call_prefill_from_request(array $r) {
     $out = ['client_id' => $pid, 'from_request' => (int)$r['id'], 'notes' => call_portal_request_brief($r)];
     if (trim((string)($r['wanted_on'] ?? '')) !== '') $out['inspection_required_date'] = substr((string)$r['wanted_on'], 0, 10);
     if ((int)($r['vendor_id'] ?? 0) > 0) $out['vendor_id'] = (int)$r['vendor_id'];
+    //  Owner, 8 Dec 2026 — the product the client asked to have inspected, and its group.
+    if ((int)($r['product_item_id'] ?? 0) > 0 && function_exists('pitem_get') && ($pi = pitem_get((int)$r['product_item_id']))) {
+        $out['product_item_id'] = (int)$pi['id']; if ($pi['group'] !== '') $out['product_category'] = $pi['group'];
+    } elseif (trim((string)($r['product_item_other'] ?? '')) !== '') { $out['product_category'] = 'OTHER'; $out['product_other'] = (string)$r['product_item_other']; }
     if (trim((string)($r['inspection_type'] ?? '')) !== '') $out['inspection_type'] = (string)$r['inspection_type'];
     $ct = (int)($r['contract_id'] ?? 0) ? ops_one("SELECT * FROM partner_contracts WHERE id=? AND partner_id=?", [(int)$r['contract_id'], $pid]) : null;
     if ($ct) {
@@ -7462,6 +7474,8 @@ function call_new_link_origin($callId, array $b) {
                 ->execute([$callId, current_user() ? user_name(current_user()) : '', date('c'), $rid]);
             if (function_exists('idems_log')) { try { idems_log('call', $callId, 'FROM_PORTAL', ['reason' => 'request #' . $rid]); } catch (Throwable $e) {} }
             $said = ' Linked to the ' . Tl('client') . '’s portal request.';
+            //  Owner, 8 Dec 2026 — the documents the client sent go with the call.
+            if (function_exists('preq_files_to_call')) { preq_files_to_call($rid, $callId); $nF = count(preq_files_for_call($callId)); if ($nF) $said .= ' ' . $nF . ' document' . ($nF === 1 ? '' : 's') . ' from the ' . Tl('client') . ' attached.'; }
         }
     }
     $oid = (int)($b['from_opp'] ?? 0);
@@ -7574,7 +7588,7 @@ function nzc_call($f, $v) {
     // An unticked checkbox posts nothing at all, so '' has to mean 0 here or
     // "no longer outstation" could never be saved.
     if ($f === 'is_outstation') return empty($v) ? 0 : 1;
-    if (in_array($f, ['client_id','vendor_id','ibo_office_id','executing_office_id','contracting_office_id','coordinator_id','activity_id','site_address_id','po_id','po_line_item_id','quotation_id','quote_line_id'], true)) return $v === '' ? null : (int)$v;
+    if (in_array($f, ['client_id','vendor_id','ibo_office_id','executing_office_id','contracting_office_id','coordinator_id','activity_id','site_address_id','po_id','po_line_item_id','quotation_id','quote_line_id','product_item_id'], true)) return $v === '' ? null : (int)$v;
     if (in_array($f, ['expected_credit','billable_value','credit_required','credit_rate'], true)) return $v === '' ? 0 : $v;
     // The counts only exist for the shape that uses them; a box that was never
     // shown posts nothing, and nothing means none.

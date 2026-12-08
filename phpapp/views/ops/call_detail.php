@@ -267,7 +267,12 @@
       <?php // A type stored as words (older calls, OK-08) is shown as it was saved.
             $ovIt = (string)($call['inspection_type'] ?? ''); $ovTypes = lk_options_or('inspection_type', INSPECTION_TYPES); ?>
       <span class="k">Type of inspection</span><span class="v"><?= e($ovIt === 'OTHER' ? ($call['inspection_type_other'] ?: 'Other') : (($ovTypes[$ovIt] ?? INSPECTION_TYPES[$ovIt] ?? $ovIt) ?: '—')) ?></span>
-      <span class="k">Product</span><span class="v"><?= e((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?: '—')) ?></span>
+      <span class="k">Product</span><span class="v"><?= e((function_exists('pitem_call_label') ? pitem_call_label($call) : ((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?? ''))) ?: '—') ?></span>
+      <?php //  Owner, 8 Dec 2026 — the documents the client sent with their portal request.
+        $cdDocs = function_exists('preq_files_for_call') ? preq_files_for_call((int)$call['id']) : [];
+        if ($cdDocs): ?>
+        <span class="k">From the <?= e(Tl('client')) ?></span><span class="v"><?php foreach ($cdDocs as $i => $f): ?><?= $i ? '<br>' : '' ?>📎 <a href="/portal-request-file?id=<?= (int)$f['id'] ?>" target="_blank" rel="noopener"><?= e($f['file_name']) ?></a> <span class="muted">(<?= e(preq_size_text($f['size_bytes'])) ?>)</span><?php endforeach; ?></span>
+      <?php endif; ?>
       <span class="k">Engagement</span><span class="v"><?= e($call['deputation_type'] ?: (function_exists('engagement_types') ? (engagement_types()[$call['engagement_type'] ?? ''] ?? '—') : '—')) ?></span>
       <?php if (!empty($sameOffice)): ?>
         <?php if ($seeRev): ?><span class="k">Billable (ex-GST)</span><span class="v"><?= fmoney($call['billable_value']) ?><?= ($call['billable_basis']??'') ? ' <small class="muted">('.e(CREDIT_TYPES[$call['billable_basis']] ?? '').')</small>' : '' ?></span><?php endif; ?>

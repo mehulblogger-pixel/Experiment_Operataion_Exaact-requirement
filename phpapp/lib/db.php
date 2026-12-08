@@ -807,7 +807,9 @@ function run_schema($withSeeds = true) {
     if (function_exists('impartiality_migrate')) impartiality_migrate();  // §4.1 threats & declarations
     if (function_exists('identity_migrate')) identity_migrate();
     if (function_exists('sv_migrate')) sv_migrate();                   // marketing site visits (owner, 7 Dec 2026)
-    if (function_exists('dep_relief_migrate')) dep_relief_migrate();   // person leaving a deputation (owner, 7 Dec 2026)
+    if (function_exists('dep_relief_migrate')) dep_relief_migrate();
+    if (function_exists('pitem_migrate')) pitem_migrate();             // product to inspect (owner, 8 Dec 2026)
+    if (function_exists('preq_migrate')) preq_migrate();               // portal request: new vendor + documents (owner, 8 Dec 2026)   // person leaving a deputation (owner, 7 Dec 2026)
     if (function_exists('assets_migrate')) assets_migrate();           // kit issued to engineers — stamps, safety gear, devices
     if (function_exists('sitedoc_migrate')) sitedoc_migrate();         // what a site demands before the gate opens       // passports & IDs, held under DPDP guardrails
     if (function_exists('complaints_migrate')) complaints_migrate();   // §7.5 complaints, §7.6 appeals

@@ -173,7 +173,7 @@
 </div>
 
 <div class="panel" style="padding:0;overflow:hidden">
-  <div style="padding:16px 18px 0">
+  <div style="padding:16px 18px 0" id="requests">
     <h2 style="margin:0;font-size:17px">What clients have asked for</h2>
     <p class="muted" style="margin:4px 0 0;font-size:13.5px">
       A request is not work. Somebody here reads it, decides, and raises the <?= e(Tl('call')) ?> — which is why
@@ -194,7 +194,40 @@
           <?php if ($r['contact_name'] || $r['contact_phone']): ?>
             <div class="muted" style="font-size:12px"><?= e(trim($r['contact_name'] . ' ' . $r['contact_phone'])) ?></div>
           <?php endif; ?></td>
-        <td><?= e($r['site'] ?: '—') ?></td>
+        <td><?= e($r['site'] ?: '—') ?>
+          <?php //  Owner, 8 Dec 2026 — a new vendor the client proposed, and the documents they sent.
+            $nvD = function_exists('preq_nv') ? preq_nv($r) : null;
+            if ($nvD): $nvSt = (string)($r['nv_status'] ?? ''); ?>
+            <div class="preq-nv" style="margin-top:6px;font-size:12.5px;border-left:3px solid var(--amber);padding-left:8px">
+              <b>New <?= e(Tl('vendor')) ?>:</b> <?= e($nvD['name']) ?><?= ($nvD['gstin'] ?? '') !== '' ? ' · GSTIN ' . e($nvD['gstin']) : '' ?><br>
+              <?= e(function_exists('addr_text') ? addr_text($nvD) : trim(($nvD['line1'] ?? '') . ', ' . ($nvD['city'] ?? ''), ', ')) ?><br>
+              <?= e(trim(($nvD['contact_name'] ?? '') . ' · ' . ($nvD['mobile'] ?? '') . ' · ' . ($nvD['email'] ?? ''), ' ·')) ?>
+              <?php if (($nvD['lat'] ?? null) !== null): ?> · <a href="https://www.google.com/maps?q=<?= e($nvD['lat'] . ',' . $nvD['lon']) ?>" target="_blank" rel="noopener">map</a><?php endif; ?>
+              <?php if ($nvSt === 'PENDING'):
+                $nvM = (int)($r['nv_match_id'] ?? 0) ? ops_one("SELECT id, code, COALESCE(NULLIF(display_name,''), legal_name) nm, is_vendor FROM business_partners WHERE id=?", [(int)$r['nv_match_id']]) : null; ?>
+                <?php if ($nvM): ?><div style="margin-top:4px"><b style="color:var(--amber)">Possible match on our register:</b> <?= e($nvM['code'] . ' — ' . $nvM['nm']) ?> (same <?= e(strtolower((string)$r['nv_match_by']) ?: 'name') ?>)</div><?php endif; ?>
+                <?php if (function_exists('preq_staff_can_add_vendor') && preq_staff_can_add_vendor()): ?>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+                  <?php if ($nvM): ?>
+                  <form method="post" action="/portal-request-vendor" style="margin:0">
+                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="partner_id" value="<?= (int)$nvM['id'] ?>">
+                    <button class="btn btn-sm" type="submit">Use <?= e($nvM['nm']) ?></button>
+                  </form>
+                  <?php endif; ?>
+                  <a class="btn btn-sm<?= $nvM ? ' secondary' : '' ?>" href="/partner-new?role=is_vendor&from_request=<?= (int)$r['id'] ?>">Add to <?= e(Tl('vendor')) ?> master</a>
+                </div>
+                <?php else: ?><div class="muted" style="margin-top:4px">Somebody who may add <?= e(Tlp('vendor')) ?> must check it before the <?= e(Tl('call')) ?> is raised.</div><?php endif; ?>
+              <?php else: ?>
+                <div style="margin-top:4px;color:var(--green)">✓ <?= e(PREQ_NV_STATUS[$nvSt] ?? $nvSt) ?><?php if ((int)($r['nv_partner_id'] ?? 0)): ?> — <a href="/partner?id=<?= (int)$r['nv_partner_id'] ?>">open</a><?php endif; ?></div>
+              <?php endif; ?>
+            </div>
+          <?php endif; ?>
+          <?php $rqF = function_exists('preq_files') ? preq_files((int)$r['id']) : []; if ($rqF): ?>
+            <div style="margin-top:6px;font-size:12.5px"><b>📎 Documents:</b>
+              <?php foreach ($rqF as $f): ?><br><a href="/portal-request-file?id=<?= (int)$f['id'] ?>" target="_blank" rel="noopener"><?= e($f['file_name']) ?></a>
+                <span class="muted">(<?= e(preq_size_text($f['size_bytes'])) ?><?= (int)$f['original_bytes'] > (int)$f['size_bytes'] ? ', made smaller from ' . e(preq_size_text($f['original_bytes'])) : '' ?>)</span><?php endforeach; ?>
+            </div>
+          <?php endif; ?></td>
         <td><?= e(fdate($r['wanted_on'])) ?></td>
         <td><span class="pill <?= $r['status'] === 'NEW' ? 'p-warn' : ($r['status'] === 'DECLINED' ? 'p-bad' : 'p-ok') ?>">
               <?= e(PORTAL_REQ_STATUS[$r['status']] ?? $r['status']) ?></span>
@@ -206,6 +239,7 @@
           <form method="post" action="/portal-request">
             <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
             <input class="form-control" name="reply" placeholder="What shall we tell them?" style="margin-bottom:6px">
+            <?php if (($r['nv_status'] ?? '') === 'PENDING'): ?><div class="muted" style="font-size:12px;margin-bottom:6px;color:var(--amber)">Check the new <?= e(Tl('vendor')) ?> first (beside), so the <?= e(Tl('call')) ?> opens with it.</div><?php endif; ?>
             <button class="btn btn-sm" type="submit" name="status" value="CONVERTED">Accept &amp; raise the call</button>
             <button class="btn btn-sm secondary" type="submit" name="status" value="ACCEPTED">Just acknowledge</button>
             <button class="btn btn-sm secondary" type="submit" name="status" value="DECLINED">Decline</button>

@@ -19,7 +19,7 @@
       <td><?= e(($c['inspection_type'] ?? '') === 'OTHER'
                 ? ($c['inspection_type_other'] ?: 'Other')
                 : (lk_options_or('inspection_type', INSPECTION_TYPES)[$c['inspection_type']] ?? '—')) ?></td>
-      <td><?= e((lk_options_or('product', PRODUCT_CATS)[$c['product_category']] ?? '') ?: '—') ?></td>
+      <td><?= e((function_exists('pitem_call_label') ? pitem_call_label($c) : (lk_options_or('product', PRODUCT_CATS)[$c['product_category']] ?? '')) ?: '—') ?></td>
       <td><?= e($c['contract_number'] ?: '—') ?></td>
       <td><?= e(fdate($c['call_received_date'])) ?></td>
       <td><?= e(fdate($c['inspection_required_date'])) ?></td>

@@ -24,6 +24,12 @@
 </div><?php endif; ?>
 
 <form method="post" id="partner-form" action="<?= $p ? '/partner-edit?id=' . (int)$p['id'] : '/partner-new' ?>" class="panel">
+<?php //  Owner, 8 Dec 2026 — opened from a client's portal request ("+ Add a new vendor"). ?>
+<?php if (!$p && (int)($d['from_request'] ?? 0) > 0): ?>
+  <input type="hidden" name="from_request" value="<?= (int)$d['from_request'] ?>">
+  <div class="msg msg-info" style="margin-top:0">Filled in from what the <?= e(Tl('client')) ?> typed on their portal request. Check it — the usual
+    GSTIN, PAN and name checks run when you save. The address they gave is added to the new record, and the request then uses it.</div>
+<?php endif; ?>
   <?php if ($picker): ?><input type="hidden" name="picker" value="1"><?php endif; ?>
 <div data-tabs data-tabs-key="partnerform" class="form-tabs">
 <section class="fs-pane" data-tab="Identity &amp; roles">

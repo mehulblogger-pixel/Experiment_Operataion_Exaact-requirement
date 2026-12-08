@@ -306,6 +306,11 @@ document.addEventListener('DOMContentLoaded', function () {
       <select class="form-control searchable" id="product_sel" name="product_category"><option value="">—</option>
         <?php foreach (lk_options_or('product', PRODUCT_CATS) as $k=>$v): ?><option value="<?= e($k) ?>" <?= ($call && $call['product_category']===$k)?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?>
       </select></div>
+    <?php //  Owner, 8 Dec 2026 — the product to inspect (Tubes, Pressure vessels …), the items under the group. Picking one sets its group. ?>
+    <?php if (function_exists('pitem_groups') && pitem_groups()): ?>
+    <div class="ff"><label for="pitem_sel">Product to inspect</label>
+      <select class="form-control searchable" id="pitem_sel" name="product_item_id"><option value="">—</option><?= pitem_options_html((int)($call['product_item_id'] ?? 0)) ?></select></div>
+    <?php endif; ?>
     <div class="ff"><label>Product (if "Others")</label><input class="form-control" name="product_other" value="<?= e($call['product_other'] ?? '') ?>"></div>
     <div class="ff" id="site_ff" style="<?= ($call && ($call['inspection_type']??'')==='DEPUTATION')?'':'display:none' ?>"><label>Site (<?= e(Tl('client')) ?>'s site)</label>
       <select class="form-control searchable" id="site_sel" name="site_address_id"><option value="">—</option>
@@ -1421,3 +1426,13 @@ window.INSPTYPES = <?= json_encode(lk_options_or('inspection_type', INSPECTION_T
 <?php // Form Designer — apply this company's label / order / hide / required overrides,
       // and move any field they added into the section they chose.
       if (function_exists("fd_overlay_html")) echo fd_overlay_html("call"); ?>
+<script>
+//  Owner, 8 Dec 2026 — picking a product to inspect sets its group; changing the group clears an item of another group.
+(function () {
+  var it = document.getElementById('pitem_sel'), gr = document.getElementById('product_sel');
+  if (!it || !gr) return;
+  function setGroup(v) { if (!v) return; gr.value = v; gr.dispatchEvent(new Event('change', { bubbles: true })); }
+  it.addEventListener('change', function () { var o = it.options[it.selectedIndex]; if (o && o.getAttribute('data-group')) setGroup(o.getAttribute('data-group')); });
+  gr.addEventListener('change', function () { var o = it.options[it.selectedIndex]; if (o && o.value && o.getAttribute('data-group') !== gr.value) { it.value = ''; it.dispatchEvent(new Event('change', { bubbles: true })); } });
+})();
+</script>

@@ -7,7 +7,7 @@
         <td><?= e(($c['inspection_type'] ?? '') === 'OTHER'
                   ? ($c['inspection_type_other'] ?: 'Other')
                   : (lk_options_or('inspection_type', INSPECTION_TYPES)[$c['inspection_type']] ?? '—')) ?></td></tr>
-    <tr><th>Product</th><td><?= e((lk_options_or('product', PRODUCT_CATS)[$c['product_category']] ?? '') ?: '—') ?></td></tr>
+    <tr><th>Product</th><td><?= e((function_exists('pitem_call_label') ? pitem_call_label($c) : (lk_options_or('product', PRODUCT_CATS)[$c['product_category']] ?? '')) ?: '—') ?></td></tr>
     <tr><th>Contract</th><td><?= e($c['contract_number'] ?: 'Not yet recorded') ?></td></tr>
     <tr><th>We received it</th><td><?= e(fdate($c['call_received_date'])) ?></td></tr>
     <tr><th>You need it by</th><td><?= e(fdate($c['inspection_required_date'])) ?></td></tr>
@@ -42,5 +42,28 @@
 </table></div>
 <?php endif; ?>
 
+<?php //  Owner, 8 Dec 2026 — "On site": arrival and leaving per engineer per day, and whether the arrival
+      //  was within the site boundary. Times and a tick only — never the position (portal_site_presence()).
+if (!empty($presence)):
+  $pw = ['IN' => ['✅ within the site boundary', 'ok'], 'OUT' => ['✗ outside the site boundary', 'bad'],
+         'NOSITE' => ['site location not recorded', ''], 'NOLOC' => ['location not recorded', '']]; ?>
+<h3 class="ptitle" style="font-size:16px">On site</h3>
+<div class="pscroll"><table class="ptable">
+  <thead><tr><th>Day</th><th>Engineer</th><th>Arrived</th><th>Left</th><th>At the site?</th></tr></thead>
+  <tbody>
+  <?php foreach ($presence as $o): [$wt, $wc] = $pw[$o['where']] ?? ['—', '']; ?>
+    <tr>
+      <td><?= e(fdate($o['day'])) ?><?= count(array_unique(array_column($presence, 'job_code'))) > 1 ? '<br><span style="font-size:12px;color:var(--muted)">' . e($o['job_code']) . '</span>' : '' ?></td>
+      <td><?= e($o['name']) ?></td>
+      <td><?= e($o['in'] ?: '—') ?></td>
+      <td><?= $o['out'] !== '' ? e($o['out']) : '<span style="color:var(--muted)">' . e($o['out_note'] ?: '—') . '</span>' ?></td>
+      <td><?= $wc !== '' ? '<b style="color:var(--' . $wc . ')">' . e($wt) . '</b>' : '<span style="color:var(--muted)">' . e($wt) . '</span>' ?></td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody>
+</table></div>
+<p class="pnote">Times are taken from our server when the engineer checks in and out on their phone at your site.
+  “Within the site boundary” means the phone was inside the area set for this site.</p>
+<?php endif; ?>
 <p class="pnote">Reports for this work appear under <a href="/portal/reports">Reports</a> as soon as they are
   issued. A report that is still being written is not shown, because a draft is not a report.</p>

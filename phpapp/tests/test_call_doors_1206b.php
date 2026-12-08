@@ -69,7 +69,9 @@ try {
     t_eq(portal_req_sites([$V9]), [], 'another client\'s vendor\'s addresses are never offered');
     t_eq(array_column(portal_req_sites([$V1])[$V1] ?? [], 'id'), [$a1], 'the site list is that vendor\'s own addresses');
     t_eq(portal_req_contact(), ['name' => 'Rita Shah', 'phone' => '98200 11111'], 'contact name and telephone are filled from the login');
-    $good = ['contract_id' => $ctA, 'quote_line_id' => $l1, 'vendor_id' => $V1, 'site_address_id' => $a1, 'wanted_on' => date('Y-m-d', strtotime('+5 day'))];
+    //  Owner, 8 Dec 2026: the product to inspect is asked on every request (lib/productitem.php).
+    $piG = function_exists('pitem_groups') ? pitem_groups() : []; $pi0 = $piG ? (int) array_key_first(reset($piG)['items']) : 0;
+    $good = ['contract_id' => $ctA, 'quote_line_id' => $l1, 'vendor_id' => $V1, 'site_address_id' => $a1, 'wanted_on' => date('Y-m-d', strtotime('+5 day')), 'product_item_id' => $pi0];
     $n0 = (int) ops_val("SELECT COUNT(*) FROM portal_requests");
     t_ok(portal_request_create(array_merge($good, ['vendor_id' => $V9, 'site_address_id' => 0])) !== '', 'another client\'s vendor typed into the post is refused');
     t_ok(portal_request_create(array_merge($good, ['contract_id' => $ctB])) !== '', 'another client\'s contract is refused');
@@ -83,13 +85,14 @@ try {
         'it is routed to the office holding the contract (not the client\'s home branch), with the contract, line and vendor');
     t_ok($r1['contact_name'] === 'Rita Shah' && $r1['contact_phone'] === '98200 11111', 'the contact comes from the login, whatever the post says');
     t_eq(portal_request_create(['inspection_type' => (string) array_key_first(portal_req_types()), 'vendor_id' => 'OTHER', 'vendor_other' => 'New Forge ' . $tag,
-        'wanted_on' => date('Y-m-d', strtotime('+6 day'))]), '', 'with no contract: an inspection type from the list and "Other vendor — type the name"');
+        'wanted_on' => date('Y-m-d', strtotime('+6 day')), 'product_item_id' => $pi0]), '', 'with no contract: an inspection type from the list and "Other vendor — type the name"');
     $r2 = ops_one("SELECT * FROM portal_requests WHERE partner_id=? ORDER BY id DESC LIMIT 1", [$A]); $ids['req'][] = (int) $r2['id'];
     t_ok((int) $r2['office_id'] === $X && $r2['vendor_other'] === 'New Forge ' . $tag, '… which goes to the client\'s home branch, the other vendor\'s name kept for the coordinator to set up');
     $view = $src('views/portal/request.php');
     t_ok(stripos($view, 'executing') === false && strpos($view, 'name="contact_name"') === false && strpos($view, 'name="subject"') === false,
         'the form has no executing office, no typed contact and no free "what do you need" box — drop-downs only');
-    t_ok(strpos($view, 'Other <?= e(Tl(\'vendor\')) ?> — type the name') !== false, 'the vendor list ends with "Other vendor — type the name"');
+    //  Owner, 8 Dec 2026: "Other vendor — type the name" became "+ Add a new vendor" with the full details.
+    t_ok(strpos($view, '+ Add a new <?= e(Tl(\'vendor\')) ?>') !== false, 'the vendor list ends with "+ Add a new vendor"');
 
     // ---- every portal page lists only this client's data ----
     t_eq(array_map('intval', array_column(portal_calls(), 'id')), [$cA], 'calls: only A\'s');

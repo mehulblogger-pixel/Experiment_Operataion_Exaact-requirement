@@ -349,7 +349,7 @@ function portal_calls($limit = 200) {
     if (!$pid) return [];
     return portal_try(fn() => ops_all(
         "SELECT c.id, c.call_code, c.call_received_date, c.inspection_required_date, c.status, c.op_status,
-                c.inspection_type, c.inspection_type_other, c.product_category, c.contract_number,
+                c.inspection_type, c.inspection_type_other, c.product_category, c.product_item_id, c.product_other, c.contract_number,
                 c.allocated_at
          FROM calls c WHERE c.client_id = ? AND " . portal_site_sql('c') . "
          ORDER BY c.id DESC LIMIT " . max(1, (int)$limit), [$pid]));
@@ -367,7 +367,7 @@ function portal_call($id) {
     // (Module 10 — the list hid it; the single fetch must not reveal it).
     return portal_try(fn() => ops_one(
         "SELECT c.id, c.call_code, c.call_received_date, c.inspection_required_date, c.status, c.op_status,
-                c.inspection_type, c.inspection_type_other, c.product_category, c.contract_number,
+                c.inspection_type, c.inspection_type_other, c.product_category, c.product_item_id, c.product_other, c.contract_number,
                 c.inspection_dates, c.allocated_at, c.client_id
          FROM calls c WHERE c.id = ? AND c.client_id = ? AND " . portal_site_sql('c'), [(int)$id, $pid]), null) ?: null;
 }
@@ -383,6 +383,58 @@ function portal_jobs($callId) {
                 j.closed_flag, j.stage, i.name inspector_name
          FROM jobs j LEFT JOIN inspectors i ON i.id = j.inspector_id
          WHERE j.call_id = ? ORDER BY j.id", [(int)$callId]));
+}
+
+//  "On site" (owner, 8 Dec 2026): when each engineer arrived and left, per day, and whether the
+//  arrival was within the site boundary. Read from the engineer's own check-ins (site_visits,
+//  lib/trust.php) and the site boundary already set on the client / site / job
+//  (geofence_target(), lib/geofence.php). The client sees times and a tick or a cross — never
+//  the position, the photograph, the mid-visit check-ins or the device details. Only for a call
+//  the client may open (portal_jobs() asks portal_call(), which carries the client id and site
+//  limit), under the existing right "See work orders and visits".
+function portal_site_presence($callId) {
+    $jobs = portal_jobs($callId);
+    if (!$jobs) return [];
+    $out = [];
+    foreach ($jobs as $j) {
+        $job = portal_try(fn() => ops_one("SELECT * FROM jobs WHERE id=?", [(int)$j['id']]), null);
+        if (!$job) continue;
+        $t = function_exists('geofence_target') ? portal_try(fn() => geofence_target($job), null) : null;
+        $rows = portal_try(fn() => ops_all("SELECT v.inspector_id, v.kind, v.lat, v.lon, v.at, i.name
+                                             FROM site_visits v LEFT JOIN inspectors i ON i.id = v.inspector_id
+                                             WHERE v.job_id = ? AND v.kind IN ('ENTRY','EXIT') ORDER BY v.at, v.id", [(int)$job['id']]), []) ?: [];
+        foreach ($rows as $r) {
+            $day = substr((string)$r['at'], 0, 10); if ($day === '') continue;
+            $k = $job['id'] . '|' . (int)$r['inspector_id'] . '|' . $day;
+            if (!isset($out[$k])) $out[$k] = ['job_code' => (string)$job['job_code'], 'day' => $day, 'name' => (string)($r['name'] ?: 'Engineer'),
+                                             'in' => '', 'out' => '', 'where' => ''];
+            $time = substr((string)$r['at'], 11, 5);
+            if ($r['kind'] === 'ENTRY' && $out[$k]['in'] === '') {
+                $out[$k]['in'] = $time;
+                $out[$k]['where'] = portal_presence_where($r, $t);
+            } elseif ($r['kind'] === 'EXIT') {
+                $out[$k]['out'] = $time;
+                if ($out[$k]['where'] === '') $out[$k]['where'] = portal_presence_where($r, $t);
+            }
+        }
+    }
+    $today = date('Y-m-d');
+    foreach ($out as &$o) {
+        if ($o['in'] !== '' && $o['out'] === '') $o['out_note'] = $o['day'] === $today ? 'still on site' : 'check-out not recorded';
+        else $o['out_note'] = '';
+    }
+    unset($o);
+    usort($out, fn($a, $b) => [$a['day'], $a['job_code'], $a['name']] <=> [$b['day'], $b['job_code'], $b['name']]);
+    return array_values($out);
+}
+//  IN (within the boundary) · OUT (outside it) · NOSITE (no site location on record) · NOLOC (no
+//  position sent). The distance itself is never returned to the screen.
+function portal_presence_where(array $r, $t) {
+    if ($r['lat'] === null || $r['lat'] === '' || $r['lon'] === null || $r['lon'] === '') return 'NOLOC';
+    if (!$t || !isset($t['lat']) || !function_exists('geo_distance_m')) return 'NOSITE';
+    $d = geo_distance_m($t['lat'], $t['lon'], $r['lat'], $r['lon']);
+    if ($d === null) return 'NOLOC';
+    return $d <= (float)($t['radius'] ?? 250) ? 'IN' : 'OUT';
 }
 
 // Only reports that have actually been ISSUED. A draft is not a report, and
@@ -743,14 +795,37 @@ function portal_request_create($post) {
         if ($itype === '' || !isset($types[$itype])) return 'Pick what is to be inspected from the list.';
         $subject = (string)$types[$itype];
     }
-    // Vendor — only this client's own vendors, or "Other vendor — type the name".
-    $vsel = (string)($post['vendor_id'] ?? ''); $vid = 0; $vother = '';
-    if ($vsel === 'OTHER') {
+    //  Owner, 8 Dec 2026 — the product to inspect (Tubes, Pressure vessels …), from the list;
+    //  "Other" with the client's own words.
+    $piSel = (string)($post['product_item_id'] ?? ''); $piId = 0; $piOther = '';
+    if ($piSel === 'OTHER') {
+        $piOther = mb_substr(trim((string)($post['product_item_other'] ?? '')), 0, 150);
+        if ($piOther === '') return 'Type the product to be inspected.';
+    } elseif ((int)$piSel > 0 && function_exists('pitem_get') && pitem_get((int)$piSel)) {
+        $piId = (int)$piSel;
+    } elseif (function_exists('pitem_groups') && pitem_groups()) return 'Pick the product to be inspected from the list (or “Other”).';
+    // Vendor — only this client's own vendors, or "+ Add a new vendor" (owner, 8 Dec 2026):
+    // the full details, checked as staff check them, waiting for our coordinator.
+    $vsel = (string)($post['vendor_id'] ?? ''); $vid = 0; $vother = ''; $nv = null; $nvMatch = [0, ''];
+    if ($vsel === 'NEW' && function_exists('preq_new_vendor_from_post')) {
+        [$nvErr, $nv] = preq_new_vendor_from_post($post);
+        if ($nvErr !== '') return $nvErr;
+        $own = preq_own_vendor_dup($nv);
+        if ($own !== '') return 'You already have “' . $own . '” — pick it from the ' . Tl('vendor') . ' list instead of adding it again.';
+        $nvMatch = preq_master_match($nv);
+        $vother = $nv['name'];
+    } elseif ($vsel === 'OTHER') {
         $vother = trim((string)($post['vendor_other'] ?? ''));
         if ($vother === '') return 'Type the name of the other ' . Tl('vendor') . '.';
     } elseif ((int)$vsel > 0 && in_array((int)$vsel, portal_req_vendor_ids(), true)) {
         $vid = (int)$vsel;
-    } else return 'Pick the ' . Tl('vendor') . ' from the list, or choose “Other ' . Tl('vendor') . ' — type the name”.';
+    } else return 'Pick the ' . Tl('vendor') . ' from the list, or choose “+ Add a new ' . Tl('vendor') . '”.';
+    // The documents — checked (and photos compressed) BEFORE anything is saved.
+    $docs = [];
+    if (function_exists('preq_files_from_upload')) {
+        [$docErr, $docs] = preq_files_from_upload($_FILES['docs'] ?? null);
+        if ($docErr !== '') return $docErr;
+    }
     // Site — one of that vendor's own addresses (optional: a vendor may have none on record).
     $sid = (int)($post['site_address_id'] ?? 0); $siteTxt = '';
     if ($sid) {
@@ -766,13 +841,26 @@ function portal_request_create($post) {
     $detail = trim((string)($post['detail'] ?? ''));
     $who = portal_req_contact();
     $office = portal_req_office($ct, $pid);
+    if ($nv) $siteTxt = trim(implode(', ', array_filter([(string)($nv['line1'] ?? ''), (string)($nv['city'] ?? '')])));
     $site = trim($vname . ($siteTxt !== '' ? ' — ' . $siteTxt : ''));
+    if ($piId || $piOther !== '') $subject = trim(($piId ? pitem_label($piId) : $piOther) . ' — ' . $subject, ' —');
     db()->prepare("INSERT INTO portal_requests (partner_id,client_user_id,subject,detail,site,wanted_on,
                    contact_name,contact_phone,status,created_at,contract_id,quote_line_id,inspection_type,
                    vendor_id,vendor_other,site_address_id,office_id) VALUES (?,?,?,?,?,?,?,?,'NEW',?,?,?,?,?,?,?,?)")
         ->execute([$pid, (int)$u['id'], substr($subject, 0, 255), $detail, substr($site, 0, 255), $wanted,
                    substr($who['name'], 0, 150), substr($who['phone'], 0, 60), date('c'),
                    $ct ? $cid : null, $lineId ?: null, $itype, $vid ?: null, substr($vother, 0, 200), $sid ?: null, $office ?: null]);
+    $reqId = (int)db()->lastInsertId();
+    //  Owner, 8 Dec 2026 — the product, the proposed vendor and its possible match (for our
+    //  coordinator only), and the documents.
+    if (function_exists('pitem_migrate')) pitem_migrate();
+    if (function_exists('preq_migrate')) preq_migrate();
+    try {
+        db()->prepare("UPDATE portal_requests SET product_item_id=?, product_item_other=? WHERE id=?")->execute([$piId ?: null, $piOther, $reqId]);
+        if ($nv) db()->prepare("UPDATE portal_requests SET nv_json=?, nv_status='PENDING', nv_match_id=?, nv_match_by=? WHERE id=?")
+            ->execute([json_encode($nv, JSON_UNESCAPED_UNICODE), $nvMatch[0] ?: null, $nvMatch[1], $reqId]);
+        if ($docs) preq_files_save($reqId, $docs, (string)($u['email'] ?? ''));
+    } catch (Throwable $e) {}
     portal_log('REQUEST', $subject);
     // Tell the desk — ONLY the coordinators of the office holding the contract (else the
     // client's home branch). It also waits in their "Your pending tasks" until arranged.
@@ -786,6 +874,7 @@ function portal_request_create($post) {
             . ($ct ? "Contract: " . $ct['contract_number'] . "\n" : "Contract: none — new work\n")
             . "What: " . $subject . "\n"
             . "Vendor / site: " . ($site !== '' ? $site : '-') . ($vother !== '' ? ' (not yet set up — please add this vendor)' : '') . "\n"
+            . ($docs ? count($docs) . " document(s) attached.\n" : '')
             . "Wanted by: " . $wanted . "\n\n"
             . ($detail !== '' ? $detail . "\n\n" : '')
             . "Open the portal register to accept it — the inspection call form opens filled in.\n\n" . app_name(),
@@ -1360,7 +1449,7 @@ function portal_route($route, $method) {
             portal_need('calls', Tlp('call'));
             $c = portal_call((int)($_GET['id'] ?? 0));
             if (!$c) { http_response_code(404); portal_view('notfound'); exit; }
-            portal_view('call', ['c' => $c, 'jobs' => portal_jobs((int)$c['id'])]);
+            portal_view('call', ['c' => $c, 'jobs' => portal_jobs((int)$c['id']), 'presence' => portal_site_presence((int)$c['id'])]);
             exit;
 
         case 'portal/reports':
