@@ -162,6 +162,15 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   DEMO-J-104 uses the existing "Change engineer" engine (`dc_change_engineer`) and the call between
 >   offices the existing inter-office flow; no new status, transition or permission. The demo site does
 >   not load the built-in client / vendor list (`auto_seed()`).
+>- 2026.11.55 (owner, 8 Dec 2026, "everyday TPIA spotlights"): the demo also holds the situations an
+>   agency meets every day — a lapsed engineer certificate, an instrument out of calibration on an
+>   approved report (DEMO-IR-0105, approved by Anand so Sanjay can try to issue it), a client on hold,
+>   a monthly repeat, impartiality declarations, two internal audits, client feedback, SLA targets and
+>   example salaries for the profit screens. Every one is written into the existing registers and is
+>   refused or shown by the app's **existing** checks (`competence_block`, `report_equipment_block`,
+>   `partner_trade_block`, `costing_run`). Each spotlight is shown by a person whose role already has
+>   that screen ticked (Anand for the quality and profit screens, Neha for holds and repeats, Pooja for
+>   the refused enquiry). No tick is added; no new status, transition or permission.
 
 > **Owner, 8 Dec 2026 — results of 2026.11.50. No new permission.**
 > (1) **Copy this inspection call** — only the office holding the contract (`call_edit_scope_allows()`); the executing

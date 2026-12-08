@@ -215,9 +215,21 @@ test copy.
    other names are present, the site was started from a copy of another database: make a
    new empty database for it (step 2). The warning deletes nothing.
 
+   **Everyday agency problems (2026.11.55).** The demo also holds the situations a TPIA agency
+   meets every day, so the app can be seen refusing or warning on its own: Amit's ultrasonic
+   certificate has lapsed (he cannot be put on work), the ultrasonic gauge's calibration has
+   lapsed and the report naming it (DEMO-IR-0105) will not issue, a client (Gulmohar) is on hold
+   for an overdue invoice, Sunrise's stage inspection repeats every month, every person has a
+   yearly impartiality declaration (one declared conflict with its safeguard), two internal
+   audits cover the whole standard, three clients were asked for feedback, turnaround targets
+   are set, and **example salaries** (engineers on their team-member record, the office team as
+   a monthly salary on the Industrial business unit) feed the month-end cost run so the profit
+   screens show real-looking figures. Every salary, rate and date is an example, not advice.
+   The demo script's **Spotlights** section (A–K) says who to sign in as for each one.
+
 **Before and after each showing:** Settings → Demo for clients → **↻ Reset demo**. Every
 record goes back to the start and today's dates are put in again. Your Settings and your own
-login are kept. Follow the demo script (about 40 minutes, 10 scenes) while you show.
+login are kept. Follow the demo script (about 40 minutes, 10 scenes, plus the Spotlights you pick) while you show.
 
 **Updating it:** with the same zip as the test copy, the same way (back up, upload, extract,
 leave `config.local.php` and the `exaact_*` folders alone). Then press Reset demo once. A demo

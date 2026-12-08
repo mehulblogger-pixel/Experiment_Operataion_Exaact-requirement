@@ -97,8 +97,53 @@ try {
     t_ok((int) ops_val("SELECT COUNT(*) FROM confidentiality_undertakings WHERE person_kind='INSPECTOR'") >= 3, 'every engineer has signed the confidentiality undertaking');
     t_ok(function_exists('connect_kpi_board') && connect_kpi_board(['audience' => 'staff'])['raw']['rating_avg'] !== null,
          'the Ratings tile on the dashboards shows a figure worked out from the year\'s work');
+    // ---- Everyday TPIA spotlights (owner, 8 Dec 2026) — the app's own checks refuse, on made-up records ----
+    $eq = fn($code) => (int) (ops_val("SELECT id FROM equipment WHERE code=?", [$code]) ?: 0);
+    t_eq((int) ops_val("SELECT COUNT(*) FROM equipment WHERE code LIKE 'DEMO-EQ-%'"), 4, 'four measuring instruments, each held by someone');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM equipment_calibrations WHERE equipment_id IN (SELECT id FROM equipment WHERE code LIKE 'DEMO-EQ-%')"), 8,
+         '… each with its previous and current calibration certificate');
+    t_ok((string) ops_val("SELECT MAX(valid_to) FROM equipment_calibrations WHERE equipment_id=?", [$eq('DEMO-EQ-02')]) < date('Y-m-d'),
+         'the ultrasonic gauge\'s calibration has lapsed');
+    $dft = (string) ops_val("SELECT MAX(valid_to) FROM equipment_calibrations WHERE equipment_id=?", [$eq('DEMO-EQ-03')]);
+    t_ok($dft >= date('Y-m-d') && $dft <= date('Y-m-d', strtotime('+31 days')), '… and the coating gauge\'s runs out within the month');
+    $amit = ops_one("SELECT * FROM users WHERE LOWER(username)='amit'");
+    $c101 = ops_one("SELECT * FROM calls WHERE call_code='DEMO-C-101'");
+    $insA = $amit ? ops_one("SELECT * FROM inspectors WHERE id=?", [(int) $amit['inspector_id']]) : null;
+    t_ok($insA && function_exists('competence_block') && competence_block((int) $insA['id'], date('Y-m-d')) !== '',
+         'Amit\'s required certificate has lapsed, so the app refuses to put him on work (the allocation check)');
+    $insR = ops_one("SELECT * FROM inspectors WHERE id=?", [(int) $ravi['inspector_id']]);
+    t_ok($insR && competence_block((int) $insR['id'], date('Y-m-d')) === '', '… while Ravi\'s certificates are all in date');
+    $ir = ops_one("SELECT * FROM report_docs WHERE irn='DEMO-IR-0105'");
+    t_ok($ir && $ir['status'] === 'APPROVED' && (int) $ir['finalized'] === 0 && $ir['approved_by'] === 'Anand Mehta', 'DEMO-IR-0105 is approved by Anand and waiting to be issued');
+    $eb = $ir && function_exists('report_equipment_block') ? (string) report_equipment_block($ir) : '';
+    t_ok(stripos($eb, 'DEMO-EQ-02') !== false, '… and will not issue: it names the gauge that was out of calibration');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM report_equipment re JOIN report_docs d ON d.id=re.report_doc_id WHERE d.irn <> 'DEMO-IR-0105' AND d.finalized=1 AND re.equipment_id=?", [$eq('DEMO-EQ-02')]) > 0, true,
+         'the gauge is named on Vikram\'s past reports too, when it was still in calibration');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM sla_targets WHERE client_id=0"), 4, 'four service-level targets (example days)');
+    $gul = (int) (ops_val("SELECT id FROM business_partners WHERE legal_name LIKE 'Gulmohar%' OR display_name LIKE 'Gulmohar%'") ?: 0);
+    t_ok($gul && stripos((string) partner_trade_block($gul), 'on hold') !== false, 'Gulmohar is on hold for an overdue invoice — nothing new can be raised for them');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM recurring_services WHERE source_call_id=?", [(int) ops_val("SELECT id FROM calls WHERE call_code='DEMO-C-100'")]), 1,
+         'Sunrise\'s stage inspection repeats every month');
+    t_eq((int) ops_val("SELECT COUNT(DISTINCT person_id) FROM impartiality_declarations WHERE valid_to >= ?", [date('Y-m-d')]), count(DEMO_PEOPLE),
+         'every person has a current impartiality declaration');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM impartiality_threats WHERE status IN ('MITIGATED','ACCEPTED')"), 1, '… and the one declared conflict is decided, with safeguards');
+    $cov = [];
+    foreach (ops_all("SELECT clauses FROM internal_audits WHERE ref LIKE 'DEMO-IA-%' AND status='CLOSED'") as $a) foreach (explode(',', $a['clauses']) as $cl) $cov[trim($cl)] = 1;
+    t_eq(array_values(array_diff(array_keys(AUDIT_CLAUSES), array_keys($cov))), [], 'the two internal audits cover the whole standard');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM audit_findings WHERE kind IN ('NC_MAJOR','NC_MINOR') AND COALESCE(capa_id,0)=0 AND COALESCE(capa_ref,'')=''"), 0,
+         '… with no nonconformity left without an action');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM satisfaction_surveys WHERE status='RECEIVED'"), 2, 'two clients have answered the feedback request, one is still to');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM cost_runs") >= 2, 'the month-end cost run is done for the past months');
+    $eng = (int) ops_val("SELECT COUNT(*) FROM inspectors i JOIN users u ON u.inspector_id=i.id WHERE LOWER(u.username) IN ('ravi','vikram','amit','imran') AND i.salary_ctc > 0");
+    $stf = (int) ops_val("SELECT COUNT(*) FROM users WHERE LOWER(username) IN ('anand','kavita','sanjay','neha','pooja','rohit','meera') AND monthly_ctc > 0");
+    $dbl = (int) ops_val("SELECT COUNT(*) FROM users u JOIN inspectors i ON i.id=u.inspector_id WHERE COALESCE(u.monthly_ctc,0) > 0 AND COALESCE(i.salary_ctc,0) > 0");
+    t_ok($eng === 4 && $stf === 7 && $dbl === 0, 'example salaries: engineers on their team-member record, the office team as a monthly salary — nobody counted twice');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM cost_allocations WHERE source_kind='STAFF_SALARY'") > 0, true,
+         '… so the business-unit profit shows "Other salary" as well as engineers');
     $before = [];
-    foreach (['jobs', 'invoices', 'quotations', 'complaints', 'dep_changes', 'ioc_entries', 'vouchers'] as $tb) $before[$tb] = (int) $pdo->query("SELECT COUNT(*) FROM $tb")->fetchColumn();
+    foreach (['jobs', 'invoices', 'quotations', 'complaints', 'dep_changes', 'ioc_entries', 'vouchers', 'equipment', 'equipment_calibrations', 'report_equipment',
+              'inspector_certs', 'sla_targets', 'impartiality_declarations', 'impartiality_threats', 'internal_audits', 'audit_findings', 'satisfaction_surveys',
+              'recurring_services', 'cost_runs', 'person_sbu_split'] as $tb) $before[$tb] = (int) $pdo->query("SELECT COUNT(*) FROM $tb")->fetchColumn();
     $txt = implode(' ', array_map(fn($r) => implode(' ', $r), ops_all("SELECT COALESCE(notes,''), COALESCE(created_by,'') FROM calls WHERE call_code LIKE 'DEMO-C-%'") ?: []))
          . ' ' . ($rep['title'] ?? '') . ' ' . ($rep['remarks'] ?? '') . ' ' . ($rep['finalized_by'] ?? '');
     t_ok(stripos($txt, 'test pack') === false && stripos($txt, 'TP)') === false, 'no "test pack" words anywhere the client could see');

@@ -60,6 +60,12 @@ const DEMO_PORTAL    = ['email' => 'priya@sunrise-epc.example', 'name' => 'Priya
 const DEMO_CLIENT2   = 'Gulmohar Chemicals Pvt Ltd';
 const DEMO_CLIENT_MUM = 'Seabreeze Process Plants Pvt Ltd';
 const DEMO_VENDOR_MUM = 'Saptarishi Forge Works LLP';
+//  EXAMPLE yearly salaries (cost to company, ₹) for the demo people — made up, only so the
+//  demo's profit screens show a believable agency (about 30% margin on the year's example work).
+const DEMO_SALARY_EXAMPLE = ['anand' => 1200000, 'sanjay' => 840000, 'rohit' => 720000, 'vikram' => 660000,
+    'kavita' => 480000, 'pooja' => 480000, 'ravi' => 480000, 'amit' => 480000, 'imran' => 480000,
+    'neha' => 360000, 'meera' => 360000];
+const DEMO_ENGINEERS = ['ravi', 'vikram', 'amit', 'imran'];
 const DEMO_STORY_AT  = 'demo_site_story_at';     // setting: when the story was last made
 const DEMO_PREP_AT   = 'demo_site_prepared_at';  // setting: when Prepare demo ran
 
@@ -434,17 +440,34 @@ function demo_story_more(array $x) {
     $mkContract($CM, 'DEMO-CT-003', 'Forgings and piping inspection rate contract', $q3, $mum);
     $out['quotes'] = 8;
 
-    // ---- 2. The year's work, month by month: five jobs a month across both offices ----------
-    //  Each line: [contracting office, executing office, client, contract, vendor, engineer, approver,
-    //              day of the month's working days to start, days, EXAMPLE rate per man-day]
+    // ---- 2. The year's work, month by month: each engineer busy most days -------------------
+    //  About 15 working days a month each — what a real agency's engineers do — so the profit
+    //  screens show a believable business, not a loss. Each line: [contracting office, executing
+    //  office, client, contract, vendor, engineer, approver, working day of the month to start,
+    //  days, EXAMPLE rate per man-day]. Lines for one engineer never overlap.
     $plan = [
-        [$ahm, $ahm, $C,  'DEMO-CT-001', $V,  $ravi,   'Vikram Rao',     2, 2, 12000],
-        [$ahm, $ahm, $C,  'DEMO-CT-001', $V2, $vikram, 'Sanjay Iyer',    9, 3, 12000],
-        [$ahm, $ahm, $C2, 'DEMO-CT-002', $V2, $amit,   'Vikram Rao',    14, 2, 11000],
-        [$mum, $mum, $CM, 'DEMO-CT-003', $VM, $imran,  'Rohit Kulkarni', 5, 3, 14000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V,  $ravi,   'Vikram Rao',      0, 3, 12000],
         //  Mumbai holds the contract; the works are in Ahmedabad, so Ahmedabad's engineer goes.
-        [$mum, $ahm, $CM, 'DEMO-CT-003', $V,  $ravi,   'Vikram Rao',    16, 2, 14000],
+        [$mum, $ahm, $CM, 'DEMO-CT-003', $V,  $ravi,   'Vikram Rao',      4, 3, 14000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V2, $ravi,   'Vikram Rao',      8, 4, 12000],
+        [$ahm, $ahm, $C2, 'DEMO-CT-002', $V2, $ravi,   'Vikram Rao',     13, 3, 11000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V,  $ravi,   'Vikram Rao',     17, 2, 12000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V2, $vikram, 'Sanjay Iyer',     1, 4, 12000],
+        [$ahm, $ahm, $C2, 'DEMO-CT-002', $V2, $vikram, 'Sanjay Iyer',     6, 3, 11000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V,  $vikram, 'Sanjay Iyer',    10, 4, 12000],
+        [$mum, $ahm, $CM, 'DEMO-CT-003', $V,  $vikram, 'Sanjay Iyer',    16, 3, 14000],
+        [$ahm, $ahm, $C2, 'DEMO-CT-002', $V2, $amit,   'Vikram Rao',      0, 4, 11000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V,  $amit,   'Vikram Rao',      5, 4, 12000],
+        [$ahm, $ahm, $C2, 'DEMO-CT-002', $V,  $amit,   'Vikram Rao',     10, 4, 11000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V2, $amit,   'Vikram Rao',     15, 4, 12000],
+        [$mum, $mum, $CM, 'DEMO-CT-003', $VM, $imran,  'Rohit Kulkarni',  0, 4, 14000],
+        [$mum, $mum, $CM, 'DEMO-CT-003', $VM, $imran,  'Rohit Kulkarni',  5, 4, 14000],
+        [$mum, $mum, $CM, 'DEMO-CT-003', $VM, $imran,  'Rohit Kulkarni', 10, 4, 14000],
+        [$mum, $mum, $CM, 'DEMO-CT-003', $VM, $imran,  'Rohit Kulkarni', 15, 4, 14000],
     ];
+    $latePi = 13;                       // Imran's first job of the third month: the late report
+    $worked = [];                       // [engineer][month] => [[day, job id], …] — for the vouchers
+    $eq = demo_equipment();             // the instruments, so Vikram's reports name the one he used
     $months = [];
     for ($m = strtotime(substr($hs, 0, 7) . '-01'); $m < strtotime(date('Y-m-01')); $m = strtotime(date('Y-m-d', $m) . ' +1 month')) $months[] = date('Y-m-01', $m);
     $quoteOf = ['DEMO-CT-001' => $x['q'] ?: null, 'DEMO-CT-002' => $q2 ?: null, 'DEMO-CT-003' => $q3 ?: null];   // each call carries its contract's quotation
@@ -468,10 +491,14 @@ function demo_story_more(array $x) {
                 'created_by' => $exe === $mum ? 'Meera Pillai' : DEMO_BY] + ($cross ? ['expected_credit' => 9000 * $len] : [])));
             //  Reports go in the next working day; one Mumbai report in the third month went in
             //  five days late — the client's concern about it is below.
-            $late = ($mi === 2 && $pi === 3);
+            $late = ($mi === 2 && $pi === $latePi);
             $next = tp_c_workdays_from(date('Y-m-d', strtotime(end($days) . ' +1 day')), $late ? 5 : 1, $exe);
             $reportedOn = min(end($next), tp_d(0));
-            demo_finish_job($jobId, $days, 'DEMO-IR-' . $code, $appr, $reportedOn);
+            $rep = demo_finish_job($jobId, $days, 'DEMO-IR-' . $code, $appr, $reportedOn);
+            if ($ins) foreach ($days as $d) $worked[$ins][$mFirst][] = [$d, $jobId];
+            //  Vikram's thickness gauge was in calibration then; his reports record that they used it.
+            if ($rep && $ins === $vikram && !empty($eq['ut']) && function_exists('report_equipment_add'))
+                report_equipment_add($rep, $eq['ut'], end($days));
             $jobsBy[$mFirst][$hold][$cl][] = $jobId;
             $n++;
         }
@@ -513,7 +540,7 @@ function demo_story_more(array $x) {
     $out['invoices'] = $inv;
 
     // ---- 4. Two client concerns: one answered and closed, one open --------------------------
-    $lateJob = (int) (ops_val("SELECT id FROM jobs WHERE job_code=?", ['DEMO-J-' . date('ym', strtotime($months[2] ?? $hs)) . '-4']) ?: 0);
+    $lateJob = (int) (ops_val("SELECT id FROM jobs WHERE job_code=?", ['DEMO-J-' . date('ym', strtotime($months[2] ?? $hs)) . '-' . ($latePi + 1)]) ?: 0);
     $cmp = function (array $r) { return tp_insert('complaints', $r + ['kind' => 'COMPLAINT', 'source' => 'CLIENT', 'anonymous' => 0, 'created_at' => date('c')]); };
     $cmp(['ref' => 'DEMO-CMP-001', 'channel' => 'EMAIL', 'partner_id' => $CM, 'complainant_name' => 'Sameer Joshi', 'complainant_email' => 'qa@seabreeze-pp.example',
           'subject' => 'Report reached us five days after the inspection', 'description' => 'Our despatch waited for the report (example).',
@@ -528,20 +555,54 @@ function demo_story_more(array $x) {
           'received_on' => tp_d(-3), 'received_by' => DEMO_BY, 'office_id' => $ahm, 'validity' => 'PENDING', 'outcome' => 'PENDING', 'status' => 'OPEN']);
     $out['concerns'] = 2;
 
-    // ---- 5. Engineers' expense claims of the last three months: approved and paid -----------
-    foreach ([$ravi, $vikram, $imran] as $who) foreach (array_slice($months, -3) as $mFirst) {
-        if (!$who) continue;
-        [$vid, , $reused] = tp_c_voucher($who, date('Y-m-d', strtotime($mFirst . ' +10 days')), 'PAID', 0);
+    // ---- 5. Engineers' expense claims, month by month: one line per day worked, approved and paid
+    //  Each line names its job, so "Profit by work order" sees the job's own travel and the
+    //  month-end run sees the days worked. EXAMPLE amounts: local travel and meals per day.
+    $code = (string) (ops_val("SELECT code FROM expense_heads WHERE active=1 ORDER BY sort_order, id LIMIT 1") ?: '');
+    foreach ($worked as $who => $byMonth) foreach ($byMonth as $mFirst => $daysJobs) {
+        [$vid, , $reused] = tp_c_voucher($who, $daysJobs[0][0], 'PAID', 0);
         if (!$vid || $reused || !function_exists('exp_insert_line')) continue;
-        $code = (string) (ops_val("SELECT code FROM expense_heads WHERE active=1 ORDER BY sort_order, id LIMIT 1") ?: '');
-        if ($code !== '') {
-            $line = exp_insert_line(['id' => $vid], ['date' => date('Y-m-d', strtotime($mFirst . ' +10 days')), 'code' => $code,
-                'amount' => 1450 + 10 * ($who % 7), 'note' => 'Travel and meals for the month\'s visits (example)', 'source' => 'MANUAL']);
+        if ($code !== '') foreach ($daysJobs as [$d, $jid]) {
+            $line = exp_insert_line(['id' => $vid], ['date' => $d, 'job' => ops_one("SELECT * FROM jobs WHERE id=?", [$jid]), 'code' => $code,
+                'amount' => 400 + 50 * ($who % 4), 'hours' => 8, 'note' => 'Local travel and meals (example)', 'source' => 'MANUAL']);
             if ($line) tp_track('voucher_entries', $line);
         }
         if (function_exists('exp_recalc_total')) exp_recalc_total($vid);
-        try { db()->prepare("UPDATE vouchers SET status='PAID', paid_at=?, paid_by='Kavita Joshi' WHERE id=?")->execute([date('Y-m-d', strtotime($mFirst . ' +1 month +5 days')) . 'T12:00:00', $vid]); }
+        $paidOn = min(date('Y-m-d', strtotime($mFirst . ' +1 month +5 days')), tp_d(-1));
+        try { db()->prepare("UPDATE vouchers SET status='PAID', paid_at=?, paid_by='Kavita Joshi' WHERE id=?")->execute([$paidOn . 'T12:00:00', $vid]); }
         catch (Throwable $e) { db()->prepare("UPDATE vouchers SET status='PAID' WHERE id=?")->execute([$vid]); }
+    }
+
+    // ---- 5a. EXAMPLE yearly salaries (cost to company) and each past month's cost run --------
+    //  Only so the profit screens have something to show: Profit by work order, Contract number
+    //  register and Business Unit P&L. Run through the app's own month-end cost run.
+    //  Engineers' cost sits on their team-member record (costed by the days they work); everyone
+    //  else's is a monthly salary on their login, all on the Industrial business unit — the two
+    //  places the app keeps them, so the P&L shows "Engineers" and "Other salary" apart.
+    $first = $months[0] ?? date('Y-m-01');
+    foreach (DEMO_SALARY_EXAMPLE as $login => $ctc) {
+        if (in_array($login, DEMO_ENGINEERS, true)) {
+            db()->prepare("UPDATE inspectors SET salary_ctc=? WHERE id=(SELECT inspector_id FROM users WHERE LOWER(username)=?)")->execute([$ctc, $login]);
+            continue;
+        }
+        $uid = (int) (ops_val("SELECT id FROM users WHERE LOWER(username)=?", [$login]) ?: 0);
+        if (!$uid) continue;
+        db()->prepare("UPDATE users SET monthly_ctc=? WHERE id=?")->execute([round($ctc / 12), $uid]);
+        if (function_exists('person_split_save')) try {
+            person_split_save($uid, (int) date('Y', strtotime($first)), (int) date('n', strtotime($first)), ['IND' => 100],
+                (int) (ops_val("SELECT home_office_id FROM users WHERE id=?", [$uid]) ?: 0));
+        } catch (Throwable $e) {}
+    }
+    if (function_exists('costing_run')) {
+        if (function_exists('costing_migrate')) try { costing_migrate(); } catch (Throwable $e) {}
+        foreach ($months as $mFirst) foreach ([$ahm, $mum] as $off) {
+            if (!$off) continue;
+            try {
+                costing_run((int) date('Y', strtotime($mFirst)), (int) date('n', strtotime($mFirst)), $off, true);
+                db()->prepare("UPDATE cost_runs SET run_by='Kavita Joshi', run_at=? WHERE yr=? AND mon=? AND office_id=?")
+                    ->execute([date('Y-m-d', strtotime($mFirst . ' +1 month +3 days')) . 'T17:00:00', (int) date('Y', strtotime($mFirst)), (int) date('n', strtotime($mFirst)), $off]);
+            } catch (Throwable $e) { $warn[] = 'Cost run ' . substr($mFirst, 0, 7) . ': ' . $e->getMessage(); }
+        }
     }
 
     // ---- 5b. Everyone's confidentiality undertaking, signed when the year began ---------------
@@ -570,7 +631,8 @@ function demo_story_more(array $x) {
     $out['cross_office'] = 'DEMO-C-201';
 
     // ---- 7. The engineer changed midway: Ravi is on leave, so Neha moves DEMO-J-104 to Vikram -
-    $on = tp_c_workdays_from(tp_d(2), 1, $ahm)[0] ?? tp_d(2);
+    //  Two working days after DEMO-C-101's date, so Ravi is free for C-101 in scene 3.
+    $on = tp_c_workdays_from(tp_d(2), 3, $ahm)[2] ?? tp_d(4);
     $c104 = tp_call('DEMO-C-104', ['client_id' => $C, 'office_id' => $ahm, 'contract_number' => 'DEMO-CT-001', 'quotation_id' => $x['q'] ?: null,
         'billing_address_id' => $bill($C), 'created_by' => DEMO_BY, 'notes' => $note, 'vendor_id' => $V2, 'site_address_id' => $site($V2),
         'product_item_id' => $x['vessel'] ?: null, 'date' => $on, 'call_received_date' => tp_d(-3), 'client_call_ref' => 'SEPL/IC/0426',
@@ -595,9 +657,214 @@ function demo_story_more(array $x) {
         }
     }
     $out['changed_engineer'] = 'DEMO-J-104';
+    demo_fill_activity($V2);
+    $out += demo_spotlights(['C' => $C, 'C2' => $C2, 'CM' => $CM, 'V' => $V, 'V2' => $V2, 'ahm' => $ahm, 'mum' => $mum, 'hs' => $hs,
+        'ravi' => $ravi, 'vikram' => $vikram, 'amit' => $amit, 'imran' => $imran, 'eq' => $eq, 'note' => $note, 'bill' => $bill, 'site' => $site], $warn);
+    demo_fill_activity($V2);
     if ($warn) $out['warnings'] = array_values(array_unique($warn));
     return $out;
 }
+
+/** Every demo call and job carries an Activity code and the shape of the engagement, as the call form requires — "Final
+ *  inspection" at the pressure-vessel works, "Stage inspection" elsewhere (the app's own list). */
+function demo_fill_activity($finalVendor) {
+    $acts = function_exists('activity_options_by_sbu') ? (activity_options_by_sbu()['IND'] ?? []) : [];
+    $by = []; foreach ($acts as $a) $by[strtolower($a['label'])] = (int) $a['id'];
+    $stage = $by['stage inspection'] ?? ($acts[0]['id'] ?? 0); $final = $by['final inspection'] ?? $stage;
+    if (!$stage) return;
+    db()->prepare("UPDATE calls SET activity_id=CASE WHEN vendor_id=? THEN ? ELSE ? END WHERE call_code LIKE 'DEMO-C-%' AND COALESCE(activity_id,0)=0")
+        ->execute([(int) $finalVendor, $final, $stage]);
+    db()->prepare("UPDATE jobs SET activity_id=(SELECT c.activity_id FROM calls c WHERE c.id=jobs.call_id) WHERE job_code LIKE 'DEMO-J-%' AND COALESCE(activity_id,0)=0")->execute();
+    db()->exec("UPDATE calls SET engagement_type=CASE WHEN COALESCE(inspection_dates,'') LIKE '%,%' THEN 'MULTIPLE' ELSE 'SINGLE' END
+                WHERE call_code LIKE 'DEMO-C-%' AND COALESCE(engagement_type,'')=''");
+}
+
+/** The demo's measuring instruments (made-up, ISO/IEC 17020 §6.2): one in date, one expiring
+ *  in 12 days, one that ran out 9 days ago (a report naming it cannot be issued), one in Mumbai.
+ *  Returns ['ut' => thickness gauge id, …]. Calibration dates follow today, so they stay true. */
+function demo_equipment() {
+    if (!function_exists('equipment_migrate')) return [];
+    try { equipment_migrate(); } catch (Throwable $e) { return []; }
+    $ahm = demo_office_ahm(); $mum = demo_office_mum();
+    $lab = 'Example Calibration Laboratory (NABL accredited — example)';
+    $list = [
+        'pg'  => ['DEMO-EQ-01', 'Pressure gauge 0–250 bar', 'Pressure gauge', 'PG-25081', '0–250 bar', '±0.5% FS', $ahm, 'ravi',   200],
+        'ut'  => ['DEMO-EQ-02', 'Ultrasonic thickness gauge', 'Thickness gauge', 'UTG-7731', '1–300 mm', '±0.05 mm', $ahm, 'vikram', -9],
+        'dft' => ['DEMO-EQ-03', 'Coating thickness (DFT) gauge', 'Coating gauge', 'DFT-4410', '0–1500 µm', '±2%', $ahm, 'amit', 12],
+        'tp'  => ['DEMO-EQ-04', 'Measuring tape 5 m', 'Measuring tape', 'MT-0592', '0–5 m', 'Class II', $mum, 'imran', 300],
+    ];
+    $ids = [];
+    foreach ($list as $k => [$codeNo, $name, $kind, $serial, $range, $acc, $off, $holder, $daysLeft]) {
+        $id = (int) (ops_val("SELECT id FROM equipment WHERE code=?", [$codeNo]) ?: 0);
+        if (!$id) $id = (int) tp_insert('equipment', ['code' => $codeNo, 'name' => $name, 'kind' => $kind, 'make' => 'Example make', 'model' => '',
+            'serial_no' => $serial, 'range_spec' => $range, 'accuracy' => $acc, 'office_id' => $off ?: null,
+            'inspector_id' => demo_ins($holder) ?: null, 'status' => 'ACTIVE', 'cal_interval_months' => 12, 'owned_by' => 'OWN',
+            'notes' => 'Demo — example instrument.', 'created_by' => 'Vikram Rao', 'created_at' => date('c')]);
+        if (!$id) continue;
+        $ids[$k] = $id;
+        if ((int) ops_val("SELECT COUNT(*) FROM equipment_calibrations WHERE equipment_id=?", [$id])) continue;
+        $to = tp_d($daysLeft); $from = date('Y-m-d', strtotime($to . ' -1 year +1 day'));
+        //  The previous year's certificate too — kept, never overwritten.
+        foreach ([[date('Y-m-d', strtotime($from . ' -1 year')), date('Y-m-d', strtotime($from . ' -1 day')), 'A'], [$from, $to, 'B']] as [$cd, $vt, $sfx])
+            tp_insert('equipment_calibrations', ['equipment_id' => $id, 'cert_no' => 'CAL-' . substr($codeNo, -2) . '-' . date('y', strtotime($cd)) . $sfx,
+                'cal_date' => $cd, 'valid_to' => $vt, 'cal_body' => $lab, 'traceable_to' => 'National standards (example)',
+                'result' => 'PASS', 'remarks' => 'Example certificate.', 'uploaded_by' => 'Vikram Rao', 'uploaded_at' => $cd . 'T12:00:00']);
+    }
+    return $ids;
+}
+
+/** The everyday-problem spotlights (owner, 8 Dec 2026), as records the app's own screens show:
+ *  certificates (one lapsed, one expiring), turnaround targets, impartiality, an internal audit,
+ *  client feedback, a report that cannot be issued (expired gauge), a monthly repeat order and
+ *  a client on hold for an overdue invoice. Every value is an example. */
+function demo_spotlights(array $x, array &$warn) {
+    $out = [];
+    $ahm = $x['ahm']; $mum = $x['mum']; $hs = $x['hs']; $note = $x['note'];
+    $insName = fn($id) => (string) (ops_val("SELECT name FROM inspectors WHERE id=?", [(int) $id]) ?: '');
+
+    // ---- Certificates (§6.1): one lapsed (Amit cannot be allocated), one expiring soon ---------
+    $certs = [
+        [$x['ravi'],   'NDT Level II — Ultrasonic testing (example)', 'UT2-7781', -400, 500],
+        [$x['ravi'],   'Confined space entry — training (example)',   'CSE-2203', -345, 20],
+        [$x['vikram'], 'Welding inspector — CSWIP 3.1 (example)',     'CSW-55190', -900, 400],
+        [$x['amit'],   'NDT Level II — Ultrasonic testing (example)', 'UT2-6604', -1120, -25],
+        [$x['imran'],  'NDT Level II — Magnetic particle (example)',  'MT2-3318', -300, 300],
+    ];
+    foreach ($certs as [$ins, $name, $no, $fromD, $toD]) {
+        if (!$ins || ops_val("SELECT id FROM inspector_certs WHERE inspector_id=? AND number=?", [$ins, $no])) continue;
+        tp_insert('inspector_certs', ['inspector_id' => $ins, 'name' => $name, 'number' => $no, 'issued_date' => tp_d($fromD),
+            'valid_from' => tp_d($fromD), 'valid_to' => tp_d($toD), 'status' => $toD < 0 ? 'EXPIRED' : 'VALID', 'is_mandatory' => 1,
+            'updated_by' => 'Sanjay Iyer', 'created_at' => date('c')]);
+    }
+    $out['certificate_lapsed'] = $insName($x['amit']);
+
+    // ---- Turnaround targets (days) — EXAMPLES the owner of an agency would set ----------------
+    if (function_exists('tosrm_migrate_d')) try { tosrm_migrate_d(); } catch (Throwable $e) {}
+    foreach (['RESPONSE' => 1, 'SCHEDULING' => 2, 'REPORT' => 2, 'CLOSURE' => 5] as $stage => $days) {
+        $st = defined('TOSRM_SLA_STAGES') && isset(TOSRM_SLA_STAGES[$stage]) ? $stage : '';
+        if ($st !== '' && !ops_val("SELECT id FROM sla_targets WHERE client_id=0 AND stage=?", [$st]))
+            tp_insert('sla_targets', ['client_id' => 0, 'stage' => $st, 'target_days' => $days, 'note' => 'Example target',
+                'updated_by' => 'Sanjay Iyer', 'updated_at' => date('c', strtotime($hs))]);
+    }
+
+    // ---- Impartiality (§4.1): every engineer's yearly declaration, one threat decided ---------
+    if (function_exists('impartiality_migrate')) try { impartiality_migrate(); } catch (Throwable $e) {}
+    foreach (array_column(DEMO_PEOPLE, 0) as $login) {
+        $pid = demo_ins($login);
+        if ($pid && !ops_val("SELECT id FROM impartiality_declarations WHERE person_id=?", [$pid]))
+            tp_insert('impartiality_declarations', ['person_kind' => 'INSPECTOR', 'person_id' => $pid, 'declared_on' => date('Y-m-d', strtotime($hs . ' -10 days')),
+                'valid_to' => date('Y-m-d', strtotime($hs . ' +1 year -11 days')), 'has_conflicts' => $login === 'imran' ? 1 : 0,
+                'statement' => $login === 'imran' ? 'My cousin is a director of a forging company in Thane (example). It is not one of our vendors today.'
+                                                 : 'I have no interest in any client or manufacturer we inspect for or at (example).',
+                'signed_name' => $insName($pid), 'created_at' => date('c', strtotime($hs . ' -10 days'))]);
+    }
+    if ($x['imran'] && !ops_val("SELECT id FROM impartiality_threats WHERE person_id=? AND person_kind='INSPECTOR'", [$x['imran']]))
+        tp_insert('impartiality_threats', ['threat_kind' => 'FAMILIARITY', 'person_kind' => 'INSPECTOR', 'person_id' => $x['imran'], 'office_id' => $mum ?: null,
+            'description' => 'Imran Qureshi\'s cousin is a director of a forging company in Thane (example).', 'raised_by' => 'Rohit Kulkarni',
+            'raised_on' => date('Y-m-d', strtotime($hs . ' -9 days')), 'status' => 'MITIGATED',
+            'safeguards' => 'Imran does not inspect at that company; any order there goes to another engineer (example).',
+            'decided_by' => 'Anand Mehta', 'decided_on' => date('Y-m-d', strtotime($hs . ' -8 days'))]);
+
+    // ---- An internal audit, carried out and closed, with what it found (§8.8) ---------------
+    if (function_exists('audits_migrate')) try { audits_migrate(); } catch (Throwable $e) {}
+    $ia = (int) (ops_val("SELECT id FROM internal_audits WHERE ref='DEMO-IA-001'") ?: 0);
+    if (!$ia) {
+        $on = tp_c_workdays_from(date('Y-m-d', strtotime($hs . ' +4 months')), 1, $ahm)[0] ?? date('Y-m-d', strtotime($hs . ' +4 months'));
+        if ($on < tp_d(-20)) {
+            $ia = (int) tp_insert('internal_audits', ['ref' => 'DEMO-IA-001', 'planned_on' => $on, 'carried_out_on' => $on, 'clauses' => '6.1,6.2,7.3,7.4',
+                'scope' => 'Ahmedabad office — competence, instruments, inspection records and reports (example)', 'office_id' => $ahm ?: null,
+                'area_owner' => 'Sanjay Iyer', 'auditor' => 'Kavita Joshi', 'method' => 'Sampled 10 closed jobs and their reports (example).',
+                'summary' => 'Records complete; one report did not name the instrument used — corrected (example).', 'status' => 'CLOSED',
+                'reported_on' => date('Y-m-d', strtotime($on . ' +2 days')), 'closed_on' => date('Y-m-d', strtotime($on . ' +12 days')),
+                'closed_by' => 'Anand Mehta', 'created_by' => 'Anand Mehta', 'created_at' => $on . 'T10:00:00']);
+            if ($ia) {
+                tp_insert('audit_findings', ['audit_id' => $ia, 'clause' => '7.4', 'kind' => 'OBSERVATION',
+                    'detail' => 'One report did not name the instrument used for the thickness readings — added the same day (example).',
+                    'evidence' => 'Sampled report from the second month (example).', 'raised_by' => 'Kavita Joshi', 'raised_on' => date('Y-m-d', strtotime($on . ' +2 days'))]);
+                tp_insert('audit_findings', ['audit_id' => $ia, 'clause' => '6.2', 'kind' => 'CONFORMS',
+                    'detail' => 'Every instrument sampled was within calibration on the day used (example).', 'evidence' => 'Equipment register.',
+                    'raised_by' => 'Kavita Joshi', 'raised_on' => date('Y-m-d', strtotime($on . ' +2 days'))]);
+            }
+        }
+    }
+
+    //  The second audit of the year covers the rest of the standard, so nothing reads "never looked at".
+    if (!ops_val("SELECT id FROM internal_audits WHERE ref='DEMO-IA-002'")) {
+        $on2 = tp_c_workdays_from(date('Y-m-d', strtotime($hs . ' +6 months')), 1, $ahm)[0] ?? date('Y-m-d', strtotime($hs . ' +6 months'));
+        if ($on2 < tp_d(-20)) {
+            $rest = array_values(array_diff(array_keys(defined('AUDIT_CLAUSES') ? AUDIT_CLAUSES : []), ['6.1', '6.2', '7.3', '7.4']));
+            $ia2 = (int) tp_insert('internal_audits', ['ref' => 'DEMO-IA-002', 'planned_on' => $on2, 'carried_out_on' => $on2, 'clauses' => implode(',', $rest),
+                'scope' => 'Both offices — impartiality, confidentiality, organisation, methods, complaints and the management system (example)',
+                'office_id' => null, 'area_owner' => 'Anand Mehta', 'auditor' => 'External auditor (example)',
+                'method' => 'Interviews and record sampling in Ahmedabad and Mumbai (example).',
+                'summary' => 'No nonconformity found (example).', 'status' => 'CLOSED',
+                'reported_on' => date('Y-m-d', strtotime($on2 . ' +3 days')), 'closed_on' => date('Y-m-d', strtotime($on2 . ' +3 days')),
+                'closed_by' => 'Anand Mehta', 'created_by' => 'Anand Mehta', 'created_at' => $on2 . 'T10:00:00']);
+            if ($ia2) tp_insert('audit_findings', ['audit_id' => $ia2, 'clause' => '4.1', 'kind' => 'CONFORMS',
+                'detail' => 'Every engineer\'s yearly impartiality declaration on file; the one declared threat decided (example).',
+                'evidence' => 'Impartiality register.', 'raised_by' => 'External auditor (example)', 'raised_on' => date('Y-m-d', strtotime($on2 . ' +3 days'))]);
+        }
+    }
+
+    // ---- What the clients said (ISO 9001 §9.1.2) — scores out of the site's own scale -------
+    if (function_exists('sat_migrate')) try { sat_migrate(); } catch (Throwable $e) {}
+    $scale = function_exists('sat_scale') ? sat_scale() : 5;
+    $fb = [
+        ['DEMO-FB-001', $x['C'],  'Priya Menon',  'QA Manager', $scale,     'Y', 'Reports arrive the next day and the QR check saves us calls (example).', 0, ''],
+        ['DEMO-FB-002', $x['CM'], 'Sameer Joshi', 'QA Head',    max(1, $scale - 2), 'Y', 'Good engineers; one report came late (example).', 1, 'Rohit to call the client about the late report (example).'],
+    ];
+    foreach ($fb as $i => [$codeNo, $pid, $who, $role, $score, $rec, $cmt, $fu, $fuNote])
+        if ($pid && !ops_val("SELECT id FROM satisfaction_surveys WHERE survey_code=?", [$codeNo]))
+            tp_insert('satisfaction_surveys', ['survey_code' => $codeNo, 'client_id' => $pid, 'about' => 'Inspections this year (example)',
+                'office_id' => $pid === $x['CM'] ? $mum : $ahm, 'sbu' => 'IND', 'status' => 'RECEIVED',
+                'requested_on' => tp_d(-40 + $i * 5), 'requested_by' => 'Pooja Nair', 'respondent' => $who, 'respondent_role' => $role,
+                'received_on' => tp_d(-35 + $i * 5), 'score' => $score, 'recommend' => $rec, 'comments' => $cmt,
+                'followup_needed' => $fu, 'followup_note' => $fuNote, 'followup_done' => 0,
+                'created_by' => 'Pooja Nair', 'created_at' => date('c', strtotime('-40 days')), 'updated_at' => date('c', strtotime('-35 days'))]);
+    if ($x['C2'] && !ops_val("SELECT id FROM satisfaction_surveys WHERE survey_code='DEMO-FB-003'"))
+        tp_insert('satisfaction_surveys', ['survey_code' => 'DEMO-FB-003', 'client_id' => $x['C2'], 'about' => 'Inspections this year (example)',
+            'office_id' => $ahm, 'sbu' => 'IND', 'status' => 'REQUESTED', 'requested_on' => tp_d(-6), 'requested_by' => 'Pooja Nair',
+            'created_by' => 'Pooja Nair', 'created_at' => date('c', strtotime('-6 days')), 'updated_at' => date('c', strtotime('-6 days'))]);
+
+    // ---- A report that cannot be issued: Vikram's thickness survey used the gauge that ran out --
+    $yday = tp_c_workdays_from(tp_d(-3), 3, $ahm);
+    $yday = array_values(array_filter($yday, fn($d) => $d < tp_d(0)));
+    $day = end($yday) ?: tp_d(-1);
+    if ($x['vikram'] && !ops_val("SELECT id FROM calls WHERE call_code='DEMO-C-105'")) {
+        $c105 = tp_call('DEMO-C-105', ['client_id' => $x['C'], 'office_id' => $ahm, 'contract_number' => 'DEMO-CT-001', 'created_by' => DEMO_BY, 'notes' => $note,
+            'vendor_id' => $x['V2'], 'site_address_id' => ($x['site'])($x['V2']), 'billing_address_id' => ($x['bill'])($x['C']), 'date' => $day,
+            'call_received_date' => date('Y-m-d', strtotime($day . ' -3 days')), 'supply_po_ref' => 'SEPL-PO-2318', 'client_call_ref' => 'SEPL/IC/0431',
+            'offered_scope' => 'Shell thickness survey, storage vessel 12 m³ (example)', 'billable_basis' => 'MANDAY', 'billable_rate' => 12000,
+            'billable_qty' => 1, 'billable_value' => 12000]
+            + (($q = (int) (ops_val("SELECT id FROM quotations WHERE quote_no='DEMO-Q-001'") ?: 0)) ? ['quotation_id' => $q] : []));
+        $j105 = tp_job('DEMO-J-105', $c105, ['inspector_id' => $x['vikram'], 'date' => $day, 'invoice_value' => 12000, 'created_by' => DEMO_BY]);
+        $rep = $j105 ? tp_c_report('DEMO-IR-0105', $j105, 'IR', ['status' => 'APPROVED', 'result' => 'ACCEPTED', 'inspection_date' => $day]) : 0;
+        if ($rep) {
+            db()->prepare("UPDATE report_docs SET title=?, remarks=?, approved_by='Anand Mehta', approved_at=?, submitted_at=? WHERE id=?")
+                ->execute(['Thickness survey — DEMO-IR-0105', 'Shell readings within the minimum required (example).', date('c', strtotime('-3 hours')), $day . 'T18:00:00', $rep]);
+            if (!empty($x['eq']['ut']) && function_exists('report_equipment_add')) report_equipment_add($rep, $x['eq']['ut'], $day);
+            if (function_exists('tp_c_close_day')) try { tp_c_close_day($j105, $day, $rep); } catch (Throwable $e) {}
+        }
+        $out['cannot_issue'] = 'DEMO-IR-0105';
+    }
+
+    // ---- A monthly repeat order: Sunrise's routine stage inspection raises itself ------------
+    $c100 = (int) (ops_val("SELECT id FROM calls WHERE call_code='DEMO-C-100'") ?: 0);
+    if ($c100 && function_exists('tosrm_recurring_from_call') && !ops_val("SELECT id FROM recurring_services WHERE source_call_id=?", [$c100])) {
+        $first = tp_c_workdays_from(date('Y-m-01', strtotime('first day of next month')), 1, $ahm)[0] ?? date('Y-m-01', strtotime('first day of next month'));
+        [$rid, $why] = tosrm_recurring_from_call($c100, ['frequency' => 'MONTHLY', 'interval_n' => 1, 'start_date' => $first,
+            'title' => 'Monthly stage inspection — Sunrise EPC Projects (example)']);
+        if ($rid) { tp_track('recurring_services', $rid); db()->prepare("UPDATE recurring_services SET created_by=? WHERE id=?")->execute([DEMO_BY, $rid]); }
+        elseif ($why !== '') $warn[] = 'Monthly repeat: ' . $why;
+    }
+
+    // ---- A client on hold: Gulmohar's invoice is long overdue — nothing new until it is cleared
+    if ($x['C2'] && function_exists('partner_hold_set'))
+        partner_hold_set($x['C2'], 'HOLD', 'Invoice overdue for more than 90 days (example)');
+    $out['on_hold'] = DEMO_CLIENT2;
+    return $out;
+}
+
 
 /** The story's own words in place of the test pack's ("test pack" → the demo people). */
 function demo_tidy(array $made) {
