@@ -49,3 +49,4 @@ t_ok(strpos($setup, "\$to = rtrim(\$dir, '/') . '/licence-agreement.json';") !==
 t_ok(setup_admin_pass_problem('short1') !== '' && setup_admin_pass_problem('Admin-Demo-2026') !== '' && setup_admin_pass_problem('Demo-Boss-2026x') === '',
      'the admin password follows the company rule (10+ characters, a letter and a number, not containing "admin")');
 t_ok(strpos($setup, "redirect('/settings#demo');") !== false, 'after the short welcome form a demo site opens on "Demo for clients" (Prepare demo)');
+t_ok(strpos($src('views/ops/settings.php'), '#demo{scroll-margin-top:110px}') !== false, '… and the "Demo for clients" heading is not hidden under the top bar');

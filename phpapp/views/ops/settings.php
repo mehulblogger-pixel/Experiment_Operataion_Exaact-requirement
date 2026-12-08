@@ -1017,6 +1017,8 @@ if ((!function_exists('current_tenant') || current_tenant() === '') && !(functio
      so the settings screen stays short on a phone. */
   .set-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:8px 0 6px}
   .set-tile{min-width:0}
+  /* Arriving from the setup page (/settings#demo): the heading stays clear of the sticky top bar. */
+  #demo{scroll-margin-top:110px}
   .set-tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line,#e5e9f0);
     border-radius:12px;background:var(--card,#fff);text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:border-color .12s,box-shadow .12s}
   .set-tile:hover{border-color:var(--brand);box-shadow:0 2px 8px rgba(16,24,40,.08)}
