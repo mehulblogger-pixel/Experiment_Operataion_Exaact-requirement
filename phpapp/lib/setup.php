@@ -37,7 +37,8 @@ function setup_config_placeholder() {
 
 // Try a set of database credentials without disturbing the live connection.
 // Returns '' on success, or a plain-English reason.
-function setup_test_db(array $db) {
+function setup_test_db(array $db, &$code = null) {
+    $code = '';
     $host = trim((string)($db['host'] ?? 'localhost')) ?: 'localhost';
     $name = trim((string)($db['name'] ?? ''));
     $user = trim((string)($db['user'] ?? ''));
@@ -50,6 +51,9 @@ function setup_test_db(array $db) {
         return '';
     } catch (PDOException $e) {
         $m = $e->getMessage();
+        $code = 'other';
+        if (stripos($m, 'access denied') !== false || strpos($m, '1045') !== false) $code = 'denied';
+        elseif (stripos($m, 'unknown database') !== false || strpos($m, '1049') !== false) $code = 'unknown_db';
         if (stripos($m, 'access denied') !== false || strpos($m, '1045') !== false)
             return 'The database name is right but the user or password is not. Check them under cPanel → Databases.';
         if (stripos($m, 'unknown database') !== false || strpos($m, '1049') !== false)
@@ -60,11 +64,43 @@ function setup_test_db(array $db) {
     }
 }
 
+// May the database settings be written from the browser RIGHT NOW? Only in the two
+// cases the form is ever shown for (owner, 8 Dec 2026 — found while adding the demo
+// button: before this, anybody, signed in or not, could post to /setup-db on a working
+// site and rewrite its settings file):
+//   'new'   — a brand-new install: config.php still carries the shipped placeholders;
+//   'fix'   — the site's own MySQL refuses its saved user/password or database name,
+//             so the owner can correct them without touching a file.
+// Anything else ('') — a working site, a built-in-database site, a server that is
+// merely busy or unreachable — is refused.
+function setup_db_form_state() {
+    if (setup_config_placeholder()) return 'new';
+    try {
+        $cfg = require __DIR__ . '/../config.php';
+        $d = (array) ($cfg['db'] ?? []);
+        if (($d['driver'] ?? '') === 'sqlite') return '';
+        $code = '';
+        setup_test_db($d, $code);
+        return in_array($code, ['denied', 'unknown_db'], true) ? 'fix' : '';
+    } catch (Throwable $e) { return ''; }
+}
+
 // Write config.local.php next to config.php. Returns '' on success, or a reason
 // (the usual one being that the folder is not writable by the web server).
-function setup_write_local_config(array $db, ?array $admin = null, $file = null) {
+// EVERY OTHER LINE ALREADY IN THE FILE IS KEPT — the test-copy switch, the demo
+// switch, the data folder, the testers' e-mail list … — so correcting a database
+// password on the test copy can never quietly turn it into a live site. $extra adds
+// or replaces lines (a null value removes one).
+function setup_write_local_config(array $db, ?array $admin = null, $file = null, array $extra = []) {
     $file = $file ?: __DIR__ . '/../config.local.php';
     $q = function ($s) { return "'" . str_replace(['\\', "'"], ['\\\\', "\\'"], (string)$s) . "'"; };
+    $cur = [];
+    if (is_file($file)) {
+        try { $c = require $file; if (is_array($c)) $cur = $c; } catch (Throwable $e) { /* unreadable: start clean */ }
+    }
+    if (!$admin && !empty($cur['admin']['user'])) $admin = (array) $cur['admin'];
+    $keep = array_diff_key($cur, ['db' => 1, 'admin' => 1]);
+    foreach ($extra as $k => $v) { if ($v === null) unset($keep[$k]); else $keep[$k] = $v; }
     $sqlite = ($db['driver'] ?? '') === 'sqlite';
     $lines = [];
     $lines[] = '<' . '?php';   // split so no literal PHP tag sits inside a string
@@ -73,8 +109,8 @@ function setup_write_local_config(array $db, ?array $admin = null, $file = null)
     $lines[] = 'return [';
     $lines[] = '    \'db\' => [';
     if ($sqlite) {
-        // The built-in, no-server database. One file in this folder, created on
-        // first load — nothing to set up in cPanel.
+        // The built-in, no-server database. One file, created on first load —
+        // nothing to set up in cPanel.
         $lines[] = '        \'driver\' => \'sqlite\',';
     } else {
         $lines[] = '        \'host\' => ' . $q($db['host'] ?? 'localhost') . ',';
@@ -89,38 +125,101 @@ function setup_write_local_config(array $db, ?array $admin = null, $file = null)
         $lines[] = '        \'pass\' => ' . $q($admin['pass'] ?? '') . ',';
         $lines[] = '    ],';
     }
+    foreach ($keep as $k => $v) {
+        if (!is_string($k) || !preg_match('/^[a-z][a-z0-9_]*$/', $k)) continue;   // only plain setting names
+        $lines[] = '    ' . $q($k) . ' => ' . var_export($v, true) . ',';
+    }
     $lines[] = '];';
     $body = implode("\n", $lines) . "\n";
-    // Preserve an existing admin block if the caller didn't supply one.
-    if (!$admin && is_file($file)) {
-        try {
-            $cur = require $file;
-            if (is_array($cur) && !empty($cur['admin']['user'])) {
-                return setup_write_local_config($db, $cur['admin'], $file);
-            }
-        } catch (Throwable $e) { /* fall through and write db-only */ }
-    }
     $ok = @file_put_contents($file, $body);
     if ($ok === false) {
         return 'Could not write config.local.php — the app folder is not writable by the web server. '
              . 'Create the file by hand in cPanel → File Manager instead (see config.local.sample.php).';
     }
     @chmod($file, 0600);
+    if (function_exists('opcache_invalidate')) @opcache_invalidate($file, true);
     return '';
+}
+
+// The admin password typed on the setup page, checked against the company's
+// password rule (at least 10 characters, a letter and a number, not a common one).
+// Before the database exists the rule's own settings cannot be read, so the
+// shipped minimum (10) applies. '' when it is acceptable.
+function setup_admin_pass_problem($pw) {
+    try {
+        if (function_exists('password_problem_text')) return password_problem_text($pw, 'admin', '');
+    } catch (Throwable $e) { /* no database yet — fall through to the shipped rule */ }
+    $pw = (string) $pw;
+    $p = [];
+    if (strlen($pw) < 10) $p[] = 'be at least 10 characters long';
+    if (!preg_match('/[A-Za-z]/', $pw)) $p[] = 'contain at least one letter';
+    if (!preg_match('/[0-9]/', $pw)) $p[] = 'contain at least one number';
+    if (defined('PWD_COMMON') && in_array(strtolower($pw), PWD_COMMON, true)) $p[] = 'not be one of the passwords that get guessed first';
+    if (!$p) return '';
+    return 'The password must ' . (count($p) === 1 ? $p[0] : implode(', ', array_slice($p, 0, -1)) . ' and ' . end($p)) . '.';
 }
 
 // Handle the POST from the Phase-A form. Tests the credentials; on success
 // writes config.local.php and sends them back to the front page (which now
 // connects); on failure re-renders the form with the reason. Always exits.
 function setup_handle_db_post() {
+    // A working site never takes new database settings from the browser — see
+    // setup_db_form_state(). Refused before anything is read from the form.
+    $state = setup_db_form_state();
+    if ($state === '') {
+        http_response_code(403);
+        echo '<!doctype html><meta charset="utf-8"><title>Already set up</title>'
+           . '<p style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:60px auto;color:#333">'
+           . 'This system is already set up, so its settings cannot be changed from this page. <a href="/">Go to the sign-in page</a>.</p>';
+        exit;
+    }
     if (($_POST['_csrf'] ?? '') !== ($_SESSION['csrf'] ?? "\0"))
         setup_render_db_form($_POST, 'This form expired. It has been reloaded — please submit it again.', true);
+    $mode = (string) ($_POST['mode'] ?? '');
+    // Starting a NEW, empty database (one-click or demo) is only for a brand-new
+    // install. On a site whose MySQL login is wrong it would hide every record, so
+    // there only the "correct the MySQL details" form is taken.
+    if (in_array($mode, ['sqlite', 'demo'], true) && $state !== 'new')
+        setup_render_db_form($_POST, 'Please correct the database details below — this site already has its data in MySQL.', true);
     // One-click: the built-in database. No MySQL, nothing to create in cPanel —
     // write a sqlite config and the app builds its own database on the next load.
-    if (($_POST['mode'] ?? '') === 'sqlite') {
+    if ($mode === 'sqlite') {
         $err = setup_write_local_config(['driver' => 'sqlite']);
         if ($err !== '') setup_render_db_form($_POST, $err, true);
         header('Location: /');
+        exit;
+    }
+    // One-click DEMO SITE for showing clients (owner, 8 Dec 2026: "I am not a code
+    // person"). The same as writing 'demo_copy' => true into config.local.php by hand:
+    // the built-in database, kept in the demo's own protected folder
+    // (exaact_data_demo, beside the app folder — never the live site's or the test
+    // copy's), and the administrator's own password. Nothing to create in mPanel.
+    if ($mode === 'demo') {
+        $p1 = (string) ($_POST['admin_pass'] ?? '');
+        $p2 = (string) ($_POST['admin_pass2'] ?? '');
+        if ($p1 === '' || $p1 !== $p2) setup_render_db_form(['open_demo' => 1], 'The two admin passwords are not the same — please type them again.', true);
+        $why = setup_admin_pass_problem($p1);
+        if ($why !== '') setup_render_db_form(['open_demo' => 1], $why, true);
+        // The licence was accepted a moment ago on this same install; the record sits in the
+        // folder used before the demo switch. Carry a COPY into the demo's own folder, so the
+        // owner is not asked to accept it a second time (the original stays where it is).
+        $accepted = function_exists('agreement_file') ? (string) agreement_file() : '';
+        $GLOBALS['APP_DEMO_COPY'] = true; $GLOBALS['APP_TEST_COPY'] = true;   // so the demo's own folder is chosen
+        $path = null;
+        if (function_exists('tenant_safe_data_dir')) {
+            try {
+                [$dir] = tenant_safe_data_dir();
+                if ($dir !== '' && is_dir($dir) && is_writable($dir)) {
+                    $path = rtrim($dir, '/') . '/demo.sqlite';
+                    $to = rtrim($dir, '/') . '/licence-agreement.json';
+                    if ($accepted !== '' && is_file($accepted) && !is_file($to)) { @copy($accepted, $to); @chmod($to, 0640); }
+                }
+            } catch (Throwable $e) { $path = null; }
+        }
+        $err = setup_write_local_config(['driver' => 'sqlite'], ['user' => 'admin', 'pass' => $p1], null,
+                                        ['demo_copy' => true, 'sqlite_path' => $path]);
+        if ($err !== '') setup_render_db_form(['open_demo' => 1], $err, true);
+        header('Location: /login');
         exit;
     }
     $db = [
@@ -158,6 +257,8 @@ function setup_render_db_form(array $vals = [], $msg = '', $isError = false) {
     }
     $inp = 'width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;box-sizing:border-box';
     $lab = 'display:block;font-size:12px;color:#555;font-weight:600;margin:12px 0 4px';
+    $fresh = setup_config_placeholder();   // the new-database choices are for a brand-new install only
+    if ($fresh) {
     // ---- One click: the built-in database -----------------------------------
     echo '<div style="border:2px solid #1e40af;border-radius:12px;padding:16px;margin-bottom:8px;background:#f5f8ff">';
     echo '<div style="font-weight:700;color:#1e40af;font-size:15px;margin-bottom:4px">⚡ One-click start — recommended</div>';
@@ -168,10 +269,28 @@ function setup_render_db_form(array $vals = [], $msg = '', $isError = false) {
     echo '<input type="hidden" name="_csrf" value="' . $e($token) . '"><input type="hidden" name="mode" value="sqlite">';
     echo '<button type="submit" style="width:100%;padding:12px;background:#1e40af;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer">Start now — one click</button>';
     echo '</form></div>';
+    // ---- One click: a DEMO SITE for showing clients (owner, 8 Dec 2026) ----------
+    $open = !empty($vals['open_demo']) ? ' open' : '';
+    echo '<details' . $open . ' id="demo-site" style="border:2px solid #0f766e;border-radius:12px;padding:0 16px;margin:12px 0 8px;background:#f0fdfa">';
+    echo '<summary style="cursor:pointer;padding:14px 0;font-weight:700;color:#0f766e;font-size:15px">🎬 Setting up a DEMO site for showing clients? Click here</summary>';
+    echo '<p style="color:#555;font-size:13.5px;margin:0 0 6px">This makes this website the <b>demo site</b>: made-up example records only, '
+       . '<b>no e-mail ever sent</b>, and a green <b>DEMO — sample data</b> bar on every page. It uses the built-in database, '
+       . 'so there is <b>nothing to create in mPanel</b> and no file to edit.</p>';
+    echo '<p style="color:#555;font-size:13.5px;margin:0 0 4px">Choose the password <b>you</b> will use to sign in as <b>admin</b> '
+       . '(at least 10 characters, with a letter and a number, and not containing the word “admin”). Write it down.</p>';
+    echo '<form method="post" action="/setup-db" style="padding-bottom:16px">';
+    echo '<input type="hidden" name="_csrf" value="' . $e($token) . '"><input type="hidden" name="mode" value="demo">';
+    echo '<label style="' . $lab . '">Admin password</label><input style="' . $inp . '" type="password" name="admin_pass" autocomplete="new-password" required minlength="10">';
+    echo '<label style="' . $lab . '">Type it again</label><input style="' . $inp . '" type="password" name="admin_pass2" autocomplete="new-password" required minlength="10">';
+    echo '<button type="submit" style="margin-top:16px;width:100%;padding:12px;background:#0f766e;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer">Make this the demo site</button>';
+    echo '<p style="color:#666;font-size:12.5px;margin:10px 0 0">Next: sign in as <b>admin</b> with this password → fill in the short welcome form → '
+       . 'on <b>Demo for clients</b> press <b>Prepare demo</b>. Never use this on the live site or the test copy.</p>';
+    echo '</form></details>';
     // ---- Divider ------------------------------------------------------------
     echo '<div style="text-align:center;color:#aaa;font-size:12px;margin:16px 0 10px">— or connect a MySQL database (for a busy multi-user server) —</div>';
+    }
     // ---- MySQL --------------------------------------------------------------
-    echo '<details style="border:1px solid #e2ddd6;border-radius:10px;padding:0 14px">';
+    echo '<details' . ($fresh ? '' : ' open') . ' style="border:1px solid #e2ddd6;border-radius:10px;padding:0 14px">';
     echo '<summary style="cursor:pointer;padding:12px 0;font-weight:600;color:#333;font-size:14px">Connect MySQL instead</summary>';
     echo '<p style="color:#555;font-size:13px;margin:0 0 10px">Enter the details from <b>cPanel → Databases → MySQL Databases</b>. '
        . 'They are tested and saved into <code>config.local.php</code>, which no future upload overwrites.</p>';
@@ -371,6 +490,11 @@ function ops_setup($route, $method) {
         setting_set('grievance_name', substr(trim((string)($_POST['grievance_name'] ?? '')), 0, 150));
         setting_set('grievance_email', substr(trim((string)($_POST['grievance_email'] ?? '')), 0, 150));
         setup_mark_done();
+        // The demo site's one remaining step is on Settings → Demo for clients — go straight there.
+        if (function_exists('app_is_demo_copy') && app_is_demo_copy()) {
+            flash('Setup complete. Last step: type one password for the demo people twice and press Prepare demo.');
+            redirect('/settings#demo');
+        }
         flash('Setup complete — welcome. You can change any of this later under Settings.');
         redirect('/');
     }

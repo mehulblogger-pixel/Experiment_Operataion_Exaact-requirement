@@ -38,4 +38,4 @@ $idx = (string)file_get_contents(__DIR__ . '/../index.php');
 t_ok(strpos($idx, 'setup_config_placeholder') !== false && strpos($idx, 'setup_render_db_form') !== false,
     'the installer runs automatically on a fresh, unconfigured upload');
 $setupSrc = (string)file_get_contents(__DIR__ . '/../lib/setup.php');
-t_ok(strpos($setupSrc, "'mode'] ?? '') === 'sqlite'") !== false, 'the one-click button is handled by the setup route');
+t_ok(strpos($setupSrc, "\$mode = (string) (\$_POST['mode'] ?? '');") !== false && strpos($setupSrc, "if (\$mode === 'sqlite') {") !== false, 'the one-click button is handled by the setup route');

@@ -178,7 +178,32 @@ example records, so you can show EXAACT to a client without showing anyone's rea
 and put it back to the start after every showing. It runs the **same update zip** as the
 test copy.
 
-**Set it up once (about 15 minutes):**
+**Set it up once — the easy way (version 2026.11.59 and later, about 10 minutes, no file to edit):**
+
+1. **Web address.** mPanel → **Domains** → add a sub-domain, for example
+   `demo.mghaiapps.com`. Note the folder mPanel gives it.
+2. **Upload.** mPanel → **File Manager** → open that folder → **Upload** the update zip →
+   right-click it → **Extract**. If the files land in a folder called `exaact-2026.11.xx`,
+   open it, select everything, **Move** it up one level into the sub-domain's folder, and
+   delete the empty folder and the zip. **Never copy files or data from the live or
+   opstest folders.**
+3. **Open the site** (`https://demo.mghaiapps.com`) → the **Licence Agreement** page → type
+   your name, tick the three boxes → **Accept**.
+4. **Set up the system** page → click **🎬 Setting up a DEMO site for showing clients? Click
+   here** → type an admin password of your own twice (10+ characters, a letter and a number,
+   not containing "admin"; write it down) → **Make this the demo site**. Nothing to create in
+   mPanel: it uses the built-in database, kept in its own protected folder
+   (`exaact_data_demo`, beside the app folder).
+5. **Sign in** as `admin` with that password → the short **welcome form** (company name,
+   industry: Third-party inspection) → **Save**. It opens **Settings → Demo for clients**.
+   The green **"DEMO — sample data"** bar is on every page.
+6. Type one easy password for the example people twice → **Prepare demo** (step 7 below
+   explains what it makes). Done.
+
+The demo box appears only on a brand-new, empty install. It never appears, and the page
+refuses it, on the live site or the test copy.
+
+**Or by hand (the older way, if the folder cannot be written by the web server):**
 
 1. **Sub-domain.** mPanel → **Domains** → add a sub-domain, for example
    `demo.mghaiapps.com`, with its own folder (for example `demo.mghaiapps.com/exaact_demo/app`).
@@ -236,3 +261,10 @@ leave `config.local.php` and the `exaact_*` folders alone). Then press Reset dem
 prepared on an older version is brought up to date by that Reset: people and companies added
 since (for example the Mumbai branch in 2026.11.54) are made once, with the same demo password
 as the others.
+
+**Setup page safety (2026.11.59).** The first-time setup page (`/setup-db`) now takes new
+database settings only on a brand-new install, or on a site whose own MySQL refuses its saved
+user/password or database name (so that can still be corrected without a file). On a working
+site it answers "already set up" — before this, a visitor who was not signed in could rewrite
+a working site's settings file. When it does write the file, every other line (TEST COPY,
+demo, data folder, testers' e-mail list) is kept.
