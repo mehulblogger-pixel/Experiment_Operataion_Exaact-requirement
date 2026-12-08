@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.55 · 3b607a58 · 2026-12-08 15:11 UTC · 786 files';
+$RELEASE = 'v2026.11.56 · 9d162aed · 2026-12-08 15:22 UTC · 786 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
@@ -145,7 +145,7 @@ $EXPECT  = [
     'lib/expenses.php' => ['s'=>59091,'h'=>'4fb5b522d25713c4'],
     'lib/features.php' => ['s'=>16444,'h'=>'1484162c0fcef1b8'],
     'lib/finevent.php' => ['s'=>10845,'h'=>'427a0be8d5561266'],
-    'lib/formdesign.php' => ['s'=>70869,'h'=>'5eea52cab914fd77'],
+    'lib/formdesign.php' => ['s'=>70875,'h'=>'7a97bd8e7b353a79'],
     'lib/geofence.php' => ['s'=>20775,'h'=>'0bda93308e9f8e10'],
     'lib/helpers.php' => ['s'=>34250,'h'=>'bc7a8dac405cede4'],
     'lib/hiringreq.php' => ['s'=>135565,'h'=>'d43bcf5429bc4934'],
@@ -190,7 +190,7 @@ $EXPECT  = [
     'lib/numbering.php' => ['s'=>15392,'h'=>'363b8911b4ddfef6'],
     'lib/onboarding.php' => ['s'=>4308,'h'=>'1c5b3e553b964601'],
     'lib/opportunities.php' => ['s'=>112593,'h'=>'2483561d3930fb1e'],
-    'lib/ops.php' => ['s'=>952389,'h'=>'809a7ac8909872c9'],
+    'lib/ops.php' => ['s'=>953992,'h'=>'37909e4cf46f1653'],
     'lib/opskpi.php' => ['s'=>27180,'h'=>'6f993a974e55144b'],
     'lib/orgadmin.php' => ['s'=>80222,'h'=>'2d0099f01ed2b5ea'],
     'lib/organogram.php' => ['s'=>20449,'h'=>'b2f7eb7b0c9d4c4f'],
@@ -205,7 +205,7 @@ $EXPECT  = [
     'lib/portal.php' => ['s'=>156339,'h'=>'42856d282b055bee'],
     'lib/portalvendor.php' => ['s'=>24852,'h'=>'3b60711815532eda'],
     'lib/position.php' => ['s'=>19418,'h'=>'d4646625078beb55'],
-    'lib/preflight.php' => ['s'=>5475,'h'=>'f067243fa634fb87'],
+    'lib/preflight.php' => ['s'=>5475,'h'=>'6261bd24c3e3b9ff'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/productitem.php' => ['s'=>7947,'h'=>'e32afc343d72e059'],
     'lib/projcosting.php' => ['s'=>153628,'h'=>'57e11fd1b5d277a2'],
@@ -563,7 +563,7 @@ $EXPECT  = [
     'views/ops/incident_form.php' => ['s'=>5464,'h'=>'e475b7f16801c901'],
     'views/ops/incidents.php' => ['s'=>2842,'h'=>'b7d86d97e273a923'],
     'views/ops/industry.php' => ['s'=>6150,'h'=>'ce9826e516dd0a52'],
-    'views/ops/inspector_form.php' => ['s'=>33993,'h'=>'2a2df18fa36d34f7'],
+    'views/ops/inspector_form.php' => ['s'=>33810,'h'=>'80cfea2ed73a294d'],
     'views/ops/inspector_list.php' => ['s'=>3947,'h'=>'509db3148797bd0f'],
     'views/ops/inspector_profile.php' => ['s'=>7259,'h'=>'0aae5af9c9afbbc6'],
     'views/ops/integrations.php' => ['s'=>2215,'h'=>'1f2932ba4a67f99c'],
@@ -577,7 +577,7 @@ $EXPECT  = [
     'views/ops/issues.php' => ['s'=>5267,'h'=>'dcb81bc09ecdf357'],
     'views/ops/job_close.php' => ['s'=>9839,'h'=>'02f2b4576beb5322'],
     'views/ops/job_detail.php' => ['s'=>124410,'h'=>'b4294fce5d18fffb'],
-    'views/ops/job_form.php' => ['s'=>89087,'h'=>'9d3371e7dcf5447b'],
+    'views/ops/job_form.php' => ['s'=>91414,'h'=>'4143017072d00a36'],
     'views/ops/jobs.php' => ['s'=>9262,'h'=>'f16cd2b496840da1'],
     'views/ops/lead_convert.php' => ['s'=>8953,'h'=>'10e2ff91a4f08524'],
     'views/ops/lead_detail.php' => ['s'=>53509,'h'=>'2d509afdca7a0e02'],
@@ -719,7 +719,7 @@ $EXPECT  = [
     'views/ops/trace.php' => ['s'=>2731,'h'=>'a2ca35689d6fe75c'],
     'views/ops/trace_thread.php' => ['s'=>4595,'h'=>'77a12293e74ad0d7'],
     'views/ops/two_factor.php' => ['s'=>7481,'h'=>'4e06cf0186033074'],
-    'views/ops/user_form.php' => ['s'=>52541,'h'=>'69b9707d4da7f168'],
+    'views/ops/user_form.php' => ['s'=>52342,'h'=>'ff603ee5c8683c87'],
     'views/ops/users.php' => ['s'=>10885,'h'=>'b1f6e6fc1301c379'],
     'views/ops/vendor.php' => ['s'=>5070,'h'=>'bb8cb8c9dd7e8a3d'],
     'views/ops/vendor_users.php' => ['s'=>9001,'h'=>'6d0f1a0b7f9dd601'],
