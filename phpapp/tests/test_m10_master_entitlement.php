@@ -269,6 +269,9 @@ $BASELINE = [
     // Owner, 8 Dec 2026 (client portal new vendor). preq_staff_can_add_vendor() is partner_can_add() —
     // the Directory → New door, already Category B above — asked on the portal request screen.
     'preq_staff_can_add_vendor',
+    // preq_can_add_product() is "Raise an inspection call" (ops.call.create) — the call form's own
+    // "+ Add new" product — asked only on the portal request screen, behind the Client portal module.
+    'preq_can_add_product',
 ];
 $unclassified = array_values(array_diff($open, $BASELINE));
 t_ok(!$unclassified,

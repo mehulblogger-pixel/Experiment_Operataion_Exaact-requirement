@@ -177,6 +177,23 @@
         <option value="OFFICE">Back office — can still be deputed, listed last</option>
         <option value="NOSITE">Back office — never sent to site (not on the allocate list)</option>
       </select></div>
+    <?php //  Owner, 8 Dec 2026 (N-31: "unable to find the setting to turn on the person can be deputed at
+          //  site"). For a login ALREADY linked to a team member, the same choice is shown here; it
+          //  changes that team member's person type (those who may edit Masters), else it is shown
+          //  with a link to the team record. ?>
+    <?php if ($curLink && ($tm = ops_one("SELECT id, name, team_role FROM inspectors WHERE id=?", [$curLink]))):
+          $tmEdit = is_master() || can('mod.masters.edit'); $tmCur = strtoupper((string)($tm['team_role'] ?: 'FIELD')); ?>
+    <div class="ff" id="u_team_role_linked"><label for="u_trl">Can go to site? <span class="muted">— <?= e($tm['name']) ?>'s person type</span></label>
+      <?php if ($tmEdit): ?>
+      <select class="form-control" name="linked_team_role" id="u_trl">
+        <?php foreach (TEAM_ROLES as $k => $v): ?><option value="<?= e($k) ?>"<?= $tmCur === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
+      </select>
+      <small class="muted">"Field" or "can be deputed" puts them on the allocation list; their My jobs and "Your today's work" appear while they have site work.</small>
+      <?php else: ?>
+      <div><b><?= e(TEAM_ROLES[$tmCur] ?? $tmCur) ?></b> · <a href="/m/inspectors/edit?id=<?= (int)$tm['id'] ?>">change on the team record</a></div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
     <?php else: ?>
       <input type="hidden" name="team_member_role" value="OFFICE">
     <?php endif; ?>

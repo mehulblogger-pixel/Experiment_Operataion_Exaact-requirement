@@ -834,7 +834,7 @@ function site_work_person($u = null) {
 function site_work_upcoming($limit = 5) {
     $iid = (int)(current_user()['inspector_id'] ?? 0); if ($iid <= 0) return [];
     $today = date('Y-m-d');
-    return ops_all("SELECT j.id, j.job_code, j.inspection_start_date, j.inspection_end_date, j.scheduled_date, c.call_code,
+    return ops_all("SELECT j.id, j.job_code, j.job_type, j.inspection_start_date, j.inspection_end_date, j.scheduled_date, c.call_code, c.inspection_type call_type,
             COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client FROM jobs j LEFT JOIN calls c ON c.id=j.call_id
             LEFT JOIN business_partners bp ON bp.id=c.client_id
             WHERE j.inspector_id=? AND COALESCE(j.closed_flag,0)=0 AND " . (function_exists('opk_job_live_sql') ? opk_job_live_sql('j') : "COALESCE(j.stage,'')<>'CANCELLED'") . "
@@ -880,14 +880,32 @@ function site_work_card() {
     if (!site_work_person()) return '';
     $path = rtrim((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'), '/');
     if (!in_array($path, ['', '/dashboard', '/home', '/my-work'], true)) return '';
-    $rows = site_work_upcoming(5); if (!$rows) return '';
-    $h = '<div class="panel sw-card"><div class="sw-hd"><h3 style="margin:0">Your today\'s work</h3><a class="btn small secondary" href="/my-jobs">My ' . e(Tlp('job')) . '</a></div><ul class="sw-list">';
-    foreach ($rows as $r) {
-        $a = (string)($r['inspection_start_date'] ?: $r['scheduled_date']); $b = (string)($r['inspection_end_date'] ?: $a);
-        $h .= '<li><a href="/job?id=' . (int)$r['id'] . '"><b>' . e($r['job_code']) . '</b></a> · ' . e((string)$r['client'] ?: '—')
-            . ' <span class="muted">· ' . e(fdate($a)) . ($b !== '' && $b !== $a ? ' – ' . e(fdate($b)) : '') . ($r['call_code'] ? ' · ' . e(Tl('call')) . ' ' . e($r['call_code']) : '') . '</span></li>';
+    $rows = site_work_upcoming(8); if (!$rows) return '';
+    $h = '<div class="panel sw-card"><div class="sw-hd"><h3 style="margin:0">Your today\'s work</h3><a class="btn small secondary" href="/my-jobs">My ' . e(Tlp('job')) . '</a></div>';
+    //  Owner, 8 Dec 2026 (N-43): long-term site postings apart from man-day inspections.
+    foreach (job_split_postings($rows) as $label => $list) {
+        if (!$list) continue;
+        $h .= '<h4 class="sw-sub">' . e($label) . ' <span class="muted">(' . count($list) . ')</span></h4><ul class="sw-list">';
+        foreach ($list as $r) {
+            $a = (string)($r['inspection_start_date'] ?: $r['scheduled_date']); $b = (string)($r['inspection_end_date'] ?: $a);
+            $h .= '<li><a href="/job?id=' . (int)$r['id'] . '"><b>' . e($r['job_code']) . '</b></a> · ' . e((string)$r['client'] ?: '—')
+                . ' <span class="muted">· ' . e(fdate($a)) . ($b !== '' && $b !== $a ? ' – ' . e(fdate($b)) : '') . ($r['call_code'] ? ' · ' . e(Tl('call')) . ' ' . e($r['call_code']) : '') . '</span></li>';
+        }
+        $h .= '</ul>';
     }
-    return $h . '</ul></div>';
+    return $h . '</div>';
+}
+//  Owner, 8 Dec 2026 (N-43): "all the site or long deputation shall be shown separately than man-day
+//  inspections". One rule with the Projects tab (pdso_is_deputation: a job or call of type Resident /
+//  site posting). Rows need job_type and call_type. Returns [heading => rows], postings first.
+function job_split_postings(array $rows) {
+    $post = []; $insp = [];
+    foreach ($rows as $r) {
+        $isPost = function_exists('pdso_is_deputation') ? pdso_is_deputation($r, ['inspection_type' => (string)($r['call_type'] ?? '')])
+                : (strtoupper((string)($r['job_type'] ?? '')) === 'DEPUTATION' || strtoupper((string)($r['call_type'] ?? '')) === 'DEPUTATION');
+        if ($isPost) $post[] = $r; else $insp[] = $r;
+    }
+    return ['Site postings (long-term)' => $post, 'Inspections (man-day)' => $insp];
 }
 function is_field_inspector() {
     return in_array(user_role(), ['INSPECTOR', 'SR_INSPECTOR'], true);
@@ -3429,7 +3447,10 @@ function send_assignment_email($jobId) {
     unset($GLOBALS['APP_MAIL_LAST']);
     if (trim((string) ($j['inspector_email'] ?? '')) !== '')
         ops_mail($j['inspector_email'], "Job Assignment: {$j['job_code']} — {$client}", $b, coordinator_emails(), 'assignment');
-    return mail_outcome_text('Assignment e-mail', (string) ($j['inspector_email'] ?? ''));
+    $said = mail_outcome_text('Assignment e-mail', (string) ($j['inspector_email'] ?? ''));
+    //  Owner, 8 Dec 2026 (N-63): a call from a client's portal request — the client is told too.
+    if (function_exists('preq_tell_client_scheduled')) { try { $told = preq_tell_client_scheduled((int)$jobId); if ($told !== '') $said .= ' The ' . Tl('client') . ' was told the schedule (' . $told . ').'; } catch (Throwable $e) {} }
+    return $said;
 }
 // §WO-4 — when several engineers cover different days of one job, e-mail each of
 // them only THEIR dates, so nobody is told to travel on a day that is not theirs.
@@ -4103,7 +4124,7 @@ function ops_route_module_map() {
         //  Owner, 8 Dec 2026 — a client's new vendor (link to one we have). Their documents
         //  ('portal-request-file') carry no module of their own: the request's office rule, or the
         //  call's, decides (ops_portal_request_extra()), so whoever may open the call opens its files.
-        'portal-request-vendor'=>'portal',
+        'portal-request-vendor'=>'portal','portal-request-product'=>'portal',
         'masters'=>'masters','work-norms'=>'masters',
         'office-finance'=>'overheads','cost-run'=>'overheads',
         'sbu-pl'=>'profitability','call-profit'=>'profitability','mis'=>'reports',
@@ -4945,7 +4966,7 @@ function ops_dispatch($route, $method) {
              || $route === 'site-checkin' || $route === 'checkin-photo' || $route === 'checkin-settings'
              || $route === 'punch':
             return ops_trust($route, $method);
-        case in_array($route, ['portal-request-vendor', 'portal-request-file'], true):
+        case in_array($route, ['portal-request-vendor', 'portal-request-file', 'portal-request-product'], true):
             return function_exists('ops_portal_request_extra') ? ops_portal_request_extra($route, $method) : false;
         case $route === 'portal-users' || $route === 'portal-user-toggle'
              || $route === 'portal-user-reinvite' || $route === 'portal-settings'
@@ -6547,7 +6568,9 @@ function ops_calls($route, $method) {
         if ($route === 'call-new' && !empty($_GET['copy'])) {
             $copyOf = ops_one("SELECT * FROM calls WHERE id=?", [(int)$_GET['copy']]);
             if ($copyOf) {
-                ops_require(call_view_scope_allows($copyOf), 'This ' . Tl('call') . ' is outside your office / branch scope.');
+                //  Owner, 8 Dec 2026 (N-15): only the office holding the contract copies its calls — the
+                //  executing office of another office's contract asks that office ("Ask to …").
+                ops_require(call_edit_scope_allows($copyOf), 'Only the office holding the contract can copy this ' . Tl('call') . '. Ask that office to raise it.');
                 $call = call_prefill_from_call((int)$copyOf['id']);
                 $call['_copy_of'] = (string)$copyOf['call_code'];
             }
@@ -11283,7 +11306,7 @@ function insp_my_jobs_rows($insId) {
     $opkJ = function_exists('opk_job_pred')
         ? "(CASE WHEN " . opk_job_pred('jobs_overdue') . " THEN 1 ELSE 0 END) opk_jobs_overdue, (CASE WHEN " . opk_job_pred('to_write') . " THEN 1 ELSE 0 END) opk_to_write, (CASE WHEN " . opk_job_live_sql('j') . " THEN 0 ELSE 1 END) opk_cancelled,"
         : '';
-    return ops_all("SELECT j.*, $opkJ c.call_code, c.client_call_ref, c.po_id, po.po_number, bp.legal_name client_name, bp.display_name client_disp,
+    return ops_all("SELECT j.*, $opkJ c.call_code, c.client_call_ref, c.po_id, c.inspection_type call_type, po.po_number, bp.legal_name client_name, bp.display_name client_disp,
             v.legal_name vendor_name, v.display_name vendor_disp
         FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN business_partners bp ON bp.id=c.client_id
         LEFT JOIN business_partners v ON v.id=c.vendor_id LEFT JOIN partner_purchase_orders po ON po.id=c.po_id
@@ -12830,6 +12853,16 @@ function ops_users($route, $method) {
                     //  RC-03 (B1): no kind chosen → from the login's role, not always "Field".
                     $teamRole = team_role_valid($b['team_member_role'] ?? '') ?: team_role_for_login_role($isSuper ? 'MASTER_ADMIN' : $role);
                     if ($pname !== '') $insId = team_member_create($pname, $teamRole, $homeOffice ?: null, $b['email'] ?? '') ?: null;
+                }
+            }
+            //  Owner, 8 Dec 2026 (N-31): "Can go to site?" on an already-linked login changes that team
+            //  member's person type — for those who may edit Masters (where the team record lives).
+            if ($insId && $user && (int)($user['inspector_id'] ?? 0) === (int)$insId && ($ltr = team_role_valid($b['linked_team_role'] ?? ''))
+                && (is_master() || can('mod.masters.edit'))) {
+                $oldTr = (string)(ops_val("SELECT team_role FROM inspectors WHERE id=?", [(int)$insId]) ?: 'FIELD');
+                if (strtoupper($oldTr) !== $ltr) {
+                    db()->prepare("UPDATE inspectors SET team_role=? WHERE id=?")->execute([$ltr, (int)$insId]);
+                    if (function_exists('idems_log')) { try { idems_log('inspector', (int)$insId, 'TEAM_KIND', ['field' => 'team_role', 'old' => $oldTr, 'new' => $ltr, 'reason' => 'set on the user screen']); } catch (Throwable $e) {} }
                 }
             }
             if ($requireTeam && !$insId) {

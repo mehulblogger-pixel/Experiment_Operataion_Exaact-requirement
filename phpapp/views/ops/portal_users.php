@@ -190,6 +190,17 @@
         <td><?= e(fdate(substr((string)$r['created_at'], 0, 10))) ?></td>
         <td><?= e($r['partner_name'] ?: '—') ?></td>
         <td><?= e($r['subject']) ?>
+          <?php //  Owner, 8 Dec 2026 (N-59) — a product the client typed: one click adds it to the list.
+            if (trim((string)($r['product_item_other'] ?? '')) !== '' && !(int)($r['product_item_id'] ?? 0) && function_exists('preq_can_add_product') && preq_can_add_product()): ?>
+            <form method="post" action="/portal-request-product" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px">
+              <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+              <span>New product:</span>
+              <input class="form-control" name="label" value="<?= e($r['product_item_other']) ?>" maxlength="150" style="max-width:200px" aria-label="Product name">
+              <select class="form-control" name="group" style="max-width:190px" aria-label="Group"><option value="">— under which group —</option>
+                <?php foreach (lk_options_or('product', PRODUCT_CATS) as $gk => $gl): ?><option value="<?= e($gk) ?>"><?= e($gl) ?></option><?php endforeach; ?></select>
+              <button class="btn btn-sm" type="submit">Add to the list</button>
+            </form>
+          <?php endif; ?>
           <div class="muted" style="font-size:12px;white-space:pre-wrap;max-width:38ch"><?= e($r['detail']) ?></div>
           <?php if ($r['contact_name'] || $r['contact_phone']): ?>
             <div class="muted" style="font-size:12px"><?= e(trim($r['contact_name'] . ' ' . $r['contact_phone'])) ?></div>

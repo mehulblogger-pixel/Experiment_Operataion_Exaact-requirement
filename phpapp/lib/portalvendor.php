@@ -45,6 +45,7 @@ function preq_migrate() {
             ensure_column('portal_requests', 'nv_match_id', 'INT NULL');
             ensure_column('portal_requests', 'nv_match_by', "VARCHAR(20) DEFAULT ''");
             ensure_column('portal_requests', 'nv_partner_id', 'INT NULL');
+            ensure_column('portal_requests', 'sched_sig', 'TEXT');   // what the client was last told, per job
         }
         db()->exec("CREATE TABLE IF NOT EXISTS portal_request_files (
             id $pk, request_id INT NOT NULL, call_id INT NULL, file_name VARCHAR(255) DEFAULT '', mime VARCHAR(100) DEFAULT '',
@@ -228,6 +229,68 @@ function preq_vendor_link($reqId, $partnerId) {
 //  May this staff member add a vendor? The same door the Directory form has.
 function preq_staff_can_add_vendor() { return function_exists('partner_can_add') && partner_can_add(); }
 
+
+// ---- A product the client typed (owner, 8 Dec 2026, N-59: "Coordinator adds it, 1 click") ----
+//  Who: the same people who may add a product from the call form ("+ Add new" beside Product) —
+//  those who raise calls (the "Raise an inspection call" tick). Only for a request of their offices.
+function preq_can_add_product() { return (function_exists('is_master') && is_master()) || (function_exists('can') && can('ops.call.create')); }
+function preq_product_add($reqId, $groupCode, $label) {
+    $r = function_exists('portal_staff_request') ? portal_staff_request((int)$reqId) : null;
+    if (!$r) return [false, 'That request is not one of your offices’ clients’.'];
+    if (!preq_can_add_product()) return [false, 'Adding to the product list needs the right to raise inspection calls.'];
+    $label = trim(preg_replace('/\s+/', ' ', (string)$label));
+    if ($label === '') return [false, 'Type the product name.'];
+    $pt = function_exists('lk_type') ? lk_type('product') : null; $it = function_exists('lk_type') ? lk_type('product_item') : null;
+    if (!$pt || !$it) return [false, 'The product list is not set up yet — open Masters → Product to inspect once.'];
+    $g = ops_one("SELECT id, code, label FROM lookup_values WHERE type_id=? AND parent_value_id IS NULL AND (code=? OR id=?)", [(int)$pt['id'], (string)$groupCode, (int)$groupCode]);
+    if (!$g) return [false, 'Pick the group it belongs to.'];
+    $have = ops_val("SELECT id FROM lookup_values WHERE type_id=? AND parent_value_id=? AND LOWER(label)=?", [(int)$it['id'], (int)$g['id'], mb_strtolower($label)]);
+    $id = $have ? (int)$have : (int)lk_add_value((int)$it['id'], (int)$g['id'], '', mb_substr($label, 0, 200), 99);
+    db()->prepare("UPDATE portal_requests SET product_item_id=? WHERE id=?")->execute([$id, (int)$reqId]);
+    if (function_exists('act_log')) { try { act_log('LOOKUP', $id, 'SYSTEM', 'Product to inspect "' . $label . '" added under ' . $g['label'] . ' from client portal request #' . (int)$reqId); } catch (Throwable $e) {} }
+    return [true, $have ? '“' . $label . '” was already in the list under ' . $g['label'] . ' — the request now uses it.' : '“' . $label . '” added to the list under ' . $g['label'] . '; the request uses it and the client can pick it next time.'];
+}
+
+// ---- The client is told when their request is scheduled (owner, 8 Dec 2026, N-63) ----
+//  "When scheduled it must automatically send email to client email" — answer: who, when, call no.
+//  Sent for a call raised from a portal request, to the portal user who asked and the client's
+//  primary contact, at allocation and again only when the date(s) or the engineer change.
+function preq_tell_client_scheduled($jobId) {
+    $j = function_exists('job_email_context') ? job_email_context((int)$jobId) : null;
+    if (!$j || !(int)($j['inspector_id'] ?? 0) || !(int)($j['call_id'] ?? 0)) return '';
+    preq_migrate();
+    try { $r = ops_one("SELECT * FROM portal_requests WHERE call_id=? ORDER BY id LIMIT 1", [(int)$j['call_id']]); } catch (Throwable $e) { $r = null; }
+    if (!$r) return '';
+    $from = (string)($j['inspection_start_date'] ?: $j['scheduled_date']); $to = (string)($j['inspection_end_date'] ?: $from);
+    $sig = sha1($j['inspector_id'] . '|' . $from . '|' . $to);
+    $sent = json_decode((string)($r['sched_sig'] ?? ''), true) ?: [];
+    if (($sent[(string)$jobId] ?? '') === $sig) return '';                       // nothing changed since the last e-mail
+    $addr = [];
+    $cu = (int)($r['client_user_id'] ?? 0) ? ops_one("SELECT email, name FROM client_users WHERE id=? AND is_active=1", [(int)$r['client_user_id']]) : null;
+    if ($cu && filter_var($cu['email'], FILTER_VALIDATE_EMAIL)) $addr[] = strtolower($cu['email']);
+    $call = ops_one("SELECT client_id, vendor_id FROM calls WHERE id=?", [(int)$j['call_id']]);
+    $pc = ($call && function_exists('partner_primary_contact')) ? partner_primary_contact((int)$call['client_id']) : null;
+    if ($pc && filter_var((string)($pc['email'] ?? ''), FILTER_VALIDATE_EMAIL)) $addr[] = strtolower($pc['email']);
+    $addr = array_values(array_unique($addr));
+    if (!$addr || !function_exists('ops_mail')) return '';
+    $va = ($call && function_exists('partner_primary_address')) ? partner_primary_address((int)$call['vendor_id']) : null;
+    $site = trim((string)($j['vendor_name'] ?? '') . ($va && function_exists('addr_text') ? ' — ' . addr_text($va) : ''));
+    $when = function_exists('fdate') ? fdate($from) . ($to !== $from ? ' to ' . fdate($to) : '') : $from . ($to !== $from ? ' to ' . $to : '');
+    $first = !$sent;
+    $body = 'Hello ' . ((string)($cu['name'] ?? '') ?: 'there') . ",\n\n"
+          . ($first ? 'Your inspection request has been scheduled.' : 'The schedule of your inspection has changed.') . "\n\n"
+          . ucfirst(Tl('call')) . ': ' . $j['call_code'] . "\n"
+          . 'Date(s): ' . $when . "\n"
+          . ucfirst(Tl('engineer')) . ': ' . $j['inspector_name'] . "\n"
+          . ($site !== '' ? 'Where: ' . $site . "\n" : '')
+          . "\nYou can follow it, see when the engineer arrives and download the report in the portal: "
+          . (function_exists('portal_base_url') ? portal_base_url() : '') . "/portal/calls\n\n" . (function_exists('app_name') ? app_name() : '');
+    try { ops_mail(implode(',', $addr), ($first ? 'Scheduled: ' : 'Schedule changed: ') . $j['call_code'] . ' — ' . $when, $body, '', 'portal_schedule'); } catch (Throwable $e) { return ''; }
+    $sent[(string)$jobId] = $sig;
+    try { db()->prepare("UPDATE portal_requests SET sched_sig=? WHERE id=?")->execute([json_encode($sent), (int)$r['id']]); } catch (Throwable $e) {}
+    if (function_exists('idems_log')) { try { idems_log('call', (int)$j['call_id'], 'CLIENT_TOLD_SCHEDULE', ['reason' => implode(', ', $addr) . ' · ' . $when . ' · ' . $j['inspector_name']]); } catch (Throwable $e) {} }
+    return implode(', ', $addr);
+}
 //  Routes: portal-request-vendor (POST, link to existing) · portal-request-file (GET, staff).
 function ops_portal_request_extra($route, $method) {
     if ($route === 'portal-request-vendor') {
@@ -235,6 +298,12 @@ function ops_portal_request_extra($route, $method) {
         if (!preq_staff_can_add_vendor()) { flash('You do not have permission to add or link ' . Tlp('vendor') . '.', 'error'); redirect('/portal-users#requests'); }
         $why = preq_vendor_link((int)($_POST['id'] ?? 0), (int)($_POST['partner_id'] ?? 0));
         flash($why !== '' ? $why : 'Linked — the request now uses the ' . Tl('vendor') . ' already on our register. Nothing new was created.', $why !== '' ? 'error' : 'success');
+        redirect('/portal-users#requests');
+    }
+    if ($route === 'portal-request-product') {
+        if ($method !== 'POST') redirect('/portal-users');
+        [$ok, $msg] = preq_product_add((int)($_POST['id'] ?? 0), (string)($_POST['group'] ?? ''), (string)($_POST['label'] ?? ''));
+        flash($msg, $ok ? 'success' : 'error');
         redirect('/portal-users#requests');
     }
     if ($route === 'portal-request-file') {

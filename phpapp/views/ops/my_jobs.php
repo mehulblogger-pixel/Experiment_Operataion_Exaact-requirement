@@ -156,10 +156,15 @@
 
 <div class="mj-pane" data-mjpane="todo"<?= ($f || $tabOn === 'todo') ? '' : ' hidden' ?>>
 <?php if ($open): ?>
-  <h3 class="tab-sub" style="margin-top:18px">To do <span class="muted">(<?= count($open) ?>)</span></h3>
+  <?php //  Owner, 8 Dec 2026 (N-43): long-term site postings apart from man-day inspections.
+    $mjSplit = function_exists('job_split_postings') ? job_split_postings($open) : ['To do' => $open];
+    $mjBoth = count(array_filter($mjSplit)) > 1; ?>
+  <?php foreach ($mjSplit as $mjLabel => $mjList): if (!$mjList) continue; ?>
+  <h3 class="tab-sub" style="margin-top:18px"><?= e($mjBoth || $mjLabel !== 'Inspections (man-day)' ? 'To do — ' . $mjLabel : 'To do') ?> <span class="muted">(<?= count($mjList) ?>)</span></h3>
   <div class="jobcards">
-    <?php foreach ($open as $j) echo $jobCard($j); ?>
+    <?php foreach ($mjList as $j) echo $jobCard($j); ?>
   </div>
+  <?php endforeach; ?>
 <?php elseif (!$f): ?><p class="muted" style="margin-top:14px">Nothing to do — no open jobs.</p>
 <?php endif; ?>
 

@@ -44,6 +44,8 @@ function sv_migrate() {
         lat DECIMAL(10,7) NULL, lon DECIMAL(10,7) NULL, accuracy DECIMAL(10,2) NULL, located_at VARCHAR(30) DEFAULT '',
         card_data LONGTEXT, card_mime VARCHAR(80) DEFAULT '',
         created_by VARCHAR(150) DEFAULT '', created_at VARCHAR(30) DEFAULT '')");
+    //  Owner, 8 Dec 2026 (N-40): everyone else met on the same visit — [{name, designation, phone, email}].
+    if (function_exists('ensure_column')) { try { ensure_column('sales_visits', 'met_more', 'TEXT'); } catch (Throwable $e) {} }
     $done = $ep;
 }
 
@@ -109,6 +111,23 @@ function sv_save(array $b, $card = null) {
     if ($phone === '' && $email === '') return ['err' => 'Write the phone number or the e-mail of the person you met, so the next person can reach them.'];
     if ($phone !== '' && !preg_match('/^[0-9+()\-\s]{6,20}$/', $phone)) return ['err' => 'The phone number has letters or is too short.'];
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) return ['err' => 'The e-mail address does not look right.'];
+    //  Owner, 8 Dec 2026 (N-40) — "+ Add another person met": each extra person, with the same checks.
+    $more = [];
+    $mn = (array) ($b['more_name'] ?? []);
+    foreach ($mn as $i => $nm) {
+        $nm = mb_substr(trim((string) $nm), 0, 150);
+        $md = mb_substr(trim((string) (($b['more_designation'] ?? [])[$i] ?? '')), 0, 120);
+        $mp = mb_substr(trim((string) (($b['more_phone'] ?? [])[$i] ?? '')), 0, 40);
+        $me = mb_substr(trim((string) (($b['more_email'] ?? [])[$i] ?? '')), 0, 200);
+        if ($nm === '' && $md === '' && $mp === '' && $me === '') continue;       // an empty extra row is ignored
+        $n = count($more) + 2;
+        if ($nm === '') return ['err' => 'Write the name of person ' . $n . ' you met (or clear that row).'];
+        if ($mp === '' && $me === '') return ['err' => 'Write the phone number or the e-mail of ' . $nm . '.'];
+        if ($mp !== '' && !preg_match('/^[0-9+()\-\s]{6,20}$/', $mp)) return ['err' => 'The phone number of ' . $nm . ' has letters or is too short.'];
+        if ($me !== '' && !filter_var($me, FILTER_VALIDATE_EMAIL)) return ['err' => 'The e-mail of ' . $nm . ' does not look right.'];
+        $more[] = ['name' => $nm, 'designation' => $md, 'phone' => $mp, 'email' => $me];
+        if (count($more) >= 10) break;
+    }
     $purpose = (string) ($b['purpose'] ?? '');
     if (!isset(sv_purposes()[$purpose])) return ['err' => 'Choose the purpose of the visit.'];
     $summary = mb_substr(trim((string) ($b['summary'] ?? '')), 0, 4000);
@@ -142,6 +161,8 @@ function sv_save(array $b, $card = null) {
     $officeId = (int) ($u['home_office_id'] ?? 0) ?: null;
     $mins = sv_minutes($in, $out);
     $with = $met . ($s('met_designation', 120) !== '' ? ' (' . $s('met_designation', 120) . ')' : '');
+    foreach ($more as $m) $with .= ', ' . $m['name'] . ($m['designation'] !== '' ? ' (' . $m['designation'] . ')' : '');
+    $with = mb_substr($with, 0, 250);
     $ent = $dealId ? ['OPPORTUNITY', $dealId] : ($leadId ? ['LEAD', $leadId] : ($pid ? ['PARTNER', $pid] : ['', 0]));
     $actId = 0;
     if (function_exists('act_log')) {
@@ -158,15 +179,18 @@ function sv_save(array $b, $card = null) {
                    $s('place', 300), $purpose, $met, $s('met_designation', 120), $phone, $email, $summary, $next, $nextOn,
                    $lat, $lon, $acc, $lat !== null ? date('c') : '', $cardData, $cardMime, user_name($u), date('c')]);
     $id = (int) db()->lastInsertId();
-    //  The person met joins the customer's contacts when they are not on it yet (same name, phone or e-mail).
-    $added = false;
+    if ($more) { try { db()->prepare("UPDATE sales_visits SET met_more=? WHERE id=?")->execute([json_encode($more, JSON_UNESCAPED_UNICODE), $id]); } catch (Throwable $e) {} }
+    //  Everyone met joins the customer's contacts when they are not on it yet (same name, phone or e-mail).
+    $added = 0;
     if ($pid) {
-        $dup = ops_one("SELECT id FROM partner_contacts WHERE partner_id=? AND (LOWER(TRIM(name))=LOWER(?) OR (?<>'' AND (mobile=? OR phone=?)) OR (?<>'' AND LOWER(email)=LOWER(?))) LIMIT 1",
-                       [$pid, $met, $phone, $phone, $phone, $email, $email]);
-        if (!$dup) {
-            db()->prepare("INSERT INTO partner_contacts (partner_id,name,designation,email,mobile,is_primary) VALUES (?,?,?,?,?,0)")
-                ->execute([$pid, $met, $s('met_designation', 120), $email, $phone]);
-            $added = true;
+        foreach (array_merge([['name' => $met, 'designation' => $s('met_designation', 120), 'phone' => $phone, 'email' => $email]], $more) as $m) {
+            $dup = ops_one("SELECT id FROM partner_contacts WHERE partner_id=? AND (LOWER(TRIM(name))=LOWER(?) OR (?<>'' AND (mobile=? OR phone=?)) OR (?<>'' AND LOWER(email)=LOWER(?))) LIMIT 1",
+                           [$pid, $m['name'], $m['phone'], $m['phone'], $m['phone'], $m['email'], $m['email']]);
+            if (!$dup) {
+                db()->prepare("INSERT INTO partner_contacts (partner_id,name,designation,email,mobile,is_primary) VALUES (?,?,?,?,?,0)")
+                    ->execute([$pid, $m['name'], $m['designation'], $m['email'], $m['phone']]);
+                $added++;
+            }
         }
     }
     return ['ok' => $id, 'contact_added' => $added, 'lead' => $leadId, 'date' => $date];
@@ -191,7 +215,7 @@ function sv_rows(array $f, $limit = 500) {
         $w[] = '(v.company_name LIKE ? OR v.met_name LIKE ? OR v.place LIKE ? OR v.summary LIKE ?)'; array_push($a, $q, $q, $q, $q);
     }
     return ops_all("SELECT v.id, v.user_id, v.partner_id, v.lead_id, v.deal_id, v.company_name, v.office_id, v.visit_date, v.time_in, v.time_out, v.place, v.purpose,
-                           v.met_name, v.met_designation, v.met_phone, v.met_email, v.summary, v.next_step, v.next_on, v.lat, v.lon, v.accuracy,
+                           v.met_name, v.met_designation, v.met_phone, v.met_email, v.met_more, v.summary, v.next_step, v.next_on, v.lat, v.lon, v.accuracy,
                            CASE WHEN COALESCE(v.card_mime,'')<>'' THEN 1 ELSE 0 END has_card, v.created_by,
                            o.name office_name
                     FROM sales_visits v LEFT JOIN offices o ON o.id=v.office_id
@@ -257,12 +281,13 @@ function ops_sales_visits($route, $method) {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="site-visits-' . date('Ymd') . '.csv"');
         $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
-        fputcsv($o, ['Date', 'Arrived', 'Left', 'Minutes', 'Visited by', 'Office', 'Company', 'Place', 'Purpose', 'Met', 'Designation', 'Phone', 'E-mail', 'Discussed', 'Next step', 'By when', 'Location']);
+        fputcsv($o, ['Date', 'Arrived', 'Left', 'Minutes', 'Visited by', 'Office', 'Company', 'Place', 'Purpose', 'Met', 'Designation', 'Phone', 'E-mail', 'Discussed', 'Next step', 'By when', 'Location', 'Also met']);
         foreach ($rows as $r) {
             $safe = fn($x) => preg_match('/^[=+\-@\t\r]/', (string) $x) ? "'" . $x : (string) $x;   // no spreadsheet formulas
             fputcsv($o, array_map($safe, [$r['visit_date'], $r['time_in'], $r['time_out'], sv_minutes($r['time_in'], $r['time_out']) ?: '', $r['created_by'], $r['office_name'],
                 $r['company_name'], $r['place'], sv_purpose_label($r['purpose']), $r['met_name'], $r['met_designation'], $r['met_phone'], $r['met_email'],
-                $r['summary'], $r['next_step'], $r['next_on'], $r['lat'] !== null ? $r['lat'] . ',' . $r['lon'] : '']));
+                $r['summary'], $r['next_step'], $r['next_on'], $r['lat'] !== null ? $r['lat'] . ',' . $r['lon'] : '',
+                implode('; ', array_map(fn($m) => trim(($m['name'] ?? '') . ' ' . (($m['designation'] ?? '') !== '' ? '(' . $m['designation'] . ') ' : '') . ($m['phone'] ?? '') . ' ' . ($m['email'] ?? '')), json_decode((string) ($r['met_more'] ?? ''), true) ?: []))]));
         }
         fclose($o); return true;
     }

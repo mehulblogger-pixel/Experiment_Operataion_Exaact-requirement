@@ -44,8 +44,10 @@
     <?= pitem_options_html((int)($p['product_item_id'] ?? 0)) ?>
     <option value="OTHER"<?= $sel('product_item_id', 'OTHER') ?>>Other — type it</option>
   </select>
-  <input class="form-control" id="rpio" name="product_item_other" maxlength="150" style="margin-top:6px"
+  <label style="<?= $lab ?>;margin-top:8px;font-weight:400" for="rpio">Not in the list? Type it here</label>
+  <input class="form-control" id="rpio" name="product_item_other" maxlength="150"
          value="<?= e((string)($p['product_item_other'] ?? '')) ?>" placeholder="e.g. Boiler tubes, seamless">
+  <p class="pnote" style="margin:4px 0 0">Our coordinator adds it to the list, so next time you can pick it.</p>
   <?php endif; ?>
 
   <div style="display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
@@ -143,7 +145,10 @@
     var has = showGroups(site, 'data-ven', ven.value); site.disabled = !has || isNew;
     site.parentNode.hidden = isNew;
   }
-  function onPi() { if (!pi || !pio) return; pio.hidden = pi.value !== 'OTHER'; pio.required = pi.value === 'OTHER'; if (pi.value !== '') pi.required = true; }
+  //  Owner, 8 Dec 2026 (N-57 / N-59): the "type it" box is always there; typing in it sets the list
+  //  to "Other", picking from the list empties it.
+  function onPi() { if (!pi || !pio) return; pi.required = pio.value.trim() === ''; pio.required = pi.value === 'OTHER'; if (pi.value !== 'OTHER' && pi.value !== '') pio.value = ''; }
+  if (pio) pio.addEventListener('input', function () { if (pio.value.trim() !== '' && pi) pi.value = 'OTHER'; onPi(); });
   ct.addEventListener('change', onCt); ven.addEventListener('change', onVen); if (pi) { pi.required = true; pi.addEventListener('change', onPi); }
   onCt(); onVen(); onPi();
   // City: "+ Add your city" opens the box to type it (the same boxes staff use).

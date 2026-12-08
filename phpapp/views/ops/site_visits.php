@@ -55,7 +55,11 @@ foreach ($rows as $r) { $mins += sv_minutes($r['time_in'], $r['time_out']); $vp[
             <?php if ($r['lat'] !== null && $r['lat'] !== ''): ?><br><a class="muted" href="https://www.google.com/maps?q=<?= e($r['lat'] . ',' . $r['lon']) ?>" target="_blank" rel="noopener">📍 location (±<?= (int) $r['accuracy'] ?> m)</a>
             <?php else: ?><br><span class="muted">no location</span><?php endif; ?></td>
           <td data-label="Met"><b><?= e($r['met_name']) ?></b><?= $r['met_designation'] !== '' ? '<br>' . e($r['met_designation']) : '' ?>
-            <?= $r['met_phone'] !== '' ? '<br><span class="muted">' . e($r['met_phone']) . '</span>' : '' ?><?= $r['met_email'] !== '' ? '<br><span class="muted">' . e($r['met_email']) . '</span>' : '' ?></td>
+            <?= $r['met_phone'] !== '' ? '<br><span class="muted">' . e($r['met_phone']) . '</span>' : '' ?><?= $r['met_email'] !== '' ? '<br><span class="muted">' . e($r['met_email']) . '</span>' : '' ?>
+            <?php foreach ((json_decode((string) ($r['met_more'] ?? ''), true) ?: []) as $m): ?>
+              <div style="margin-top:6px"><b><?= e($m['name'] ?? '') ?></b><?= ($m['designation'] ?? '') !== '' ? '<br>' . e($m['designation']) : '' ?>
+                <?= ($m['phone'] ?? '') !== '' ? '<br><span class="muted">' . e($m['phone']) . '</span>' : '' ?><?= ($m['email'] ?? '') !== '' ? '<br><span class="muted">' . e($m['email']) . '</span>' : '' ?></div>
+            <?php endforeach; ?></td>
           <td data-label="Discussed"><span class="pill p-info"><?= e(sv_purpose_label($r['purpose'])) ?></span><br><?= nl2br(e((string) $r['summary'])) ?></td>
           <td data-label="Next"><?= e((string) $r['next_step']) ?><?= $r['next_on'] !== '' ? '<br><span class="muted">by ' . e(fdate($r['next_on'])) . '</span>' : '' ?></td>
           <td><?php if (!empty($r['has_card'])): ?><a class="btn small secondary" href="/site-visit-card?id=<?= (int) $r['id'] ?>" target="_blank" rel="noopener">Card</a><?php endif; ?></td>

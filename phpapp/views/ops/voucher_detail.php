@@ -157,15 +157,34 @@
 <details class="panel" id="quick-add" <?= !empty($nonJob) ? '' : 'style="opacity:.9"' ?>>
   <summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">＋ Add an expense not for a <?= e(Tl('job')) ?></summary>
   <?php if (!empty($nonJob)): ?>
-  <form method="post" action="/voucher-quick-add" enctype="multipart/form-data" class="inline-add" style="align-items:flex-end;margin-top:8px">
+  <form method="post" action="/voucher-quick-add" enctype="multipart/form-data" class="inline-add" id="vqa-form" style="align-items:flex-end;margin-top:8px">
+    <?php //  Owner, 8 Dec 2026 (N-44, "pick a visit, line filled"): a marketing site visit of this claim's
+          //  dates fills the day and the note; the amount and what-for are still the person's own. ?>
+    <?php if (!empty($siteVisits)): ?>
+    <div class="ff ff-wide"><label for="vqa-sv">From a site visit <span class="muted">— optional</span></label>
+      <select class="form-control" id="vqa-sv"><option value="">— not for a site visit —</option>
+        <?php foreach ($siteVisits as $sv): ?><option value="<?= (int)$sv['id'] ?>" data-date="<?= e($sv['visit_date']) ?>"
+          data-note="<?= e('Site visit — ' . $sv['company_name'] . ($sv['place'] !== '' ? ', ' . $sv['place'] : '') . ' · ' . (function_exists('sv_purpose_label') ? sv_purpose_label($sv['purpose']) : $sv['purpose']) . ' · ' . $sv['time_in'] . ($sv['time_out'] !== '' ? '–' . $sv['time_out'] : '')) ?>"><?= e(fdate($sv['visit_date']) . ' · ' . $sv['company_name'] . ($sv['place'] !== '' ? ' · ' . $sv['place'] : '')) ?></option><?php endforeach; ?>
+      </select></div>
+    <?php endif; ?>
     <div class="ff"><label>What for *</label>
       <select class="form-control" name="head" required><?php foreach ($nonJob as $h): ?><option value="<?= e($h['code']) ?>"><?= e($h['label']) ?><?= exp_kind($h) === 'NOBILL' ? ' (no bill)' : '' ?><?= $h['_limit'] !== null ? ' — limit ' . e($cs . nf((float)$h['_limit'], 0)) : '' ?></option><?php endforeach; ?></select></div>
     <div class="ff"><label>Amount (<?= e($cs) ?>) *</label><input class="form-control" style="width:120px" type="number" step="0.01" min="0" name="amount" required></div>
     <div class="ff"><label>Date</label><input class="form-control" type="date" name="entry_date" value="<?= e(max($period[0], min($period[1], date('Y-m-d')))) ?>" min="<?= e($period[0]) ?>" max="<?= e($period[1]) ?>"></div>
     <div class="ff"><label>Photo of the bill</label><input class="form-control" type="file" name="receipt" accept="image/*,.pdf" capture="environment"></div>
-    <div class="ff ff-wide"><label>Note <span class="muted">— needed for a "no bill" expense</span></label><input class="form-control" name="note" placeholder="what it was for"></div>
+    <div class="ff ff-wide"><label>Note <span class="muted">— needed for a "no bill" expense</span></label><input class="form-control" name="note" id="vqa-note" placeholder="what it was for"></div>
     <button class="btn" type="submit">Add expense</button>
   </form>
+  <script>
+  (function () {
+    var sv = document.getElementById('vqa-sv'), f = document.getElementById('vqa-form'); if (!sv || !f) return;
+    sv.addEventListener('change', function () {
+      var o = sv.options[sv.selectedIndex]; if (!o || !o.value) return;
+      var d = f.querySelector('[name="entry_date"]'), n = document.getElementById('vqa-note');
+      if (d) d.value = o.getAttribute('data-date'); if (n) n.value = o.getAttribute('data-note');
+    });
+  })();
+  </script>
   <?php else: ?>
     <p class="muted" style="margin:8px 0 0">Add an expense: expenses on a <?= e(Tl('job')) ?> are added when you close the day on the <?= e(Tl('job')) ?>. No "not for a <?= e(Tl('job')) ?>" type is switched on for you — ask the Master Admin if you need one.</p>
   <?php endif; ?>
@@ -290,7 +309,7 @@
 <?php if (!empty($siteVisits)): //  Owner, 7 Dec 2026 — marketing site visits in this claim's dates. ?>
 <div class="panel" style="margin-top:14px">
   <h3 class="tab-sub" style="margin-top:0">Site visits in these dates (<?= count($siteVisits) ?>)</h3>
-  <p class="muted" style="margin:0 0 8px;font-size:12.5px">Travel to these visits is claimed as an ordinary line on its day. The full record is in Sales → Site visits.</p>
+  <p class="muted" style="margin:0 0 8px;font-size:12.5px">Claim travel to a visit with <b>＋ Add an expense not for a <?= e(Tl('job')) ?></b> above — pick the visit under "From a site visit" and its day and note are filled. The full record is in Sales → Site visits.</p>
   <ul class="vhist">
     <?php foreach ($siteVisits as $sv): ?>
       <li><b><?= e(fdate($sv['visit_date'])) ?></b> · <?= e($sv['time_in']) ?><?= $sv['time_out'] !== '' ? '–' . e($sv['time_out']) : '' ?> · <?= e($sv['company_name']) ?><?= $sv['place'] !== '' ? ' <span class="muted">· ' . e($sv['place']) . '</span>' : '' ?> <span class="muted">· <?= e(function_exists('sv_purpose_label') ? sv_purpose_label($sv['purpose']) : $sv['purpose']) ?></span></li>

@@ -44,6 +44,15 @@
     //  happen. The visible box now follows ANY change to the list — made by the
     //  person or by the screen — unless the person is typing in it right now.
     select.addEventListener('change', function () { if (document.activeElement !== input) input.value = cur(); });
+    //  Owner, 8 Dec 2026 (N-15, "Copy this call": the boxes showed other names). Lists that a
+    //  screen REBUILDS in the background (quotations of a client, lines of a quotation, sites of
+    //  a vendor …) replace their options without a change event, so the visible box kept the old
+    //  text while the form held another value. The box now follows its own list whenever the
+    //  list itself changes — on every screen, not one cascade at a time.
+    if (window.MutationObserver) {
+      new MutationObserver(function () { if (document.activeElement !== input) input.value = cur(); })
+        .observe(select, { childList: true, subtree: true });
+    }
 
     // Setting select.value in script does NOT fire a change event. Without this
     // every cascade hanging off a searchable dropdown was dead: choosing a

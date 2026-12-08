@@ -798,6 +798,7 @@ function portal_request_create($post) {
     //  Owner, 8 Dec 2026 — the product to inspect (Tubes, Pressure vessels …), from the list;
     //  "Other" with the client's own words.
     $piSel = (string)($post['product_item_id'] ?? ''); $piId = 0; $piOther = '';
+    if ($piSel === '' && trim((string)($post['product_item_other'] ?? '')) !== '') $piSel = 'OTHER';   // typed, nothing picked
     if ($piSel === 'OTHER') {
         $piOther = mb_substr(trim((string)($post['product_item_other'] ?? '')), 0, 150);
         if ($piOther === '') return 'Type the product to be inspected.';

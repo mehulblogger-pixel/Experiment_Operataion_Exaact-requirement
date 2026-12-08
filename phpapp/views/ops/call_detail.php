@@ -88,7 +88,8 @@
       <?php endif; ?>
       <?php if ($canEditCall): ?><a class="btn secondary" href="/call-edit?id=<?= (int)$call['id'] ?>">Edit call</a><?php endif; ?>
       <?php //  Owner, 6 Dec 2026 (decision I) — a new call filled from this one; the right to raise a call. ?>
-      <?php if (can('ops.call.create') || is_master()): ?><a class="btn secondary" href="/call-new?copy=<?= (int)$call['id'] ?>" title="Opens a new <?= e(Tl('call')) ?> filled from this one — type the new dates">Copy this <?= e(Tl('call')) ?></a><?php endif; ?>
+      <?php //  Owner, 8 Dec 2026 (N-15): only the contracting office copies its calls; the executing office uses "Ask to …".
+      if ((can('ops.call.create') || is_master()) && (is_master() || !function_exists('call_edit_scope_allows') || call_edit_scope_allows($call))): ?><a class="btn secondary" href="/call-new?copy=<?= (int)$call['id'] ?>" title="Opens a new <?= e(Tl('call')) ?> filled from this one — type the new dates">Copy this <?= e(Tl('call')) ?></a><?php endif; ?>
       <?php if (can('mod.idems.edit') || is_master_of('idems')): ?><a class="btn secondary" href="/document-new?call=<?= (int)$call['id'] ?>" title="Create an inspection report — all known details are filled in">📑 New report</a><?php endif; ?>
     <?php endif; ?>
     <?php $canDel = false; /* owner, 6 Dec 2026: no Delete — Cancel · Hold below */ if ($mailTo): ?>
@@ -268,6 +269,11 @@
             $ovIt = (string)($call['inspection_type'] ?? ''); $ovTypes = lk_options_or('inspection_type', INSPECTION_TYPES); ?>
       <span class="k">Type of inspection</span><span class="v"><?= e($ovIt === 'OTHER' ? ($call['inspection_type_other'] ?: 'Other') : (($ovTypes[$ovIt] ?? INSPECTION_TYPES[$ovIt] ?? $ovIt) ?: '—')) ?></span>
       <span class="k">Product</span><span class="v"><?= e((function_exists('pitem_call_label') ? pitem_call_label($call) : ((lk_options_or('product', PRODUCT_CATS)[$call['product_category']] ?? '') ?: ($call['product_other'] ?? ''))) ?: '—') ?></span>
+      <?php //  Owner, 8 Dec 2026 (N-63) — where the call came from: the client's own portal request.
+        $cdReq = null; try { $cdReq = ops_one("SELECT r.id, r.created_at, u.name, u.email FROM portal_requests r LEFT JOIN client_users u ON u.id=r.client_user_id WHERE r.call_id=? ORDER BY r.id LIMIT 1", [(int)$call['id']]); } catch (Throwable $e) {}
+        if ($cdReq): ?>
+        <span class="k">Came from</span><span class="v">🌐 <?= e(T('client')) ?> portal — request #<?= (int)$cdReq['id'] ?><?= ($cdReq['name'] ?? '') !== '' ? ' by ' . e($cdReq['name']) : '' ?>, <?= e(fdate(substr((string)$cdReq['created_at'], 0, 10))) ?></span>
+      <?php endif; ?>
       <?php //  Owner, 8 Dec 2026 — the documents the client sent with their portal request.
         $cdDocs = function_exists('preq_files_for_call') ? preq_files_for_call((int)$call['id']) : [];
         if ($cdDocs): ?>

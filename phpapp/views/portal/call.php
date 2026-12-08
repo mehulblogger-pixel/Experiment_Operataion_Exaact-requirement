@@ -44,6 +44,13 @@
 
 <?php //  Owner, 8 Dec 2026 — "On site": arrival and leaving per engineer per day, and whether the arrival
       //  was within the site boundary. Times and a tick only — never the position (portal_site_presence()).
+//  Owner, 8 Dec 2026 (N-57): the box is there as soon as an engineer is on the call — before the
+//  first check-in it says so, rather than not being there at all.
+$hasEngineer = !empty(array_filter($jobs ?? [], fn($j) => trim((string)($j['inspector_name'] ?? '')) !== ''));
+if (empty($presence) && $hasEngineer): ?>
+<h3 class="ptitle" style="font-size:16px">On site</h3>
+<p class="pempty">No arrival recorded yet — the times appear here when the engineer checks in at your site on their phone.</p>
+<?php endif;
 if (!empty($presence)):
   $pw = ['IN' => ['✅ within the site boundary', 'ok'], 'OUT' => ['✗ outside the site boundary', 'bad'],
          'NOSITE' => ['site location not recorded', ''], 'NOLOC' => ['location not recorded', '']]; ?>

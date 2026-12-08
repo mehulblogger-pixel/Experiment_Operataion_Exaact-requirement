@@ -69,6 +69,26 @@ $today = date('Y-m-d');
           <input class="form-control" type="file" name="card" id="sv-card" accept="image/jpeg,image/png,image/webp" capture="environment">
           <small class="muted">Phone or e-mail is needed (one is enough). The person is added to the customer's contacts if they are not on it yet.</small></div>
       </div>
+      <?php //  Owner, 8 Dec 2026 (N-40): everyone else met on the same visit. ?>
+      <div id="sv-more">
+        <?php foreach ((array) ($old['more_name'] ?? []) as $i => $mn): if (trim((string) $mn) === '') continue; ?>
+        <div class="form-grid sv-more-row">
+          <div class="ff"><label>Name</label><input class="form-control" name="more_name[]" maxlength="150" value="<?= e((string) $mn) ?>"></div>
+          <div class="ff"><label>Designation</label><input class="form-control" name="more_designation[]" maxlength="120" value="<?= e((string) (($old['more_designation'] ?? [])[$i] ?? '')) ?>"></div>
+          <div class="ff"><label>Phone</label><input class="form-control" type="tel" name="more_phone[]" maxlength="40" inputmode="tel" value="<?= e((string) (($old['more_phone'] ?? [])[$i] ?? '')) ?>"></div>
+          <div class="ff"><label>E-mail</label><input class="form-control" type="email" name="more_email[]" maxlength="200" value="<?= e((string) (($old['more_email'] ?? [])[$i] ?? '')) ?>"></div>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <template id="sv-more-tpl">
+        <div class="form-grid sv-more-row">
+          <div class="ff"><label>Name</label><input class="form-control" name="more_name[]" maxlength="150" placeholder="e.g. Ms. A. Mehta"></div>
+          <div class="ff"><label>Designation</label><input class="form-control" name="more_designation[]" maxlength="120" placeholder="e.g. QA Manager"></div>
+          <div class="ff"><label>Phone</label><input class="form-control" type="tel" name="more_phone[]" maxlength="40" inputmode="tel"></div>
+          <div class="ff"><label>E-mail</label><input class="form-control" type="email" name="more_email[]" maxlength="200"></div>
+        </div>
+      </template>
+      <button type="button" class="btn secondary small" id="sv-more-add" style="margin-top:8px">+ Add another person met</button>
     </section>
 
     <section class="rec-card">
@@ -92,6 +112,10 @@ $today = date('Y-m-d');
   </form>
 </div>
 <script>
+(function () {
+  var add = document.getElementById('sv-more-add'), tpl = document.getElementById('sv-more-tpl'), more = document.getElementById('sv-more');
+  if (add && tpl && more) add.addEventListener('click', function () { more.appendChild(tpl.content.cloneNode(true)); var r = more.lastElementChild; if (r) { var f = r.querySelector('input'); if (f) f.focus(); } });
+})();
 (function () {
   var cust = document.getElementById('sv-cust'), box = document.getElementById('sv-newco');
   function sync() { if (cust && box) box.hidden = cust.value !== ''; }
