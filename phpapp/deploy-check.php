@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.56 · 95ce8e37 · 2026-12-08 15:22 UTC · 786 files';
+$RELEASE = 'v2026.11.57 · e68b890b · 2026-12-08 15:31 UTC · 786 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
@@ -205,7 +205,7 @@ $EXPECT  = [
     'lib/portal.php' => ['s'=>156339,'h'=>'42856d282b055bee'],
     'lib/portalvendor.php' => ['s'=>24852,'h'=>'3b60711815532eda'],
     'lib/position.php' => ['s'=>19418,'h'=>'d4646625078beb55'],
-    'lib/preflight.php' => ['s'=>5475,'h'=>'6261bd24c3e3b9ff'],
+    'lib/preflight.php' => ['s'=>5475,'h'=>'86db8697afece386'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/productitem.php' => ['s'=>7947,'h'=>'e32afc343d72e059'],
     'lib/projcosting.php' => ['s'=>153628,'h'=>'57e11fd1b5d277a2'],
@@ -577,7 +577,7 @@ $EXPECT  = [
     'views/ops/issues.php' => ['s'=>5267,'h'=>'dcb81bc09ecdf357'],
     'views/ops/job_close.php' => ['s'=>9839,'h'=>'02f2b4576beb5322'],
     'views/ops/job_detail.php' => ['s'=>124410,'h'=>'b4294fce5d18fffb'],
-    'views/ops/job_form.php' => ['s'=>91414,'h'=>'4143017072d00a36'],
+    'views/ops/job_form.php' => ['s'=>91628,'h'=>'9582ddaf742a4f3f'],
     'views/ops/jobs.php' => ['s'=>9262,'h'=>'f16cd2b496840da1'],
     'views/ops/lead_convert.php' => ['s'=>8953,'h'=>'10e2ff91a4f08524'],
     'views/ops/lead_detail.php' => ['s'=>53509,'h'=>'2d509afdca7a0e02'],
@@ -680,7 +680,7 @@ $EXPECT  = [
     'views/ops/search.php' => ['s'=>5963,'h'=>'dd6a5c4fca87e87c'],
     'views/ops/service_formats.php' => ['s'=>2923,'h'=>'0da7c4881ffb154c'],
     'views/ops/service_scope.php' => ['s'=>8596,'h'=>'580a7c044d31aa3c'],
-    'views/ops/settings.php' => ['s'=>94539,'h'=>'4b3a43968aa159b8'],
+    'views/ops/settings.php' => ['s'=>94574,'h'=>'c3e2d1e17b0190f3'],
     'views/ops/setup.php' => ['s'=>5663,'h'=>'f9d9e1cef4975535'],
     'views/ops/setup_questions.php' => ['s'=>2595,'h'=>'324bf9f30effcc08'],
     'views/ops/site_docs.php' => ['s'=>4927,'h'=>'f03c1d9c89e53436'],
