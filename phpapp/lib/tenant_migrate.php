@@ -53,8 +53,11 @@ function tenant_safe_data_dir() {
     // keeps its own "exaact_data_test", so a test can never take a live invoice
     // number, change the live platform e-mail, or touch a live company's files.
     $test = !empty($GLOBALS['APP_TEST_COPY']) || (string) getenv('OPS_TEST_COPY') === '1';
-    $above = dirname(dirname(__DIR__)) . ($test ? '/exaact_data_test' : '/exaact_data');   // sibling of the app folder → above web root
+    //  The DEMO site keeps "exaact_data_demo" — never the test copy's or the live site's.
+    $demo = !empty($GLOBALS['APP_DEMO_COPY']) || (string) getenv('OPS_DEMO_COPY') === '1';
+    $above = dirname(dirname(__DIR__)) . ($demo ? '/exaact_data_demo' : ($test ? '/exaact_data_test' : '/exaact_data'));   // sibling of the app folder → above web root
     if ($mk($above)) return [$above, true];
+    if ($demo) return [dirname(__DIR__) . '/data_demo', false];
     if ($test) return [dirname(__DIR__) . '/data_test', false];
     $inApp = dirname(__DIR__) . '/data';                    // fallback, inside the app folder (backups still protect it)
     if ($mk($inApp)) return [$inApp, false];

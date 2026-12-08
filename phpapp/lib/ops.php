@@ -3250,7 +3250,10 @@ function smtp_send($cfg, $to, $subject, $body, $cc = '', $attachments = []) {
 }
 // Is this a test copy of a live site (config.local.php 'test_copy' => true, or
 // OPS_TEST_COPY=1)? A copy holds real customers' addresses, so it must never mail one.
-function app_is_test_copy() { return !empty($GLOBALS['APP_TEST_COPY']) || (string)getenv('OPS_TEST_COPY') === '1'; }
+function app_is_test_copy() { return !empty($GLOBALS['APP_TEST_COPY']) || (string)getenv('OPS_TEST_COPY') === '1' || app_is_demo_copy(); }
+// Is this the DEMO site for showing clients (config.local.php 'demo_copy' => true, or
+// OPS_DEMO_COPY=1)? A demo site is always a test copy as well (see config.php).
+function app_is_demo_copy() { return !empty($GLOBALS['APP_DEMO_COPY']) || (string)getenv('OPS_DEMO_COPY') === '1'; }
 // On a test copy: may this message go out? Only when EVERY recipient (to and
 // cc) is on the testers' own list (config.local.php 'test_mail_to'), so a test
 // can check a sign-up code or a reminder in a tester's inbox but never reach a
@@ -4734,6 +4737,24 @@ function ops_dispatch($route, $method) {
                 } catch (Throwable $e) { flash('Test people: ' . $e->getMessage(), 'error'); }
             }
             redirect('/settings#test-pack'); return true;
+        case $route === 'demo-prepare' || $route === 'demo-reset':
+            //  Owner, 8 Dec 2026 — the demo site for showing clients. The engine asks the
+            //  same two questions (demo site? Master Admin?) — the route only routes.
+            ops_require(function_exists('demo_site_refusal') && demo_site_refusal() === '', function_exists('demo_site_refusal') ? (demo_site_refusal() ?: 'Not available.') : 'Not available.');
+            if ($method === 'POST') {
+                try {
+                    if ($route === 'demo-prepare') {
+                        $r = demo_site_prepare((string) ($_POST['pw'] ?? ''), (string) ($_POST['pw2'] ?? ''));
+                        if (!empty($r['err'])) flash('Demo not prepared: ' . $r['err'], 'error');
+                        else flash('Demo ready — ' . count($r['people']['made'] ?? []) . ' example people, the client Sunrise EPC Projects with its portal login, and today\'s story. Sign in as any of them with the password you chose.');
+                    } else {
+                        $r = demo_site_reset();
+                        if (!empty($r['err'])) flash('Demo not reset: ' . $r['err'], 'error');
+                        else flash('Demo reset — everything is back to the start, with today\'s dates. Your Settings and your own login are kept.');
+                    }
+                } catch (Throwable $e) { flash('Demo: ' . $e->getMessage(), 'error'); }
+            }
+            redirect('/settings'); return true;
         case $route === 'testpack-load' || $route === 'testpack-remove':
             ops_require(is_master(), 'Only the Master Admin can load or remove the test pack.');
             ops_require(function_exists('app_is_test_copy') && app_is_test_copy(), 'The test pack is only for the test copy.');

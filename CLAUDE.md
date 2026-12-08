@@ -46,6 +46,10 @@ working branch; only each site's own `config.local.php` decides test mode.
   at a time, with a manual test book (no test data; the owner's results and a
   retest sheet filled into it) — only then is the live site updated.** Do not
   offer or prepare a live update while modules remain untested.
+- **The DEMO site (owner, 8 Dec 2026)** is a third install for showing clients: the same zip,
+  its own database, `config.local.php` with `'demo_copy' => true`, made-up records only
+  (Settings → Demo for clients → Prepare / Reset demo, Master Admin only). Never copy live or
+  opstest data or files to it, and never point it at another site's database.
 - **When the owner says testing is complete, ASK them first:** "Shall I prepare
   the live update?" Do not upload, merge or package for live without that yes.
 - **The update package (zip) for either site must NEVER contain:**

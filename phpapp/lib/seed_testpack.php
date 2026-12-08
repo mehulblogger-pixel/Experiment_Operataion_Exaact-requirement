@@ -336,6 +336,11 @@ function tp_people_missing() {
  */
 function tp_people_setup($pw, $pw2) {
     if (($why = tp_refusal()) !== '') return ['err' => $why];
+    return tp_people_make(TP_PEOPLE, $pw, $pw2, TP_PEOPLE_MAIL, 'test people set-up (test copy)');
+}
+/** The same set-up for any list shaped like TP_PEOPLE — the demo site's people
+ *  (lib/demosite.php) are made by this one function too. The caller checks who may. */
+function tp_people_make(array $people, $pw, $pw2, $mailDomain, $why) {
     $pw = (string) $pw;
     if ($pw !== (string) $pw2) return ['err' => 'The two passwords are not the same. Nothing was made.'];
     if (function_exists('password_problem_text') && ($pp = password_problem_text($pw, 'test')) !== '') return ['err' => $pp . ' Nothing was made.'];
@@ -352,13 +357,13 @@ function tp_people_setup($pw, $pw2) {
                 ->execute([$useCode, $name, $name, $flagAhm]);
             $id = (int) db()->lastInsertId();
             $out['offices'][] = $name;
-            if (function_exists('idems_log')) idems_log('office', $id, 'CREATE', ['field' => $name, 'reason' => 'test people set-up (test copy)']);
+            if (function_exists('idems_log')) idems_log('office', $id, 'CREATE', ['field' => $name, 'reason' => $why]);
         }
         $offId[$code] = $id;
     }
     // 2. People — a staff record and a login for each one that is missing.
     $uid = [];
-    foreach (TP_PEOPLE as [$user, $role, $first, $last, $off, $dept, $rt, $emp, $pos, $scopeOff, $scopeSbu]) {
+    foreach ($people as [$user, $role, $first, $last, $off, $dept, $rt, $emp, $pos, $scopeOff, $scopeSbu]) {
         $have = ops_one("SELECT id FROM users WHERE LOWER(username)=?", [strtolower($user)]);
         if ($have) { $uid[$user] = (int) $have['id']; $out['there'][] = $user; continue; }
         if (!isset(ORG_ROLES[$role])) { $out['blocked'][] = $user; continue; }
@@ -367,7 +372,7 @@ function tp_people_setup($pw, $pw2) {
         if (function_exists('saas_seat_block')) $seat = saas_seat_block($role);
         if ($seat === '' && function_exists('lk_seat_block')) $seat = lk_seat_block($role);
         if ($seat !== '') { $out['blocked'][] = $user; $out['why_blocked'] = $seat; continue; }
-        $name = $first . ' ' . $last; $mail = $user . '@' . TP_PEOPLE_MAIL;
+        $name = $first . ' ' . $last; $mail = $user . '@' . $mailDomain;
         // Staff record: the test one if it is here; a real person's employee number is never borrowed.
         $insId = (int) (ops_val("SELECT id FROM inspectors WHERE emp_code=? AND LOWER(name)=?", [$emp, strtolower($name)]) ?: 0);
         if (!$insId) {
@@ -384,10 +389,10 @@ function tp_people_setup($pw, $pw2) {
             ->execute([$user, password_hash($pw, PASSWORD_DEFAULT), $first, $last, $mail, $role, $insId, $offId[$off] ?: null, $scopeOff, $scopeSbu, $pos, $dept, $now]);
         $uid[$user] = (int) db()->lastInsertId();
         $out['made'][] = $user;
-        if (function_exists('idems_log')) idems_log('user', $uid[$user], 'CREATE', ['field' => $user, 'new' => $role, 'reason' => 'test people set-up (test copy)']);
+        if (function_exists('idems_log')) idems_log('user', $uid[$user], 'CREATE', ['field' => $user, 'new' => $role, 'reason' => $why]);
     }
     // 3. Reporting lines — only on the logins made now.
-    foreach (TP_PEOPLE as $p) {
+    foreach ($people as $p) {
         if ($p[6] === '' || !in_array($p[0], $out['made'], true) || empty($uid[$p[6]])) continue;
         db()->prepare("UPDATE users SET reports_to_id=? WHERE id=?")->execute([$uid[$p[6]], $uid[$p[0]]]);
         //  inspectors.reports_to_id holds the manager's LOGIN (users.id) — the team

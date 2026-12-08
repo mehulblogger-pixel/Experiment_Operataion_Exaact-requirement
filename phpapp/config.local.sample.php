@@ -27,6 +27,11 @@ return [
     // ---------------------------------------------------------------------
     // 'test_copy' => true,
     //
+    //  DEMO SITE ONLY (the third site, for showing clients). Turns on test-copy
+    //  mode too, shows a calm DEMO bar, and adds Settings → Demo for clients
+    //  (Prepare demo / Reset demo). Never set it on the live site or the test copy.
+    // 'demo_copy' => true,
+    //
     //  On a test copy, e-mail may still go to the TESTERS' OWN addresses (and to
     //  nobody else), so sign-up codes and reminders can be checked in an inbox:
     // 'test_mail_to' => ['you@yourcompany.com', '*@yourcompany.com'],

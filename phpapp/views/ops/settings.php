@@ -651,11 +651,53 @@
 </div>
 <?php endif; // industry packs — inspection/lab only ?>
 
+<?php // DEMO SITE (owner, 8 Dec 2026) — Prepare / Reset demo. Only on the demo site,
+      // only for the Master Admin (the engine refuses anyone else, lib/demosite.php).
+if (function_exists('app_is_demo_copy') && app_is_demo_copy() && is_master() && function_exists('demo_site_status')):
+  $dm = demo_site_status(); ?>
+<div class="panel settings-card demo-panel" id="demo">
+  <h3 class="tab-sub" style="margin-top:0;">Demo for clients</h3>
+  <?php if (!$dm['prepared']): ?>
+    <p class="sub" style="margin:0 0 6px">Makes a tidy example company to show a client: 8 example people, the client
+      <b>Sunrise EPC Projects</b> with its portal login, two manufacturers, and today's work — one call to allocate,
+      one engineer on site today, one report already issued, a long-term site posting, a client request and a voucher.</p>
+    <ol class="demo-steps">
+      <li>First set your company name and logo (Settings above) — they stay through every reset.</li>
+      <li>Choose one password for all the demo logins (you type it in the demo; never use a real password).</li>
+      <li>Press <b>Prepare demo</b>. It takes up to a minute.</li>
+    </ol>
+    <form method="post" action="/demo-prepare" class="form-grid" style="max-width:520px">
+      <label>Password for the demo logins <input type="password" name="pw" autocomplete="new-password" required></label>
+      <label>Type it again <input type="password" name="pw2" autocomplete="new-password" required></label>
+      <div><button class="btn" type="submit">Prepare demo</button></div>
+    </form>
+  <?php else: ?>
+    <p class="sub" style="margin:0 0 6px"><span class="pill p-ok">Ready</span>
+      Prepared <?= e(fdate(substr($dm['prepared_at'], 0, 10))) ?> · today's story made <?= e($dm['story_at'] ? date('j M Y, H:i', strtotime($dm['story_at'])) : '—') ?></p>
+    <table class="demo-logins">
+      <thead><tr><th>Sign in as</th><th>Who</th><th>Shows</th></tr></thead>
+      <tbody>
+      <?php foreach ($dm['people'] as $p): ?>
+        <tr><td><code><?= e($p['login']) ?></code></td><td><?= e($p['name']) ?></td><td><?= e($p['does']) ?></td></tr>
+      <?php endforeach; ?>
+        <tr><td><code><?= e($dm['portal']) ?></code></td><td>Priya Menon</td><td>The client, on the client portal (/portal)</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin:0 0 10px">All use the password you chose at Prepare. After each showing press
+      <b>Reset demo</b>: every record goes back to the start and today's dates are put in again. Your Settings
+      (company name, logo, switches) and your own login stay as they are.</p>
+    <form method="post" action="/demo-reset" onsubmit="return confirm('Reset the demo? Everything done since the start (calls, reports, vouchers, people changed) goes back to the start, with today\'s dates. Your Settings and your own login are kept.')">
+      <button class="btn" type="submit">↻ Reset demo</button>
+    </form>
+  <?php endif; ?>
+</div>
+<?php endif; // demo site ?>
+
 <?php // Developer / demo tooling — the sample-data loader, the DEMO-Sxx scenarios,
       // the install-mode switch and the QA self-checks below. A hosted customer must
       // never load demo data into their live workspace or touch deployment internals,
       // so this whole block is shown ONLY on the control / owner install.
-if (!function_exists('current_tenant') || current_tenant() === ''): ?>
+if ((!function_exists('current_tenant') || current_tenant() === '') && !(function_exists('app_is_demo_copy') && app_is_demo_copy())): ?>
 <div class="panel settings-card">
   <h3 class="tab-sub" style="margin-top:0;">Demo / sample data</h3>
   <?php if (function_exists('demo_flag_is_stale') && demo_flag_is_stale()): ?>
@@ -736,7 +778,7 @@ if (!function_exists('current_tenant') || current_tenant() === ''): ?>
   <?php endif; ?>
 </div>
 
-<?php if (function_exists('tp_status') && is_master() && function_exists('app_is_test_copy') && app_is_test_copy()):
+<?php if (function_exists('tp_status') && is_master() && function_exists('app_is_test_copy') && app_is_test_copy() && !(function_exists('app_is_demo_copy') && app_is_demo_copy())):
   $tp = tp_status(); $tpMap = tp_map(); $tpN = array_sum($tp['counts'] ?? []); ?>
 <div class="panel settings-card" id="test-pack">
   <h3 class="tab-sub" style="margin-top:0;">Test pack (Operations)</h3>

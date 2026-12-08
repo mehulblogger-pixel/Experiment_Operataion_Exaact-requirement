@@ -52,6 +52,10 @@ if (is_file($localFile)) {
         // A TEST COPY of a live site (same data, its own database): 'test_copy' => true
         // stops every e-mail and marks every page, so a test can never reach a customer.
         if (!empty($local['test_copy'])) $GLOBALS['APP_TEST_COPY'] = true;
+        // A DEMO SITE for showing clients (owner, 8 Dec 2026): 'demo_copy' => true. It is a
+        // test copy too — no e-mail ever reaches a real person — with a calm DEMO bar and
+        // the Prepare / Reset demo buttons (Settings, Master Admin only).
+        if (!empty($local['demo_copy'])) { $GLOBALS['APP_DEMO_COPY'] = true; $GLOBALS['APP_TEST_COPY'] = true; }
         // On a test copy, e-mail may still reach the testers' OWN addresses
         // (and only those): a list like ['you@yourco.com', '*@yourco.com'].
         if (!empty($local['test_mail_to'])) $GLOBALS['APP_TEST_MAIL_TO'] = (array) $local['test_mail_to'];

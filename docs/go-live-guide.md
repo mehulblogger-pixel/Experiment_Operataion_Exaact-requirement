@@ -170,3 +170,39 @@ The zip is the same for both sites and never contains `config.local.php`, `tenan
    (Razorpay) → **live** keys (`rzp_live_…`) → Check payment keys; one small real payment,
    then refund it in Razorpay.
 7. **Something wrong?** Restore the backup from step 1.
+
+## The demo site — for showing clients (owner, 8 Dec 2026)
+
+A **third** site, apart from the live site and the test copy. It holds only made-up
+example records, so you can show EXAACT to a client without showing anyone's real data,
+and put it back to the start after every showing. It runs the **same update zip** as the
+test copy.
+
+**Set it up once (about 15 minutes):**
+
+1. **Sub-domain.** mPanel → **Domains** → add a sub-domain, for example
+   `demo.mghaiapps.com`, with its own folder (for example `demo.mghaiapps.com/exaact_demo/app`).
+2. **Database.** mPanel → **Databases** → **MySQL** → a new empty database and a new user
+   with all rights on it (as you did for opstest). Note the three values: database, user,
+   password.
+3. **Code.** Upload the latest update zip into the demo app folder and extract it (as for the
+   test copy). **Never copy files or data from the live or opstest folders.**
+4. **Settings file.** In that folder copy `config.local.sample.php` → rename the copy to
+   `config.local.php` → fill in the database values from step 2 and an admin password of
+   your own → remove the two `//` in front of `'demo_copy' => true,` → save.
+   (Leave `'test_copy'` as it is: the demo switch turns test-copy mode on by itself.)
+5. **Open the site.** Sign in as `admin`. A calm green bar reads **"DEMO — sample data"**.
+   It keeps its own folders `exaact_data_demo` and `exaact_backups_demo` beside the app
+   folder — never the test copy's or the live site's.
+6. **Your company.** Settings → set the company name and logo the client should see.
+7. **Prepare demo.** Settings → **Demo for clients** → type one password for the demo
+   logins twice (an easy one to type in front of a client — never a real password) →
+   **Prepare demo**. It makes 8 example people, the client *Sunrise EPC Projects* with its
+   portal login, two manufacturers and today's work.
+
+**Before and after each showing:** Settings → Demo for clients → **↻ Reset demo**. Every
+record goes back to the start and today's dates are put in again. Your Settings and your own
+login are kept. Follow the demo script (30 minutes, 7 scenes) while you show.
+
+**Updating it:** with the same zip as the test copy, the same way (back up, upload, extract,
+leave `config.local.php` and the `exaact_*` folders alone). Then press Reset demo once.

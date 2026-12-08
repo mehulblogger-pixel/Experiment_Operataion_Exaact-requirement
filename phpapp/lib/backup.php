@@ -64,7 +64,10 @@ function backup_root() {
     $own = (string) ($GLOBALS['APP_DATA_DIR'] ?? '');
     if ($own !== '') return $tryMake(rtrim($own, '/') . '/backups') ? [rtrim($own, '/') . '/backups', true] : ['', false];
     $test = !empty($GLOBALS['APP_TEST_COPY']) || (string) getenv('OPS_TEST_COPY') === '1';
-    $aboveRoot = dirname(dirname(__DIR__)) . ($test ? '/exaact_backups_test' : '/exaact_backups');   // sibling of the app folder → above web root
+    //  The DEMO site (owner, 8 Dec 2026) keeps its own folder too, so it never mixes
+    //  with the test copy's backups when both sit in the same hosting account.
+    $demo = !empty($GLOBALS['APP_DEMO_COPY']) || (string) getenv('OPS_DEMO_COPY') === '1';
+    $aboveRoot = dirname(dirname(__DIR__)) . ($demo ? '/exaact_backups_demo' : ($test ? '/exaact_backups_test' : '/exaact_backups'));   // sibling of the app folder → above web root
     if ($tryMake($aboveRoot)) return [$aboveRoot, true];
 
     $inApp = dirname(__DIR__) . '/data-backups';                  // fallback, inside the app folder
@@ -122,6 +125,29 @@ function backup_create($reason = 'manual', $force = false) {
 
     if (!$force && _backup_recent_exists($dir, $reason, BACKUP_THROTTLE_S)) return ['skipped' => true];
 
+    $payload = backup_payload($reason);
+    if (isset($payload['error'])) return $payload;
+    $now = $payload['created_at']; $total = $payload['total_rows'];
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false) return ['error' => 'Could not encode the backup (a value could not be serialised).'];
+
+    $ts = date('Ymd_His');
+    $name = $ts . '_' . $reason . '.json.gz';
+    $body = function_exists('gzencode') ? gzencode($json, 6) : $json;
+    if ($body === false) { $body = $json; $name = $ts . '_' . $reason . '.json'; }
+    $path = $dir . '/' . $name;
+    if (@file_put_contents($path, $body) === false) return ['error' => 'Could not write the backup file.'];
+    @chmod($path, 0640);
+    _backup_cleanup($dir);
+
+    return ['id' => $name, 'created_at' => $now, 'reason' => $reason, 'total_rows' => $total,
+            'size_kb' => round(strlen($body) / 1024, 1), 'safe' => $safe, 'compressed' => str_ends_with($name, '.gz')];
+}
+
+// The whole database as one snapshot array (every table, every row) — what a
+// backup file holds. Shared by backup_create() and the demo site's start point
+// (lib/demosite.php), so there is one way of taking a snapshot.
+function backup_payload($reason = 'manual') {
     $pdo = db();
     $tables = backup_tables_list($pdo);
     if (!$tables) return ['error' => 'No tables were found to back up.'];
@@ -148,20 +174,7 @@ function backup_create($reason = 'manual', $force = false) {
         'total_rows' => $total,
         'data'       => $data,
     ];
-    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if ($json === false) return ['error' => 'Could not encode the backup (a value could not be serialised).'];
-
-    $ts = date('Ymd_His');
-    $name = $ts . '_' . $reason . '.json.gz';
-    $body = function_exists('gzencode') ? gzencode($json, 6) : $json;
-    if ($body === false) { $body = $json; $name = $ts . '_' . $reason . '.json'; }
-    $path = $dir . '/' . $name;
-    if (@file_put_contents($path, $body) === false) return ['error' => 'Could not write the backup file.'];
-    @chmod($path, 0640);
-    _backup_cleanup($dir);
-
-    return ['id' => $name, 'created_at' => $now, 'reason' => $reason, 'total_rows' => $total,
-            'size_kb' => round(strlen($body) / 1024, 1), 'safe' => $safe, 'compressed' => str_ends_with($name, '.gz')];
+    return $payload;
 }
 
 // ---- List --------------------------------------------------------------------
@@ -255,6 +268,14 @@ function backup_restore($id, $confirm = '') {
     $backup = $raw ? json_decode($raw, true) : null;
     if (!is_array($backup) || !isset($backup['data']) || !is_array($backup['data']))
         return ['error' => 'That backup file is not readable.'];
+    return backup_restore_payload($backup, $id, $confirm);
+}
+
+// Restore an already-read snapshot array. backup_restore() reads a file from the
+// backups list; the demo site's Reset (lib/demosite.php) reads its protected start
+// point. Same checks, same safety snapshot, same transaction, same audit line.
+function backup_restore_payload(array $backup, $id, $confirm = '') {
+    if (!isset($backup['data']) || !is_array($backup['data'])) return ['error' => 'That backup file is not readable.'];
     [$ok, $foreign, $why] = backup_check($backup, $confirm);
     if (!$ok) return ['error' => $why, 'foreign' => $foreign];
     $me = function_exists('current_user') ? current_user() : null;

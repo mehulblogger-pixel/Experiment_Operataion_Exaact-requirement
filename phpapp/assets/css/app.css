@@ -3283,3 +3283,9 @@ button.sbar-step:focus-visible{outline:2px solid var(--focus);outline-offset:2px
 
 /* Owner, 8 Dec 2026 (N-43): today's work split into site postings and man-day inspections. */
 .sw-card .sw-sub{font-size:13px;font-weight:700;margin:10px 0 4px;color:var(--ink)}
+/* DEMO site bar (owner, 8 Dec 2026) — calm, not an alarm: the client sees it. */
+.demo-bar{background:#0f5f5c;color:#fff;text-align:center;padding:6px 12px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:89}
+.demo-panel .demo-steps{margin:8px 0 12px;padding-left:20px}
+.demo-panel .demo-steps li{margin:4px 0}
+.demo-panel .demo-logins{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.demo-panel .demo-logins td,.demo-panel .demo-logins th{padding:6px 8px;border-bottom:1px solid var(--line,#e5e7eb);text-align:left}

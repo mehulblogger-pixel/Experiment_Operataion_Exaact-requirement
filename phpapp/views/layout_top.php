@@ -64,7 +64,9 @@
 </head><body class="<?= $u ? 'app' : '' ?><?= $isInsp ? ' inspector' : '' ?>" data-upload-max="<?= function_exists('upload_post_max_bytes') ? (int)upload_post_max_bytes() : 0 ?>"<?php
   // Plan 42 step A — screens switched off for this company: app.js hides the links to them.
   if ($u && function_exists('feat_client_rules') && ($__fr = feat_client_rules())) echo ' data-feat-off="' . htmlspecialchars(json_encode($__fr), ENT_QUOTES) . '"'; ?>>
-<?php if (function_exists('app_is_test_copy') && app_is_test_copy()): ?>
+<?php if (function_exists('app_is_demo_copy') && app_is_demo_copy()): ?>
+<div role="status" class="demo-bar">DEMO — sample data. Every name and number here is an example; no e-mail leaves this site.</div>
+<?php elseif (function_exists('app_is_test_copy') && app_is_test_copy()): ?>
 <div role="status" style="background:#7c2d12;color:#fff;text-align:center;padding:6px 12px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:89">TEST COPY — not the live system. <?= e(app_test_mail_banner()) ?> Payments: Razorpay test keys only.</div>
 <?php endif; ?>
 <?php if ($u): ?>
