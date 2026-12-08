@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.52 · ab66d72c · 2026-12-08 12:44 UTC · 786 files';
+$RELEASE = 'v2026.11.53 · 280408e9 · 2026-12-08 14:18 UTC · 786 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
@@ -96,7 +96,7 @@ $EXPECT  = [
     'lib/connect_govern.php' => ['s'=>7181,'h'=>'22ce5ad54e44ce2a'],
     'lib/connect_hiring.php' => ['s'=>5373,'h'=>'f92a4ba2f9c8ccc7'],
     'lib/connect_identity.php' => ['s'=>58186,'h'=>'6500583342a99ab1'],
-    'lib/connect_kpi.php' => ['s'=>26062,'h'=>'1ddeb26a87023a60'],
+    'lib/connect_kpi.php' => ['s'=>26281,'h'=>'4f6fdf08004e2c52'],
     'lib/connect_market.php' => ['s'=>78584,'h'=>'d2a5c1eed8221bcd'],
     'lib/connect_match.php' => ['s'=>30007,'h'=>'3b21f28debfcd673'],
     'lib/connect_msg.php' => ['s'=>16414,'h'=>'37fd232a1fba99cc'],
@@ -205,7 +205,7 @@ $EXPECT  = [
     'lib/portal.php' => ['s'=>156339,'h'=>'42856d282b055bee'],
     'lib/portalvendor.php' => ['s'=>24852,'h'=>'3b60711815532eda'],
     'lib/position.php' => ['s'=>19418,'h'=>'d4646625078beb55'],
-    'lib/preflight.php' => ['s'=>5475,'h'=>'9a9c76ecd0dbb990'],
+    'lib/preflight.php' => ['s'=>5475,'h'=>'b54b852941b7475e'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/productitem.php' => ['s'=>7947,'h'=>'e32afc343d72e059'],
     'lib/projcosting.php' => ['s'=>153628,'h'=>'57e11fd1b5d277a2'],
