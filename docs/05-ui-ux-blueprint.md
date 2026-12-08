@@ -511,6 +511,13 @@ screen, permission or rule is added, removed or renamed.
   Back office · Never sent to site) have their own full-width line above the Team
   Member box, so they read as one row; the call summary beside the form shrinks so
   the form never scrolls sideways at 1024 px.
+- **Version 2026.11.58 (owner, 8 Dec 2026 — "field team members, coordinator /
+  office, never sent to site … not in single line on laptop"):** many laptops are set
+  to show everything 125–150 % larger, which leaves the form only about 530 px. From
+  701 px the four buttons now **never drop to a second line**: each button gets
+  narrower and, only when needed, its name takes two lines inside the button (for
+  example "Coordinator / office (2)" becomes "Coordinator /" over "office (2)"). The
+  count always stays with the last word.
 - **Phones are unchanged** (the tab rows wrap or slide as before). Found while
   checking: the Settings tiles pushed a 390 px phone screen 33 px sideways; long
   descriptions are now shortened with "…" instead.

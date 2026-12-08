@@ -31,6 +31,11 @@ $row = strpos($jf, 'team-pick-row'); $pick = strpos($jf, 'insp_pick');
 t_ok($row !== false && $pick !== false && $row < $pick, 'the group buttons have their own full-width line above the Team Member box');
 t_ok(strpos($css, '.info-panel .panel-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}') !== false, 'the call summary beside the form can shrink, so the form never scrolls sideways at 1024px');
 
+$q = strpos($css, '.team-pick{flex-wrap:nowrap}');
+t_ok($q !== false && strrpos(substr($css, 0, $q), '@media (min-width:701px){') > $q - 600, 'on a laptop the four group buttons never drop to a second line');
+t_ok(strpos($css, '.team-pick>.team-chip{flex:0 1 auto;min-width:0;white-space:normal;') !== false, '… when the form is narrow (laptop set to 125–150%) each button narrows and its name may take two lines inside it');
+t_ok(strpos($css, '.team-chip .n{white-space:nowrap}') !== false, '… and the count stays with the last word');
+
 // ---- 4. Settings tiles on a phone ---------------------------------------------------------
 $st = $src('views/ops/settings.php');
 t_ok(strpos($st, '.set-tiles{grid-template-columns:minmax(0,1fr)}') !== false && strpos($st, '.set-tile{min-width:0}') !== false,
