@@ -506,7 +506,7 @@ screen, permission or rule is added, removed or renamed.
   into **two tidy rows** of equal-width tabs instead — never a tab cut off, never a
   page that scrolls sideways. The page re-checks this when the window is resized.
 - **The numbered steps on the call page** (Call · Documents · …): on a small laptop
-  (701–1199 px) the number sits above the name, so all seven fit on one line.
+  (701–1199 px) the number sits above the name, so all the numbered steps fit on one line.
 - **The allocation form's group buttons** (Field engineers · Coordinator / office ·
   Back office · Never sent to site) have their own full-width line above the Team
   Member box, so they read as one row; the call summary beside the form shrinks so
