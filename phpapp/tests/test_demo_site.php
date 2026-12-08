@@ -59,8 +59,46 @@ try {
     $j100 = ops_one("SELECT * FROM jobs WHERE job_code='DEMO-J-100'");
     t_ok($j100 && (int) $j100['closed_flag'] === 1, '… its job is closed');
     t_ok((int) ops_val("SELECT COUNT(*) FROM portal_requests WHERE status='NEW' AND partner_id=?", [(int) $c100['client_id']]) === 1, 'the client\'s portal request waits on the coordinator\'s Home');
-    $v = ops_one("SELECT * FROM vouchers WHERE inspector_id=? ORDER BY id DESC LIMIT 1", [(int) $ravi['inspector_id']]);
-    t_ok($v && $v['status'] === 'SUBMITTED', 'Ravi\'s voucher is submitted, waiting for Vikram');
+    //  Ravi also has paid claims from past months (the history); this month's claim is the one waiting.
+    $v = ops_one("SELECT * FROM vouchers WHERE inspector_id=? AND status='SUBMITTED' ORDER BY id DESC LIMIT 1", [(int) $ravi['inspector_id']]);
+    t_ok($v && (int) ops_val("SELECT COUNT(*) FROM vouchers WHERE inspector_id=? AND status='SUBMITTED'", [(int) $ravi['inspector_id']]) === 1,
+         'Ravi\'s voucher is submitted, waiting for Vikram');
+
+    // ---- The fuller demo (owner, 8 Dec 2026): Mumbai, a call between offices, a changed engineer, history ----
+    $rohit = $u('rohit'); $meera = $u('meera'); $imran = $u('imran');
+    $mum = demo_office_mum();
+    $home = fn($usr) => $usr ? (int) ops_val("SELECT home_office_id FROM inspectors WHERE id=?", [(int) $usr['inspector_id']]) : 0;
+    t_ok($rohit && $rohit['role'] === 'BRANCH_MANAGER' && $mum > 0 && $home($rohit) === $mum, 'Rohit is the Branch Manager of the Mumbai office');
+    t_ok($meera && $meera['role'] === 'COORDINATOR' && $home($meera) === $mum && $imran && $imran['role'] === 'INSPECTOR' && $home($imran) === $mum,
+         '… with Meera (coordinator) and Imran (engineer) in Mumbai');
+    $c201 = ops_one("SELECT * FROM calls WHERE call_code='DEMO-C-201'");
+    t_ok($c201 && (int) $c201['ibo_office_id'] === $mum && (int) $c201['executing_office_id'] !== $mum && (int) $c201['executing_office_id'] > 0,
+         'DEMO-C-201: Mumbai takes the order, Ahmedabad is asked to carry it out');
+    t_ok($c201 && (string) $c201['credit_status'] === 'AGREED' && (float) $c201['expected_credit'] > 0, '… with the inter-office credit already agreed');
+    $j104 = ops_one("SELECT * FROM jobs WHERE job_code='DEMO-J-104'");
+    t_ok($j104 && (int) $j104['inspector_id'] === (int) $vik['inspector_id'], 'DEMO-J-104 now has Vikram — the engineer changed midway');
+    t_ok($j104 && (int) ops_val("SELECT COUNT(*) FROM job_visits WHERE job_id=? AND inspector_id=?", [(int) $j104['id'], (int) $ravi['inspector_id']]) === 0,
+         '… no visit day is left with Ravi, so no "on leave" clash shows');
+    $dc = $j104 ? ops_one("SELECT * FROM dep_changes WHERE job_id=? AND kind='CHANGE_ENG'", [(int) $j104['id']]) : null;
+    t_ok($dc && $dc['by_name'] === 'Neha Shah' && stripos((string) $dc['reason'], 'leave') !== false, '… recorded as changed by Neha, with the reason');
+    t_ok($j104 && (int) ops_val("SELECT COUNT(*) FROM assignment_events WHERE job_id=? AND kind='REASSIGN' AND actor='Neha Shah'", [(int) $j104['id']]) === 1,
+         '… and shown in the job\'s history');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM jobs WHERE job_code LIKE 'DEMO-J-2%' AND job_code NOT IN ('DEMO-J-201','DEMO-J-202') AND closed_flag=1") >= 20,
+         'past months hold closed jobs, so the dashboards are full');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM jobs WHERE job_code LIKE 'DEMO-J-2%' AND executing_office_id=?", [$mum]) > 0, '… for Mumbai too');
+    $inv = fn($st) => (int) ops_val("SELECT COUNT(*) FROM invoices WHERE status=?", [$st]);
+    t_ok($inv('PAID') > 0 && $inv('PART_PAID') === 1 && $inv('ISSUED') > 0, 'invoices are issued, paid and one part-paid');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM invoices WHERE status='ISSUED' AND due_date < ?", [date('Y-m-d')]) >= 1, '… and at least one is overdue');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM ioc_entries") > 0, 'the work Ahmedabad did for Mumbai earns inter-office credit');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM quotations WHERE quote_no LIKE 'DEMO-Q-%' AND status='ACCEPTED'"), 5, 'five quotations won');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM quotations WHERE quote_no LIKE 'DEMO-Q-%' AND status='LOST'"), 2, 'two quotations lost, with a reason');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM complaints WHERE ref LIKE 'DEMO-CMP-%' AND status='OPEN'") === 1
+         && (int) ops_val("SELECT COUNT(*) FROM complaints WHERE ref LIKE 'DEMO-CMP-%' AND status='CLOSED'") === 1, 'one complaint open, one closed');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM confidentiality_undertakings WHERE person_kind='INSPECTOR'") >= 3, 'every engineer has signed the confidentiality undertaking');
+    t_ok(function_exists('connect_kpi_board') && connect_kpi_board(['audience' => 'staff'])['raw']['rating_avg'] !== null,
+         'the Ratings tile on the dashboards shows a figure worked out from the year\'s work');
+    $before = [];
+    foreach (['jobs', 'invoices', 'quotations', 'complaints', 'dep_changes', 'ioc_entries', 'vouchers'] as $tb) $before[$tb] = (int) $pdo->query("SELECT COUNT(*) FROM $tb")->fetchColumn();
     $txt = implode(' ', array_map(fn($r) => implode(' ', $r), ops_all("SELECT COALESCE(notes,''), COALESCE(created_by,'') FROM calls WHERE call_code LIKE 'DEMO-C-%'") ?: []))
          . ' ' . ($rep['title'] ?? '') . ' ' . ($rep['remarks'] ?? '') . ' ' . ($rep['finalized_by'] ?? '');
     t_ok(stripos($txt, 'test pack') === false && stripos($txt, 'TP)') === false, 'no "test pack" words anywhere the client could see');
@@ -92,10 +130,34 @@ try {
     t_ok(setting_get('demo_test_company_name', '') === 'Owner Co (kept)', 'the Settings changed after Prepare are kept (company name, logo, switches)');
     t_ok(password_verify('Owner-Changed#2026', (string) ops_val("SELECT password_hash FROM users WHERE id=?", [$admin])), 'the person who pressed Reset keeps their own login (a changed password is not undone)');
     t_ok(substr((string) ops_val("SELECT scheduled_date FROM jobs WHERE job_code='DEMO-J-102'"), 0, 10) === date('Y-m-d'), 'today\'s job is dated today again');
+    $after = [];
+    foreach (array_keys($before) as $tb) $after[$tb] = (int) $pdo->query("SELECT COUNT(*) FROM $tb")->fetchColumn();
+    t_ok($after === $before, 'after Reset the history is the same size — no double jobs, invoices, quotations or credit' . ($after !== $before ? ' ' . json_encode([$before, $after]) : ''));
+    t_ok($after['dep_changes'] === $before['dep_changes'], '… and the engineer change is recorded once');
     $pdo->prepare("UPDATE users SET password_hash=? WHERE id=?")->execute([$adminHash, $admin]);
+
+    // ---- A demo prepared by an older version (before the Mumbai branch) is brought up to date by Reset ----
+    $raw = (string) file_get_contents($file); $st = json_decode((string) (@gzdecode($raw) ?: $raw), true);
+    $mInsp = (int) $meera['inspector_id'];
+    $st['data']['users'] = array_values(array_filter($st['data']['users'], fn($r) => strtolower((string) $r['username']) !== 'meera'));
+    $st['data']['inspectors'] = array_values(array_filter($st['data']['inspectors'], fn($r) => (int) $r['id'] !== $mInsp));
+    file_put_contents($file, gzencode(json_encode($st, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 6));
+    $as($admin);
+    $r = demo_site_reset();
+    $m2 = $u('meera');
+    t_ok(!empty($r['ok']) && $m2 && $m2['role'] === 'COORDINATOR' && $home($m2) === $mum,
+         'an older demo without Meera: Reset adds her once, in Mumbai' . (!empty($r['err']) ? ': ' . $r['err'] : ''));
+    t_ok($m2 && hash_equals((string) ops_val("SELECT password_hash FROM users WHERE LOWER(username)='neha'"), (string) $m2['password_hash']),
+         '… with the same demo password as everyone else');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM users WHERE LOWER(username)='meera'"), 1, '… and only once');
+    $r = demo_site_reset();
+    t_ok(!empty($r['ok']) && (int) ops_val("SELECT COUNT(*) FROM users WHERE LOWER(username)='meera'") === 1, 'the next Reset keeps her — the start point was saved again');
 
     // ---- The screens ----
     $set = $src('views/ops/settings.php');
+    $dbs = $src('lib/db.php'); $as0 = strpos($dbs, 'function auto_seed(');
+    t_ok($as0 !== false && strpos(substr($dbs, $as0, 1500), "getenv('OPS_DEMO_COPY')") !== false,
+         'the demo site never loads the built-in list of clients and vendors (only the demo\'s made-up names)');
     t_ok(strpos($set, 'action="/demo-prepare"') !== false && strpos($set, 'action="/demo-reset"') !== false
          && strpos($set, "app_is_demo_copy() && is_master() && function_exists('demo_site_status')") !== false,
          'Settings → Demo for clients: shown only on the demo site, only to the Master Admin');

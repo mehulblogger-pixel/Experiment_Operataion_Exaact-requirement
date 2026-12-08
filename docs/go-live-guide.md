@@ -197,12 +197,30 @@ test copy.
 6. **Your company.** Settings → set the company name and logo the client should see.
 7. **Prepare demo.** Settings → **Demo for clients** → type one password for the demo
    logins twice (an easy one to type in front of a client — never a real password) →
-   **Prepare demo**. It makes 8 example people, the client *Sunrise EPC Projects* with its
-   portal login, two manufacturers and today's work.
+   **Prepare demo**. It makes 11 example people in two offices — Ahmedabad (Director Anand,
+   Operations Manager Sanjay, coordinator Neha, sales Pooja, engineers Vikram, Ravi and Amit,
+   finance Kavita) and Mumbai (Branch Manager Rohit, coordinator Meera, engineer Imran) —
+   the client *Sunrise EPC Projects* with its portal login, three more example companies,
+   and today's work: a call to allocate, an engineer on site, an issued report, a site
+   posting, a client request, a voucher, **a call Mumbai sends to Ahmedabad** (DEMO-C-201,
+   credit already agreed) and **an engineer changed because of leave** (DEMO-J-104, Ravi →
+   Vikram, changed by Neha with the reason). It also fills **every month since the year
+   began** (or the last six months, whichever is longer) with finished jobs, issued
+   reports, invoices, payments (one part-paid, one overdue), quotations won and lost, two
+   complaints and paid vouchers — so the Director's, Operations Manager's and Branch
+   Manager's dashboards are full. Every amount is an example.
+
+   The demo site **never loads the built-in list of client and vendor names** — only the
+   demo's own made-up companies. If Settings → Demo for clients shows a yellow warning that
+   other names are present, the site was started from a copy of another database: make a
+   new empty database for it (step 2). The warning deletes nothing.
 
 **Before and after each showing:** Settings → Demo for clients → **↻ Reset demo**. Every
 record goes back to the start and today's dates are put in again. Your Settings and your own
-login are kept. Follow the demo script (30 minutes, 7 scenes) while you show.
+login are kept. Follow the demo script (about 40 minutes, 10 scenes) while you show.
 
 **Updating it:** with the same zip as the test copy, the same way (back up, upload, extract,
-leave `config.local.php` and the `exaact_*` folders alone). Then press Reset demo once.
+leave `config.local.php` and the `exaact_*` folders alone). Then press Reset demo once. A demo
+prepared on an older version is brought up to date by that Reset: people and companies added
+since (for example the Mumbai branch in 2026.11.54) are made once, with the same demo password
+as the others.

@@ -104,7 +104,14 @@ function connect_kpi_board($scope = []) {
     if (!$isClient && $ratingAvg === null && function_exists('rating_all')) {   // fall back to internal inspector ratings
         try {
             $s = 0; $c = 0;
-            foreach (rating_all() as $r) if (($r['stars'] ?? null) !== null) { $s += (float)$r['stars']; $c++; }
+            //  rating_all() gives ['inspector' => …, 'r' => rating_for()]: the stars are in 'r'. Read
+            //  from the top level they were never found, so the tile always said "no ratings yet"
+            //  (found 8 Dec 2026). Only people who did inspections in the period are averaged — a
+            //  Director or Finance with none would otherwise pull the figure down.
+            foreach (rating_all() as $r) {
+                $st = $r['r']['stars'] ?? null;
+                if ($st !== null && (int)($r['r']['done'] ?? 0) > 0) { $s += (float)$st; $c++; }
+            }
             if ($c > 0) { $ratingAvg = round($s / $c, 1); $ratingN = $c; }
         } catch (Throwable $e) {}
     }

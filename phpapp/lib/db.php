@@ -656,6 +656,9 @@ function auto_seed() {
     // A client company must NEVER receive EXAACT's demo clients and vendors — a
     // fresh company workspace starts with no business partners at all.
     if (function_exists('current_tenant') && current_tenant() !== '') return;
+    //  Nor the DEMO site (owner, 8 Dec 2026): a visiting client must never see the company's
+    //  own list of clients and vendors there. It holds only the demo's made-up names.
+    if (!empty($GLOBALS['APP_DEMO_COPY']) || (string) getenv('OPS_DEMO_COPY') === '1') return;
     $pdo = db();
     // Seeded once, and remembered. Without the flag this ran again the moment
     // the table was empty — which is exactly the state right after somebody

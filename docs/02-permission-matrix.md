@@ -157,6 +157,11 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 > - The demo people are ordinary logins with their role's usual ticks — nothing is granted beyond
 >   what the role already has. Reset puts every record (people and their ticks included) back to the
 >   start; the Settings and the resetting admin's own login are kept.
+> - 2026.11.54 (owner, 8 Dec 2026): three Mumbai people are added — **Rohit (Branch Manager)**, Meera
+>   (Coordinator), Imran (Inspector) — again with only their role's usual ticks. The engineer change on
+>   DEMO-J-104 uses the existing "Change engineer" engine (`dc_change_engineer`) and the call between
+>   offices the existing inter-office flow; no new status, transition or permission. The demo site does
+>   not load the built-in client / vendor list (`auto_seed()`).
 
 > **Owner, 8 Dec 2026 — results of 2026.11.50. No new permission.**
 > (1) **Copy this inspection call** — only the office holding the contract (`call_edit_scope_allows()`); the executing

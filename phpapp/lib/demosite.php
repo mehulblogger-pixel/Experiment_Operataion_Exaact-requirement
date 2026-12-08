@@ -38,17 +38,28 @@ const DEMO_PEOPLE = [
     ['vikram', 'SR_INSPECTOR',         'Vikram', 'Rao',   'AHM', 'Operations', 'sanjay', 'DM06', 'Sr. Inspector',                '',    'ALL'],
     ['ravi',   'INSPECTOR',            'Ravi',   'Patel', 'AHM', 'Operations', 'vikram', 'DM07', 'Inspector',                    '',    'ALL'],
     ['amit',   'INSPECTOR',            'Amit',   'Desai', 'AHM', 'Operations', 'vikram', 'DM08', 'Inspector (site posting)',     '',    'ALL'],
+    //  The Mumbai branch (owner, 8 Dec 2026): a Branch Manager, a coordinator and an engineer —
+    //  for the call Mumbai sends to Ahmedabad and for the Branch Manager's dashboard.
+    ['rohit',  'BRANCH_MANAGER',       'Rohit',  'Kulkarni', 'MUM', 'Operations', 'anand', 'DM09', 'Branch Manager — Mumbai',     '',    'ALL'],
+    ['meera',  'COORDINATOR',          'Meera',  'Pillai',   'MUM', 'Operations', 'rohit', 'DM10', 'Coordinator — Mumbai',        '',    'ALL'],
+    ['imran',  'INSPECTOR',            'Imran',  'Qureshi',  'MUM', 'Operations', 'rohit', 'DM11', 'Inspector — Mumbai',          '',    'ALL'],
 ];
 //  "Can go to site?" for each demo person (TEAM_ROLES) — so the allocation list offers
 //  the engineers first and never offers the Director, Finance or Sales.
 const DEMO_TEAM_ROLES = ['anand' => 'NOSITE', 'kavita' => 'NOSITE', 'pooja' => 'NOSITE', 'sanjay' => 'COORD', 'neha' => 'COORD',
-                         'vikram' => 'FIELD', 'ravi' => 'FIELD', 'amit' => 'FIELD'];
+                         'vikram' => 'FIELD', 'ravi' => 'FIELD', 'amit' => 'FIELD',
+                         'rohit' => 'COORD', 'meera' => 'COORD', 'imran' => 'FIELD'];
 const DEMO_MAIL      = 'demo.example';           // a reserved, never-delivered address domain
 const DEMO_BY        = 'Neha Shah';              // "made by" on the story's records (the coordinator)
 const DEMO_CLIENT    = 'Sunrise EPC Projects Pvt Ltd';
 const DEMO_VENDOR    = 'Shreeji Tubes Pvt Ltd';
 const DEMO_VENDOR2   = 'Om Pressure Vessels LLP';
 const DEMO_PORTAL    = ['email' => 'priya@sunrise-epc.example', 'name' => 'Priya Menon', 'mobile' => '9800000101'];
+//  More made-up companies for the year's history: a second Ahmedabad client, the Mumbai
+//  branch's client and a Mumbai-area manufacturer.
+const DEMO_CLIENT2   = 'Gulmohar Chemicals Pvt Ltd';
+const DEMO_CLIENT_MUM = 'Seabreeze Process Plants Pvt Ltd';
+const DEMO_VENDOR_MUM = 'Saptarishi Forge Works LLP';
 const DEMO_STORY_AT  = 'demo_site_story_at';     // setting: when the story was last made
 const DEMO_PREP_AT   = 'demo_site_prepared_at';  // setting: when Prepare demo ran
 
@@ -63,6 +74,9 @@ function demo_people_roles() {
         'pooja' => 'Sales — inquiry, quotation, site visits',
         'anand' => 'Director — the management view',
         'amit' => 'Engineer on a long-term site posting',
+        'rohit' => 'Branch Manager, Mumbai — the branch dashboard; tracks the call sent to Ahmedabad',
+        'meera' => 'Coordinator, Mumbai — raised the call that Ahmedabad carries out',
+        'imran' => 'Engineer, Mumbai',
     ];
 }
 
@@ -92,7 +106,15 @@ function demo_site_status() {
             'prepared_at' => (string) (function_exists('setting_get') ? setting_get(DEMO_PREP_AT, '') : ''),
             'story_at' => (string) (function_exists('setting_get') ? setting_get(DEMO_STORY_AT, '') : ''),
             'people' => array_map(fn($p) => ['login' => $p[0], 'name' => $p[2] . ' ' . $p[3], 'does' => demo_people_roles()[$p[0]] ?? ''], DEMO_PEOPLE),
-            'portal' => DEMO_PORTAL['email']];
+            'portal' => DEMO_PORTAL['email'],
+            //  Clients / vendors on this site that are not the demo's own — e.g. a list loaded
+            //  before 'demo_copy' was set. A visiting client could see them (shown as a warning).
+            'others' => demo_other_partners()];
+}
+function demo_other_partners() {
+    $ours = [DEMO_CLIENT, DEMO_VENDOR, DEMO_VENDOR2, DEMO_CLIENT2, DEMO_CLIENT_MUM, DEMO_VENDOR_MUM];
+    try { return (int) ops_val("SELECT COUNT(*) FROM business_partners WHERE legal_name NOT IN (" . implode(',', array_fill(0, count($ours), '?')) . ")", $ours); }
+    catch (Throwable $e) { return 0; }
 }
 
 /** Keep the test pack's ledger as it was: the demo uses its helpers, not its list. */
@@ -148,7 +170,39 @@ function demo_masters($pw) {
         tp_insert('client_users', ['partner_id' => $client, 'contact_id' => $contact ?: null, 'email' => DEMO_PORTAL['email'],
             'name' => DEMO_PORTAL['name'], 'password_hash' => password_hash((string) $pw, PASSWORD_DEFAULT), 'is_active' => 1,
             'must_change' => 0, 'invite_token' => '', 'invite_expires' => '', 'created_by' => 'demo', 'created_at' => date('c'), 'perms' => '']);
-    return ['client' => $client, 'vendor' => $v1, 'vendor2' => $v2];
+    return ['client' => $client, 'vendor' => $v1, 'vendor2' => $v2] + demo_masters_more();
+}
+
+function demo_office_mum() {
+    return (int) (ops_val("SELECT id FROM offices WHERE LOWER(name) LIKE '%mumbai%' OR LOWER(city) LIKE '%mumbai%' ORDER BY id LIMIT 1") ?: 0);
+}
+
+/** The second Ahmedabad client, the Mumbai branch's client and vendor, and each office's
+ *  example GSTIN (only where the office has none) so the year's invoices can be issued. */
+function demo_masters_more() {
+    $ahm = demo_office_ahm(); $mum = demo_office_mum();
+    foreach ([[$ahm, '24'], [$mum, '27']] as [$oid, $st])
+        if ($oid) try { db()->prepare("UPDATE offices SET gstin=? WHERE id=? AND COALESCE(gstin,'')=''")->execute([demo_gstin($st, 'AAKCE5521M'), $oid]); } catch (Throwable $e) {}
+    $c2 = tp_client(DEMO_CLIENT2, ['is_vendor' => 0, 'gstin' => demo_gstin('24', 'AAJCG6614R'), 'pan' => 'AAJCG6614R',
+        'state' => 'Gujarat', 'home_branch_id' => $ahm, 'industry' => 'Chemicals', 'description' => 'Example client for the demo.']);
+    $cm = tp_client(DEMO_CLIENT_MUM, ['is_vendor' => 0, 'gstin' => demo_gstin('27', 'AAPCS3307B'), 'pan' => 'AAPCS3307B',
+        'state' => 'Maharashtra', 'home_branch_id' => $mum ?: $ahm, 'industry' => 'Oil & Gas', 'description' => 'Example client for the demo.']);
+    $vm = tp_client(DEMO_VENDOR_MUM, ['is_client' => 0, 'gstin' => demo_gstin('27', 'ADSFS8842Q'), 'pan' => 'ADSFS8842Q',
+        'state' => 'Maharashtra', 'home_branch_id' => $mum ?: $ahm, 'description' => 'Example manufacturer for the demo.']);
+    foreach ([[$c2, 'BILLING', 'Head office', '12 Gulmohar Park, Vatva GIDC', 'Ahmedabad', 'Gujarat', '24', '382445', 1, 22.9604, 72.6311],
+              [$cm, 'BILLING', 'Head office', '8th Floor, Seabreeze Tower, BKC', 'Mumbai', 'Maharashtra', '27', '400051', 1, 19.0662, 72.8656],
+              [$vm, 'SITE', 'Works', 'Plot D-17, MIDC Taloja', 'Navi Mumbai', 'Maharashtra', '27', '410208', 0, 19.0646, 73.1171]]
+             as [$pid, $type, $label, $line, $city, $state, $sc, $pin, $bill, $lat, $lon])
+        if ($pid && !ops_val("SELECT id FROM partner_addresses WHERE partner_id=? AND label=?", [$pid, $label]))
+            tp_insert('partner_addresses', ['partner_id' => $pid, 'address_type' => $type, 'label' => $label, 'line1' => $line,
+                'city' => $city, 'state' => $state, 'state_code' => $sc, 'pincode' => $pin, 'country' => 'India',
+                'is_primary' => 1, 'is_billing' => $bill, 'site_lat' => $lat, 'site_lon' => $lon, 'geofence_m' => 500]);
+    foreach ([[$c2, 'Kiran Desai', 'Purchase Manager', 'purchase@gulmohar-chem.example', '9800000104'],
+              [$cm, 'Sameer Joshi', 'Project QA Lead', 'qa@seabreeze-pp.example', '9800000105'],
+              [$vm, 'Anil Rane', 'Works Manager', 'works@saptarishi-forge.example', '9800000106']] as [$pid, $nm, $des, $em, $mob])
+        if ($pid && !ops_val("SELECT id FROM partner_contacts WHERE partner_id=? AND email=?", [$pid, $em]))
+            tp_insert('partner_contacts', ['partner_id' => $pid, 'name' => $nm, 'designation' => $des, 'email' => $em, 'mobile' => $mob, 'is_primary' => 1]);
+    return ['client2' => $c2, 'client_mum' => $cm, 'vendor_mum' => $vm];
 }
 
 /** A product from the product list (Masters), by words in its name; 0 if the list has none. */
@@ -172,16 +226,18 @@ function demo_story() {
     $vessel = demo_product('pressure vessel') ?: demo_product('vessel');
     $note = 'Demo — example record.';
     $out = [];
+    $hs = demo_history_start();
 
     // 1. Sales: an accepted quotation and the open contract made from it.
     $q = tp_insert('quotations', ['quote_no' => 'DEMO-Q-001', 'rev' => 0, 'is_current' => 1, 'client_id' => $C, 'client_name' => DEMO_CLIENT,
         'contact_name' => DEMO_PORTAL['name'], 'contact_email' => DEMO_PORTAL['email'], 'sbu' => 'IND', 'office_id' => $ahm,
         'subject' => 'Third-party inspection of tubes and pressure vessels — annual rate contract (example)', 'currency' => 'INR',
-        'validity_days' => 30, 'status' => 'ACCEPTED', 'sent_at' => date('c', strtotime('-25 days')), 'accepted_date' => tp_d(-20),
-        'contract_number' => 'DEMO-CT-001', 'created_by' => 'Pooja Nair', 'created_at' => date('c', strtotime('-27 days')), 'updated_at' => date('c')]);
+        'validity_days' => 30, 'status' => 'ACCEPTED', 'sent_at' => date('c', strtotime($hs . ' -14 days')), 'accepted_date' => date('Y-m-d', strtotime($hs . ' -6 days')),
+        'subtotal' => 600000, 'gst_pct' => 18, 'gst_amount' => 108000, 'total_amount' => 708000,
+        'contract_number' => 'DEMO-CT-001', 'created_by' => 'Pooja Nair', 'created_at' => date('c', strtotime($hs . ' -16 days')), 'updated_at' => date('c')]);
     $ct = tp_insert('partner_contracts', ['partner_id' => $C, 'contract_number' => 'DEMO-CT-001', 'title' => 'Annual inspection rate contract (example)',
-        'quotation_id' => $q, 'start_date' => tp_d(-20), 'end_date' => tp_d(345), 'is_active' => 1, 'open_status' => 'OPEN', 'branch_id' => $ahm,
-        'requested_by' => 'Pooja Nair', 'requested_at' => date('c', strtotime('-20 days')), 'sbu' => 'IND', 'notes' => $note]);
+        'quotation_id' => $q, 'start_date' => $hs, 'end_date' => date('Y-m-d', strtotime($hs . ' +1 year -1 day')), 'is_active' => 1, 'open_status' => 'OPEN', 'branch_id' => $ahm,
+        'requested_by' => 'Pooja Nair', 'requested_at' => date('c', strtotime($hs . ' -5 days')), 'sbu' => 'IND', 'notes' => $note]);
     if ($q && $ct) db()->prepare("UPDATE quotations SET contract_id=? WHERE id=?")->execute([$ct, $q]);
     $base = ['client_id' => $C, 'office_id' => $ahm, 'quotation_id' => $q ?: null, 'contract_number' => 'DEMO-CT-001',
              'billing_address_id' => $bill, 'created_by' => DEMO_BY, 'notes' => $note, 'coordinator_id' => null,
@@ -267,7 +323,279 @@ function demo_story() {
         $out['voucher'] = $vid ? 'Ravi Patel — submitted' : '';
     }
 
+    // 8. The rest of the company: the Mumbai branch, a call between the two offices, an
+    //    engineer changed midway, and the year's work behind every dashboard.
+    $out += demo_story_more(['C' => $C, 'V' => $V, 'V2' => $V2, 'ct' => $ct, 'q' => $q, 'hs' => $hs, 'tube' => $tube, 'vessel' => $vessel]);
+
     setting_set(DEMO_STORY_AT, date('c'));
+    return $out;
+}
+
+// ============================================================================
+//  The rest of the company (owner, 8 Dec 2026: "inspector changed in between, counter
+//  office inspection calls … demo data for director, operation manager, branch manager
+//  … full filled dashboard"). Every record below is made the way the app's own screens
+//  make it, and every figure on a dashboard is then WORKED OUT by the app from them —
+//  nothing on a dashboard is typed in. All names, rates and amounts are examples.
+// ============================================================================
+
+/** Where the year's history starts: 1 April of this financial year — and never fewer
+ *  than six months back, so a demo early in the year still has a history to show. */
+function demo_history_start() {
+    $fy = function_exists('fy_range') && function_exists('current_fy') ? fy_range(current_fy())[0] : date('Y') . '-04-01';
+    $six = date('Y-m-01', strtotime(date('Y-m-01') . ' -6 months'));
+    return min($fy, $six);
+}
+
+/** A call's credit to the executing office, agreed between the two offices (lib/settlement.php
+ *  statuses: PROPOSED → COUNTERED → AGREED). EXAMPLE: ₹9,000 per man-day. */
+function demo_credit_agreed($days, $at) {
+    return ['credit_type' => 'MANDAY', 'credit_rate' => 9000, 'expected_credit' => 9000 * $days, 'credit_offer' => 9000,
+            'credit_status' => 'AGREED', 'credit_agreed_at' => $at, 'credit_agreed_by' => DEMO_BY];
+}
+
+/** A finished job: visit days closed with the report, the report issued on time (or late),
+ *  the job closed and its reporting manager's sign-off — the same columns the app writes. */
+function demo_finish_job($jobId, array $days, $irn, $approver, $reportedOn) {
+    $last = end($days);
+    $r = tp_c_report($irn, $jobId, 'IR', ['status' => 'ISSUED', 'result' => 'ACCEPTED', 'release_status' => 'RELEASED', 'inspection_date' => $last]);
+    if ($r) db()->prepare("UPDATE report_docs SET title=?, remarks=?, issue_date=?, approved_by=?, finalized_by=?, finalized_at=?, approved_at=?, submitted_at=? WHERE id=?")
+        ->execute(['Inspection report — ' . $irn, 'Accepted (example).', $reportedOn, $approver, $approver,
+                   $reportedOn . 'T16:00:00', $reportedOn . 'T12:00:00', $reportedOn . 'T10:00:00', $r]);
+    //  The client's answer, through the app's own acceptance step — for reports older than a
+    //  week; the newest stay "awaiting a client answer", as they would in real life.
+    if ($r && $reportedOn <= tp_d(-7) && function_exists('rcr_decide')) {
+        $doc = ops_one("SELECT * FROM report_docs WHERE id=?", [$r]);
+        $who = ops_one("SELECT name, email FROM partner_contacts WHERE partner_id=? ORDER BY is_primary DESC, id LIMIT 1", [(int) ($doc['client_id'] ?? 0)]) ?: [];
+        try {
+            if ($doc && rcr_decide($doc, ['decision' => 'ACCEPTED'], ['partner_id' => (int) $doc['client_id'], 'id' => 0,
+                    'name' => (string) ($who['name'] ?? ''), 'email' => (string) ($who['email'] ?? '')]) === '') {
+                $at = date('Y-m-d', strtotime($reportedOn . ' +2 days')) . 'T11:30:00';
+                db()->prepare("UPDATE report_client_reviews SET decided_at=?, ip='' WHERE report_doc_id=?")->execute([$at, $r]);
+                db()->prepare("UPDATE report_docs SET client_decision_at=? WHERE id=?")->execute([$at, $r]);
+            }
+        } catch (Throwable $e) {}
+    }
+    foreach ($days as $d) tp_c_close_day($jobId, $d, $r);
+    db()->prepare("UPDATE jobs SET closed_flag=1, closed_at=?, report_upload_date=?, report_approval='APPROVED', report_approved_by=?, report_approved_at=?, stage='CLOSED' WHERE id=?")
+        ->execute([$last . 'T18:00:00', $reportedOn, $approver, $reportedOn . 'T12:00:00', $jobId]);
+    $callId = (int) ops_val("SELECT call_id FROM jobs WHERE id=?", [$jobId]);
+    if ($callId && function_exists('tosrm_set_status')) try {
+        if (tosrm_set_status($callId, 'CLOSED', 'Inspection done and report issued (example)', DEMO_BY, true)) {
+            //  Dated the day the report went out, not the day the demo was made — otherwise every
+            //  past call reads "closed this month" on the coordinator's Home. (Made-up history: the
+            //  call is shown as closed in the normal way, not as an override.)
+            db()->prepare("UPDATE call_status_events SET at=?, reason='Inspection done and report issued (example)' WHERE call_id=? AND new_status='CLOSED'")
+                ->execute([date('c', strtotime($reportedOn . ' 18:00')), $callId]);
+            db()->prepare("UPDATE calls SET updated_at=? WHERE id=?")->execute([date('c', strtotime($reportedOn . ' 18:00')), $callId]);
+        }
+    } catch (Throwable $e) {}
+    return $r;
+}
+
+function demo_story_more(array $x) {
+    $ahm = demo_office_ahm(); $mum = demo_office_mum();
+    $C = $x['C']; $V = $x['V']; $V2 = $x['V2']; $hs = $x['hs'];
+    $C2 = demo_partner(DEMO_CLIENT2); $CM = demo_partner(DEMO_CLIENT_MUM); $VM = demo_partner(DEMO_VENDOR_MUM);
+    if (!$mum || !$C2 || !$CM || !$VM) return ['more' => 'The Mumbai branch is missing — press Prepare demo on a fresh demo site.'];
+    $ravi = demo_ins('ravi'); $vikram = demo_ins('vikram'); $amit = demo_ins('amit'); $imran = demo_ins('imran');
+    $site = fn($pid) => (int) (ops_val("SELECT id FROM partner_addresses WHERE partner_id=? AND address_type='SITE' ORDER BY id LIMIT 1", [$pid]) ?: 0) ?: null;
+    $bill = fn($pid) => (int) (ops_val("SELECT id FROM partner_addresses WHERE partner_id=? AND is_billing=1 ORDER BY id LIMIT 1", [$pid]) ?: 0) ?: null;
+    $note = 'Demo — example record.';
+    $out = [];
+    $warn = [];
+
+    // ---- 1. Sales: the other quotations of the year (won, lost, awaiting reply) -------------
+    //  EXAMPLE values. A quotation's figures: subtotal + 18% GST = total.
+    $quote = function ($no, $pid, $name, $off, $subject, $sub, $status, $sentDaysAgo, $acceptedOn = '', $contract = '', $lost = '') {
+        return tp_insert('quotations', ['quote_no' => $no, 'rev' => 0, 'is_current' => 1, 'client_id' => $pid, 'client_name' => $name,
+            'sbu' => 'IND', 'office_id' => $off, 'subject' => $subject . ' (example)', 'currency' => 'INR', 'validity_days' => 30,
+            'subtotal' => $sub, 'gst_pct' => 18, 'gst_amount' => round($sub * 0.18), 'total_amount' => round($sub * 1.18),
+            'status' => $status, 'lost_reason' => $lost, 'sent_at' => date('c', strtotime("-$sentDaysAgo days")),
+            'accepted_date' => $acceptedOn, 'contract_number' => $contract, 'created_by' => 'Pooja Nair',
+            'created_at' => date('c', strtotime('-' . ($sentDaysAgo + 2) . ' days')), 'updated_at' => date('c')]);
+    };
+    $hsAgo = max(10, (int) floor((time() - strtotime($hs)) / 86400));
+    $q2 = $quote('DEMO-Q-002', $C2, DEMO_CLIENT2, $ahm, 'Inspection of process vessels — rate contract', 220000, 'ACCEPTED', $hsAgo + 6, date('Y-m-d', strtotime($hs . ' -2 days')), 'DEMO-CT-002');
+    $q3 = $quote('DEMO-Q-003', $CM, DEMO_CLIENT_MUM, $mum, 'Forgings and piping inspection — rate contract', 400000, 'ACCEPTED', $hsAgo + 8, date('Y-m-d', strtotime($hs . ' -3 days')), 'DEMO-CT-003');
+    $quote('DEMO-Q-004', $C, DEMO_CLIENT, $ahm, 'Hydro-test witness, 6 vessels', 120000, 'ACCEPTED', (int) ($hsAgo * 0.55), tp_d(-(int) ($hsAgo * 0.5)), 'DEMO-CT-001');
+    $quote('DEMO-Q-005', $CM, DEMO_CLIENT_MUM, $mum, 'Vendor audit and expediting', 300000, 'ACCEPTED', (int) ($hsAgo * 0.35), tp_d(-(int) ($hsAgo * 0.3)), 'DEMO-CT-003');
+    $quote('DEMO-Q-006', $C2, DEMO_CLIENT2, $ahm, 'Shutdown inspection support', 100000, 'LOST', (int) ($hsAgo * 0.45), '', '', 'Price — the client chose a local agency (example)');
+    $quote('DEMO-Q-007', $CM, DEMO_CLIENT_MUM, $mum, 'Storage tank inspection', 180000, 'LOST', (int) ($hsAgo * 0.25), '', '', 'Timing — the project was postponed (example)');
+    $quote('DEMO-Q-008', $C, DEMO_CLIENT, $ahm, 'Structural steel inspection — new unit', 200000, 'SENT', 6);
+    $mkContract = function ($pid, $no, $title, $q, $off) use ($hs, $note) {
+        $id = tp_insert('partner_contracts', ['partner_id' => $pid, 'contract_number' => $no, 'title' => $title . ' (example)', 'quotation_id' => $q,
+            'start_date' => $hs, 'end_date' => date('Y-m-d', strtotime($hs . ' +1 year -1 day')), 'is_active' => 1, 'open_status' => 'OPEN',
+            'branch_id' => $off, 'requested_by' => 'Pooja Nair', 'requested_at' => date('c', strtotime($hs)), 'sbu' => 'IND', 'notes' => $note]);
+        if ($q && $id) db()->prepare("UPDATE quotations SET contract_id=? WHERE id=?")->execute([$id, $q]);
+        return $id;
+    };
+    $mkContract($C2, 'DEMO-CT-002', 'Process vessel inspection rate contract', $q2, $ahm);
+    $mkContract($CM, 'DEMO-CT-003', 'Forgings and piping inspection rate contract', $q3, $mum);
+    $out['quotes'] = 8;
+
+    // ---- 2. The year's work, month by month: five jobs a month across both offices ----------
+    //  Each line: [contracting office, executing office, client, contract, vendor, engineer, approver,
+    //              day of the month's working days to start, days, EXAMPLE rate per man-day]
+    $plan = [
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V,  $ravi,   'Vikram Rao',     2, 2, 12000],
+        [$ahm, $ahm, $C,  'DEMO-CT-001', $V2, $vikram, 'Sanjay Iyer',    9, 3, 12000],
+        [$ahm, $ahm, $C2, 'DEMO-CT-002', $V2, $amit,   'Vikram Rao',    14, 2, 11000],
+        [$mum, $mum, $CM, 'DEMO-CT-003', $VM, $imran,  'Rohit Kulkarni', 5, 3, 14000],
+        //  Mumbai holds the contract; the works are in Ahmedabad, so Ahmedabad's engineer goes.
+        [$mum, $ahm, $CM, 'DEMO-CT-003', $V,  $ravi,   'Vikram Rao',    16, 2, 14000],
+    ];
+    $months = [];
+    for ($m = strtotime(substr($hs, 0, 7) . '-01'); $m < strtotime(date('Y-m-01')); $m = strtotime(date('Y-m-d', $m) . ' +1 month')) $months[] = date('Y-m-01', $m);
+    $quoteOf = ['DEMO-CT-001' => $x['q'] ?: null, 'DEMO-CT-002' => $q2 ?: null, 'DEMO-CT-003' => $q3 ?: null];   // each call carries its contract's quotation
+    $jobsBy = [];                       // [month][contracting office][client] => job ids — for the invoices
+    $n = 0;
+    foreach ($months as $mi => $mFirst) {
+        $wd = tp_c_workdays_from($mFirst, 23, $ahm);
+        foreach ($plan as $pi => [$hold, $exe, $cl, $ctNo, $ven, $ins, $appr, $start, $len, $rate]) {
+            $days = array_slice($wd, $start, $len);
+            if (count($days) < $len || end($days) >= tp_d(0)) continue;
+            $code = date('ym', strtotime($mFirst)) . '-' . ($pi + 1);
+            $cross = $hold !== $exe;
+            $call = ['client_id' => $cl, 'office_id' => $hold, 'executing_office_id' => $exe, 'contract_number' => $ctNo, 'quotation_id' => $quoteOf[$ctNo] ?? null,
+                'vendor_id' => $ven, 'site_address_id' => $site($ven), 'billing_address_id' => $bill($cl),
+                'call_received_date' => date('Y-m-d', strtotime($days[0] . ' -4 days')), 'created_by' => $hold === $mum ? 'Meera Pillai' : DEMO_BY,
+                'notes' => $note, 'offered_scope' => 'Stage inspection (example)', 'supply_po_ref' => 'PO-' . $code,
+                'billable_basis' => 'MANDAY', 'billable_rate' => $rate, 'billable_qty' => $len, 'billable_value' => $rate * $len]
+                + ($cross ? demo_credit_agreed($len, date('c', strtotime($days[0] . ' -3 days'))) + ['forwarded_at' => date('c', strtotime($days[0] . ' -3 days'))] : []);
+            $callId = tp_call('DEMO-C-' . $code, tp_c_multi($days, $call));
+            $jobId = tp_job('DEMO-J-' . $code, $callId, tp_c_multi($days, ['inspector_id' => $ins ?: null, 'invoice_value' => $rate * $len,
+                'created_by' => $exe === $mum ? 'Meera Pillai' : DEMO_BY] + ($cross ? ['expected_credit' => 9000 * $len] : [])));
+            //  Reports go in the next working day; one Mumbai report in the third month went in
+            //  five days late — the client's concern about it is below.
+            $late = ($mi === 2 && $pi === 3);
+            $next = tp_c_workdays_from(date('Y-m-d', strtotime(end($days) . ' +1 day')), $late ? 5 : 1, $exe);
+            $reportedOn = min(end($next), tp_d(0));
+            demo_finish_job($jobId, $days, 'DEMO-IR-' . $code, $appr, $reportedOn);
+            $jobsBy[$mFirst][$hold][$cl][] = $jobId;
+            $n++;
+        }
+    }
+    $out['history_jobs'] = $n;
+
+    // ---- 3. Invoices for each month's work, issued early next month; money received ---------
+    //  Through the app's own books: create → a line per job → issue (this also books the
+    //  credit between the offices) → payment. EXAMPLE terms: 30 days.
+    $u = current_user();
+    $paidBy = fn($inv, $amt, $on) => books_invoice_pay($inv, ['amount' => $amt, 'receipt_date' => $on, 'mode' => 'NEFT', 'reference' => 'UTR-DEMO-' . $inv]);
+    $inv = 0; $last = end($months);
+    foreach ($jobsBy as $mFirst => $byOffice) {
+        $on = tp_c_workdays_from(date('Y-m-d', strtotime($mFirst . ' +1 month')), 2, $ahm)[1] ?? '';
+        if ($on === '' || $on > tp_d(0)) continue;
+        foreach ($byOffice as $off => $byClient) foreach ($byClient as $cl => $jobIds) {
+            if ($mFirst === $last && $cl === $C2) continue;            // last month's Gulmohar job: still to bill
+            $r = books_invoice_create(['partner_id' => $cl, 'office_id' => $off, 'sbu' => 'IND', 'invoice_date' => $on, 'credit_days' => 30,
+                'payment_terms' => '30 days from invoice (example)', 'notes' => $note]);
+            if (!empty($r['err'])) { $warn[] = $r['err']; continue; }
+            $id = (int) $r['id'];
+            foreach ($jobIds as $j) if (($e = books_line_add($id, ['job_id' => $j])) !== '') $warn[] = $e;
+            if (($e = books_issue($id)) !== '') { $warn[] = $e; continue; }
+            db()->prepare("UPDATE invoices SET created_by='Kavita Joshi', issued_by='Kavita Joshi', issued_at=? WHERE id=?")->execute([$on . 'T11:00:00', $id]);
+            $inv++;
+            $total = (float) ops_val("SELECT total FROM invoices WHERE id=?", [$id]);
+            $age = (int) floor((time() - strtotime($on)) / 86400);
+            //  Who pays when (examples): most pay in about 4 weeks; Gulmohar's invoice from three
+            //  months back is unpaid and overdue; Sunrise's invoice from two months back is half paid;
+            //  last month's invoices are not due yet.
+            $overdueOne = ($cl === $C2 && $mFirst === ($months[count($months) - 4] ?? ''));
+            $halfOne = ($cl === $C && $mFirst === ($months[count($months) - 2] ?? ''));
+            if ($overdueOne || $age < 35) continue;
+            $payOn = date('Y-m-d', strtotime($on . ' +' . (24 + ($off === $mum ? 6 : 0)) . ' days'));
+            $paidBy($id, $halfOne ? round($total / 2) : $total, min($payOn, tp_d(-1)));
+        }
+    }
+    try { db()->prepare("UPDATE receipts SET created_by='Kavita Joshi' WHERE reference LIKE 'UTR-DEMO-%'")->execute(); } catch (Throwable $e) {}
+    $out['invoices'] = $inv;
+
+    // ---- 4. Two client concerns: one answered and closed, one open --------------------------
+    $lateJob = (int) (ops_val("SELECT id FROM jobs WHERE job_code=?", ['DEMO-J-' . date('ym', strtotime($months[2] ?? $hs)) . '-4']) ?: 0);
+    $cmp = function (array $r) { return tp_insert('complaints', $r + ['kind' => 'COMPLAINT', 'source' => 'CLIENT', 'anonymous' => 0, 'created_at' => date('c')]); };
+    $cmp(['ref' => 'DEMO-CMP-001', 'channel' => 'EMAIL', 'partner_id' => $CM, 'complainant_name' => 'Sameer Joshi', 'complainant_email' => 'qa@seabreeze-pp.example',
+          'subject' => 'Report reached us five days after the inspection', 'description' => 'Our despatch waited for the report (example).',
+          'received_on' => date('Y-m-d', strtotime(($months[2] ?? $hs) . ' +25 days')), 'received_by' => 'Meera Pillai', 'job_id' => $lateJob ?: null,
+          'inspector_id' => $imran ?: null, 'office_id' => $mum, 'validity' => 'VALID', 'validity_by' => 'Rohit Kulkarni',
+          'investigation' => 'The engineer went to two sites back to back with no time to write the report (example).',
+          'root_cause' => 'No report-writing time planned between visits (example).', 'outcome' => 'UPHELD',
+          'decision_note' => 'Upheld. Report time is now planned into every schedule (example).', 'decided_by' => 'Rohit Kulkarni',
+          'status' => 'CLOSED', 'closed_on' => date('Y-m-d', strtotime(($months[2] ?? $hs) . ' +35 days')), 'closed_by' => 'Rohit Kulkarni']);
+    $cmp(['ref' => 'DEMO-CMP-002', 'channel' => 'PHONE', 'partner_id' => $C2, 'complainant_name' => 'Kiran Desai', 'complainant_email' => 'purchase@gulmohar-chem.example',
+          'subject' => 'Engineer reached the works two hours late', 'description' => 'The vendor\'s team waited for the start of the test (example).',
+          'received_on' => tp_d(-3), 'received_by' => DEMO_BY, 'office_id' => $ahm, 'validity' => 'PENDING', 'outcome' => 'PENDING', 'status' => 'OPEN']);
+    $out['concerns'] = 2;
+
+    // ---- 5. Engineers' expense claims of the last three months: approved and paid -----------
+    foreach ([$ravi, $vikram, $imran] as $who) foreach (array_slice($months, -3) as $mFirst) {
+        if (!$who) continue;
+        [$vid, , $reused] = tp_c_voucher($who, date('Y-m-d', strtotime($mFirst . ' +10 days')), 'PAID', 0);
+        if (!$vid || $reused || !function_exists('exp_insert_line')) continue;
+        $code = (string) (ops_val("SELECT code FROM expense_heads WHERE active=1 ORDER BY sort_order, id LIMIT 1") ?: '');
+        if ($code !== '') {
+            $line = exp_insert_line(['id' => $vid], ['date' => date('Y-m-d', strtotime($mFirst . ' +10 days')), 'code' => $code,
+                'amount' => 1450 + 10 * ($who % 7), 'note' => 'Travel and meals for the month\'s visits (example)', 'source' => 'MANUAL']);
+            if ($line) tp_track('voucher_entries', $line);
+        }
+        if (function_exists('exp_recalc_total')) exp_recalc_total($vid);
+        try { db()->prepare("UPDATE vouchers SET status='PAID', paid_at=?, paid_by='Kavita Joshi' WHERE id=?")->execute([date('Y-m-d', strtotime($mFirst . ' +1 month +5 days')) . 'T12:00:00', $vid]); }
+        catch (Throwable $e) { db()->prepare("UPDATE vouchers SET status='PAID' WHERE id=?")->execute([$vid]); }
+    }
+
+    // ---- 5b. Everyone's confidentiality undertaking, signed when the year began ---------------
+    if (function_exists('conf_migrate')) try { conf_migrate(); } catch (Throwable $e) {}
+    foreach (DEMO_PEOPLE as $p) {
+        $pid = demo_ins($p[0]);
+        if ($pid && !ops_val("SELECT id FROM confidentiality_undertakings WHERE person_kind='INSPECTOR' AND person_id=?", [$pid]))
+            tp_insert('confidentiality_undertakings', ['person_kind' => 'INSPECTOR', 'person_id' => $pid, 'person_name' => $p[2] . ' ' . $p[3],
+                'kind' => 'EMPLOYEE', 'wording_ref' => 'Confidentiality & impartiality undertaking (example)',
+                'signed_on' => date('Y-m-d', strtotime($hs . ' -10 days')), 'valid_to' => '', 'note' => $note,
+                'recorded_by' => 'Anand Mehta', 'created_at' => date('c')]);
+    }
+
+    // ---- 6. Today: Mumbai's own job, and the call Mumbai sends to Ahmedabad ------------------
+    $baseM = ['client_id' => $CM, 'office_id' => $mum, 'contract_number' => 'DEMO-CT-003', 'quotation_id' => $q3 ?: null, 'billing_address_id' => $bill($CM),
+              'created_by' => 'Meera Pillai', 'notes' => $note, 'billable_basis' => 'MANDAY', 'billable_rate' => 14000, 'billable_qty' => 1, 'billable_value' => 14000];
+    $c202 = tp_call('DEMO-C-202', $baseM + ['vendor_id' => $VM, 'site_address_id' => $site($VM), 'date' => tp_d(0), 'call_received_date' => tp_d(-2),
+        'supply_po_ref' => 'SPP-PO-7781', 'offered_scope' => 'Forged flanges, 40 nos — dimensional and hardness check (example)']);
+    tp_job('DEMO-J-202', $c202, ['inspector_id' => $imran ?: null, 'date' => tp_d(0), 'invoice_value' => 14000, 'created_by' => 'Meera Pillai']);
+    $need = tp_c_workdays_from(tp_d(3), 1, $ahm)[0] ?? tp_d(3);
+    tp_call('DEMO-C-201', $baseM + demo_credit_agreed(1, date('c', strtotime('-1 day'))) + [
+        'executing_office_id' => $ahm, 'vendor_id' => $V, 'site_address_id' => $site($V), 'product_item_id' => $x['tube'] ?: null,
+        'date' => $need, 'call_received_date' => tp_d(-1), 'forwarded_at' => date('c', strtotime('-1 day')), 'status' => 'OPEN',
+        'client_call_ref' => 'SPP/IC/0098', 'supply_po_ref' => 'SPP-PO-7790',
+        'offered_scope' => 'Seamless tubes for the Mumbai project, 50 nos — made in Ahmedabad, inspected there (example)']);
+    $out['cross_office'] = 'DEMO-C-201';
+
+    // ---- 7. The engineer changed midway: Ravi is on leave, so Neha moves DEMO-J-104 to Vikram -
+    $on = tp_c_workdays_from(tp_d(2), 1, $ahm)[0] ?? tp_d(2);
+    $c104 = tp_call('DEMO-C-104', ['client_id' => $C, 'office_id' => $ahm, 'contract_number' => 'DEMO-CT-001', 'quotation_id' => $x['q'] ?: null,
+        'billing_address_id' => $bill($C), 'created_by' => DEMO_BY, 'notes' => $note, 'vendor_id' => $V2, 'site_address_id' => $site($V2),
+        'product_item_id' => $x['vessel'] ?: null, 'date' => $on, 'call_received_date' => tp_d(-3), 'client_call_ref' => 'SEPL/IC/0426',
+        'supply_po_ref' => 'SEPL-PO-2311', 'offered_scope' => 'Pressure vessel, 8 m³ — internal visual and hydro-test (example)',
+        'billable_basis' => 'MANDAY', 'billable_rate' => 12000, 'billable_qty' => 1, 'billable_value' => 12000]);
+    $j104 = tp_job('DEMO-J-104', $c104, ['inspector_id' => $ravi ?: null, 'date' => $on, 'invoice_value' => 12000, 'created_by' => DEMO_BY]);
+    if ($ravi && $vikram && function_exists('tosrm_reassign')) {
+        if (!ops_val("SELECT id FROM inspector_day_status WHERE inspector_id=? AND day=?", [$ravi, $on]))
+            tp_insert('inspector_day_status', ['inspector_id' => $ravi, 'day' => $on, 'status' => 'LEAVE', 'note' => 'Family function (example)',
+                'set_by' => 'Ravi Patel', 'created_at' => date('c', strtotime('-1 day'))]);
+        //  The app's own "Change engineer" (lib/depchange.php): the job, its visit day and the
+        //  history all move to Vikram; Ravi stays on record as the one first allocated.
+        $job = ops_one("SELECT * FROM jobs WHERE id=?", [$j104]);
+        if ($job && (int) $job['inspector_id'] === $ravi && function_exists('dc_change_engineer')) {
+            $e = dc_change_engineer($job, $on, $on, $vikram, 'LEAVE', 'family function (example)');
+            if ($e === '') {
+                $at = date('c', strtotime('yesterday 16:40'));
+                db()->prepare("UPDATE assignment_events SET actor=?, at=? WHERE job_id=? AND kind='REASSIGN'")->execute([DEMO_BY, $at, $j104]);
+                try { db()->prepare("UPDATE dep_changes SET by_name=?, at=? WHERE job_id=? AND kind='CHANGE_ENG'")->execute([DEMO_BY, $at, $j104]); } catch (Throwable $ex) {}
+            }
+            else $warn[] = 'DEMO-J-104: ' . $e;
+        }
+    }
+    $out['changed_engineer'] = 'DEMO-J-104';
+    if ($warn) $out['warnings'] = array_values(array_unique($warn));
     return $out;
 }
 
@@ -302,16 +630,47 @@ function demo_site_prepare($pw, $pw2) {
     [, $made] = demo_with_own_ledger(fn() => demo_masters($pw));
     demo_tidy($made);
     setting_set(DEMO_PREP_AT, date('c'));
-    $snap = backup_payload('demo_start');
-    if (isset($snap['error'])) return ['err' => $snap['error']];
-    $json = json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if ($json === false || @file_put_contents($file, function_exists('gzencode') ? gzencode($json, 6) : $json) === false)
-        return ['err' => 'The demo start point could not be saved. The people are made; press Prepare demo again.'];
-    @chmod($file, 0640);
+    if (($e = demo_save_start($file)) !== '') return ['err' => $e . ' The people are made; press Prepare demo again.'];
     [$story, $made] = demo_with_own_ledger('demo_story');
     demo_tidy($made);
     demo_audit('Demo site prepared');
     return ['ok' => true, 'people' => $people, 'story' => $story];
+}
+
+/** Save the demo's start point (everything before today's story). '' when saved. */
+function demo_save_start($file) {
+    $snap = backup_payload('demo_start');
+    if (isset($snap['error'])) return (string) $snap['error'];
+    $json = json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false || @file_put_contents($file, function_exists('gzencode') ? gzencode($json, 6) : $json) === false)
+        return 'The demo start point could not be saved.';
+    @chmod($file, 0640);
+    return '';
+}
+
+/** A demo prepared by an older version has fewer people and names (2026.11.54 added the
+ *  Mumbai branch: Rohit, Meera, Imran and three companies). Add what is missing — once —
+ *  and save the start point again, so nobody has to prepare the demo afresh after an
+ *  update. The new logins get the same password as the others (copied from Neha's). */
+function demo_start_top_up($file) {
+    $missing = array_values(array_filter(DEMO_PEOPLE, fn($p) => !ops_val("SELECT id FROM users WHERE LOWER(username)=?", [strtolower($p[0])])));
+    $needNames = !ops_val("SELECT id FROM business_partners WHERE legal_name=?", [DEMO_CLIENT_MUM]);
+    if (!$missing && !$needNames) return '';
+    if ($missing) {
+        $hash = (string) (ops_val("SELECT password_hash FROM users WHERE LOWER(username)='neha'") ?: '');
+        if ($hash === '') return 'The demo\'s own logins were not found — press Prepare demo on a fresh database.';
+        $tmp = 'Up#' . bin2hex(random_bytes(6)) . 'aZ9';             // replaced at once by the shared password
+        $r = tp_people_make(DEMO_PEOPLE, $tmp, $tmp, DEMO_MAIL, 'demo site update');
+        if (!empty($r['err'])) return (string) $r['err'];
+        foreach ($missing as $p) {
+            db()->prepare("UPDATE users SET password_hash=? WHERE LOWER(username)=?")->execute([$hash, strtolower($p[0])]);
+            if (isset(DEMO_TEAM_ROLES[$p[0]]))
+                db()->prepare("UPDATE inspectors SET team_role=? WHERE id=(SELECT inspector_id FROM users WHERE LOWER(username)=?)")->execute([DEMO_TEAM_ROLES[$p[0]], $p[0]]);
+        }
+    }
+    [, $made] = demo_with_own_ledger('demo_masters_more');
+    demo_tidy($made);
+    return demo_save_start($file);
 }
 
 /** Reset demo — after each showing. */
@@ -346,6 +705,7 @@ function demo_site_reset() {
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); return ['err' => 'Reset stopped part-way: ' . $e->getMessage()]; }
     if (function_exists('db_epoch_bump')) try { db_epoch_bump(); } catch (Throwable $e) {}
+    if (($e = demo_start_top_up($file)) !== '') return ['err' => 'The demo could not be brought up to date: ' . $e];
     [$story, $made] = demo_with_own_ledger('demo_story');
     if (!empty($story['error'])) return ['err' => $story['error']];
     demo_tidy($made);

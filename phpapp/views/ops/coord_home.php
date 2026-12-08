@@ -80,7 +80,7 @@ $pipeline = function () use ($d, $cP) {
     return $h . '</div></div>';
 };
 $pendingTbl = function ($max = 5) use ($d, $prio, $cP) {
-    $h = '<div class="cd-card"><div class="cd-hd"><h3>Waiting for an ' . e(Tl('engineer')) . ' &amp; date</h3><a href="/calls?f=no_engineer">View all →</a></div>';
+    $h = '<div class="cd-card"><div class="cd-hd"><h3>Waiting for ' . e(Tla('engineer')) . ' &amp; date</h3><a href="/calls?f=no_engineer">View all →</a></div>';
     if (!$d['pending']) return $h . '<p class="muted cd-empty">Nothing waiting — every ' . e(Tl('call')) . ' has someone on it.</p></div>';
     $h .= '<div class="cd-tw"><table class="cd-tbl"><thead><tr><th>Priority</th><th>' . e(T('call')) . ' · PO</th><th>Client</th><th>Needed by</th><th></th></tr></thead><tbody>';
     foreach (array_slice($d['pending'], 0, $max) as $r) {

@@ -159,6 +159,19 @@ try {
     t_ok(!isset($ins['raw']['billed']) && !isset($ins['raw']['booked_value']), 'the inspector board carries no money figure');
     ob_start(); connect_kpi_render($ins); $ihtml = ob_get_clean();
     t_ok(strpos($ihtml, e(opk_label('jobs_overdue'))) !== false, 'the rendered inspector board shows the Jobs overdue tile (Stage 1 B1 name)');
+
+    // Staff board with no marketplace ratings falls back to the engineers' own ratings (found 8 Dec 2026:
+    // it read the stars from the wrong place, so the tile always said "no ratings yet").
+    if (function_exists('rating_all')) {
+        db()->exec("DELETE FROM cx_ratings");                  // inside this test's transaction — rolled back
+        $sum = 0; $n = 0;
+        foreach (rating_all() as $r) if (($r['r']['stars'] ?? null) !== null && (int)($r['r']['done'] ?? 0) > 0) { $sum += (float)$r['r']['stars']; $n++; }
+        $sf = connect_kpi_board(['audience' => 'staff']);
+        if ($n > 0) {
+            t_eq($sf['raw']['rating_avg'], round($sum / $n, 1), 'with no marketplace ratings, the staff Ratings tile shows the engineers\' own average');
+            t_eq($sf['raw']['rating_n'] ?? $n, $n, '… counting only engineers who did inspections');
+        } else t_ok($sf['raw']['rating_avg'] === null, 'with no ratings at all, the staff Ratings tile says none yet');
+    }
 } finally {
     if ($own && db()->inTransaction()) db()->rollBack();
 }

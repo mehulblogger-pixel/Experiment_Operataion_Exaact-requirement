@@ -657,10 +657,18 @@ if (function_exists('app_is_demo_copy') && app_is_demo_copy() && is_master() && 
   $dm = demo_site_status(); ?>
 <div class="panel settings-card demo-panel" id="demo">
   <h3 class="tab-sub" style="margin-top:0;">Demo for clients</h3>
+  <?php if (!empty($dm['others'])): ?>
+    <p role="status" style="margin:0 0 10px;background:var(--warn-soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px">⚠ This site holds <?= (int) $dm['others'] ?> client / vendor
+      name<?= (int) $dm['others'] === 1 ? '' : 's' ?> that are not the demo's own. A visiting client could see them. The demo site
+      should start from an empty database of its own — never a copy of the live site or the test copy
+      (<code>docs/go-live-guide.md</code>, "The demo site"). Nothing is deleted by this message.</p>
+  <?php endif; ?>
   <?php if (!$dm['prepared']): ?>
-    <p class="sub" style="margin:0 0 6px">Makes a tidy example company to show a client: 8 example people, the client
-      <b>Sunrise EPC Projects</b> with its portal login, two manufacturers, and today's work — one call to allocate,
-      one engineer on site today, one report already issued, a long-term site posting, a client request and a voucher.</p>
+    <p class="sub" style="margin:0 0 6px">Makes a tidy example company to show a client: <?= count(DEMO_PEOPLE) ?> example people in
+      Ahmedabad and Mumbai, the client <b>Sunrise EPC Projects</b> with its portal login, and today's work — one call to
+      allocate, one engineer on site today, one report already issued, a long-term site posting, a client request, a
+      voucher, a call Mumbai sends to Ahmedabad and an engineer changed because of leave. It also fills the months
+      since the year began with finished jobs, invoices, payments and quotations, so the dashboards are full.</p>
     <ol class="demo-steps">
       <li>First set your company name and logo (Settings above) — they stay through every reset.</li>
       <li>Choose one password for all the demo logins (you type it in the demo; never use a real password).</li>

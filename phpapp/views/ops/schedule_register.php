@@ -28,7 +28,7 @@
   sxw_kpi('info', 'file', 'calls', 'Open ' . Tlp('call'), (string)(int)($openCalls ?? 0), 'in your ' . Tlp('office'), '/calls');
   sxw_kpi('ok', 'brief', 'book', TP('job') . ' booked', (string)count($book), fdate($from) . ' – ' . fdate($to), '');
   sxw_kpi('info', 'users', 'days', Tl('engineer') . '-days booked', rc_fmt_days($days), 'in the period', '');
-  sxw_kpi('warn', 'cal', 'wait', 'Waiting for an ' . Tl('engineer'), (string)(int)($waiting ?? 0), Tlp('call') . ' with nobody on them', '/calls?f=no_engineer');
+  sxw_kpi('warn', 'cal', 'wait', 'Waiting for ' . Tla('engineer'), (string)(int)($waiting ?? 0), Tlp('call') . ' with nobody on them', '/calls?f=no_engineer');
 ?>
 </div>
 
