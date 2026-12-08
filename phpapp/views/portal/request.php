@@ -87,7 +87,7 @@
     <label style="<?= $lab ?>;margin-top:0" for="nv_name"><?= e(T('vendor')) ?> name *</label>
     <input class="form-control" id="nv_name" name="nv_name" maxlength="200" value="<?= e((string)($p['nv_name'] ?? '')) ?>" placeholder="e.g. Shreeram Fabricators Pvt Ltd">
     <label style="<?= $lab ?>" for="nv_gstin">GSTIN <span style="font-weight:400">(optional)</span></label>
-    <input class="form-control" id="nv_gstin" name="nv_gstin" maxlength="20" value="<?= e((string)($p['nv_gstin'] ?? '')) ?>" placeholder="15 characters, e.g. 24AAACS1234F1Z5" oninput="var p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p,p)">
+    <input class="form-control" id="nv_gstin" name="nv_gstin" maxlength="20" value="<?= e((string)($p['nv_gstin'] ?? '')) ?>" placeholder="15 characters, e.g. <?= e(defined('GSTIN_EXAMPLE') ? GSTIN_EXAMPLE : '') ?>" oninput="var p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p,p)">
     <div class="pnv-addr" style="display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:6px">
       <?php //  After a refused send the boxes keep what was typed — the city comes back from its list pick. ?>
       <?= function_exists('addr_fields_html') ? addr_fields_html($p ? array_merge($p, function_exists('addr_from_post') ? addr_from_post($p) : []) : [], 'nv') : '' ?>
