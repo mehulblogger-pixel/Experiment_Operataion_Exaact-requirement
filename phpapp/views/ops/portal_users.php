@@ -182,7 +182,7 @@
   </div>
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="dt">
-    <thead><tr><th>Asked</th><th>Client</th><th>What for</th><th>Where</th><th>Wanted by</th>
+    <thead><tr><th>Asked</th><th>Client</th><th>What for</th><th style="min-width:240px">Where</th><th>Wanted by</th>
       <th>State</th><th style="min-width:280px">Answer them</th></tr></thead>
     <tbody>
     <?php foreach ($requests as $r): ?>

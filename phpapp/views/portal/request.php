@@ -87,9 +87,10 @@
     <label style="<?= $lab ?>;margin-top:0" for="nv_name"><?= e(T('vendor')) ?> name *</label>
     <input class="form-control" id="nv_name" name="nv_name" maxlength="200" value="<?= e((string)($p['nv_name'] ?? '')) ?>" placeholder="e.g. Shreeram Fabricators Pvt Ltd">
     <label style="<?= $lab ?>" for="nv_gstin">GSTIN <span style="font-weight:400">(optional)</span></label>
-    <input class="form-control" id="nv_gstin" name="nv_gstin" maxlength="20" value="<?= e((string)($p['nv_gstin'] ?? '')) ?>" placeholder="15 characters, e.g. 24AAACS1234F1Z5" style="text-transform:uppercase">
+    <input class="form-control" id="nv_gstin" name="nv_gstin" maxlength="20" value="<?= e((string)($p['nv_gstin'] ?? '')) ?>" placeholder="15 characters, e.g. 24AAACS1234F1Z5" oninput="var p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p,p)">
     <div class="pnv-addr" style="display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:6px">
-      <?= function_exists('addr_fields_html') ? addr_fields_html($p, 'nv') : '' ?>
+      <?php //  After a refused send the boxes keep what was typed — the city comes back from its list pick. ?>
+      <?= function_exists('addr_fields_html') ? addr_fields_html($p ? array_merge($p, function_exists('addr_from_post') ? addr_from_post($p) : []) : [], 'nv') : '' ?>
     </div>
     <div style="display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
       <div><label style="<?= $lab ?>" for="nv_contact">Person to speak to *</label>
@@ -162,11 +163,35 @@
       tx.textContent = ' Location noted (within about ' + Math.round(p.coords.accuracy) + ' m).';
     }, function () { tx.textContent = ' No location (refused or unavailable) — you can paste a map link instead.'; }, { enableHighAccuracy: true, timeout: 15000 });
   });
-  // The files chosen, by name and size, before sending.
-  var docs = document.getElementById('rdocs'), dl = document.getElementById('rdocs_list');
+  // The files chosen, by name and size, before sending. Photos are made smaller HERE, in the
+  // browser, before they travel (owner, 8 Dec 2026: "compressed and uploaded") — so a 5 MB phone
+  // photo is sent as a few hundred KB and fits the hosting's upload limit. Anything the browser
+  // cannot redraw (HEIC on most phones, PDF, Word …) is sent as it is; the server checks it again.
+  var docs = document.getElementById('rdocs'), dl = document.getElementById('rdocs_list'), busy = false;
+  var size = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+  function shrink(f) {
+    return new Promise(function (ok) {
+      if (!/^image\/(jpeg|png|webp)$/i.test(f.type) || f.size < 400 * 1024 || !window.createImageBitmap) return ok(f);
+      createImageBitmap(f).then(function (bm) {
+        var max = 2400, k = Math.min(1, max / Math.max(bm.width, bm.height));
+        var c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+        c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          if (!b || b.size >= f.size) return ok(f);
+          ok(new File([b], f.name.replace(/\.(png|webp)$/i, '.jpg'), { type: 'image/jpeg', lastModified: Date.now() }));
+        }, 'image/jpeg', 0.82);
+      }).catch(function () { ok(f); });
+    });
+  }
   if (docs && dl) docs.addEventListener('change', function () {
-    var t = []; Array.prototype.forEach.call(docs.files, function (f) { t.push(f.name + ' (' + (f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') + ')'); });
-    dl.textContent = t.length ? t.length + ' chosen: ' + t.join(' · ') : '';
+    if (busy) return;
+    var orig = Array.prototype.slice.call(docs.files);
+    dl.textContent = orig.length ? 'Preparing ' + orig.length + ' file(s)…' : '';
+    Promise.all(orig.map(shrink)).then(function (out) {
+      try { if (window.DataTransfer) { var dt = new DataTransfer(); out.forEach(function (f) { dt.items.add(f); }); busy = true; docs.files = dt.files; busy = false; } } catch (e) { out = orig; }
+      var t = out.map(function (f, i) { return f.name + ' (' + size(f.size) + (f.size < orig[i].size ? ', made smaller from ' + size(orig[i].size) : '') + ')'; });
+      dl.textContent = t.length ? t.length + ' chosen: ' + t.join(' · ') : '';
+    });
   });
 })();
 </script>

@@ -266,6 +266,9 @@ $BASELINE = [
     // first refuses without the Sales licence, and for tiles in the Sales area, which is licence-gated
     // (ops_area_licence_ok) — Category B. A new screen, so there is no "before" to differ from.
     'sv_can_log', 'sv_can_open', 'sv_can_see_all',
+    // Owner, 8 Dec 2026 (client portal new vendor). preq_staff_can_add_vendor() is partner_can_add() —
+    // the Directory → New door, already Category B above — asked on the portal request screen.
+    'preq_staff_can_add_vendor',
 ];
 $unclassified = array_values(array_diff($open, $BASELINE));
 t_ok(!$unclassified,
