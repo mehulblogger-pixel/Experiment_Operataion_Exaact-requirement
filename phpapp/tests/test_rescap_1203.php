@@ -203,7 +203,7 @@ try {
     //  only ever picks from the list the picker already built, and the form says so.
     $offered = array_map(fn($i) => (int) $i['id'], $fv['inspectors'] ?? []);
     t_ok(in_array($A, $offered, true) && !in_array($X, $offered, true) && strpos($src('views/ops/job_form.php'), 'is not offered for this') !== false
-      && strpos($src('views/ops/job_form.php'), "foreach ((\$inspectors ?? []) as \$pi) if ((int)\$pi['id'] === \$preInsp)") !== false,
+      && strpos($src('views/ops/job_form.php'), "foreach ((\$inspectors ?? []) as \$pi) if ((int)\$pi['id'] === \$preInsp && empty(\$pi['nosite']))") !== false,
          '6 · someone the picker does not offer (another office) is not forced in — the form says so');
     $_GET = []; $_REQUEST = [];
     $ops = $src('lib/ops.php');

@@ -2001,6 +2001,26 @@ function team_role_backfill_by_role() {
 }
 function team_role_valid($v) { $v = strtoupper(trim((string)$v)); return isset(TEAM_ROLES[$v]) ? $v : ''; }
 function team_role_deputable($v) { return strtoupper(trim((string)$v)) !== 'NOSITE'; }
+//  Owner, 8 Dec 2026: ONE name and ONE wording for this setting on Add user, Edit user and the
+//  team record ("Which team — sets where they sit for site work"), and the same four groups as
+//  buttons on the allocation form. Words only; the stored codes and every rule are unchanged.
+const TEAM_ROLE_LABEL = 'Which team';
+const TEAM_ROLE_HINT  = 'sets where they sit for site work';
+function team_role_choices() {
+    return ['FIELD'  => 'Field ' . (function_exists('Tl') ? Tl('engineer') : 'engineer') . ' — goes to site',
+            'COORD'  => 'Coordinator / office-based — can be sent to site',
+            'OFFICE' => 'Back office — can be sent to site',
+            'NOSITE' => 'Back office — never sent to site'];
+}
+function team_role_alloc_note() {
+    return 'On the allocation form field ' . (function_exists('Tlp') ? Tlp('engineer') : 'engineers') . ' are listed first and the other groups are one tap away; '
+         . '"never sent to site" people are shown greyed and cannot be picked.';
+}
+//  The short group names on the allocation form's buttons.
+function team_role_groups() {
+    return ['FIELD' => 'Field ' . (function_exists('Tlp') ? Tlp('engineer') : 'engineers'), 'COORD' => 'Coordinator / office',
+            'OFFICE' => 'Back office', 'NOSITE' => 'Never sent to site'];
+}
 function team_role_short($v) { return ['FIELD' => 'Field', 'COORD' => 'Coordinator', 'OFFICE' => 'Back office', 'NOSITE' => 'Back office (never on site)'][strtoupper((string)$v)] ?? 'Field'; }
 function inspectors_list($activeOnly = true) {
     // Field inspectors first (they go to site), then coordinators, then office
@@ -11162,10 +11182,15 @@ function call_job_form_vars($job, $call) {
         }
     }
     $inspectors = inspectors_list();
-    //  AL-10 (b): a person marked "never sent to site" is not offered (the one already on
-    //  this deputation stays visible, so the form never hides who it is).
+    //  AL-10 (b): a person marked "never sent to site" cannot be allocated. Owner, 8 Dec 2026: they
+    //  are now LISTED under their own "Never sent to site" button, greyed and not pickable (marked
+    //  `nosite`), so the coordinator can see why somebody is missing. The save still refuses them.
+    //  The one already on this deputation stays an ordinary choice, so the form never hides who it is.
     $curIns = (int)($job['inspector_id'] ?? 0);
-    $inspectors = array_values(array_filter($inspectors, fn($i) => team_role_deputable($i['team_role'] ?? 'FIELD') || (int)$i['id'] === $curIns));
+    $inspectors = array_map(function ($i) use ($curIns) {
+        $i['nosite'] = !team_role_deputable($i['team_role'] ?? 'FIELD') && (int)$i['id'] !== $curIns;
+        return $i;
+    }, $inspectors);
     //  Owner, 2 Dec 2026: the carrying-out office's own engineers only; another office's
     //  engineers come only with the admin-given right, marked with their office.
     $execOff = job_exec_office_for($job, $call, $_POST['executing_office_id'] ?? null);

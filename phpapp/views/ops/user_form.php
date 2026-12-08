@@ -169,28 +169,26 @@
           // site). A company without Operations does no site work, so the choice is
           // hidden and the person is simply recorded as office-based. ?>
     <?php if (!function_exists('licence_enabled') || licence_enabled('operations')): ?>
-    <div class="ff" id="u_team_role" style="<?= $curLink ? 'display:none' : '' ?>"><label>Which team <span class="muted">— sets where they sit for site work</span></label>
-      <select class="form-control" name="team_member_role">
-        <option value="">Decide from their role — Inspector: goes to site · Coordinator / Asst. Manager: office-based, can be deputed · others: never sent to site</option>
-        <option value="FIELD">Field <?= e(Tl('engineer')) ?> — goes to site (top of the allocate list)</option>
-        <option value="COORD">Coordinator / office-based — can still be deputed, listed below field <?= e(Tlp('engineer')) ?></option>
-        <option value="OFFICE">Back office — can still be deputed, listed last</option>
-        <option value="NOSITE">Back office — never sent to site (not on the allocate list)</option>
-      </select></div>
+    <div class="ff" id="u_team_role" style="<?= $curLink ? 'display:none' : '' ?>"><label for="u_tmr"><?= e(TEAM_ROLE_LABEL) ?> <span class="muted">— <?= e(TEAM_ROLE_HINT) ?></span></label>
+      <select class="form-control" name="team_member_role" id="u_tmr">
+        <option value="">Decide from their role — Inspector: goes to site · Coordinator / Asst. Manager: office-based, can be sent to site · others: never sent to site</option>
+        <?php foreach (team_role_choices() as $k => $v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?>
+      </select>
+      <small class="muted"><?= e(team_role_alloc_note()) ?></small></div>
     <?php //  Owner, 8 Dec 2026 (N-31: "unable to find the setting to turn on the person can be deputed at
           //  site"). For a login ALREADY linked to a team member, the same choice is shown here; it
           //  changes that team member's person type (those who may edit Masters), else it is shown
           //  with a link to the team record. ?>
     <?php if ($curLink && ($tm = ops_one("SELECT id, name, team_role FROM inspectors WHERE id=?", [$curLink]))):
           $tmEdit = is_master() || can('mod.masters.edit'); $tmCur = strtoupper((string)($tm['team_role'] ?: 'FIELD')); ?>
-    <div class="ff" id="u_team_role_linked"><label for="u_trl">Can go to site? <span class="muted">— <?= e($tm['name']) ?>'s person type</span></label>
+    <div class="ff" id="u_team_role_linked"><label for="u_trl"><?= e(TEAM_ROLE_LABEL) ?> <span class="muted">— <?= e(TEAM_ROLE_HINT) ?> (<?= e($tm['name']) ?>)</span></label>
       <?php if ($tmEdit): ?>
       <select class="form-control" name="linked_team_role" id="u_trl">
-        <?php foreach (TEAM_ROLES as $k => $v): ?><option value="<?= e($k) ?>"<?= $tmCur === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
+        <?php foreach (team_role_choices() as $k => $v): ?><option value="<?= e($k) ?>"<?= $tmCur === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?>
       </select>
-      <small class="muted">"Field" or "can be deputed" puts them on the allocation list; their My jobs and "Your today's work" appear while they have site work.</small>
+      <small class="muted"><?= e(team_role_alloc_note()) ?> Their My jobs and "Your today's work" appear while they have site work.</small>
       <?php else: ?>
-      <div><b><?= e(TEAM_ROLES[$tmCur] ?? $tmCur) ?></b> · <a href="/m/inspectors/edit?id=<?= (int)$tm['id'] ?>">change on the team record</a></div>
+      <div><b><?= e(team_role_choices()[$tmCur] ?? $tmCur) ?></b> · <a href="/m/inspectors/edit?id=<?= (int)$tm['id'] ?>">change on the team record</a></div>
       <?php endif; ?>
     </div>
     <?php endif; ?>

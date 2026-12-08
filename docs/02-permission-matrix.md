@@ -172,10 +172,19 @@ overrides and the Settings→Roles editor can change any of this at runtime.
 >   that screen ticked (Anand for the quality and profit screens, Neha for holds and repeats, Pooja for
 >   the refused enquiry). No tick is added; no new status, transition or permission.
 
+> **Owner, 8 Dec 2026 — "Which team" (2026.11.56). No new permission; no rule changed.**
+> - One name, **"Which team — sets where they sit for site work"**, and one wording of the four kinds (`team_role_choices()`)
+>   on Add user, Edit user and the team record. Who may change it is unchanged (Edit user: Master Admin or `mod.masters.edit`;
+>   team record: its existing door).
+> - The allocation form lists people by those four groups, as buttons (several at once; Field on at the start). A person
+>   marked **Back office — never sent to site** is now *shown*, greyed and not pickable; the save still refuses them
+>   (AL-10 b unchanged). The list still shows only the carrying-out office's people unless "other offices" is ticked.
+
 > **Owner, 8 Dec 2026 — results of 2026.11.50. No new permission.**
 > (1) **Copy this inspection call** — only the office holding the contract (`call_edit_scope_allows()`); the executing
 > office of another office's contract sees the call but no Copy button, and the address refuses it (answer: "contracting
-> office only"). (2) **"Can go to site?"** — on the user screen for a login already linked to a team member: changes that
+> office only"). (2) **"Can go to site?"** (renamed **"Which team — sets where they sit for site work"** on 8 Dec 2026, the
+> same name and four wordings as Add user and the team record; who may change it is unchanged) — on the user screen for a login already linked to a team member: changes that
 > person's type for those who hold **Masters: edit** (`mod.masters.edit`, where the team record lives); everyone else sees
 > it with a link to the team record. (3) **A product the client typed** on a portal request is added to *Product to inspect*
 > in one click by those who raise calls (`ops.call.create`) — the same people who add a product from the call form's

@@ -83,9 +83,9 @@
     <?php // Where this person sits for deputation. A FIELD inspector goes to site
           // and is ranked to the top of every allocate list; a coordinator or
           // office person can still be deputed but sits below the field inspectors. ?>
-    <div class="ff"><label>Team <span class="muted">— where they sit for site work</span></label>
-      <select class="form-control" name="team_role">
-        <?php foreach (['FIELD'=>'Field '.Tl('engineer').' — goes to site (top of the allocate list)','COORD'=>'Coordinator / office-based — deputable, listed below field '.Tlp('engineer'),'OFFICE'=>'Back office — deputable, listed last','NOSITE'=>'Back office — never sent to site (not on the allocate list)'] as $k=>$v): ?>
+    <div class="ff"><label for="i_team_role"><?= e(TEAM_ROLE_LABEL) ?> <span class="muted">— <?= e(TEAM_ROLE_HINT) ?></span></label>
+      <select class="form-control" name="team_role" id="i_team_role">
+        <?php foreach (team_role_choices() as $k=>$v): ?>
           <option value="<?= $k ?>" <?= ((string)($ins['team_role'] ?? 'FIELD')===$k)?'selected':'' ?>><?= e($v) ?></option>
         <?php endforeach; ?>
       </select>
@@ -95,7 +95,8 @@
       <small class="muted" style="display:block;margin-top:4px">Everyone here is
         <?= e(function_exists('Tl') ? Tl('workforce') : 'workforce') ?>. Choosing
         <b>Field</b> is what also makes somebody an
-        <?= e(function_exists('Tl') ? Tl('inspector') : 'inspector') ?> — the ones who can be sent to site.</small></div>
+        <?= e(function_exists('Tl') ? Tl('inspector') : 'inspector') ?> — the ones who can be sent to site.
+        <?= e(team_role_alloc_note()) ?></small></div>
     <div class="ff"><label>Trade / discipline</label>
       <select class="form-control searchable" id="trade_sel" name="trade_id"><option value="">—</option>
         <?php foreach ($trades as $t): ?><option value="<?= (int)$t['id'] ?>" <?= (string)$curTrade===(string)$t['id']?'selected':'' ?>><?= e($t['label']) ?></option><?php endforeach; ?>

@@ -337,7 +337,7 @@ function fd_forms_rest() {
                 'designation'         => $F('Designation', 'dropdown', 'Their role'),
                 'staff_kind'          => $F($TH('engineer') . ' type', 'dropdown', 'Their role'),
                 'agency_id'           => $F('Engaged via agency', 'dropdown', 'Their role'),
-                'team_role'           => $F('Team', 'dropdown', 'Their role', true),
+                'team_role'           => $F('Which team', 'dropdown', 'Their role', true),
                 'trade_id'            => $F('Trade / discipline', 'dropdown', 'Their role'),
                 'status'              => $F('Status', 'dropdown', 'Their role', true),
                 'home_office_id'      => $F('Posted ' . $Tl('office'), 'dropdown', 'Where they sit'),

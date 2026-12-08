@@ -87,7 +87,7 @@ try {
 $lkv = (string) file_get_contents($root . '/views/ops/lookup_values.php');
 t_ok(strpos($lkv, 'id="ptm"') !== false && strpos($lkv, "=== 'product'") !== false, 'D · Masters → Product categories has the "usual discipline(s)" panel');
 $jf = (string) file_get_contents($root . '/views/ops/job_form.php');
-t_ok(strpos($jf, 'id="insp_show_all"') !== false && strpos($jf, "o.getAttribute('data-trade') === want") !== false, 'D · allocation lists only the engineers holding the discipline, with "Show everyone"');
+t_ok(strpos($jf, 'id="insp_show_all"') !== false && strpos($jf, "o.getAttribute('data-trade') === want") !== false, 'D · allocation lists only the engineers holding the discipline, with "Show other disciplines too"');
 t_ok(strpos($ops, "\$reqTrade = (int) \$pt[0];") !== false && strpos($ops, "'reqTradeFrom' => \$reqTradeFrom") !== false, 'D · a new deputation takes its discipline from the call\'s product');
 t_ok(strpos($jf, 'call_inspection_type_options($curInsp)') !== false, 'fix · the allocation form keeps an older call\'s type of inspection (as OK-08)');
 

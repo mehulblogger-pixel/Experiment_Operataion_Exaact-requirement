@@ -67,7 +67,7 @@
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    function items() { return list.querySelectorAll('.ss-item:not(.ss-none)'); }
+    function items() { return list.querySelectorAll('.ss-item:not(.ss-none):not(.ss-off)'); }
     function highlight(i) {
       var all = items();
       Array.prototype.forEach.call(all, function (el) { el.classList.remove('ss-on'); });
@@ -78,7 +78,12 @@
       Array.prototype.forEach.call(select.options, function (opt) {
         var label = opt.textContent.trim();
         if (f && label.toLowerCase().indexOf(f) === -1) return;
+        if (opt.hidden) return;                       // a list that hides an option does not offer it
         var it = document.createElement('div'); it.className = 'ss-item'; it.textContent = label || '—';
+        //  Owner, 8 Dec 2026: an option the screen shows but does not allow (disabled) is drawn
+        //  greyed and cannot be chosen — by mouse or keyboard — the way a native list behaves.
+        if (opt.disabled) { it.classList.add('ss-off'); it.setAttribute('aria-disabled', 'true');
+          it.addEventListener('mousedown', function (e) { e.preventDefault(); }); list.appendChild(it); n++; return; }
         if (opt.value === select.value) it.classList.add('ss-on');
         it.addEventListener('mousedown', function (e) { e.preventDefault(); pick(opt, label); });
         list.appendChild(it); n++;

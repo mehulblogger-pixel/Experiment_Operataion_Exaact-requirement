@@ -24,8 +24,11 @@ try {
     $pdo->prepare("INSERT INTO inspectors (name, status, team_role) VALUES (?, 'ACTIVE', 'FIELD')")->execute(["Field $tag"]); $a = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO inspectors (name, status, team_role) VALUES (?, 'ACTIVE', 'NOSITE')")->execute(["Desk $tag"]); $b = (int) $pdo->lastInsertId();
     $vars = call_job_form_vars(null, ['id' => 0, 'client_id' => 0, 'vendor_id' => 0]);
-    $ids = array_map(fn($i) => (int) $i['id'], $vars['inspectors'] ?? []);
-    t_ok(in_array($a, $ids, true) && !in_array($b, $ids, true), '1A · the allocation list offers the field engineer, never the "never sent to site" person');
+    //  Owner, 8 Dec 2026: the "never sent to site" person is now LISTED under their own button, greyed and not pickable.
+    $ids = array_map(fn($i) => (int) $i['id'], array_filter($vars['inspectors'] ?? [], fn($i) => empty($i['nosite'])));
+    $off = array_map(fn($i) => (int) $i['id'], array_filter($vars['inspectors'] ?? [], fn($i) => !empty($i['nosite'])));
+    t_ok(in_array($a, $ids, true) && !in_array($b, $ids, true) && in_array($b, $off, true),
+         '1A · the allocation list offers the field engineer; the "never sent to site" person is shown but cannot be picked');
     $sug = array_map(fn($s) => (int) $s['id'], inspector_suggestions(['id' => 0, 'client_id' => 0, 'vendor_id' => 0], []));
     t_ok(!in_array($b, $sug, true), '1A · … and never suggests them');
 } finally {
@@ -33,10 +36,11 @@ try {
 }
 $ops = $src('lib/ops.php');
 t_ok(strpos($ops, "!team_role_deputable((string)ops_val(\"SELECT COALESCE(team_role,'FIELD') FROM inspectors WHERE id=?\"") !== false, '1A · the server refuses a "never sent to site" person on a deputation');
-t_ok(strpos($src('views/ops/user_form.php'), '<option value="NOSITE">') !== false && strpos($src('views/ops/inspector_form.php'), "'NOSITE'=>") !== false,
+t_ok(isset(team_role_choices()['NOSITE']) && strpos($src('views/ops/user_form.php'), 'foreach (team_role_choices() as $k => $v)') !== false
+     && strpos($src('views/ops/inspector_form.php'), 'foreach (team_role_choices() as $k=>$v)') !== false,
      '1A · the choice is offered when a user / team member is created or edited');
-t_ok(strpos($src('views/ops/job_form.php'), "data-team=\"<?= e(\$i['team_role'] ?? 'FIELD') ?>\"") !== false && strpos($src('views/ops/job_form.php'), "office-based people who can be deputed") !== false,
-     '1A · field engineers listed first; office people who can be deputed come with "Show everyone"');
+t_ok(strpos($src('views/ops/job_form.php'), 'id="insp_teams"') !== false && strpos($src('views/ops/job_form.php'), "aria-pressed=\"<?= \$tk === 'FIELD' ? 'true' : 'false' ?>\"") !== false,
+     '1A · field engineers listed first; the other groups are buttons (owner, 8 Dec 2026)');
 
 // ---- 2 B ------------------------------------------------------------------------------
 t_ok(strpos($ops, "\$lateDates = array_values(array_filter(\$jdates, fn(\$d) => \$d < date('Y-m-d')));") !== false

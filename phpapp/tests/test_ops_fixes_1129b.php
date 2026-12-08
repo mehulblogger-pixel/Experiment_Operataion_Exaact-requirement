@@ -32,7 +32,8 @@ $js = $src('assets/js/app.js');
 t_ok(strpos($js, "select.addEventListener('change', function () { if (document.activeElement !== input) input.value = cur(); });") !== false,
      '2 · a searchable box shows whatever the screen picked (it no longer keeps the old name)');
 $jf = $src('views/ops/job_form.php');
-t_ok(strpos($jf, "if (!opt) { var sa = document.getElementById('insp_show_all');") !== false, '2 · a chip for someone the discipline filter hid brings everyone back, then picks them');
+t_ok(strpos($jf, "if (!opt) { if (window.inspShowPerson) window.inspShowPerson(id);") !== false && strpos($jf, 'window.inspShowPerson = function(id){') !== false,
+     '2 · a chip for someone the filters hid switches their group (and disciplines) on, then picks them');
 
 // ---- 3 · Money / Timing tabs open by themselves -------------------------------------
 $cd = $src('views/ops/call_detail.php');

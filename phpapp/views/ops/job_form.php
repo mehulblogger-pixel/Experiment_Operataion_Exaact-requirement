@@ -64,7 +64,7 @@
   //  It fills the box and nothing else: saving runs every check exactly as before.
   $preInsp = (!$job && !isset($_POST['inspector_id'])) ? (int)($_GET['inspector'] ?? 0) : 0;
   $preRow = null;
-  if ($preInsp) foreach (($inspectors ?? []) as $pi) if ((int)$pi['id'] === $preInsp) { $preRow = $pi; break; }
+  if ($preInsp) foreach (($inspectors ?? []) as $pi) if ((int)$pi['id'] === $preInsp && empty($pi['nosite'])) { $preRow = $pi; break; }
   if ($preRow) { $pk = strtoupper((string)($preRow['staff_kind'] ?? '')); $curKind = in_array($pk, ['FREELANCER', 'SUBCON'], true) ? $pk : 'ASSET'; }
   function contact_block($info, $role) {
     if (!$info) { echo '<div class="muted">No ' . e($role) . ' selected on the call.</div>'; return; }
@@ -351,7 +351,7 @@
                 //   soft-block (double-booking / cert), so the reason box can be
                 //   filled without re-choosing everybody. ?>
           <?php $selInsp = isset($_POST['inspector_id']) ? ($_POST['inspector_id']==$i['id']) : (($job && $job['inspector_id']==$i['id']) || ($preRow && (int)$i['id'] === $preInsp)); ?>
-          <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" data-team="<?= e($i['team_role'] ?? 'FIELD') ?>"<?= !empty($i['other_office']) ? ' data-xoff="1"' : '' ?> <?= $selInsp?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= !empty($i['other_office']) ? ' — ' . e($i['other_office']) . ' office' : '' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?></option>
+          <option value="<?= (int)$i['id'] ?>" data-kind="<?= e($i['staff_kind'] ?? 'ASSET') ?>" data-trade="<?= (int)($i['trade_id'] ?? 0) ?>" data-team="<?= e(strtoupper((string)($i['team_role'] ?: 'FIELD'))) ?>"<?= !empty($i['other_office']) ? ' data-xoff="1"' : '' ?><?= !empty($i['nosite']) ? ' disabled data-nosite="1"' : '' ?> <?= ($selInsp && empty($i['nosite']))?'selected':'' ?>><?= e($i['name']) ?><?= $i['emp_code']?' ('.e($i['emp_code']).')':'' ?><?= !empty($i['other_office']) ? ' — ' . e($i['other_office']) . ' office' : '' ?><?= $itrade!=='' ? ' · '.e($itrade) : '' ?><?= $lapsed ? ' — certificate lapsed' : '' ?><?= !empty($i['nosite']) ? ' — never sent to site (change their team to allow site work)' : '' ?></option>
         <?php endforeach; ?>
       </select>
       <small class="muted" id="insp_hint"></small>
@@ -361,7 +361,16 @@
             //  engineers who hold it are listed; "Show everyone" brings back the rest. ?>
       <?php // AL-10 (b), owner answer "A": field engineers are listed; coordinators and back-office
             //  people who can be deputed come with "Show everyone"; "never sent to site" never. ?>
-      <label class="chk" id="insp_all_wrap" style="margin-top:6px"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show everyone</span></label>
+      <?php //  Owner, 8 Dec 2026: the four groups of "Which team" are buttons — switch on as many as
+            //  you need, and the list shows only those groups. Field engineers are on at the start;
+            //  "Never sent to site" people are shown greyed and cannot be picked (the save refuses them). ?>
+      <div class="team-pick" id="insp_teams" role="group" aria-label="Which team to list">
+        <span class="muted">Show these groups — tap to switch on or off:</span>
+        <?php foreach (team_role_groups() as $tk => $tv): ?>
+        <button type="button" class="team-chip<?= $tk === 'NOSITE' ? ' team-chip-off' : '' ?>" data-team="<?= e($tk) ?>" aria-pressed="<?= $tk === 'FIELD' ? 'true' : 'false' ?>"><?= e($tv) ?> <span class="n">0</span></button>
+        <?php endforeach; ?>
+      </div>
+      <label class="chk" id="insp_all_wrap" style="margin-top:6px"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show other disciplines too</span></label>
       <?php //  Owner, 2 Dec 2026: an office deputes its own engineers. With the admin-given right
             //  "See and depute other offices' engineers", this tick adds the other offices' people,
             //  each marked with their office (the inter-office credit then applies). ?>
@@ -869,8 +878,9 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
     Array.prototype.forEach.call(pick.options, function(o){
       if (!o.value) return;
       var ok = (o.dataset.kind || 'ASSET') === want;
-      o.hidden = !ok; o.disabled = !ok;
-      if (ok) shown++;
+      //  A "never sent to site" person stays greyed whatever the kind (owner, 8 Dec 2026).
+      o.hidden = !ok; o.disabled = !ok || o.getAttribute('data-nosite') === '1';
+      if (ok && o.getAttribute('data-nosite') !== '1') shown++;
     });
     if (pick.selectedIndex > 0 && pick.options[pick.selectedIndex].disabled) pick.value = '';
     hint.textContent = shown + ' ' + (want === 'ASSET' ? 'own employee' : (want === 'SUBCON' ? 'sub-contract' : 'freelance')) + ' engineer(s) on file.';
@@ -886,7 +896,7 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
       var id = chip.dataset.insp, opt = null;
       Array.prototype.forEach.call(pick.options, function(o){ if (o.value === id) opt = o; });
       // The discipline filter may have taken this person off the list — bring everyone back first.
-      if (!opt) { var sa = document.getElementById('insp_show_all'); if (sa && !sa.checked) { sa.checked = true; sa.dispatchEvent(new Event('change')); }
+      if (!opt) { if (window.inspShowPerson) window.inspShowPerson(id);
         Array.prototype.forEach.call(pick.options, function(o){ if (o.value === id) opt = o; }); }
       if (!opt) return;
       var k = opt.dataset.kind || 'ASSET';
@@ -938,33 +948,50 @@ window.TERM_SBU = <?= json_encode(Tl('sbu')) ?>;
     // must not hide everyone — the whole list shows, and the note says where it is set.
     var noneNote = document.createElement('small'); noneNote.className = 'muted'; noneNote.hidden = true;
     wrap.parentNode.insertBefore(noneNote, wrap.nextSibling);
+    //  Owner, 8 Dec 2026: which "Which team" groups are switched on (several at once).
+    var chips = Array.prototype.slice.call(document.querySelectorAll('#insp_teams .team-chip'));
+    var teamOf = function(o){ return (o.getAttribute('data-team') || 'FIELD').toUpperCase(); };
+    var teamsOn = function(){ var on = {}; chips.forEach(function(c){ if (c.getAttribute('aria-pressed') === 'true') on[c.dataset.team] = 1; }); if (!chips.length) on.FIELD = 1; return on; };
     function apply(){
-      var want = sel.value || '', cur = pick.value, hidden = 0;
+      var want = sel.value || '', cur = pick.value, on = teamsOn();
       //  Another office's people count only once "Show … of other offices" is ticked (owner, 2 Dec 2026).
       var xoOn = !!(document.getElementById('insp_show_xoff') && document.getElementById('insp_show_xoff').checked);
       var inPlay = function(o){ return o.getAttribute('data-xoff') !== '1' || xoOn; };
       var holders = ALL.filter(function(o){ return o.value && inPlay(o) && want && o.getAttribute('data-trade') === want; }).length;
       var showAll = box.checked || (want && holders === 0);
+      var tradeOk = function(o){ return !want || showAll || o.getAttribute('data-trade') === want; };
       noneNote.hidden = !(want && holders === 0);
       if (!noneNote.hidden) noneNote.innerHTML = 'Nobody has <b>' + (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : 'this discipline')
         + '</b> on their record yet, so everyone is listed. Set each person\'s discipline on Admin → Masters → Inspectors → Edit → "Trade / discipline".';
       pick.innerHTML = '';
-      //  AL-10 (b): only field engineers until "Show everyone" (office people who can be deputed).
-      var isField = function(o){ return (o.getAttribute('data-team') || 'FIELD') === 'FIELD'; };
       ALL.forEach(function(o){
-        var xo = document.getElementById('insp_show_xoff');
-        if (o.value && o.value !== cur && o.getAttribute('data-xoff') === '1' && !(xo && xo.checked)) { hidden++; return; }
-        var keep = !o.value || o.value === cur || ((box.checked || isField(o)) && (!want || showAll || o.getAttribute('data-trade') === want));
-        if (!keep) { hidden++; return; }
+        if (o.value && o.value !== cur && !inPlay(o)) return;
+        var keep = !o.value || o.value === cur || (on[teamOf(o)] && tradeOk(o));
+        if (!keep) return;
         var c = o.cloneNode(true); c.selected = (c.value === cur); pick.appendChild(c);
       });
-      var others = ALL.filter(function(o){ return o.value && o.value !== cur && o.getAttribute('data-xoff') !== '1' && !((isField(o)) && (!want || o.getAttribute('data-trade') === want || (want && holders === 0))); }).length;
-      wrap.style.display = others > 0 || box.checked ? '' : 'none';
-      if (txt) txt.textContent = 'Show everyone (' + others + ' more — office-based people who can be deputed' + (want && holders > 0 ? ', other disciplines' : '') + ')';
+      //  Each button shows how many people it would add, with the same discipline and office filters.
+      chips.forEach(function(ch){
+        var n = ALL.filter(function(o){ return o.value && inPlay(o) && teamOf(o) === ch.dataset.team && tradeOk(o); }).length;
+        var sp = ch.querySelector('.n'); if (sp) sp.textContent = '(' + n + ')';
+      });
+      //  "Show other disciplines too" — only while a discipline narrows the list.
+      var others = ALL.filter(function(o){ return o.value && o.value !== cur && inPlay(o) && on[teamOf(o)] && want && holders > 0 && o.getAttribute('data-trade') !== want; }).length;
+      wrap.style.display = (want && holders > 0 && (others > 0 || box.checked)) ? '' : 'none';
+      if (txt) txt.textContent = 'Show other disciplines too (' + others + ' more)';
       var w = pick.closest('.ss-wrap'); if (w) { var inp = w.querySelector('input'); if (inp) inp.value = pick.options[pick.selectedIndex] ? pick.options[pick.selectedIndex].textContent.trim() : ''; }
       Array.prototype.forEach.call(document.querySelectorAll('#best_insp_panel .sugg-chip'), function(c){
-        c.style.display = (!want || showAll || c.getAttribute('data-trade') === want) && (box.checked || (c.getAttribute('data-team') || 'FIELD') === 'FIELD' || c.dataset.insp === cur) ? '' : 'none'; });
+        c.style.display = (!want || showAll || c.getAttribute('data-trade') === want) && (on[(c.getAttribute('data-team') || 'FIELD').toUpperCase()] || c.dataset.insp === cur) ? '' : 'none'; });
     }
+    chips.forEach(function(ch){ ch.addEventListener('click', function(){
+      ch.setAttribute('aria-pressed', ch.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); apply(); }); });
+    //  A suggested person outside the groups switched on: switch their group (and disciplines) on.
+    window.inspShowPerson = function(id){
+      var o = ALL.filter(function(x){ return x.value === String(id); })[0]; if (!o || o.disabled) return;
+      chips.forEach(function(ch){ if (ch.dataset.team === teamOf(o)) ch.setAttribute('aria-pressed', 'true'); });
+      if (sel.value && o.getAttribute('data-trade') !== sel.value) box.checked = true;
+      apply();
+    };
     sel.addEventListener('change', apply); box.addEventListener('change', apply);
     var xoBox = document.getElementById('insp_show_xoff'); if (xoBox) xoBox.addEventListener('change', apply);
     apply();

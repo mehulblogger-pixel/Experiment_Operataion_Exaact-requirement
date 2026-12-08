@@ -41,7 +41,7 @@ try {
          'the 8 example people are made with the chosen password (Neha the coordinator, Ravi the engineer …)');
     $tr = fn($n) => (string) ops_val("SELECT i.team_role FROM inspectors i JOIN users u ON u.inspector_id=i.id WHERE LOWER(u.username)=?", [$n]);
     t_ok($tr('ravi') === 'FIELD' && $tr('neha') === 'COORD' && $tr('kavita') === 'NOSITE' && $tr('anand') === 'NOSITE',
-         '"Can go to site?" is set: the engineers go to site, Finance and the Director never do');
+         '"Which team" is set: the engineers go to site, Finance and the Director never do');
     t_ok($ravi && $vik && (int) $ravi['reports_to_id'] === (int) $vik['id'], '… with their reporting lines (Ravi → Vikram), so vouchers and reports go to the right person');
     $cu = ops_one("SELECT * FROM client_users WHERE LOWER(email)='priya@sunrise-epc.example'");
     t_ok($cu && password_verify('Demo-Show#2026x', (string) $cu['password_hash']) && (int) $cu['must_change'] === 0 && setting_get('portal_enabled', '') === '1',

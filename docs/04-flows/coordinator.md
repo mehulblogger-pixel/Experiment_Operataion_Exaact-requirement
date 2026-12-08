@@ -380,6 +380,11 @@ itself, or press "Back on the list now".
 
 ## Owner, 2 Dec 2026 — allocation
 - The engineer list shows **field engineers**; office people who can be deputed appear with **Show everyone**; a person marked **Back office — never sent to site** is never offered and is refused.
+  - **Owner, 8 Dec 2026 (2026.11.56):** "Show everyone" is replaced by four buttons, one per **Which team** group —
+    *Field engineers · Coordinator / office · Back office · Never sent to site* — each with how many people it holds.
+    Several can be on at once; **Field engineers** is on when the form opens. "Never sent to site" people are listed
+    **greyed and cannot be picked** ("change their team to allow site work"); the save still refuses them. With a
+    discipline chosen, **Show other disciplines too** brings back people of other disciplines.
 - The **scheduled date and hours** are at the top of "Who does it"; each suggested engineer shows **free / busy** for those dates and changes as the date changes.
 - A date **before today** needs **"Why is this entered late?"** — kept in History.
 

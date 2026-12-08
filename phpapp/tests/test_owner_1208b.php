@@ -42,8 +42,8 @@ try {
 
     // ---- N-31 ----
     $uf = $src('views/ops/user_form.php');
-    t_ok(strpos($uf, 'Can go to site?') !== false && strpos($uf, 'name="linked_team_role"') !== false && strpos($ops, "team_role_valid(\$b['linked_team_role'] ?? '')") !== false,
-         'the user screen shows "Can go to site?" for a login already linked to a team member, and saves it to that person');
+    t_ok(strpos($uf, '<?= e(TEAM_ROLE_LABEL) ?> <span class="muted">— <?= e(TEAM_ROLE_HINT) ?> (<?= e($tm[\'name\']) ?>)') !== false && strpos($uf, 'name="linked_team_role"') !== false && strpos($ops, "team_role_valid(\$b['linked_team_role'] ?? '')") !== false,
+         'the user screen shows "Which team" for a login already linked to a team member, and saves it to that person');
     t_ok(strpos($ops, "(is_master() || can('mod.masters.edit'))) {") !== false, '… changed only by those who may edit Masters (where the team record lives); others see it with a link');
 
     // ---- N-40 ----
