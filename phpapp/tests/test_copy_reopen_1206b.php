@@ -80,8 +80,8 @@ try {
     t_eq(call_prefill_from_call(999999999), [], 'Copy this call · nothing for a call that does not exist');
     t_ok(empty(call_form_vars($pf)['isEdit']), 'Copy this call · the form opens as a NEW call (saved with a new number)');
     $ops = $src('lib/ops.php');
-    t_ok(strpos($ops, "\$call = call_prefill_from_call((int)\$copyOf['id']);") !== false && strpos($ops, "ops_require(call_view_scope_allows(\$copyOf)") !== false,
-        'Copy this call · /call-new?copy= fills the form from the call — only a call you may open');
+    t_ok(strpos($ops, "\$call = call_prefill_from_call((int)\$copyOf['id']);") !== false && strpos($ops, "ops_require(call_edit_scope_allows(\$copyOf)") !== false,
+        'Copy this call · /call-new?copy= fills the form from the call — only the office holding the contract (owner, 8 Dec 2026)');
     t_ok(strpos($src('views/ops/call_detail.php'), '/call-new?copy=<?= (int)$call[\'id\'] ?>') !== false, 'Copy this call · the call page offers it');
 
     // ---- J · reopen a closed deputation ------------------------------------------------------
