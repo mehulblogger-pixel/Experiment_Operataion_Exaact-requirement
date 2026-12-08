@@ -342,6 +342,19 @@
       </div>
     </div>
     <?php endif; ?>
+      <?php //  Owner, 8 Dec 2026: the four groups of "Which team" are buttons — switch on as many as
+            //  you need, and the list shows only those groups. Field engineers are on at the start;
+            //  "Never sent to site" people are shown greyed and cannot be picked (the save refuses them). ?>
+    <div class="ff ff-wide team-pick-row">
+      <?php //  Owner, 8 Dec 2026 ("tabs are not inline on laptop"): its own full-width row above the
+            //  list, so the four buttons sit on one line on a laptop and wrap only on a phone. ?>
+      <div class="team-pick" id="insp_teams" role="group" aria-label="Which team to list">
+        <span class="muted">Show:</span>
+        <?php foreach (team_role_groups() as $tk => $tv): ?>
+        <button type="button" class="team-chip<?= $tk === 'NOSITE' ? ' team-chip-off' : '' ?>" data-team="<?= e($tk) ?>" aria-pressed="<?= $tk === 'FIELD' ? 'true' : 'false' ?>"><?= e($tv) ?> <span class="n">0</span></button>
+        <?php endforeach; ?>
+      </div>
+    </div>
     <div class="ff"><label><?= e(T('engineer')) ?> <span class="muted">— type a discipline to filter</span></label>
       <select class="form-control searchable" id="insp_pick" name="inspector_id"><option value="">—</option>
         <?php foreach ($inspectors as $i): $lapsed = competence_lapsed((int)$i['id'], $certDate);
@@ -361,15 +374,6 @@
             //  engineers who hold it are listed; "Show everyone" brings back the rest. ?>
       <?php // AL-10 (b), owner answer "A": field engineers are listed; coordinators and back-office
             //  people who can be deputed come with "Show everyone"; "never sent to site" never. ?>
-      <?php //  Owner, 8 Dec 2026: the four groups of "Which team" are buttons — switch on as many as
-            //  you need, and the list shows only those groups. Field engineers are on at the start;
-            //  "Never sent to site" people are shown greyed and cannot be picked (the save refuses them). ?>
-      <div class="team-pick" id="insp_teams" role="group" aria-label="Which team to list">
-        <span class="muted">Show these groups — tap to switch on or off:</span>
-        <?php foreach (team_role_groups() as $tk => $tv): ?>
-        <button type="button" class="team-chip<?= $tk === 'NOSITE' ? ' team-chip-off' : '' ?>" data-team="<?= e($tk) ?>" aria-pressed="<?= $tk === 'FIELD' ? 'true' : 'false' ?>"><?= e($tv) ?> <span class="n">0</span></button>
-        <?php endforeach; ?>
-      </div>
       <label class="chk" id="insp_all_wrap" style="margin-top:6px"><input type="checkbox" id="insp_show_all"> <span id="insp_all_txt">Show other disciplines too</span></label>
       <?php //  Owner, 2 Dec 2026: an office deputes its own engineers. With the admin-given right
             //  "See and depute other offices' engineers", this tick adds the other offices' people,

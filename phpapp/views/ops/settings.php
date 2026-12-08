@@ -1016,6 +1016,7 @@ if ((!function_exists('current_tenant') || current_tenant() === '') && !(functio
   /* Compact admin tiles — a dense, tappable list instead of tall paragraph cards,
      so the settings screen stays short on a phone. */
   .set-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:8px 0 6px}
+  .set-tile{min-width:0}
   .set-tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line,#e5e9f0);
     border-radius:12px;background:var(--card,#fff);text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:border-color .12s,box-shadow .12s}
   .set-tile:hover{border-color:var(--brand);box-shadow:0 2px 8px rgba(16,24,40,.08)}
@@ -1030,7 +1031,7 @@ if ((!function_exists('current_tenant') || current_tenant() === '') && !(functio
   @media(max-width:720px){
     .settings-form .form-grid{grid-template-columns:1fr}
     .settings-cards{grid-template-columns:1fr}
-    .set-tiles{grid-template-columns:1fr}
+    .set-tiles{grid-template-columns:minmax(0,1fr)}
   }
   .theme-swatches{display:flex;flex-wrap:wrap;gap:10px}
   .theme-sw{cursor:pointer;border:2px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;align-items:center;min-width:90px}

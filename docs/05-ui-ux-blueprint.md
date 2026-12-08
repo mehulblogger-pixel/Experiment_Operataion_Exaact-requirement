@@ -494,6 +494,29 @@ are decided by the module as before.
   `assets/css/app.css` (tap handling in `assets/js/app.js`). A new screen with a
   list of steps calls `stepbar()`; it never draws its own.
 
+## Tabs on a laptop — one line (owner, 8 Dec 2026, version 2026.11.57)
+
+The owner reported "Tabs are not inline on laptop". Look and feel only — no tab,
+screen, permission or rule is added, removed or renamed.
+
+- **A plain row of tabs** (Admin, Settings, Quality, …) stays on **one line** on a
+  laptop (701 px and wider): each tab takes only the room its name needs. Admin's
+  nine tabs fit on one line from about 1280 px.
+- **When the names really do not fit** (Admin on a 1024 px screen), the row falls
+  into **two tidy rows** of equal-width tabs instead — never a tab cut off, never a
+  page that scrolls sideways. The page re-checks this when the window is resized.
+- **The numbered steps on the call page** (Call · Documents · …): on a small laptop
+  (701–1199 px) the number sits above the name, so all seven fit on one line.
+- **The allocation form's group buttons** (Field engineers · Coordinator / office ·
+  Back office · Never sent to site) have their own full-width line above the Team
+  Member box, so they read as one row; the call summary beside the form shrinks so
+  the form never scrolls sideways at 1024 px.
+- **Phones are unchanged** (the tab rows wrap or slide as before). Found while
+  checking: the Settings tiles pushed a 390 px phone screen 33 px sideways; long
+  descriptions are now shortened with "…" instead.
+- Built with the "Plain tab rows on a laptop" rules in `assets/css/app.css` and
+  `initTabRowFit()` in `assets/js/app.js`.
+
 ## Phone rules — one menu, menus that never leave the screen (owner, 2 Dec 2026)
 
 From the owner's phone pictures of the test copy (answers 1 Yes — as symbols at the

@@ -1579,6 +1579,7 @@
     // Any text input wired to a datalist becomes the themed combo instead.
     Array.prototype.forEach.call(document.querySelectorAll('input.combo, input[list]'), enhanceCombo);
     initSectionTabs();
+    initTabRowFit();
     initTabValidation();
     initTabAnchors();
     initModuleCrumb();
@@ -1941,6 +1942,27 @@
       } catch (e) {}
     }, 40);
   });
+
+  //  Owner, 8 Dec 2026 ("tabs are not inline on laptop"): a tab row stays on ONE line whenever its
+  //  tabs fit (the CSS lets them tighten); only when they cannot — a small laptop, many tabs — it is
+  //  marked .tab-wrap and laid out as tidy, evenly filled rows. Re-checked when the window resizes.
+  function initTabRowFit() {
+    var rows = Array.prototype.filter.call(document.querySelectorAll('.tabbar'), function (t) {
+      return !t.classList.contains('stepper') && !t.classList.contains('rec-tabs');
+    });
+    if (!rows.length) return;
+    function fit() {
+      rows.forEach(function (t) {
+        t.classList.remove('tab-wrap');
+        if (!t.offsetParent) return;
+        if (t.scrollWidth > t.clientWidth + 1) t.classList.add('tab-wrap');
+      });
+    }
+    fit();
+    var timer = null;
+    window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(fit, 120); });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.tabbtn')) setTimeout(fit, 0); });
+  }
 
   function initSectionTabs() {
     var wraps = document.querySelectorAll('[data-tabs]');

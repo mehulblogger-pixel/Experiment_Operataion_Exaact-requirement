@@ -47,6 +47,11 @@ t_ok(strpos($jf, "ch.setAttribute('aria-pressed', ch.getAttribute('aria-pressed'
      'each button switches its own group on or off — several can be on at once');
 t_ok(strpos($jf, "var keep = !o.value || o.value === cur || (on[teamOf(o)] && tradeOk(o));") !== false, 'the list shows only the groups switched on (the chosen person always stays)');
 t_ok(strpos($jf, "sp.textContent = '(' + n + ')';") !== false, 'each button shows how many people it holds');
+t_ok(strpos($jf, '<div class="ff ff-wide team-pick-row">') !== false && strpos($jf, '<div class="ff ff-wide team-pick-row">') < strpos($jf, 'id="insp_pick"'),
+     'the buttons have their own full-width row above the list, so they sit on one line on a laptop');
+$css = $src('assets/css/app.css');
+t_ok(strpos($css, '.info-panel .panel-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}') !== false && strpos($css, '.info-panel .panel-split>*{min-width:0;overflow-x:auto}') !== false,
+     'the Client & vendor details box no longer pushes the form wider than a 1024px laptop');
 t_ok(strpos($ops, "' is marked \"Back office — never sent to site\" on their team record, so they cannot be allocated. '") !== false,
      'the save still refuses a "never sent to site" person (rule AL-10 unchanged)');
 t_ok(strpos($jf, "o.disabled = !ok || o.getAttribute('data-nosite') === '1';") !== false && strpos($jf, "if (ok && o.getAttribute('data-nosite') !== '1') shown++;") !== false,
