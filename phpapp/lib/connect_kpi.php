@@ -84,7 +84,9 @@ function connect_kpi_board($scope = []) {
     }
 
     // --- Reports pending — not yet issued. ------------------------------------
-    $pend = "('DRAFT','SUBMITTED','UNDER_REVIEW','REJECTED')";
+    //  Every report status before Issued (IDEMS_STATUS, lib/idems.php). Approved and At vetting
+    //  were missing, so an approved report waiting for Finalise & issue read 0 (owner, 8 Dec 2026).
+    $pend = "('DRAFT','SUBMITTED','VETTING','UNDER_REVIEW','APPROVED','REJECTED')";
     if ($isClient) {
         $reportsPending = connect_kpi_val("SELECT COUNT(*) FROM report_docs WHERE COALESCE(deleted,0)=0 AND client_id=? AND status IN $pend", [$pid]);
     } else {

@@ -36,6 +36,10 @@ try {
     db()->prepare("INSERT INTO report_docs (client_id, status, deleted) VALUES (?, 'DRAFT', 0)")->execute([$cid]);
     db()->prepare("INSERT INTO report_docs (client_id, status, deleted) VALUES (?, 'SUBMITTED', 0)")->execute([$cid]);
     db()->prepare("INSERT INTO report_docs (client_id, status, deleted) VALUES (?, 'ISSUED', 0)")->execute([$cid]); // issued = not pending
+    // Owner, 8 Dec 2026: approved (waiting for Finalise & issue) and at-vetting reports are not issued yet either.
+    db()->prepare("INSERT INTO report_docs (client_id, status, deleted) VALUES (?, 'APPROVED', 0)")->execute([$cid]);
+    db()->prepare("INSERT INTO report_docs (client_id, status, deleted) VALUES (?, 'VETTING', 0)")->execute([$cid]);
+    db()->prepare("INSERT INTO report_docs (client_id, status, deleted) VALUES (?, 'ARCHIVED', 0)")->execute([$cid]); // archived = not pending
 
     // --- build the client board ----------------------------------------------
     $b = connect_kpi_board(['audience' => 'client', 'party_id' => $cid]);
@@ -43,7 +47,7 @@ try {
     t_eq($b['raw']['inspections_done'], 2, 'inspections done counts this client\'s closed jobs only');
     t_eq($b['raw']['inspections_open'], 1, 'inspections open counts this client\'s open jobs only');
     t_eq($b['raw']['concerns'], 2, 'open concerns counts this client\'s OPEN complaints only');
-    t_eq($b['raw']['reports_pending'], 2, 'reports pending counts this client\'s non-issued reports only');
+    t_eq($b['raw']['reports_pending'], 4, 'reports pending counts this client\'s non-issued reports only — draft, submitted, at vetting, approved (not issued, not archived)');
 
     // The five tiles + actions are present and shaped.
     t_eq(count($b['tiles']), 5, 'the board has five KPI tiles');
@@ -66,7 +70,7 @@ try {
     t_eq($s['audience'], 'staff', 'the staff board knows its audience');
     t_ok($s['raw']['inspections_done'] >= 3, 'staff inspections aggregate across clients');
     t_ok($s['raw']['concerns'] >= 3, 'staff concerns aggregate across clients');
-    t_ok($s['raw']['reports_pending'] >= 2, 'staff reports-pending aggregate across clients');
+    t_ok($s['raw']['reports_pending'] >= 4, 'staff reports-pending aggregate across clients');
 
     // The renderer runs without error and emits the board markup.
     ob_start(); connect_kpi_render($b); $html = ob_get_clean();
