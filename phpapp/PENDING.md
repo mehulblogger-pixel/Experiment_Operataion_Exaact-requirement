@@ -8,6 +8,9 @@ Everything left open at V60 (2026.11.60). Each code item still follows CLAUDE.md
 with an example → owner's OK → code + tests → test book row → opstest. Nothing here is approved for code yet
 unless it says so.
 
+Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
+(proposed 9 Dec, awaiting the owner's OK).
+
 ### A. Security
 - **Done:** R-01 file-download hole fixed in V60 — owner checked on opstest, 9 Dec: "Not found". /setup-db
   rewrite hole fixed in V59 code.
