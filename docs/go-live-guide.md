@@ -171,6 +171,21 @@ The zip is the same for both sites and never contains `config.local.php`, `tenan
    then refund it in Razorpay.
 7. **Something wrong?** Restore the backup from step 1.
 
+**One time only — after 2026.11.60 is live (security fix of 9 Dec 2026).** Versions up to
+2026.11.59 let anyone download files from the app folder, `config.local.php` included, through a
+special web address. 2026.11.60 closes it. Because the old version may already have leaked them,
+change these on the live site, the test copy and the demo site (passwords never go in chat):
+
+1. **Database password:** mPanel → **MySQL Databases** → the site's database user → change
+   password → then put the same new password in that site's `config.local.php` (File Manager →
+   Edit: the `'pass'` line inside the `'db'` part only) → open the site to check it still signs in.
+2. **Master Admin password:** sign in → your name → change password.
+3. **E-mail (SMTP) password:** change it at your e-mail provider, then in the app's e-mail settings.
+4. **Razorpay keys:** Razorpay dashboard → regenerate the key secret → paste it in Payment settings
+   → Check payment keys.
+5. **Look for signs of use:** ask the hosting company (MilesWeb) for the access logs and search them
+   for `r=assets/..`. Tell Claude if any line is found.
+
 ## The demo site — for showing clients (owner, 8 Dec 2026)
 
 A **third** site, apart from the live site and the test copy. It holds only made-up

@@ -610,3 +610,25 @@ function picker_hint($count, $what, $url, $link) {
          . '<a href="' . $e($url) . '"><strong>add the first one</strong></a>, '
          . 'then come back and it will be here.</small>';
 }
+
+//  Security (owner's OK, 9 Dec 2026): which real file a public "assets/…" or "sw.js" address may
+//  serve. Only a real file INSIDE the app's assets/ folder (or sw.js itself), of a known
+//  picture / script / style / font type. Anything with ".." or a backslash is refused, so
+//  "?r=assets/../config.local.php" can never hand out settings or code again (before this, the
+//  check only asked "somewhere inside the app folder?"). Returns [path, content type] or ['', ''].
+function asset_file_for_route($route, $appDir) {
+    static $types = ['js' => 'application/javascript', 'css' => 'text/css', 'png' => 'image/png', 'jpg' => 'image/jpeg',
+                     'jpeg' => 'image/jpeg', 'svg' => 'image/svg+xml', 'woff' => 'font/woff', 'woff2' => 'font/woff2'];
+    $route = (string) $route;
+    $file = false;
+    if ($route === 'sw.js') {
+        $file = realpath($appDir . '/sw.js');
+    } elseif (strpos($route, 'assets/') === 0 && strpbrk($route, "\\\0%") === false && strpos($route, '..') === false) {
+        $base = realpath($appDir . '/assets');
+        $real = realpath($appDir . '/' . $route);
+        if ($base && $real && strpos($real, $base . DIRECTORY_SEPARATOR) === 0) $file = $real;
+    }
+    if (!$file || !is_file($file)) return ['', ''];
+    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    return isset($types[$ext]) ? [$file, $types[$ext]] : ['', ''];
+}

@@ -878,13 +878,15 @@ function children($table, $pid, $order = 'id') {
 //     app and register the service worker. Also covers hosts whose rewrite rules
 //     send every request here instead of serving the real file. ---
 if ($route === 'sw.js' || $route === 'manifest.php' || strpos($route, 'assets/') === 0) {
-    $file = __DIR__ . '/' . $route;
-    if ($route === 'manifest.php') { require $file; exit; }
-    if (is_file($file) && strpos(realpath($file), realpath(__DIR__)) === 0) {
-        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-        $types = ['js'=>'application/javascript', 'css'=>'text/css', 'png'=>'image/png', 'jpg'=>'image/jpeg',
-                  'jpeg'=>'image/jpeg', 'svg'=>'image/svg+xml', 'woff'=>'font/woff', 'woff2'=>'font/woff2'];
-        header('Content-Type: ' . ($types[$ext] ?? 'application/octet-stream'));
+    if ($route === 'manifest.php') { require __DIR__ . '/manifest.php'; exit; }
+    //  Security (owner's OK, 9 Dec 2026): serve ONLY a real file inside assets/ (or sw.js itself),
+    //  of a known picture/script/style/font type. Before this, "?r=assets/../config.local.php"
+    //  passed the old check (it only asked "somewhere inside the app folder?") and handed any file
+    //  in the app folder — settings, code — to anyone, signed in or not.
+    [$file, $type] = asset_file_for_route($route, __DIR__);
+    if ($file !== '') {
+        header('Content-Type: ' . $type);
+        header('X-Content-Type-Options: nosniff');
         if ($route === 'sw.js') { header('Service-Worker-Allowed: /'); header('Cache-Control: no-cache, max-age=0'); }
         else header('Cache-Control: public, max-age=86400');
         readfile($file); exit;
