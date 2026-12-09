@@ -388,7 +388,10 @@ function setup_journey() {
 
         ['title' => 'Turn on e-mail',
          'why'   => 'Offers, approvals and reminders are sent by e-mail. Until this is set they are written but never leave.',
-         'done'  => $v('smtp_host') !== '', 'state' => $v('smtp_host') ?: 'not configured',
+         //  Owner, 9 Dec 2026: on the DEMO site no e-mail ever leaves (by design), so there is nothing to
+         //  turn on — the step says so rather than asking a client-facing demo to "do it now".
+         'done'  => $v('smtp_host') !== '' || (function_exists('app_is_demo_copy') && app_is_demo_copy()),
+         'state' => $v('smtp_host') ?: ((function_exists('app_is_demo_copy') && app_is_demo_copy()) ? 'not needed — the demo never sends e-mail' : 'not configured'),
          'href'  => '/settings', 'cta' => 'Open Settings'],
     ];
 

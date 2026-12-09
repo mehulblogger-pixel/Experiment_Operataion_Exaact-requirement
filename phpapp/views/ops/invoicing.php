@@ -2,8 +2,8 @@
   $c = $counts; $f = $f ?? 'all'; $today = $today ?? date('Y-m-d');
   $cards = [
     'pending'  => ['n'=>$c['pending'],  'l'=>'Invoice pending',   'ic'=>'▦', 'tone'=>'tone-info'],
-    'awaiting' => ['n'=>$c['awaiting'], 'l'=>'Awaiting payment',  'ic'=>'◷', 'tone'=>'tone-warn'],
-    'overdue'  => ['n'=>$c['overdue'],  'l'=>'Overdue',            'ic'=>'!', 'tone'=>'tone-bad'],
+    'awaiting' => ['n'=>$c['awaiting'], 'l'=>'Awaiting payment',  'ic'=>'◷', 'tone'=>'tone-warn', 'inv'=>$c['awaiting_inv'] ?? null],
+    'overdue'  => ['n'=>$c['overdue'],  'l'=>'Overdue',            'ic'=>'!', 'tone'=>'tone-bad',  'inv'=>$c['overdue_inv'] ?? null],
     'credit'   => ['n'=>$c['credit'],   'l'=>'Credit not booked yet','ic'=>'⇄', 'tone'=>'tone-ok'],
   ];
 ?>
@@ -25,6 +25,8 @@
       <div class="qic"><?= e($q['ic']) ?></div>
       <div class="qn"><?= (int)$q['n'] ?></div>
       <div class="ql"><?= e($q['l']) ?></div>
+      <?php //  Owner, 9 Dec 2026: these count inspection jobs — say so, and how many invoices they sit in. ?>
+      <?php if ($key !== 'credit'): ?><div class="qd"><?= (int)$q['n'] === 1 ? 'inspection job' : 'inspection jobs' ?><?php if (isset($q['inv']) && (int)$q['n'] > 0): ?> · in <?= (int)$q['inv'] ?> invoice<?= (int)$q['inv'] === 1 ? '' : 's' ?><?php endif; ?></div><?php endif; ?>
     </a>
   <?php endforeach; ?>
 </div>

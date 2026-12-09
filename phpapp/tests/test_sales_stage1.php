@@ -59,7 +59,7 @@ try {
         t_eq($n['refused'], $o['refused'], "$label · $pg — refused as before");
         //  V61 (owner, 9 Dec 2026): the tile "Win rate" is now named "Win rate — deals" (the quotation
         //  win rate has its own name); same figure, new name.
-        $s1Renamed = ['Win rate' => 'Win rate deals'];
+        $s1Renamed = ['Won this FY' => 'Deals won this FY', 'Win rate' => 'Win rate deals'];
         foreach ($s1Renamed as $was => $now) if (array_key_exists($now, $n['figs']) && !array_key_exists($was, $n['figs'])) $n['figs'][$was] = $n['figs'][$now];
         $fd = []; foreach ($o['figs'] as $k => $v) if (($n['figs'][$k] ?? null) !== $v) $fd[] = "$k: old \"$v\" new \"" . ($n['figs'][$k] ?? '—') . '"';
         t_eq($fd, [], "$label · $pg — all " . count($o['figs']) . ' figures read the same');

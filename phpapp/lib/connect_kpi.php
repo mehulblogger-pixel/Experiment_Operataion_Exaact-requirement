@@ -25,6 +25,8 @@ function connect_kpi_val($sql, $args = []) {
 /** Short ₹ formatter (Cr / L / plain). */
 function connect_kpi_inr($n) {
     $n = (float)$n;
+    //  Owner, 9 Dec 2026: the one short money format of the app (see sx_short).
+    if ($n >= 100000 && function_exists('fmoney_short')) return fmoney_short($n);
     if ($n >= 10000000) return '₹' . rtrim(rtrim(nf($n / 10000000, 2), '0'), '.') . ' Cr';
     if ($n >= 100000)   return '₹' . rtrim(rtrim(nf($n / 100000, 1), '0'), '.') . ' L';
     return '₹' . nf((int)round($n));

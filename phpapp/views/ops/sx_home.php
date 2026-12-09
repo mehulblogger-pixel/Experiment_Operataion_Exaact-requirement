@@ -87,7 +87,7 @@ $fixN = count(array_filter($health, fn($h) => (int) $h[1] > 0));
     <?php sxw_kpi('bad', 'cal', 'Overdue follow-ups', 'Overdue follow-ups', (string) $c['overdue'], $tOn ? 'deals + leads → open Today' : 'deals + leads', $tUrl());
           sxw_kpi('warn', 'clock', 'Due today', 'Due today', (string) $c['today'], 'deals + leads', $tUrl());
           sxw_kpi('info', 'flow', 'Open pipeline', 'Open pipeline', sx_short($openV), count($d['open_deals']) . ' open deals', '/sales-board' . $q);
-          sxw_kpi('ok', 'trophy', 'Won this FY', 'Won this FY', sx_short($wonFy), 'since the start of the year', '/sales-dashboard' . $q);
+          sxw_kpi('ok', 'trophy', 'Deals won this FY', 'Deals won this FY', sx_short($wonFy), 'deals marked won, since the start of the year', '/sales-dashboard' . $q);
           if ($d['ar']) sxw_kpi('bad', 'rupee', 'Overdue payments', 'Overdue payments', sx_short($d['overdue_amt']), $d['overdue_n'] . ' invoice' . ($d['overdue_n'] === 1 ? '' : 's'), $tUrl('#pay', ''));
           sxw_kpi('teal', 'swap', 'Renewals due', 'Renewals due', (string) count($d['renewals']), 'in ' . (function_exists('sx_renewal_days') ? sx_renewal_days() : 30) . ' days', $tUrl('#renew', '/sales-renewals')); ?>
   </div>

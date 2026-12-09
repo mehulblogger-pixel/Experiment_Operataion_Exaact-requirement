@@ -3065,3 +3065,43 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.addEventListener('load', init);
 })();
+
+// ---------------------------------------------------------------------------
+//  Tile numbers always readable (owner, 9 Dec 2026: "₹10.… or ₹3.5… is not at all valuable").
+//  Every KPI tile prints its number big; when a number is wider than its tile, the number is
+//  made smaller step by step until the WHOLE number fits — it is never cut off with "…".
+//  If even the smallest size does not fit (a very narrow tile), it wraps onto two lines.
+//  Runs on load, on resize and whenever a tile is redrawn (screens that update themselves).
+// ---------------------------------------------------------------------------
+(function () {
+  var SEL = '.kpi .v, .kpi .k-val, .qcard .qn, .rec-kpi .v, .sx .sxk-v';
+  var MIN = 15;
+  //  Measured on the tile itself: with the number on one line, is it wider than its box? Only the
+  //  number's style is changed (never the page's content), so redrawing watchers are not woken.
+  function fit(el) {
+    if (!el || !el.isConnected || el.offsetParent === null) return;
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+    var base = parseFloat(getComputedStyle(el).fontSize) || 36, size = base;
+    for (var i = 0; i < 8 && el.scrollWidth > el.clientWidth + 1 && size > MIN; i++) {
+      size = Math.max(MIN, Math.floor(size * el.clientWidth / el.scrollWidth * 0.97 * 10) / 10);
+      el.style.fontSize = size + 'px';
+    }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = 'normal';   // a very narrow tile: two lines, never "…"
+    if (!el.title) { var t = el.textContent.trim(); if (t) el.title = t; }
+  }
+  function all() { document.querySelectorAll(SEL).forEach(fit); }
+  var t = null; function soon() { if (t) return; t = setTimeout(function () { t = null; all(); }, 80); }
+  function init() {
+    all();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+    if (window.MutationObserver) new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) { var n = ms[i].target; if (n.nodeType !== 1) n = n.parentNode;
+        if (n && n.closest && (n.closest('.kpi, .qcard, .rec-kpi, .sx') || (n.querySelector && n.querySelector('.kpi, .qcard')))) { soon(); return; } }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  window.addEventListener('resize', soon);
+  window.addEventListener('load', all);
+  document.addEventListener('toggle', soon, true);
+  document.addEventListener('click', function () { setTimeout(soon, 60); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

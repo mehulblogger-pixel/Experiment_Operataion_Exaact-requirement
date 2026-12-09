@@ -402,10 +402,15 @@ function demo_finish_job($jobId, array $days, $irn, $approver, $reportedOn) {
     return $r;
 }
 
-/** V61 item 6b (owner, 9 Dec 2026): example leads and deals, so the Sales dashboard, the funnel and
- *  the deal win rate have something to show. Made with the app's own lead_create / opp_create /
- *  opp_move, like a salesperson would. Every name and amount is an example. */
-function demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, array &$warn) {
+/** V61 item 6b (owner, 9 Dec 2026): example deals, so the Sales dashboard, the funnel and the deal
+ *  win rate have something to show. Made with the app's own opp_create / opp_link_quote / opp_move,
+ *  like a salesperson would. Every name and amount is an example.
+ *  Owner, 9 Dec 2026 (T-20): a deal and its quotation are ONE piece of business — so each deal of the
+ *  year is built from this year's quotation (same client, same value before GST, same outcome, same
+ *  day), linked to it, and a won deal's close date is the day it was won. Deals won this year then
+ *  equal quotations won this year (₹4.2 L, 2 won / 2 lost) on every screen. Two early deals have no
+ *  quotation yet — that is normal at their stage. */
+function demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, array &$warn, array $Q = []) {
     if (!function_exists('opp_create') || !function_exists('opp_move')) return [];
     $made = 0;
     $stageOf = function ($pipe, $kind, $nth = 0) {
@@ -413,35 +418,43 @@ function demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, array &$warn) {
         foreach (pipeline_stages($pipe) as $s) if (($s['kind'] ?? 'OPEN') === $kind) { if ($i === $nth) return (int)$s['id']; $i++; }
         return 0;
     };
-    //  [name, partner, office, value, where it ends (OPEN stage number | WON | LOST), days ago, lost reason]
+    $quoteStage = function ($pipe) {
+        $qs = function_exists('opp_quote_stage') ? opp_quote_stage(array_values(pipeline_stages($pipe) ?: []), $pipe) : null;
+        return $qs ? (int)$qs['stage']['id'] : 0;
+    };
+    //  [name, partner, office, value (= the quotation before GST), where it ends (OPEN stage number |
+    //   'QUOTE' = the quotation stage | WON | LOST), days ago it got there (= the quotation's day),
+    //   lost reason, the quotation]
     $deals = [
-        ['Annual inspection rate contract — new unit', $C,  $ahm, 450000, 'WON',  (int)($hsAgo * 0.6), ''],
-        ['Third-party inspection of heat exchangers',  $C2, $ahm, 180000, 'WON',  (int)($hsAgo * 0.4), ''],
-        ['Pipeline coating inspection',                $CM, $mum, 260000, 'WON',  (int)($hsAgo * 0.3), ''],
-        ['Boiler IBR inspection support',              $C2, $ahm, 150000, 'LOST', (int)($hsAgo * 0.5), 'PRICE_HIGH'],
-        ['Expediting for imported valves',             $CM, $mum, 120000, 'LOST', (int)($hsAgo * 0.2), 'TIMELINE'],
-        ['Shutdown inspection 2027',                   $C,  $ahm, 380000, 2,      12, ''],
-        ['Vendor assessment — 5 new suppliers',        $CM, $mum, 140000, 1,      8,  ''],
-        ['Structural steel inspection — phase 2',      $C,  $ahm, 220000, 0,      4,  ''],
+        ['Hydro-test witness, 6 vessels',     $C,  $ahm, 120000, 'WON',   (int)($hsAgo * 0.5),  '',           $Q['q4'] ?? 0],
+        ['Vendor audit and expediting',       $CM, $mum, 300000, 'WON',   (int)($hsAgo * 0.3),  '',           $Q['q5'] ?? 0],
+        ['Shutdown inspection support',       $C2, $ahm, 100000, 'LOST',  (int)($hsAgo * 0.4),  'PRICE_HIGH', $Q['q6'] ?? 0],
+        ['Storage tank inspection',           $CM, $mum, 180000, 'LOST',  (int)($hsAgo * 0.2),  'TIMELINE',   $Q['q7'] ?? 0],
+        ['Structural steel inspection — new unit', $C, $ahm, 200000, 'QUOTE', 6,                '',           $Q['q8'] ?? 0],
+        ['Shutdown inspection 2027',          $C,  $ahm, 380000, 1,       12,                   '',           0],
+        ['Vendor assessment — 5 new suppliers', $CM, $mum, 140000, 0,     8,                    '',           0],
     ];
-    foreach ($deals as [$name, $pid, $off, $val, $end, $ago, $why]) {
+    foreach ($deals as [$name, $pid, $off, $val, $end, $ago, $why, $qid]) {
         if (!$pid) continue;
         if (ops_val("SELECT id FROM opportunities WHERE name=?", [$name . ' (example)'])) continue;
+        $closeOn = in_array($end, ['WON', 'LOST'], true) ? date('Y-m-d', strtotime("-$ago days")) : date('Y-m-d', strtotime('+' . max(10, 40 - $ago) . ' days'));
         $r = opp_create(['name' => $name . ' (example)', 'partner_id' => $pid, 'office_id' => $off, 'sbu' => 'IND', 'value' => $val,
-            'source' => 'Referral', 'owner_name' => 'Pooja Nair', 'expected_close' => date('Y-m-d', strtotime('+' . max(10, 40 - $ago) . ' days')),
+            'source' => 'Referral', 'owner_name' => 'Pooja Nair', 'expected_close' => $closeOn,
             'requirement' => 'Example deal for the demo.']);
         if (empty($r['id'])) { $warn[] = 'Example deal not made: ' . ($r['err'] ?? $name); continue; }
         $id = (int)$r['id']; $made++;
+        if ($qid && function_exists('opp_link_quote')) { $e = opp_link_quote($id, $qid); if ($e !== '') $warn[] = 'Example deal not linked to its quotation: ' . $e; }
         $pipe = (int)ops_val("SELECT pipeline_id FROM opportunities WHERE id=?", [$id]);
-        $to = is_int($end) ? $stageOf($pipe, 'OPEN', $end) : $stageOf($pipe, $end);
+        $to = $end === 'QUOTE' ? $quoteStage($pipe) : (is_int($end) ? $stageOf($pipe, 'OPEN', $end) : $stageOf($pipe, $end));
         if ($to && $to !== (int)ops_val("SELECT stage_id FROM opportunities WHERE id=?", [$id])) {
             $m = opp_move($id, $to, $end === 'LOST' ? ['lost_reason' => $why, 'lost_note' => 'Example.'] : [], true);
             if (!empty($m['err'])) $warn[] = 'Example deal not moved: ' . $m['err'];
         }
-        //  Dated in the past, as a real year's deals would be.
+        //  Dated in the past, as a real year's deals would be; a won deal names its quotation.
         $at = date('c', strtotime("-$ago days"));
-        db()->prepare("UPDATE opportunities SET created_at=?, stage_since=?, won_at=CASE WHEN status<>'OPEN' THEN ? ELSE won_at END, won_by=CASE WHEN status<>'OPEN' THEN 'Pooja Nair' ELSE won_by END WHERE id=?")
-            ->execute([date('c', strtotime('-' . ($ago + 20) . ' days')), $at, $at, $id]);
+        db()->prepare("UPDATE opportunities SET created_at=?, stage_since=?, expected_close=?, won_at=CASE WHEN status<>'OPEN' THEN ? ELSE won_at END, won_by=CASE WHEN status<>'OPEN' THEN 'Pooja Nair' ELSE won_by END,
+                       won_quotation_id=CASE WHEN status='WON' THEN ? ELSE won_quotation_id END WHERE id=?")
+            ->execute([date('c', strtotime('-' . ($ago + 20) . ' days')), $at, $closeOn, $at, $qid ?: null, $id]);
     }
     return ['deals' => $made];
 }
@@ -471,11 +484,11 @@ function demo_story_more(array $x) {
     $hsAgo = max(10, (int) floor((time() - strtotime($hs)) / 86400));
     $q2 = $quote('DEMO-Q-002', $C2, DEMO_CLIENT2, $ahm, 'Inspection of process vessels — rate contract', 220000, 'ACCEPTED', $hsAgo + 6, date('Y-m-d', strtotime($hs . ' -2 days')), 'DEMO-CT-002');
     $q3 = $quote('DEMO-Q-003', $CM, DEMO_CLIENT_MUM, $mum, 'Forgings and piping inspection — rate contract', 400000, 'ACCEPTED', $hsAgo + 8, date('Y-m-d', strtotime($hs . ' -3 days')), 'DEMO-CT-003');
-    $quote('DEMO-Q-004', $C, DEMO_CLIENT, $ahm, 'Hydro-test witness, 6 vessels', 120000, 'ACCEPTED', (int) ($hsAgo * 0.55), tp_d(-(int) ($hsAgo * 0.5)), 'DEMO-CT-001');
-    $quote('DEMO-Q-005', $CM, DEMO_CLIENT_MUM, $mum, 'Vendor audit and expediting', 300000, 'ACCEPTED', (int) ($hsAgo * 0.35), tp_d(-(int) ($hsAgo * 0.3)), 'DEMO-CT-003');
-    $quote('DEMO-Q-006', $C2, DEMO_CLIENT2, $ahm, 'Shutdown inspection support', 100000, 'LOST', (int) ($hsAgo * 0.45), '', '', 'Price — the client chose a local agency (example)');
-    $quote('DEMO-Q-007', $CM, DEMO_CLIENT_MUM, $mum, 'Storage tank inspection', 180000, 'LOST', (int) ($hsAgo * 0.25), '', '', 'Timing — the project was postponed (example)');
-    $quote('DEMO-Q-008', $C, DEMO_CLIENT, $ahm, 'Structural steel inspection — new unit', 200000, 'SENT', 6);
+    $q4 = $quote('DEMO-Q-004', $C, DEMO_CLIENT, $ahm, 'Hydro-test witness, 6 vessels', 120000, 'ACCEPTED', (int) ($hsAgo * 0.55), tp_d(-(int) ($hsAgo * 0.5)), 'DEMO-CT-001');
+    $q5 = $quote('DEMO-Q-005', $CM, DEMO_CLIENT_MUM, $mum, 'Vendor audit and expediting', 300000, 'ACCEPTED', (int) ($hsAgo * 0.35), tp_d(-(int) ($hsAgo * 0.3)), 'DEMO-CT-003');
+    $q6 = $quote('DEMO-Q-006', $C2, DEMO_CLIENT2, $ahm, 'Shutdown inspection support', 100000, 'LOST', (int) ($hsAgo * 0.45), '', '', 'Price — the client chose a local agency (example)');
+    $q7 = $quote('DEMO-Q-007', $CM, DEMO_CLIENT_MUM, $mum, 'Storage tank inspection', 180000, 'LOST', (int) ($hsAgo * 0.25), '', '', 'Timing — the project was postponed (example)');
+    $q8 = $quote('DEMO-Q-008', $C, DEMO_CLIENT, $ahm, 'Structural steel inspection — new unit', 200000, 'SENT', 6);
     $mkContract = function ($pid, $no, $title, $q, $off) use ($hs, $note) {
         $id = tp_insert('partner_contracts', ['partner_id' => $pid, 'contract_number' => $no, 'title' => $title . ' (example)', 'quotation_id' => $q,
             'start_date' => $hs, 'end_date' => date('Y-m-d', strtotime($hs . ' +1 year -1 day')), 'is_active' => 1, 'open_status' => 'OPEN',
@@ -486,7 +499,7 @@ function demo_story_more(array $x) {
     $mkContract($C2, 'DEMO-CT-002', 'Process vessel inspection rate contract', $q2, $ahm);
     $mkContract($CM, 'DEMO-CT-003', 'Forgings and piping inspection rate contract', $q3, $mum);
     $out['quotes'] = 8;
-    $out += demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, $warn);
+    $out += demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, $warn, ['q4' => $q4, 'q5' => $q5, 'q6' => $q6, 'q7' => $q7, 'q8' => $q8]);
 
     // ---- 2. The year's work, month by month: each engineer busy most days -------------------
     //  About 15 working days a month each — what a real agency's engineers do — so the profit
@@ -920,7 +933,25 @@ function demo_spotlights(array $x, array &$warn) {
     if ($x['C2'] && function_exists('partner_hold_set'))
         partner_hold_set($x['C2'], 'HOLD', 'Invoice overdue for more than 90 days (example)');
     $out['on_hold'] = DEMO_CLIENT2;
+    $out += demo_setup_complete($ahm, $warn);
     return $out;
+}
+
+/** Owner, 9 Dec 2026: a client watching the demo must not see "Finish setting up — currency not set —
+ *  DO NOW" on Home. The demo completes the set-up steps for real, as a company would: the currency,
+ *  a home branch for every login, and one EXAMPLE hire-approval rule (the Branch Manager approves job
+ *  offers). E-mail is the one step the demo never turns on — no e-mail leaves the demo — so that step
+ *  says so instead (setup_journey()). Demo site only: demo_story runs nowhere else. */
+function demo_setup_complete($ahm, array &$warn) {
+    if (trim((string) setting_get('currency_symbol', '')) === '') setting_set('currency_symbol', '₹');
+    if ($ahm) db()->prepare("UPDATE users SET home_office_id=? WHERE is_active=1 AND COALESCE(home_office_id,0)=0")->execute([(int) $ahm]);
+    if (function_exists('appr_rule_save') && function_exists('appr_level_save') && function_exists('appr_config_can') && appr_config_can()
+        && !(int) ops_val("SELECT COUNT(*) FROM recruit_approval_rules")) {
+        $rid = appr_rule_save(0, ['entity' => 'OFFER', 'name' => 'Job offers — the Branch Manager approves (example)']);
+        if ($rid) appr_level_save(['rule_id' => $rid, 'seq' => 1, 'label' => 'Branch Manager', 'approver_role' => 'BRANCH_MANAGER', 'sla_days' => 2, 'reminder_days' => 1]);
+        else $warn[] = 'Example hire-approval rule not made.';
+    }
+    return ['setup' => 'complete'];
 }
 
 

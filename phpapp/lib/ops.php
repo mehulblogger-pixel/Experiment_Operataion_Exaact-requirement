@@ -2684,6 +2684,11 @@ function ops_invoicing_counts() {
         'pending'    => $q("j.closed_flag=1 AND j.invoice_raised=0 AND j.credit_direction<>'GIVEN'"),
         'awaiting'   => $q("j.invoice_raised=1 AND j.payment_received=0"),
         'overdue'    => $q("j.invoice_raised=1 AND j.payment_received=0 AND j.invoice_due_date<>'' AND j.invoice_due_date<?", [$today]),
+        //  Owner, 9 Dec 2026: the counts above are inspection JOBS; one invoice often covers several
+        //  jobs. These say how many INVOICES those jobs sit in, so "11 overdue" (jobs) and "2 invoices"
+        //  (Sales home, Receivables) are shown as the same thing, counted two ways.
+        'awaiting_inv' => (int)ops_val("SELECT COUNT(DISTINCT j.invoice_number) FROM jobs j WHERE $jw AND j.invoice_raised=1 AND j.payment_received=0 AND COALESCE(j.invoice_number,'')<>''", $ja),
+        'overdue_inv'  => (int)ops_val("SELECT COUNT(DISTINCT j.invoice_number) FROM jobs j WHERE $jw AND j.invoice_raised=1 AND j.payment_received=0 AND COALESCE(j.invoice_number,'')<>'' AND j.invoice_due_date<>'' AND j.invoice_due_date<?", array_merge($ja, [$today])),
         //  Only a cross-office deputation has a credit: a same-office one was counted here too.
         'credit'     => $q("j.closed_flag=1 AND j.credit_direction<>'GIVEN' AND " . billing_cross_office_sql('j') . " AND j.credit_received=0"),
         // What is waiting to be billed is the invoice value, not the inter-office

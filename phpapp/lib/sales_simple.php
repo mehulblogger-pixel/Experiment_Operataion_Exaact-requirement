@@ -33,9 +33,10 @@ function sx_today() { return date('Y-m-d'); }
 function sx_money($n) { return (function_exists('cur_sym') ? cur_sym() : '₹') . (function_exists('nf') ? nf((float) $n, 0) : number_format((float) $n)); }
 //  Short form for a card that would not fit: ₹1.83 Cr / ₹18.4 L.
 function sx_short($n) {
-    $n = (float) $n; $s = function_exists('cur_sym') ? cur_sym() : '₹';
-    if (abs($n) >= 1e7) return $s . rtrim(rtrim(number_format($n / 1e7, 2), '0'), '.') . ' Cr';
-    if (abs($n) >= 1e5) return $s . rtrim(rtrim(number_format($n / 1e5, 1), '0'), '.') . ' L';
+    //  Owner, 9 Dec 2026: ONE short money format in the whole app (fmoney_short — lakh / crore with up
+    //  to two decimals), so the same amount never reads ₹3.59 L on Home and ₹3.6 L on Sales home.
+    $n = (float) $n;
+    if (abs($n) >= 1e5 && function_exists('fmoney_short')) return fmoney_short($n);
     return sx_money($n);
 }
 //  The person a list is for: 0 = everyone (managers only).

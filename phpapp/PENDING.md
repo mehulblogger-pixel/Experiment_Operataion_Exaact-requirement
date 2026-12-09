@@ -50,6 +50,10 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   6. Demo data: realistic call dates (SLA mostly on time), 8 example deals, held e-mails shown as "held" not
      "failed", MIS shows invoiced before GST / with GST / received. Also on every site: Response stage ends at
      allocation for same-office calls; inspector rating counts a late report as late.
+- **Owner's T-20 / T-21 results (9 Dec, screenshots) → 2026.11.62:** tiles never show "₹10.…" (number shrinks to fit);
+  one money format everywhere; Sales home "Deals won this FY"; overdue counted in invoices on Home, Money tiles say
+  "inspection jobs · in N invoices"; demo deals built from the year's quotations (deals won = quotations won ₹4.2 L,
+  both win rates 50%); demo set-up card complete. To retest: T-20, T-21 + new rows.
 - **Owner to do after V61:** upload the V61 zip to opstest and the demo folder → on the demo, Settings → Demo
   for clients → **Prepare demo** (first time) or **Reset demo** (if already prepared) so the new example data is made.
 - Question: remove "(for example BOSS)" from the help line under "Who gives a new contract its number?"

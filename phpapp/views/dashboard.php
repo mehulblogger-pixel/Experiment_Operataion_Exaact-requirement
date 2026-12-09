@@ -196,7 +196,7 @@
       <?php endif; ?>
       <?php if ($showMoney): ?>
         <div class="kpi"><span class="kic">💳</span><div class="k">Unbilled</div><div class="v"><a href="/invoicing?f=pending"><?= fmoney_short($mc['unbilled']) ?></a></div><div class="d"><?= (int)$mc['pending'] ?> job(s) to invoice</div></div>
-        <div class="kpi"><span class="kic"><?= e(cur_sym()) ?></span><div class="k">Outstanding</div><div class="v"><a href="/invoicing?f=awaiting"><?= fmoney_short($mc['outstanding']) ?></a></div><div class="d"><?= $mc['overdue'] ? '<span class="down">'.$mc['overdue'].' overdue</span>' : (int)$mc['awaiting'].' awaiting' ?></div></div>
+        <div class="kpi"><span class="kic"><?= e(cur_sym()) ?></span><div class="k">Outstanding</div><div class="v"><a href="/invoicing?f=awaiting"><?= fmoney_short($mc['outstanding']) ?></a></div><div class="d"><?php //  Owner, 9 Dec 2026: counted in invoices, like the amount beside it (Receivables). ?><?= $mc['overdue'] ? '<span class="down">'.(int)($mc['overdue_inv'] ?? 0).' invoice'.((int)($mc['overdue_inv'] ?? 0) === 1 ? '' : 's').' overdue</span>' : (int)($mc['awaiting_inv'] ?? $mc['awaiting']).' invoice'.((int)($mc['awaiting_inv'] ?? $mc['awaiting']) === 1 ? '' : 's').' awaiting' ?></div></div>
       <?php else: ?>
         <?php if ($showOpsKpi): ?>
           <div class="kpi"><span class="kic">✅</span><div class="k">Closed <?= e(Tlp('job')) ?></div><div class="v"><a href="/jobs?status=closed"><?= $closedJobs ?></a></div><div class="d">Completed</div></div>
@@ -283,8 +283,8 @@
     <div class="ctitle"><h3>Money desk</h3><a href="/invoicing">Open invoicing →</a></div>
     <div class="qcards">
       <a class="qcard tone-info" href="/invoicing?f=pending"><div class="qic">▦</div><div class="qn"><?= (int)$mc['pending'] ?></div><div class="ql">Invoice pending</div></a>
-      <a class="qcard tone-warn" href="/invoicing?f=awaiting"><div class="qic">◷</div><div class="qn"><?= (int)$mc['awaiting'] ?></div><div class="ql">Awaiting payment</div></a>
-      <a class="qcard tone-bad" href="/invoicing?f=overdue"><div class="qic">!</div><div class="qn"><?= (int)$mc['overdue'] ?></div><div class="ql">Overdue</div></a>
+      <a class="qcard tone-warn" href="/invoicing?f=awaiting"><div class="qic">◷</div><div class="qn"><?= (int)$mc['awaiting'] ?></div><div class="ql">Awaiting payment</div><div class="qd"><?= (int)$mc['awaiting'] === 1 ? 'inspection job' : 'inspection jobs' ?><?php if ((int)$mc['awaiting'] > 0 && isset($mc['awaiting_inv'])): ?> · in <?= (int)$mc['awaiting_inv'] ?> invoice<?= (int)$mc['awaiting_inv'] === 1 ? '' : 's' ?><?php endif; ?></div></a>
+      <a class="qcard tone-bad" href="/invoicing?f=overdue"><div class="qic">!</div><div class="qn"><?= (int)$mc['overdue'] ?></div><div class="ql">Overdue</div><div class="qd"><?= (int)$mc['overdue'] === 1 ? 'inspection job' : 'inspection jobs' ?><?php if ((int)$mc['overdue'] > 0 && isset($mc['overdue_inv'])): ?> · in <?= (int)$mc['overdue_inv'] ?> invoice<?= (int)$mc['overdue_inv'] === 1 ? '' : 's' ?><?php endif; ?></div></a>
       <a class="qcard tone-ok" href="/invoicing?f=credit"><div class="qic">⇄</div><div class="qn"><?= (int)$mc['credit'] ?></div><div class="ql">Credit not received</div></a>
     </div>
     <?php endif; $secMoney = ob_get_clean();

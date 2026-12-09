@@ -91,6 +91,23 @@ try {
     $st = []; foreach (ops_all("SELECT status, COUNT(*) n FROM opportunities GROUP BY status") as $x) $st[$x['status']] = (int) $x['n'];
     t_ok(($st['WON'] ?? 0) >= 1 && ($st['LOST'] ?? 0) >= 1 && ($st['OPEN'] ?? 0) >= 1, 'the demo has won, lost and open deals (the deals win rate is not empty)');
 
+    // 8b. Owner, 9 Dec 2026 (T-20): a deal and its quotation are one piece of business
+    $fa = fy_range($fy)[0]; $dw = 0.0; foreach (ops_all("SELECT * FROM opportunities WHERE status='WON'") as $o) if (substr((string) $o['won_at'], 0, 10) >= $fa) $dw += (float) $o['value'];
+    $wr = opp_win_rate();
+    t_ok(abs($dw - $q['wonVal']) < 1 && (int) $wr['rate'] === (int) $q['winRate'], "Sales home \"Deals won this FY\" = quotations won this year (₹" . round($dw) . "), and the deal win rate = the quotation win rate ({$wr['rate']}%)");
+    t_ok((int) ops_val("SELECT COUNT(*) FROM opportunities WHERE status='WON' AND (won_quotation_id IS NULL OR substr(expected_close,1,10)<>substr(won_at,1,10))") === 0,
+         'every won demo deal names its quotation, and its close date is the day it was won (not a future date)');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM opportunity_quotes") >= 5, 'the year\'s deals are linked to their quotations');
+    // 8c. Overdue counted the same way: jobs, and the invoices they sit in
+    $mc = ops_invoicing_counts(); $odInv = 0; foreach (ar_rows('DUE') as $x) if ((int) $x['age_days'] > 0) $odInv++;
+    t_ok((int) $mc['overdue_inv'] === $odInv && (int) $mc['overdue'] >= $odInv, "overdue: {$mc['overdue']} inspection jobs sit in {$mc['overdue_inv']} invoices — the same invoices Sales home counts ($odInv)");
+    // 8d. One short money format everywhere
+    t_ok(fmoney_short(358720) === sx_short(358720) && sx_short(358720) === connect_kpi_inr(358720) && fmoney_short(7011560) === connect_kpi_inr(7011560),
+         'one short money format in the whole app (e.g. ' . fmoney_short(358720) . ' everywhere, never ₹3.6 L on one screen and ₹3.59 L on another)');
+    // 8e. The demo's set-up is complete (no "DO NOW" card for a client to see)
+    $left = array_values(array_filter(setup_journey(), fn($x) => !$x['done'] && $x['title'] !== 'Say who you are'));
+    t_ok(!$left, 'the demo completes its set-up steps (currency, a home branch for everyone, an example hire rule; e-mail "not needed — the demo never sends e-mail")' . ($left ? ': left ' . implode(', ', array_column($left, 'title')) : ''));
+
     // 9. Branch manager's strip = their branch
     $k = connect_kpi_board(['audience' => 'staff']);
     $all = (int) $k['raw']['inspections_done'];
@@ -108,6 +125,14 @@ try {
         t_ok(!in_array('revenue', array_column($k['tiles'], 'key'), true) && (float) $k['raw']['billed'] === 0.0, 'someone without the money tick sees no revenue tile and no money figures on the strip');
     }
     $pdo->prepare("DELETE FROM users WHERE id=?")->execute([$insp]);
+
+    // 10b. Tiles: a number is never cut off with "…" — it is made smaller until it fits
+    $js = $src('assets/js/app.js');
+    t_ok(strpos($js, "var SEL = '.kpi .v, .kpi .k-val, .qcard .qn, .rec-kpi .v, .sx .sxk-v';") !== false && strpos($js, "el.style.whiteSpace = 'normal';   // a very narrow tile") !== false,
+         'every KPI tile fits its whole number (smaller text, or two lines) instead of "₹10.…"');
+    t_ok(strpos($src('views/ops/sx_home.php'), "'Deals won this FY'") !== false, 'Sales home names its tile "Deals won this FY"');
+    t_ok(strpos($src('views/ops/invoicing.php'), "'inspection jobs'") !== false && strpos($src('views/dashboard.php'), "' overdue</span>'") !== false,
+         'Money and Home say the counts are inspection jobs, and in how many invoices');
 
     // 11. Rating: the allowance is the setting, not the job's own (actual) days
     t_ok(strpos($src('lib/rating.php'), '$tat = (int)$cfg[\'tat_days\'];') !== false, 'the report-on-time rating uses the setting "Reporting grace (TAT days)" — a late report counts as late');
