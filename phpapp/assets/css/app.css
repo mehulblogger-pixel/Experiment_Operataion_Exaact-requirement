@@ -567,6 +567,18 @@ body.app{background:var(--bg)}
 .kpi .d, .kpi .k-sub, .kpi .dd{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
   font-size:13px;font-weight:600;color:var(--muted);line-height:1.35;text-align:center;
   max-height:calc(2.7em + 22px);padding:6px 14px 0;margin:0 0 auto;border-bottom:16px solid transparent}
+/* A tile whose sub-line is a short list of figures that must all show (owner, 9 Dec 2026: MIS Revenue hid
+   "received" behind "…"): one figure per line, never clamped. */
+.kpi .k-sub.k-lines{display:block;-webkit-line-clamp:unset;max-height:none;overflow:visible}
+.kpi .k-sub.k-lines > span{display:block}
+.kpi.kpi-tall{height:auto;min-height:var(--kpi-h)}   /* that tile grows to show every line; its row grows with it */
+/* Phone, two tiles to a row (owner, 9 Dec 2026): a heading or grey line is never cut — the heading may take 3
+   lines and the grey line 4, and the tile grows to fit; tiles in one row stay the same height. */
+@media (max-width:699px){
+  .kpi{height:auto;min-height:var(--kpi-h)}
+  .kpi .k, .kpi .k-lab, .kpi .l{-webkit-line-clamp:3;height:auto;min-height:calc(2.6em + 16px)}
+  .kpi .d, .kpi .k-sub, .kpi .dd{-webkit-line-clamp:4;max-height:none}
+}
 a.kpi{text-decoration:none;color:var(--ink);transition:transform .1s ease,box-shadow .1s ease}
 a.kpi:hover{transform:translateY(-1px);text-decoration:none;
   box-shadow:0 2px 4px rgba(16,24,40,.08),0 12px 26px -16px rgba(16,24,40,.36)}

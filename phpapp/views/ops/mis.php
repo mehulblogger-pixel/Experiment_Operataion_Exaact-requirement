@@ -114,8 +114,8 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
   <div class="kpi"<?= $S['available'] ? ' title="Utilisation: man-days worked by field engineers, out of their working days so far (less holidays)"' : '' ?>><span class="k-lab">Utilisation</span>
     <span class="k-val"><?= $S['utilisation'] === null ? '—' : $S['utilisation'] . '%' ?></span>
     <span class="k-sub"><?= $S['available'] ? round((float)($S['fieldMandays'] ?? 0), 1) . ' field days worked of ' . (int)$S['available'] . ' available so far' : 'no field engineers in this filter' ?></span></div>
-  <div class="kpi"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
-    <span class="k-sub"><?= $money($tot['invoiced']) ?> invoiced before GST · <?= $money($tot['invoicedGross'] ?? 0) ?> invoiced with GST · <?= $money($tot['paid']) ?> received (with GST) · <?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></div>
+  <div class="kpi kpi-tall"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
+    <span class="k-sub k-lines"><span><?= $money($tot['invoiced']) ?> invoiced before GST</span><span><?= $money($tot['invoicedGross'] ?? 0) ?> invoiced with GST</span><span><?= $money($tot['paid']) ?> received (with GST)</span><span><?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></span></div>
   <?php if ($sal): ?>
   <div class="kpi"><span class="k-lab">Direct cost</span><span class="k-val"><?= $money($tot['cost']) ?></span>
     <span class="k-sub"><?= $money($tot['labour']) ?> time · <?= $money($tot['expenses']) ?> expenses · <?= $money($tot['subcon']) ?> sub-con</span></div>

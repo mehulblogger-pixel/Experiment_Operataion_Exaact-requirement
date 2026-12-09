@@ -59,6 +59,12 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   nothing else filtered ▾" that opens the filters two to a row and scrolls away with the page; laptop unchanged.
   Also fixed at the root: a tile number a fraction of a pixel too wide still showed "…" (₹64,95,2…) — the fit now
   measures the exact width, on every screen. Test: test_v63_reports_phone_1209. To retest: T-31.
+- **Owner, 9 Dec ("show me screen shot of T26 to T28") → 2026.11.64:** the screenshots showed tiles hiding words.
+  MIS Revenue hid "₹… received" behind "…" → each figure on its own line; Dashboards "Report turnaround, average
+  (inspection end → …" cut → heading "Report turnaround, average (days)", explanation under the number; on a phone
+  any tile heading may take 3 lines and grey line 4 (the tile grows). Checked on 12 screens at laptop and phone
+  width: nothing cut. Test book: T-26 step now says choose Period (Analytics opens on this month: 28.6% in
+  December; 80% for the year). Test: test_v64_tiles_full_1209.
 - Still open from T-23: utilisation 45.4% on the owner's demo vs 56.8% on a fresh demo — waiting for the owner's
   Dashboards → Utilization list (the names) to see which 5th person is counted as a field engineer.
 - **Owner to do after V61:** upload the V61 zip to opstest and the demo folder → on the demo, Settings → Demo

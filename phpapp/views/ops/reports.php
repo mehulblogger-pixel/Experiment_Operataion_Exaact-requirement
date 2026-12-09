@@ -94,7 +94,7 @@
   <div class="kpi"><span class="k">Closed jobs</span><span class="v"><?= (int)$op['closed'] ?></span></div>
   <div class="kpi <?= $op['overdue']?'tone-bad':'tone-ok' ?>"><span class="k">Jobs overdue</span><span class="v"><?= (int)$op['overdue'] ?></span></div>
   <div class="kpi"><span class="k">Report turnaround on time (≤<?= (int)$tatThresh ?>d)</span><span class="v"><?= $op['tatTotal']?round($op['tatOn']/$op['tatTotal']*100):0 ?>%</span></div>
-  <div class="kpi"><span class="k">Report turnaround, average (inspection end → report upload, days)</span><span class="v"><?= $op['tatTotal']?round($op['tatSum']/$op['tatTotal'],1):0 ?></span></div>
+  <div class="kpi"><span class="k">Report turnaround, average (days)</span><span class="v"><?= $op['tatTotal']?round($op['tatSum']/$op['tatTotal'],1):0 ?></span><span class="d">inspection end → report upload</span></div>
 </div>
 <div class="panel-split">
   <div class="panel"><h4 class="tab-sub" style="margin-top:0">Job status</h4>
