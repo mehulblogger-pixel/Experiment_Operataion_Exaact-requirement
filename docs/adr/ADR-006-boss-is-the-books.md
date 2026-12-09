@@ -45,6 +45,36 @@ The company's own system is called **BOSS**. Its project numbers already live in
 | BOSS-5 | How does BOSS identify people, clients and vendors — employee code, GSTIN, its own codes? | Decides the matching keys (mapping table if codes differ). |
 | BOSS-6 | Who may send / download the data? A new tick ("Send to accounting") would need the owner's approval. | Permission matrix rule: no new permission without asking. |
 
+## Extension (owner's question, 9 Dec 2026) — contract opening, vouchers, invoicing, follow-up
+
+The owner asked how the four commercial steps would work with BOSS. Nothing below is decided or built;
+it is the proposal put to the owner and the extra questions it raises.
+
+**Proposed principle: one number, made once.** Whichever system makes the contract (BOSS) number, the
+other only copies it. Every line exchanged carries that number and our own reference (job, voucher,
+report IRN), so nothing is matched by name.
+
+| Step | Proposed: done in EXAACT | Proposed: done in BOSS | Comes back to EXAACT |
+|---|---|---|---|
+| Contract opening | Quotation won + client PO → one-click contract request (ADR-004 fields) | Opens the contract / project number | The BOSS number, stamped on the contract, work orders and jobs |
+| Vouchers | Claim on the phone, approved by manager → finance against the job | Pays the claim | Paid date and payment reference |
+| Invoicing | Work done for billing (billable events: job, date, man-days, rate, PO, IRN) | Raises the invoice | Invoice number, date, amount |
+| Follow-up | Ageing, Customer 360, client holds, payment reminders keep working | Records receipts | Paid / part-paid status |
+
+Proposed connection: start with an exchange of files (works with any BOSS; reuses the Tally export's
+"sent once, undo a batch" bookkeeping), and switch to automatic sending through the existing integration
+queue only if BOSS has an API. A direct link into BOSS's database is not proposed.
+
+### Extra open questions (do not guess)
+
+| Q | Question | Why it matters |
+|---|---|---|
+| BOSS-7 | Which system makes the contract number — BOSS, or EXAACT (ADR-004 one-click) with BOSS accepting it? | Decides whether ADR-004's generator stays on for a BOSS company. |
+| BOSS-8 | May a work order be allocated before the BOSS number exists? | If not, operations waits on accounts; if yes, the job is linked when the number arrives. |
+| BOSS-9 | Are vouchers approved in EXAACT and only paid in BOSS, or approved again in BOSS? | Decides which approval steps stay on here. |
+| BOSS-10 | Who chases payments, and from which system? Does BOSS send receipts back (daily, or as they happen)? | Without receipts coming back, ageing, client holds and payment reminders here go stale. |
+| BOSS-11 | Which system is the master for the client record (name, GSTIN, billing addresses, credit terms)? | Decides the matching key and which side may edit it. |
+
 ## Impact
 
 Nothing changes in the software until BOSS-1 and BOSS-2 are answered. When they are, a plan with an
