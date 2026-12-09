@@ -79,7 +79,9 @@ try {
     t_ok(working_days_between('2098-04-01', '2099-03-31') > 2 * working_days_in_month(2098, 7), 'a year is many months, never one');
     t_eq(working_days_between('2098-07-31', '2098-07-01'), 0, 'an inverted window is 0, not negative');
     $src = file_get_contents(__DIR__ . '/../lib/ops.php');
-    t_ok(preg_match('/UTILIZATION ----.{0,600}working_days_between\(\$fyFrom, \$fyTo\)/s', $src) === 1, '/reports divides per-person man-days by the PERIOD\'s working days, not today\'s month');
+    //  V61 (owner, 9 Dec 2026): still the period's working days — now only those already passed.
+    t_ok(preg_match('/UTILIZATION ----.{0,900}mis_working_days_elapsed\(\$fyFrom, \$fyTo\)/s', $src) === 1, '/reports divides per-person man-days by the PERIOD\'s working days so far, not today\'s month');
+    t_eq(mis_working_days_elapsed('2020-07-01', '2020-07-31'), working_days_in_month(2020, 7), 'a month already past: its working days so far = all its working days');
 
     // ---- E. margin has one definition ------------------------------------------------
     t_eq(mis_margin_pct(10000, 2500), 25.0, 'margin = profit / revenue × 100, one decimal');
