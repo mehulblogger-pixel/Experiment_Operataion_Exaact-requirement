@@ -14,11 +14,10 @@ unless it says so.
 - **Done on LIVE as a stop-gap (owner, 9 Dec):** a temporary block at the top of the live `.htaccess`
   (refuses any address containing ".." and the setup-db page). Owner checked: "403 Forbidden". It disappears
   by itself when the V60 (or later) zip is extracted on live, because the zip brings its own `.htaccess`.
-- **Owner, 9 Dec: live password changed** ("changed password in 3 config files" — which 3 files, and whether Master Admin,
-  SMTP and Razorpay were changed too, still to confirm).
-- **Owner to do now:** change passwords on LIVE (database, Master Admin, SMTP e-mail, Razorpay secret) and the
-  opstest database password, one at a time (docs/go-live-guide.md); ask MilesWeb for access logs and search for
-  `r=assets/..`.
+- **Owner, 9 Dec: database + Master Admin passwords changed on all three sites** (live, opstest, demo).
+  Not changed: SMTP e-mail password and Razorpay secret — owner: no live customer yet, everything is in
+  testing. Change them before the first real customer or real payment. Still to ask MilesWeb for access
+  logs (`r=assets/..`).
 - **Pending, need plan + OK (register R-02…R-39 in the assessment, section 5):**
   - Protects today's sites, invisible to users (small): R-07 default admin password / reset-admin.txt, R-08 reset
     links from the visitor's host name, R-09 uploaded document can run script, R-15 diagnose.php, R-16 setup token,
@@ -34,7 +33,8 @@ unless it says so.
   - Later hardening: R-32…R-38.
 
 ### B. Demo
-- **Owner to do:** install the DEMO site (V59 DEMO first-install zip, then the V60 zip on top) → Settings →
+- **Owner to do:** upload the V60 zip to the demo folder (same zip as opstest; sent 9 Dec as
+  EXAACT-V60-2026.11.60-DEMO-SITE-install-or-update.zip) → Settings →
   Demo for clients → Prepare demo. Script: EXAACT-Client-Demo-Script.xlsx / artifact GMLse5h55sKN7JWE8E8whn.
 - **Numbers that disagree (found 8 Dec, marked "Keep apart" in the script) — awaiting owner's OK to fix:**
   1. Director Home "Sales won this year" ₹19.35 L = all years (Quotation report: ₹4.2 L this year).
@@ -48,7 +48,7 @@ unless it says so.
 - Question: remove "(for example BOSS)" from the help line under "Who gives a new contract its number?"
 
 ### C. Testing and going live
-- Owner: T-17, T-18 on opstest (V60). Retest sheet: "T Retest (19 checks)"; test book artifact 9jmXiMnkBLPgqYPdjQbTtP.
+- Owner, 9 Dec: T-17, T-18 on opstest (V60) — OK. T-19 (security) — OK. Retest sheet: "T Retest (19 checks)"; test book artifact 9jmXiMnkBLPgqYPdjQbTtP.
 - Every module tested on opstest → then ask "Shall I prepare the live update?" (never before).
 - Three automatic tests already failed on V59 (not V60's): test_b4_terminology_relationships,
   test_m2_org_structure, test_master_and_lookup_links — to fix.
