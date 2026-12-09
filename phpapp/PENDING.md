@@ -2,6 +2,62 @@
 
 Living list of things explicitly deferred, so nothing is forgotten. Newest on top.
 
+## 📌 OWNER'S OPEN LIST — 9 Dec 2026 (read this first when the owner says "finish all the work")
+
+Everything left open at V60 (2026.11.60). Each code item still follows CLAUDE.md: explain the change
+with an example → owner's OK → code + tests → test book row → opstest. Nothing here is approved for code yet
+unless it says so.
+
+### A. Security
+- **Done:** R-01 file-download hole fixed in V60 — owner checked on opstest, 9 Dec: "Not found". /setup-db
+  rewrite hole fixed in V59 code.
+- **Done on LIVE as a stop-gap (owner, 9 Dec):** a temporary block at the top of the live `.htaccess`
+  (refuses any address containing ".." and the setup-db page). Owner checked: "403 Forbidden". It disappears
+  by itself when the V60 (or later) zip is extracted on live, because the zip brings its own `.htaccess`.
+- **Owner to do now:** change passwords on LIVE (database, Master Admin, SMTP e-mail, Razorpay secret) and the
+  opstest database password, one at a time (docs/go-live-guide.md); ask MilesWeb for access logs and search for
+  `r=assets/..`.
+- **Pending, need plan + OK (register R-02…R-39 in the assessment, section 5):**
+  - Protects today's sites, invisible to users (small): R-07 default admin password / reset-admin.txt, R-08 reset
+    links from the visitor's host name, R-09 uploaded document can run script, R-15 diagnose.php, R-16 setup token,
+    R-17 branch check on bills/invoices, R-19 javascript: links, R-20 deletes by plain link, R-21 Excel formula
+    injection in exports, R-23 background jobs/refresh over the web, R-24 phone keeps pages after sign-out,
+    R-39 demo-data routes work on live.
+  - Changes who can do what — owner must decide first: R-04 admin can make themselves Master Admin, R-05 login
+    guessing + 2FA required for admins, R-06 backup download/restore Master-Admin-only.
+  - For selling to a customer (customer build): R-02, R-03, R-11, R-25, R-26 licence; R-18 secrets encrypted;
+    R-22 web folder layout; R-10 SaaS sign-up script.
+  - For 500 users / 200 at once (Scale): R-12 badge counts, R-13 migrations once per release, R-14 daily dump,
+    R-27 sessions, R-28 cron lock + e-mail queue, R-29 MySQL index, R-30 data folder, R-31 numbering.
+  - Later hardening: R-32…R-38.
+
+### B. Demo
+- **Owner to do:** install the DEMO site (V59 DEMO first-install zip, then the V60 zip on top) → Settings →
+  Demo for clients → Prepare demo. Script: EXAACT-Client-Demo-Script.xlsx / artifact GMLse5h55sKN7JWE8E8whn.
+- **Numbers that disagree (found 8 Dec, marked "Keep apart" in the script) — awaiting owner's OK to fix:**
+  1. Director Home "Sales won this year" ₹19.35 L = all years (Quotation report: ₹4.2 L this year).
+  2. Two "Outstanding" figures: Home ₹12.53 L vs Receivables ₹10.76 L.
+  3. Home "Revenue booked this year" ₹4.32 L = only credit between offices.
+  4. Utilisation counted 3 ways (14.3% Home/MIS, 9% Scheduling, Dashboards a third way); turnaround 2 ways;
+     win rate 4 ways — the owner chooses the one definition (a business rule: do not guess).
+  5. Branch manager's Home figure strip not branch-only (Mumbai BM sees 137 = whole company).
+  6. Demo data: turnaround targets look 99% missed; no example sales deals; Command Centre shows held-back demo
+     e-mails as "273 failed"; Mumbai shows more received than invoiced.
+- Question: remove "(for example BOSS)" from the help line under "Who gives a new contract its number?"
+
+### C. Testing and going live
+- Owner: T-17, T-18 on opstest (V60). Retest sheet: "T Retest (19 checks)"; test book artifact 9jmXiMnkBLPgqYPdjQbTtP.
+- Every module tested on opstest → then ask "Shall I prepare the live update?" (never before).
+- Three automatic tests already failed on V59 (not V60's): test_b4_terminology_relationships,
+  test_m2_org_structure, test_master_and_lookup_links — to fix.
+
+### D. Enterprise (assessment artifact LReWwDDz6Z9D9FpG1y8osR)
+- Decided 9 Dec: AWS hosting is the customer's scope (we supply the package, guide, health check, support);
+  no code tied to BOSS for now (ADR-006).
+- Owner's decisions open: D-1…D-6, licensing L-1…L-5. Target now: 200 people at once of 500 users — the
+  sizing/cost in sections 8–9 was made for ~100 at once; update when asked. Load test must prove ~400.
+- BOSS questions still open (only when a customer needs a file): BOSS-1…5, BOSS-12, BOSS-13.
+
 ## 🗳️ Owner's answers, 22 Nov 2026 (Operations test book + Sales pending list) — built / parked
 - **Built:** F-OP-01 site check-in only by the assigned engineer (docs/02 19y6); F-OP-02 a delay needs reason +
   responsibility; F-OP-03 / Q-OP-01..03 call received date not after today, required date not before received, unit rate

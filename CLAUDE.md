@@ -94,3 +94,9 @@ every module, not only vouchers.
 - **Who tests what.** The automatic suite and the robot check every rule,
   permission, number and edge case before each zip. The owner only does a short
   acceptance check list per module (about 10–15 checks), on opstest.
+
+## The owner's open list (9 Dec 2026)
+
+When the owner says "finish all the work" (or asks what is left), start from the section
+"OWNER'S OPEN LIST" at the top of `phpapp/PENDING.md`. Keep it current: tick items off there in the
+same commit that finishes them, and add new open items there.
