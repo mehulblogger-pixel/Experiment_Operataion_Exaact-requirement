@@ -122,3 +122,18 @@ coordinator's existing "Save anyway" for an unregistered number is the only step
 
 Apart from the two pieces above, nothing changes in the software until BOSS-1 and BOSS-2 are answered. When they are, a plan with an
 "existing vs needed" table and examples goes to the owner for OK before any code.
+
+## Owner's decision, 9 Dec 2026 — no code tied to BOSS for now
+
+"Don't hardcoded code to boss now." EXAACT stays neutral about the accounts program:
+
+- Screens and messages say "your accounts system", never a program's name. (The one exception is the help
+  line under "Who gives a new contract its number?", which gives BOSS only as an example; the owner may ask
+  for it to be removed.)
+- No BOSS export (expense claims, work done, attendance, vendor costs) is built now. When a customer needs a
+  file for its accounts program, the layout is taken from that customer's sample import file and kept as a
+  setting, not written into the code for one program. BOSS-1 to BOSS-5 and BOSS-12, BOSS-13 stay open until then.
+
+Also decided the same day (enterprise assessment): AWS hosting is the customer's scope. The customer's AWS
+team builds, runs and pays for it; EXAACT supplies a package that runs on it, an install guide, a health
+check and support.
