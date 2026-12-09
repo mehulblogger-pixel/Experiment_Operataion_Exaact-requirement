@@ -11,6 +11,24 @@ unless it says so.
 Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
 (approved by the owner 9 Dec; V61 built, V62 next).
 
+### 2026.11.66 (9 Dec) — done in this version (owner's RP Reporting results RPT-04 … RPT-09)
+- **RPT-09 (FAIL):** the Reviewed by / Approved by picks were lost when the report was submitted (a separate form),
+  and the approver chosen when the report was created was frozen. Fixed: one "Save & submit" press; the automatic
+  approver (mapping → leave cover → reporting manager) is worked out when it is sent; approver lists show the same
+  office only; delegations of report approvals act. Approver mapping screen rebuilt: one section per office,
+  search, "only people with no approver", fill a whole office at once, red warning for another office.
+  Test: test_v66_report_routing_1209.
+- **RPT-05:** completeness shows one list that matches its "N of M"; not-needed rows folded; each missing row has a
+  Fix button; "Show me everything missing" opens the report with every missing box red. Test: test_v66_report_checks_1209.
+- **RPT-04:** photo thumbnails and a count at once, a second photo adds (does not replace), files that did not
+  attach are named, date-time / GPS / job / name stamped on the photo. Test: test_v66_report_photos_1209.
+- **RPT-08:** inspection start + end date-time on every report (from check-in / check-out); reporting frequency
+  "One report for the whole deputation". Test: test_v66_report_deputation_1209.
+- **RPT-07:** "✨ Write it up from the QAP points" (standard wording; AI when on); inspection forms show 2 paragraph
+  boxes, 3 folded under "+ More boxes" (nothing deleted). Test: test_v66_report_writeup_1209.
+- **RPT-06:** signature is already one-time (saved on My signature, applied to every report) — no change.
+- **Left open:** a Hindi/Gujarati spoken write-up straight into the QAP rows (needs AI on and the owner's OK).
+
 ### 2026.11.65 (9 Dec) — done in this version
 - **Owner, opstest:** "When inspector of Mumbai … opens the allocated call to prepare the job he is unable to open the
   job, it shows outside your scope." Fixed: the job's own inspector (main or per-day) opens their job, its QAP / ITP

@@ -12,7 +12,13 @@
 
   $sugg = $sugg ?? [];
   $auto = $auto ?? [];
-  $renderField = function($f) use ($data, $filesByField, $condAttr, $sugg, $auto, $doc) {
+  // RPT-07 — the box that "✨ Write it up" fills: the inspection write-up paragraph, on a form
+  // that has a scope / QAP table to write it from (or typed points in the box itself).
+  $writeupKey = '';
+  $hasTable = false; foreach ($fields as $f) if (($f['ftype'] ?? '') === 'table') { $hasTable = true; break; }
+  foreach ($fields as $f) if (($f['ftype'] ?? '') === 'textarea' && preg_match('/inspection carried out|observation|work carried out|work done/i', (string)$f['label'])) { $writeupKey = $f['fkey']; break; }
+  if (!$hasTable) $writeupKey = '';
+  $renderField = function($f) use ($data, $filesByField, $condAttr, $sugg, $auto, $doc, $writeupKey) {
     $k = $f['fkey']; $val = $data[$k] ?? '';
     $span = (int)$f['col_span'] === 2 ? ' ff-wide' : '';
     $req = $f['required'] ? ' <span style="color:var(--bad)">*</span>' : '';
@@ -31,7 +37,7 @@
       }
       echo '</div>'; return;
     }
-    echo '<div class="ff'.$span.'" data-fieldwrap="'.e($k).'"'.$condAttr($f).'>';
+    echo '<div class="ff'.$span.'" id="fw-'.e($k).'" data-fieldwrap="'.e($k).'"'.$condAttr($f).'>';
     echo '<label>'.e($f['label']).$req.$autoTag.'</label>';
     $opts = idems_field_options($f, $doc);
     switch ($f['ftype']) {
@@ -39,6 +45,10 @@
         $aiOn = function_exists('ai_enabled') && ai_enabled();
         echo '<textarea class="form-control ta-improve" id="ta_'.e($k).'" name="f['.e($k).']" data-key="'.e($k).'"'.$reqAttr.' rows="3" placeholder="'.e($f['placeholder']).'">'.e(is_array($val)?'':$val).'</textarea>';
         echo '<div class="ta-tools" style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+        if ($k === $writeupKey) {
+          echo '<button type="button" class="btn small" onclick="idemsWriteup(\''.e($k).'\',this)" title="Writes this paragraph from the scope / QAP rows above — or from the points you typed here, one per line. Read it and change anything before saving.">✨ Write it up from the QAP points'.($aiOn ? ' (AI)' : '').'</button>';
+          echo '<button type="button" class="btn small secondary" id="wu_undo_'.e($k).'" style="display:none" onclick="idemsWriteupUndo(\''.e($k).'\')">↶ Undo</button>';
+        }
         echo '<button type="button" class="btn small secondary dict-btn" onclick="idemsDictate(\''.e($k).'\',this)" style="display:none">🎤 Dictate</button>';
         if ($aiOn) echo '<button type="button" class="btn small secondary" onclick="idemsPolish(\''.e($k).'\',this)" title="Turn a rough or regional-language dictation into clear report English — nothing is invented or removed">✨ Polish / translate</button>';
         echo '<button type="button" class="btn small secondary" onclick="idemsImprove(\''.e($k).'\')">✒️ Improve wording</button>';
@@ -89,11 +99,16 @@
           // Two ways in: take a photo (camera) OR upload from files — both are
           // auto-compressed (browser shrink + server re-encode) without visible
           // quality loss.
+          //  RPT-04 (owner, 9 Dec 2026): each photo shows as a thumbnail the moment it is taken,
+          //  more photos ADD to it (a second "Take photo" used to replace the first), the location
+          //  is asked for as the camera opens, and the message says what happens on Save.
           echo '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">';
-          echo '<label class="btn small secondary" style="cursor:pointer">📷 Take photo<input type="file" name="upl['.e($k).'][]" multiple accept="image/*" capture="environment" data-shrink="1" style="display:none"></label>';
-          echo '<label class="btn small secondary" style="cursor:pointer">⬆ Upload photo(s)<input type="file" name="upl['.e($k).'][]" multiple accept="image/*" data-shrink="1" style="display:none"></label>';
+          echo '<label class="btn small secondary ph-btn" style="cursor:pointer" data-k="'.e($k).'">📷 Take photo<input type="file" data-photo-for="'.e($k).'" multiple accept="image/*" capture="environment" style="display:none"></label>';
+          echo '<label class="btn small secondary ph-btn" style="cursor:pointer" data-k="'.e($k).'">⬆ Upload photo(s)<input type="file" data-photo-for="'.e($k).'" multiple accept="image/*" style="display:none"></label>';
           echo '</div>';
-          echo '<small class="muted">Automatically compressed to a smaller size without losing clarity; tagged with time &amp; location.</small>';
+          echo '<input type="file" name="upl['.e($k).'][]" id="acc_'.e($k).'" multiple accept="image/*" style="display:none" tabindex="-1" aria-hidden="true">';
+          echo '<div class="ph-new" id="phn_'.e($k).'"></div><div class="ph-msg" id="phm_'.e($k).'" role="status" aria-live="polite"></div>';
+          echo '<small class="muted">Each photo is made smaller without losing clarity, and on Save gets a stamp: date &amp; time (server clock), location, '.e(Tl('job')).' and your name.</small>';
         } else {
           echo '<input class="form-control" type="file" name="upl['.e($k).'][]" multiple>';
         }
@@ -255,7 +270,8 @@
       // so the inspector no longer bounces to another page to see or move it (T13).
   $st = (string)($doc['status'] ?? 'DRAFT');
   $stLabel = lk_options_or('report_status', IDEMS_STATUS)[$st] ?? $st;
-  $canSubmit = in_array($st, ['DRAFT', 'REJECTED'], true) && (function_exists('idems_can_edit_doc') ? idems_can_edit_doc($doc) : true);
+  $canSubmit = in_array($st, ['DRAFT', 'REJECTED'], true) && (function_exists('idems_can_edit_doc') ? idems_can_edit_doc($doc) : true)
+      && (function_exists('idems_can_submit_doc') ? idems_can_submit_doc($doc) : true);
   $approvals = $approvals ?? []; $curStep = $curStep ?? null;
   $stepPill = fn($a) => ($a['status'] ?? '') === 'APPROVED' ? 'p-ok'
       : (($a['status'] ?? '') === 'REJECTED' ? 'p-bad'
@@ -267,7 +283,12 @@
     <?php if ($curStep): $cn = trim(((string)($curStep['first_name'] ?? '')).' '.((string)($curStep['last_name'] ?? ''))) ?: ($curStep['username'] ?? ''); ?>
       <span class="muted" style="font-size:12px">· with <b><?= e($cn ?: 'the approver') ?></b> now</span><?php endif; ?>
   </div>
-  <?php if ($canSubmit): ?>
+  <?php if ($canSubmit && $fields): ?>
+    <?php // RPT-09 (owner, 9 Dec 2026): one press SAVES what is on the screen — the Reviewed by /
+          // Approved by picks included — and then submits. It used to be a separate form, so
+          // picks made but not saved were dropped and the report went to the pre-filled approver. ?>
+    <button class="btn" type="submit" form="fillform" name="_then_submit" value="1" onclick="return confirm('Save and submit this <?= e(Tl('report')) ?> for approval? Any empty fields are recorded as NA.');">Save &amp; submit for approval →</button>
+  <?php elseif ($canSubmit): ?>
     <form method="post" action="/document-submit?id=<?= (int)$doc['id'] ?>" onsubmit="return confirm('Submit this <?= e(Tl('report')) ?> for approval? Any empty fields are recorded as NA.');" style="margin:0">
       <button class="btn" type="submit">Submit for approval →</button>
     </form>
@@ -354,18 +375,58 @@
 <?php if (!$fields): ?>
   <div class="panel"><p class="muted">No form has been designed for this report type yet. An administrator can design it under <a href="/report-builder?type=<?= (int)$doc['report_type_id'] ?>">Form builder</a>.</p></div>
 <?php else: ?>
+<?php // RPT-05 (owner, 9 Dec 2026): arriving from "Fix →" / "Show me everything missing", every
+      // missing field is marked red and the page scrolls to the first; a mark clears once filled. ?>
+<div class="msg-error fill-miss-banner" id="fill-miss-banner" hidden style="margin-bottom:12px"></div>
+<style>
+.ph-new{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ph-item{position:relative;width:96px}
+.ph-item img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:2px solid var(--ok,#15803d);display:block}
+.ph-item small{display:block;font-size:10.5px;color:var(--muted,#64748b);text-align:center}
+.ph-rm{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--bad,#b91c1c);color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer}
+.ph-msg{font-size:12.5px;margin-top:4px}
+.ph-msg.on{color:var(--ok,#15803d);font-weight:600}
+.fill-missing{outline:2px solid var(--bad,#b91c1c);outline-offset:4px;border-radius:8px;background:color-mix(in srgb,var(--bad,#b91c1c) 6%,transparent)}
+.fill-missing > label::after{content:" — missing";color:var(--bad,#b91c1c);font-weight:700}
+</style>
+<script>document.addEventListener('DOMContentLoaded', function(){
+  var m = new URLSearchParams(location.search).get('missing'); if (!m) return;
+  var keys = m.split(',').filter(Boolean), found = [];
+  keys.forEach(function(k){ var w = document.querySelector('[data-fieldwrap="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]'); if (w) { var dt = w.closest('details'); if (dt) dt.open = true; w.classList.add('fill-missing'); found.push(w); } });
+  if (!found.length) return;
+  var b = document.getElementById('fill-miss-banner');
+  if (b) { b.hidden = false; b.textContent = found.length + (found.length === 1 ? ' thing is' : ' things are') + ' missing — marked in red below. Fill ' + (found.length === 1 ? 'it' : 'them') + ', then Save & submit.'; }
+  found.forEach(function(w){ w.addEventListener('input', function(){ w.classList.remove('fill-missing'); }, { once: true }); w.addEventListener('change', function(){ w.classList.remove('fill-missing'); }, { once: true }); });
+  setTimeout(function(){ found[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
+});</script>
 <form method="post" action="/document-fill?id=<?= (int)$doc['id'] ?>" enctype="multipart/form-data" id="fillform" data-autosave="report-<?= (int)$doc['id'] ?>" class="field-form">
   <?php foreach ($sections as $s): if (empty($bySection[(int)$s['id']])) continue; ?>
     <div class="panel" style="margin-bottom:14px"<?= $condAttr($s) ?> data-sectionwrap>
       <div class="ctitle" style="margin-top:0"><h3><?= e($s['title']) ?></h3></div>
       <?php if ($s['help']): ?><p class="muted" style="margin:0 0 8px"><?= e($s['help']) ?></p><?php endif; ?>
-      <div class="form-grid"><?php foreach ($bySection[(int)$s['id']] as $f) $renderField($f); ?></div>
+      <?php
+        // RPT-07 — a paragraph box ticked "Hidden by default" in the form designer and still
+        // empty folds under "+ More boxes"; one holding text always shows.
+        $open = []; $fold = [];
+        foreach ($bySection[(int)$s['id']] as $f) {
+          $fv = $data[$f['fkey']] ?? '';
+          if (($f['ftype'] ?? '') === 'textarea' && !empty($f['hidden']) && empty($f['required']) && trim(is_array($fv) ? '' : (string)$fv) === '') $fold[] = $f; else $open[] = $f;
+        }
+      ?>
+      <div class="form-grid"><?php foreach ($open as $f) $renderField($f); ?></div>
+      <?php if ($fold): ?>
+        <details class="more-boxes">
+          <summary>+ More boxes (<?= count($fold) ?>) — <?= e(implode(' · ', array_map(fn($f) => $f['label'], $fold))) ?> <span class="muted">· only if needed</span></summary>
+          <div class="form-grid" style="margin-top:8px"><?php foreach ($fold as $f) $renderField($f); ?></div>
+        </details>
+      <?php endif; ?>
     </div>
   <?php endforeach; ?>
   <?php if (!empty($bySection[0])): ?>
     <div class="panel" style="margin-bottom:14px"><div class="form-grid"><?php foreach ($bySection[0] as $f) $renderField($f); ?></div></div>
   <?php endif; ?>
   <div style="margin-top:8px"><button class="btn" type="submit">Save report body</button>
+    <?php if (!empty($canSubmit)): ?><button class="btn" type="submit" name="_then_submit" value="1" style="background:var(--ok,#15803d)" onclick="return confirm('Save and submit this <?= e(Tl('report')) ?> for approval? Any empty fields are recorded as NA.');">Save &amp; submit for approval →</button><?php endif; ?>
     <?php // §R1 — see the report in your uploaded format at any point while writing
           // (save first; it fills your layout with what you've entered so far). ?>
     <?php if (function_exists('idems_pick_template') && idems_pick_template($doc)): ?>
@@ -386,6 +447,10 @@
   .rep-table th,.rep-table td{white-space:nowrap;padding:6px 8px;vertical-align:top}
   .rep-table td .form-control{min-width:110px}
   .rep-table td textarea.form-control{min-width:160px}
+  .more-boxes{margin-top:10px;border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
+  .more-boxes>summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--brand);list-style:none}
+  .more-boxes>summary::-webkit-details-marker{display:none}
+  .more-boxes[open]>summary{margin-bottom:4px}
   .rep-table + button{margin-top:8px}
   /* ---- learned suggestions ---- */
   .lrn-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
@@ -490,6 +555,54 @@ function idemsImprove(k){
       .catch(function(){ btn.disabled = false; btn.textContent = old; alert('Could not reach the writing assistant.'); });
   };
 })();
+// RPT-07 — "✨ Write it up": the scope / QAP rows on screen (saved or not) → the paragraph.
+(function(){
+  var undo = {};
+  function scopeRows(){
+    var best = null;
+    document.querySelectorAll('.rep-table').forEach(function(t){
+      if (best) return;
+      var labs = Array.prototype.map.call(t.querySelectorAll('thead th'), function(th){ return th.textContent.toLowerCase(); }).join('|');
+      if (/activit|observ|clause/.test(labs)) best = t;
+    });
+    if (!best) return [];
+    var out = [];
+    best.querySelectorAll('tbody tr').forEach(function(tr){
+      var r = {}, any = false;
+      tr.querySelectorAll('[data-collabel]').forEach(function(el){
+        var v = (el.value || '').trim(); if (v) any = true;
+        r[el.getAttribute('data-collabel')] = v;
+      });
+      if (any) out.push(r);
+    });
+    return out;
+  }
+  window.idemsWriteup = function(k, btn){
+    var ta = document.getElementById('ta_'+k); if (!ta) return;
+    var body = new URLSearchParams({ doc: '<?= (int)$doc['id'] ?>', rows: JSON.stringify(scopeRows()), typed: ta.value, _csrf: '<?= e(csrf_token()) ?>' });
+    var old = btn.textContent; btn.disabled = true; btn.textContent = 'Writing…';
+    fetch('/document-writeup', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body: body.toString()})
+      .then(function(r){ return r.json(); })
+      .then(function(d){ btn.disabled = false; btn.textContent = old;
+        if (d && d.ok && d.text){
+          undo[k] = ta.value; ta.value = d.text; ta.rows = Math.min(18, Math.max(5, d.text.split('\n').length + 1));
+          ta.dispatchEvent(new Event('input',{bubbles:true}));
+          var u = document.getElementById('wu_undo_'+k); if (u) u.style.display = '';
+          var n = document.getElementById('wu_note_'+k);
+          if (!n){ n = document.createElement('small'); n.id = 'wu_note_'+k; n.className = 'muted'; n.style.display = 'block'; ta.parentNode.insertBefore(n, ta.nextSibling); }
+          n.textContent = '✓ Written from ' + (d.source === 'rows' ? d.count + ' scope / QAP row' + (d.count === 1 ? '' : 's') : 'your ' + d.count + ' point' + (d.count === 1 ? '' : 's')) + (d.mode === 'ai' ? ' (AI)' : ' (standard wording)') + ' — read it, change anything, then Save.' + (d.ai_note ? ' ' + d.ai_note : '');
+          ta.focus();
+        } else alert((d && d.error) || 'Could not write it up.');
+      })
+      .catch(function(){ btn.disabled = false; btn.textContent = old; alert('Could not reach the writing assistant.'); });
+  };
+  window.idemsWriteupUndo = function(k){
+    var ta = document.getElementById('ta_'+k); if (!ta || !(k in undo)) return;
+    ta.value = undo[k]; delete undo[k]; ta.dispatchEvent(new Event('input',{bubbles:true}));
+    var u = document.getElementById('wu_undo_'+k); if (u) u.style.display = 'none';
+    var n = document.getElementById('wu_note_'+k); if (n) n.textContent = 'Put back as it was.';
+  };
+})();
 function idemsAddRow(btn){ var wrap=btn.closest('.rep-table'); var tpl=wrap.querySelector('template'); var tb=wrap.querySelector('tbody');
   // give the new row a unique index so all its cells POST together as ONE row.
   window.__rowSeq=(window.__rowSeq||1000)+1;
@@ -526,18 +639,50 @@ document.querySelectorAll('.lrn').forEach(function(b){
       img.src = url;
     });
   }
-  document.querySelectorAll('input[type=file][data-shrink]').forEach(function(inp){
+  //  RPT-04 — photos collect per field in one hidden input (acc_<key>); each one shows at once.
+  var bag = {}, canDT = (function(){ try { return !!new DataTransfer(); } catch(e) { return false; } })();
+  function locate(key){
+    var g = document.getElementById('gps_'+key);
+    if (!g || g.value || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(p){
+      g.value = p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)+', '+Math.round(p.coords.accuracy||0);
+      show(key);
+    }, function(){ show(key); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+  function kb(n){ return n >= 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1, Math.round(n/1024))+' KB'; }
+  function show(key){
+    var list = bag[key] || [], box = document.getElementById('phn_'+key), msg = document.getElementById('phm_'+key), acc = document.getElementById('acc_'+key);
+    if (acc && canDT) { var dt = new DataTransfer(); list.forEach(function(x){ dt.items.add(x.file); }); try { acc.files = dt.files; } catch(e) {} }
+    if (box) {
+      box.innerHTML = '';
+      list.forEach(function(x, i){
+        var d = document.createElement('div'); d.className = 'ph-item';
+        var im = document.createElement('img'); im.src = x.url; im.alt = 'New photo ' + (i+1);
+        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'ph-rm'; rm.setAttribute('aria-label', 'Remove this photo'); rm.textContent = '✕';
+        rm.onclick = function(){ URL.revokeObjectURL(x.url); list.splice(i, 1); show(key); };
+        var sz = document.createElement('small'); sz.textContent = kb(x.file.size);
+        d.appendChild(im); d.appendChild(rm); d.appendChild(sz); box.appendChild(d);
+      });
+    }
+    if (msg) {
+      var g = document.getElementById('gps_'+key), loc = g && g.value ? '📍 location captured' : '📍 location not captured yet — allow location for this site';
+      msg.className = 'ph-msg' + (list.length ? ' on' : '');
+      msg.textContent = list.length ? ('✓ ' + list.length + ' new photo' + (list.length === 1 ? '' : 's') + ' ready — press Save to attach ' + (list.length === 1 ? 'it' : 'them') + '. ' + loc + '.') : '';
+    }
+  }
+  document.querySelectorAll('.ph-btn').forEach(function(l){ l.addEventListener('click', function(){ locate(l.getAttribute('data-k')); }); });
+  document.querySelectorAll('input[type=file][data-photo-for]').forEach(function(inp){
+    var key = inp.getAttribute('data-photo-for');
+    if (!canDT) { inp.name = 'upl['+key+'][]'; }       // very old browser: send what was picked, as before
     inp.addEventListener('change', function(){
       if (!inp.files || !inp.files.length) return;
-      // auto-capture location alongside the photo
-      var key = (inp.name.match(/upl\[(.+?)\]/)||[])[1];
-      if (key && navigator.geolocation) {
-        var g = document.getElementById('gps_'+key);
-        if (g && !g.value) navigator.geolocation.getCurrentPosition(function(p){ g.value = p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6); }, function(){});
-      }
+      locate(key);
+      var msg = document.getElementById('phm_'+key); if (msg) { msg.className = 'ph-msg on'; msg.textContent = 'Preparing ' + inp.files.length + ' photo(s)…'; }
       Promise.all(Array.prototype.map.call(inp.files, shrink)).then(function(list){
-        var dt = new DataTransfer(); list.forEach(function(f){ dt.items.add(f); });
-        try { inp.files = dt.files; } catch(e) {}
+        if (!canDT) { show(key); return; }
+        bag[key] = (bag[key] || []).concat(list.map(function(f){ return { file: f, url: URL.createObjectURL(f) }; }));
+        try { inp.value = ''; } catch(e) {}
+        show(key);
       });
     });
   });

@@ -69,7 +69,32 @@
              this.style.display='none';return false;">Need a different one?</a></small>
       <?php endif; ?></div>
     <div class="ff"><label>Title / subject</label><input class="form-control" name="title" value="<?= e($v('title')) ?>" placeholder="defaults to the report type name"></div>
-    <div class="ff"><label>Inspection date</label><input class="form-control" type="date" name="inspection_date" value="<?= e($doc ? ($doc['inspection_date'] ?? '') : ($pre['inspection_date'] ?? date('Y-m-d'))) ?>"></div>
+    <?php
+      // Inspection start / end (owner, 9 Dec 2026 — RPT-08): a date AND a time for both ends,
+      // for a one-day job too. The start date is the report's inspection date (numbering and
+      // registers read it unchanged). Filled from the site check-in / check-out when known.
+      $wv = function ($k, $def = '') use ($doc, $pre) { return (string)($doc ? ($doc[$k] ?? '') : ($pre[$k] ?? $def)); };
+    ?>
+    <div class="ff" style="grid-column:1/-1">
+      <label>Inspection start and end</label>
+      <?php if (!$doc && !empty($pre['one_report_existing'])): ?>
+        <div class="alert alert-warning" style="margin:4px 0 8px">This <?= e(Tl('job')) ?> has <b>one report for the whole deputation</b>, and it already exists:
+          <a href="/document?id=<?= (int)$pre['one_report_existing']['id'] ?>"><b><?= e($pre['one_report_existing']['irn']) ?></b> — open it and carry on there →</a></div>
+      <?php elseif (!$doc && !empty($pre['one_report'])): ?>
+        <small class="muted" style="display:block;margin-bottom:6px">This <?= e(Tl('job')) ?> has <b>one report for the whole deputation</b>: give the first day as the start and the last day as the end.</small>
+      <?php endif; ?>
+      <div class="win-grid">
+        <div><small class="muted">Start date</small><input class="form-control" type="date" name="inspection_date" id="win_sd" value="<?= e($doc ? ($doc['inspection_date'] ?? '') : ($pre['inspection_date'] ?? date('Y-m-d'))) ?>"></div>
+        <div><small class="muted">Start time</small><input class="form-control" type="time" name="inspection_start_time" value="<?= e($wv('inspection_start_time')) ?>"></div>
+        <div><small class="muted">End date</small><input class="form-control" type="date" name="inspection_end_date" id="win_ed" value="<?= e($wv('inspection_end_date')) ?>"></div>
+        <div><small class="muted">End time</small><input class="form-control" type="time" name="inspection_end_time" value="<?= e($wv('inspection_end_time')) ?>"></div>
+      </div>
+      <small class="muted"><?= !$doc && !empty($pre['window_from_checkin']) ? 'Filled from the site check-in and check-out — correct them if needed. ' : '' ?>For a one-day inspection the end date is the same day (leave it blank and it counts as the same day).</small>
+    </div>
+    <style>.win-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.win-grid>div{min-width:0}
+      @media (max-width:640px){.win-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+    <script>(function(){var s=document.getElementById('win_sd'),e=document.getElementById('win_ed');if(!s||!e)return;
+      function f(){e.min=s.value||'';}s.addEventListener('change',f);f();})();</script>
     <div class="ff"><label>Office / branch</label>
       <select class="form-control searchable" name="office_id"><option value="">— your office —</option>
         <?php foreach ($offices as $o): ?><option value="<?= (int)$o['id'] ?>" <?= ((int)$v('office_id')===(int)$o['id'])?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?>
@@ -116,7 +141,7 @@
   <div class="form-grid">
     <div class="ff"><label>Inspector</label>
       <select class="form-control searchable" id="idr_inspector" name="inspector_id"><option value="">—</option>
-        <?php foreach ($inspectors as $i): ?><option value="<?= (int)$i['id'] ?>" <?= ((int)$v('inspector_id')===(int)$i['id'])?'selected':'' ?>><?= e($i['name']) ?></option><?php endforeach; ?>
+        <?php foreach ($inspectors as $i): ?><option value="<?= (int)$i['id'] ?>" data-office="<?= (int)($i['home_office_id'] ?? 0) ?>" <?= ((int)$v('inspector_id')===(int)$i['id'])?'selected':'' ?>><?= e($i['name']) ?></option><?php endforeach; ?>
       </select></div>
     <?php //  PH-15 b (owner, 5 Dec 2026 — picture "Ok"): ONE place to pick who approves. A form with a
           //  sign-off block picks "Reviewed by" / "Approved by" there, and those people are the
@@ -131,9 +156,10 @@
       </div></div>
     <?php else: ?>
     <div class="ff"><label>Approver <span class="muted" id="idr_appr_hint"></span></label>
-      <select class="form-control searchable" id="idr_approver" name="approver_user_id"><option value="">—</option>
-        <?php foreach ($approvers as $u): $nm=trim(($u['first_name']??'').' '.($u['last_name']??'')) ?: $u['username']; ?><option value="<?= (int)$u['id'] ?>" <?= ($doc && (int)$doc['approver_user_id']===(int)$u['id'])?'selected':'' ?>><?= e($nm) ?> · <?= e(ORG_ROLES[$u['role']] ?? $u['role']) ?></option><?php endforeach; ?>
-      </select></div>
+      <select class="form-control" id="idr_approver" name="approver_user_id"><option value="">— automatic (approver mapping, then reporting manager) —</option>
+        <?php foreach ($approvers as $u): $nm=trim(($u['first_name']??'').' '.($u['last_name']??'')) ?: $u['username']; ?><option value="<?= (int)$u['id'] ?>" data-office="<?= (int)($u['home_office_id'] ?? 0) ?>" <?= ($doc && (int)$doc['approver_user_id']===(int)$u['id'])?'selected':'' ?>><?= e($nm) ?> · <?= e(ORG_ROLES[$u['role']] ?? $u['role']) ?></option><?php endforeach; ?>
+      </select>
+      <small class="muted">Only people of the inspector's office who may approve reports are listed. Leave it on automatic unless this report needs someone else.</small></div>
     <?php endif; ?>
     <?php // §R5 — fill the Approver box from the inspector→approver mapping the moment
           // an inspector is picked, so a configured approver is visible on the form
@@ -150,10 +176,25 @@
         }
         ap.dispatchEvent(new Event('change', { bubbles: true }));
       }
+      //  RPT-09 (owner, 9 Dec 2026): only the inspector's own office is offered; the automatic
+      //  approver is NAMED in the hint, not stored, so a later mapping or leave cover still applies.
+      function office(){ var o = ins.options[ins.selectedIndex]; return o ? (o.getAttribute('data-office') || '0') : '0'; }
+      function filterOffice(){
+        var off = office();
+        Array.prototype.forEach.call(ap.options, function(o){
+          if (!o.value) return;
+          var show = off === '0' || o.getAttribute('data-office') === off;
+          o.hidden = !show; o.disabled = !show;
+          if (!show && o.selected) ap.value = '';
+        });
+      }
       function sync(force){
+        filterOffice();
         var mapped = MAP[ins.value];
-        if (!mapped) { if (hint) hint.textContent = ins.value ? '— no approver mapped for this inspector' : ''; return; }
-        if (force || !ap.value) { setApprover(mapped); if (hint) hint.textContent = '— from the approver mapping'; }
+        if (!mapped) { if (hint) hint.textContent = ins.value ? '— nobody mapped and no reporting manager: pick one' : ''; return; }
+        var o = ap.querySelector('option[value="' + mapped + '"]');
+        if (hint) hint.textContent = '— automatic: ' + (o ? o.textContent.split(' · ')[0] : 'the mapped approver');
+        if (force && ap.value === String(mapped)) setApprover('');
       }
       ins.addEventListener('change', function(){ sync(true); });
       sync(false);   // on load, fill only if the approver is still blank

@@ -101,6 +101,8 @@ function lk_migrate() {
     lk_ensure_value('reporting_frequency', 'CUSTOM', 'Custom (every N days)');
     // TPIA Phase 1 (owner, 25 Nov 2026 — D5): one report per inspection day.
     lk_ensure_value('reporting_frequency', 'PER_DAY', 'One report per inspection day');
+    // Owner, 9 Dec 2026 (RPT-08): one report for the whole deputation.
+    lk_ensure_value('reporting_frequency', 'DEPUTATION', 'One report for the whole deputation');
     // trade + skills (skills depend on trade) — seed on upgrade if missing
     if ((int)ops_val("SELECT COUNT(*) FROM lookup_types") > 0 && !lk_type('trade')) lk_seed_trade_skill();
     if (lk_type('trade')) lk_add_trade_ec_once();

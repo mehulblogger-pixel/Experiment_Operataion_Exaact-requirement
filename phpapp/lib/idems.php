@@ -312,6 +312,12 @@ function idems_migrate() {
     if (function_exists('ensure_column')) {
         ensure_column('report_docs', 'revises_id', "INT NULL");
         ensure_column('report_docs', 'revised_by_id', "INT NULL");
+        // Inspection start / end (owner, 9 Dec 2026 — RPT-08). The start DATE stays in
+        // inspection_date (numbering, registers and checks read it unchanged); these add
+        // the start time and the end date + time, so one report can cover several days.
+        ensure_column('report_docs', 'inspection_start_time', "VARCHAR(5) DEFAULT ''");
+        ensure_column('report_docs', 'inspection_end_date', "VARCHAR(20) DEFAULT ''");
+        ensure_column('report_docs', 'inspection_end_time', "VARCHAR(5) DEFAULT ''");
         // Field #27 (stage b) — the past report a coordinator forwarded to the inspector
         // as the basis for this repeat inspection (they may continue from it, or start fresh).
         ensure_column('jobs', 'prior_report_id', "INT NULL");
@@ -560,6 +566,15 @@ function idems_migrate() {
             $pdo->exec("UPDATE report_fields SET label=REPLACE(label,'&amp;','&') WHERE label LIKE '%&amp;%'");
         } catch (Throwable $e) {}
         if (function_exists('setting_set')) setting_set('labels_amp_fixed', '1');
+    }
+    // ONE-TIME (RPT-07, 9 Dec 2026): fold the three now-and-then paragraph boxes on the
+    // forms already installed. Marked done only once such a form exists, so a later
+    // install is folded by its own installer and an administrator's untick sticks.
+    if (function_exists('setting_get') && !setting_get('idems_boxes_folded_v66', '')) {
+        try {
+            $has = (int)ops_val("SELECT COUNT(*) FROM report_fields WHERE fkey IN ('prev_holdpoint_status','current_holdpoints','general_remarks')");
+            if ($has) { idems_fold_secondary_boxes(0); if (function_exists('setting_set')) setting_set('idems_boxes_folded_v66', '1'); }
+        } catch (Throwable $e) {}
     }
     // ONE-TIME rescue: an "IR" inspection report whose form was auto-imported from
     // a Word file ended up with garbled labels ("Client s p o no date", "Item as
@@ -984,6 +999,24 @@ function idems_build_mgh_report($code = 'MGHIR', $name = 'MGH Inspection Report'
 }
 // Wipe a report type's current form and install the clean inspection layout —
 // used to rescue a type whose form was auto-imported into garbled fields.
+// RPT-07 (owner, 9 Dec 2026): "We must have less text boxes." The inspection forms ship
+// five paragraph boxes; the three used now and then (previous / current hold points and
+// general remarks) are ticked "Hidden by default" in the form designer, so the fill
+// screen shows two boxes and folds these under "+ More boxes" until one is needed (a
+// box that already holds text always shows). Nothing is deleted; Word-template tokens
+// and saved text are untouched; the form designer can untick them. Only the shipped
+// fields (same key AND label) are ticked, never one an administrator re-labelled.
+const IDEMS_FOLD_BOXES = ['prev_holdpoint_status' => 'Status of previous hold points / deviations',
+    'current_holdpoints' => 'Current hold points / deviations', 'general_remarks' => 'General remarks'];
+function idems_fold_secondary_boxes($typeId = 0) {
+    $n = 0;
+    foreach (IDEMS_FOLD_BOXES as $k => $lbl) {
+        $w = "fkey=? AND label=? AND ftype='textarea' AND COALESCE(hidden,0)=0 AND COALESCE(required,0)=0"; $a = [$k, $lbl];
+        if ((int)$typeId) { $w .= " AND report_type_id=?"; $a[] = (int)$typeId; }
+        try { $st = db()->prepare("UPDATE report_fields SET hidden=1 WHERE $w"); $st->execute($a); $n += $st->rowCount(); } catch (Throwable $e) {}
+    }
+    return $n;
+}
 function idems_reset_inspection_form($typeId) {
     $typeId = (int)$typeId; if (!$typeId) return;
     $pdo = db();
@@ -1072,6 +1105,7 @@ function idems_install_inspection_sections($typeId) {
     $s = $addSection('Sign-off', 'Prepared / Reviewed / Approved — name, designation and date auto-fill from the workflow.', 0, 1);
     $addField($s, 'signoff', 'For ' . app_name(), 'sigblock', "Prepared by\nReviewed by\nApproved by", '', 2);
 
+    idems_fold_secondary_boxes($typeId);   // RPT-07 — two boxes open, the rest folded
     return $typeId;
 }
 
@@ -1714,6 +1748,7 @@ function idems_install_site_inspection_sections($typeId) {
 
     $s = $sec('Sign-off', 'Prepared / Reviewed / Approved — name, designation and date auto-fill from the workflow.', 0, 1);
     $field($s, 'signoff', 'Sign-off', 'sigblock', "Prepared by\nReviewed by\nApproved by", 2);
+    idems_fold_secondary_boxes($typeId);   // RPT-07 — two boxes open, the rest folded
 }
 
 function idems_build_ncr() {
@@ -3221,6 +3256,9 @@ function idems_qa_quantity_checks($f, $rows) {
 // ['href' => …, 'label' => …].
 function idems_qa_fix_link($issue, $docId) {
     $docId = (int)$docId;
+    //  RPT-05 — a finding that comes from the completeness check goes where that check is fixed
+    //  (the report body with the field marked red, not "Edit details" for everything).
+    if (!empty($issue['fix'][0])) return ['href' => (string)$issue['fix'][0], 'label' => (string)($issue['fix'][1] ?? 'Fix')];
     $cat = strtolower((string)($issue['category'] ?? ''));
     $hay = strtolower((string)($issue['title'] ?? '') . ' ' . (string)($issue['location'] ?? '') . ' ' . (string)($issue['why'] ?? ''));
     $fill   = ['href' => '/document-fill?id=' . $docId,   'label' => 'Open report'];
@@ -3250,8 +3288,10 @@ function idems_qa_run($doc, $fields = null, $data = null, $srcDocs = null) {
     // 1) Completeness — reuse the existing submission gate; FAILs become issues.
     if (function_exists('idems_completeness_check')) {
         try { $c = idems_completeness_check($doc);
-            foreach (($c['checks'] ?? []) as $chk) if (($chk['status'] ?? '') === 'FAIL')
+            foreach (($c['checks'] ?? []) as $chk) if (($chk['status'] ?? '') === 'FAIL') {
                 $add('high', 'completeness', ($chk['label'] ?? 'A required detail') . ' is missing or incomplete', $chk['label'] ?? '', (string)($chk['detail'] ?? ''), $chk['label'] ?? '', 'Complete this before the report is issued.');
+                if (!empty($chk['fix'])) $issues[count($issues) - 1]['fix'] = $chk['fix'];
+            }
         } catch (Throwable $e) {}
     }
     // 2) Rule / conflict engine — reuse (traceability, revision, calibration…).
@@ -3624,6 +3664,53 @@ function idems_job_reports_more_than_once($jobId) {
     $en = trim((string)($j['inspection_end_date'] ?? ''));
     return $st !== '' && $en !== '' && substr($en, 0, 10) > substr($st, 0, 10);
 }
+// Inspection start / end (RPT-08). The earliest site check-in and the latest check-out
+// on the job (by this inspector when given) — the times the report starts from; the
+// inspector can correct them. [startDate, startTime, endDate, endTime], '' when unknown.
+function idems_window_from_checkins($jobId, $inspectorId = 0) {
+    $out = ['', '', '', ''];
+    if (!(int)$jobId) return $out;
+    try {
+        $w = "job_id=?"; $a = [(int)$jobId];
+        if ((int)$inspectorId) { $w .= " AND (inspector_id=? OR inspector_id IS NULL)"; $a[] = (int)$inspectorId; }
+        $in  = ops_val("SELECT MIN(at) FROM site_visits WHERE $w AND kind='ENTRY'", $a);
+        $outT = ops_val("SELECT MAX(at) FROM site_visits WHERE $w AND kind='EXIT'", $a);
+    } catch (Throwable $e) { return $out; }
+    if ($in && ($t = strtotime((string)$in)))   { $out[0] = date('Y-m-d', $t); $out[1] = date('H:i', $t); }
+    if ($outT && ($t = strtotime((string)$outT))) { $out[2] = date('Y-m-d', $t); $out[3] = date('H:i', $t); }
+    if ($out[0] !== '' && $out[2] !== '' && $out[2] . $out[3] < $out[0] . $out[1]) { $out[2] = ''; $out[3] = ''; }
+    return $out;
+}
+// Check and tidy the posted start / end. Returns [error, startTime, endDate, endTime].
+function idems_window_clean($startDate, $startTime, $endDate, $endTime) {
+    $startDate = trim((string)$startDate); $endDate = trim((string)$endDate);
+    $hm = function ($t) { $t = trim((string)$t); return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : ''; };
+    $st = $hm($startTime); $et = $hm($endTime);
+    if ($endDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) $endDate = '';
+    if ($endDate !== '' && $startDate === '') return ['Give the inspection start date as well as the end date.', $st, $endDate, $et];
+    if ($endDate !== '' && $endDate < $startDate) return ['The inspection end date is before its start date — please correct it.', $st, $endDate, $et];
+    if (($endDate === '' || $endDate === $startDate) && $st !== '' && $et !== '' && $et < $st)
+        return ['The inspection end time is before its start time on the same day — please correct it.', $st, $endDate, $et];
+    return ['', $st, $endDate, $et];
+}
+// "09 Dec 2026 10:00 to 11 Dec 2026 17:30" — '' when only a bare date is known (the date shows alone).
+function idems_window_text($doc) {
+    $sd = trim((string)($doc['inspection_date'] ?? '')); $st = trim((string)($doc['inspection_start_time'] ?? ''));
+    $ed = trim((string)($doc['inspection_end_date'] ?? '')); $et = trim((string)($doc['inspection_end_time'] ?? ''));
+    if ($sd === '' || ($st === '' && $ed === '' && $et === '')) return '';
+    $f = function ($d) { return function_exists('fdate') ? fdate($d) : $d; };
+    $a = $f($sd) . ($st !== '' ? ' ' . $st : '');
+    $b = ($ed !== '' && $ed !== $sd ? $f($ed) : ($et !== '' ? ($st !== '' ? '' : $f($sd)) : '')) . ($et !== '' ? ' ' . $et : '');
+    $b = trim($b);
+    if ($b === '') return $a;
+    $days = $ed !== '' && $ed > $sd ? (int)round((strtotime($ed) - strtotime($sd)) / 86400) + 1 : 1;
+    return $a . ' to ' . $b . ($days > 1 ? ' (' . $days . ' days)' : '');
+}
+// The job asks for ONE report for the whole deputation (reporting frequency DEPUTATION).
+function idems_job_one_report($jobId) {
+    if (!(int)$jobId) return false;
+    return strtoupper(trim((string)ops_val("SELECT reporting_frequency FROM jobs WHERE id=?", [(int)$jobId]))) === 'DEPUTATION';
+}
 function idems_existing_twin($f) {
     $typeId = (int)($f['report_type_id'] ?? 0);
     if (!$typeId) return null;
@@ -3636,6 +3723,12 @@ function idems_existing_twin($f) {
     elseif ($callId)  { $where .= " AND call_id=?";   $args[] = $callId; }
     elseif ($client)  { $where .= " AND client_id=?"; $args[] = $client; }
     else return null;                       // nothing to anchor it to
+    // One report for the whole deputation (owner, 9 Dec 2026 — RPT-08): the job's
+    // ONE report of this type is the report, whatever date the second attempt carries.
+    if ($jobId && idems_job_one_report($jobId)) {
+        $r = ops_one("SELECT id, irn FROM report_docs WHERE $where ORDER BY id DESC LIMIT 1", $args);
+        return $r ? $r + ['deputation' => 1] : null;
+    }
     if ($date !== '') { $where .= " AND inspection_date=?"; $args[] = $date; }
     else              { $where .= " AND created_at >= ?";   $args[] = date('c', time() - 120); }
     return ops_one("SELECT id, irn FROM report_docs WHERE $where ORDER BY id DESC LIMIT 1", $args);
@@ -4282,6 +4375,7 @@ function idems_header_labels() {
         'office_id'=>'Office', 'sbu'=>'Business unit', 'po_ref'=>'Purchase order', 'drawing_no'=>'Drawing no.',
         'drawing_rev'=>'Drawing rev.', 'qap_rev'=>'QAP rev.', 'standards'=>'Standards', 'location'=>'Location',
         'product_category'=>'Product category', 'material_grade'=>'Material grade', 'inspector_id'=>'Inspector',
+        'inspection_start_time'=>'Inspection start time', 'inspection_end_date'=>'Inspection end date', 'inspection_end_time'=>'Inspection end time',
         'approver_user_id'=>'Approver', 'inspection_date'=>'Inspection date', 'result'=>'Result',
         'release_status'=>'Release status', 'remarks'=>'Remarks'];
 }
@@ -4907,6 +5001,31 @@ function idems_completeness_check($doc) {
     if (!$reqFileFields) $add('attachments','Attachments','NA','No mandatory attachment fields');
     else { $miss=0; foreach ($reqFileFields as $f){ $has=false; foreach ($files as $fl) if (($fl['field_key']??'')===$f['fkey']) { $has=true; break; } if (!$has) $miss++; } [$s,$d]=$yn($miss===0,'',"$miss required attachment(s) missing"); $add('attachments','Attachments',$s,$d); }
 
+    //  RPT-05 (owner, 9 Dec 2026: "when clicked on missing things it shall highlight all the
+    //  missing … with red highlight") — WHERE each check is fixed: the field(s) of the report body
+    //  it reads, or the header / signature screen. The page turns a ✕ into "Fix →", which opens
+    //  the body with every missing field marked in red.
+    $progTables = [];
+    foreach ($tableFields as $tf) foreach (idems_table_col_defs($tf) as $dd) { $l = strtolower($dd['label'] ?? ''); if (strpos($l,'status')!==false || strpos($l,'progress')!==false) { $progTables[] = $tf['fkey']; break; } }
+    $bodyKeys = [
+        'scope'        => $scopeField ? [$scopeField['fkey']] : [],
+        'activities'   => $progTables,
+        'measurements' => array_values(array_map(fn($f) => $f['fkey'], array_filter($reqNum, fn($f) => trim((string)($data[$f['fkey']] ?? '')) === ''))),
+        'photos'       => $photoField ? [$photoField['fkey']] : [],
+        'instruments'  => $instField ? [$instField['fkey']] : ($instTable ? [$instTable['fkey']] : []),
+        'calibration'  => $instTable ? [$instTable['fkey']] : [],
+        'declaration'  => $declField ? [$declField['fkey']] : [],
+        'attachments'  => array_values(array_map(fn($f) => $f['fkey'], $reqFileFields)),
+    ];
+    $docId = (int)($doc['id'] ?? 0);
+    foreach ($checks as &$c) {
+        $k = $c['key'];
+        if (!empty($bodyKeys[$k])) { $c['fkeys'] = $bodyKeys[$k]; $c['fix'] = ['/document-fill?id=' . $docId . '&missing=' . rawurlencode(implode(',', $bodyKeys[$k])) . '#fw-' . $bodyKeys[$k][0], 'Fix in the report']; }
+        elseif ($k === 'signature') $c['fix'] = ['/my-signature', 'Add my signature'];
+        elseif (in_array($k, ['inspector', 'client', 'vendor', 'po', 'date', 'location', 'spec', 'qap'], true)) $c['fix'] = ['/document-edit?id=' . $docId, 'Fix in Edit details'];
+        elseif (in_array($k, ['ncr', 'holdwitness'], true) && !empty($doc['job_id'])) $c['fix'] = ['/job?id=' . (int)$doc['job_id'], 'Open the ' . (function_exists('Tl') ? Tl('job') : 'job')];
+    }
+    unset($c);
     // Summary — the gate opens when no applicable check has failed.
     $applicable = array_values(array_filter($checks, fn($c) => $c['status'] !== 'NA'));
     $passed = count(array_filter($applicable, fn($c) => $c['status'] === 'PASS'));
@@ -5235,10 +5354,19 @@ function ops_idems_documents($route, $method) {
                 'po_ref'=>trim($b['po_ref'] ?? ''), 'drawing_no'=>trim($b['drawing_no'] ?? ''), 'drawing_rev'=>trim($b['drawing_rev'] ?? ''),
                 'qap_rev'=>trim($b['qap_rev'] ?? ''), 'standards'=>trim($b['standards'] ?? ''), 'location'=>trim($b['location'] ?? ''),
                 'product_category'=>trim($b['product_category'] ?? ''), 'material_grade'=>trim($b['material_grade'] ?? ''),
-                'inspector_id'=>$inspectorId, 'approver_user_id'=>($b['approver_user_id'] ?? '')!==''?(int)$b['approver_user_id']:null,
+                //  RPT-09 (owner, 9 Dec 2026): the form shows the AUTOMATIC approver (mapping →
+                //  leave cover → reporting manager). Saving that same person froze it into the
+                //  report, so a later change of mapping or a leave cover was ignored. Only a
+                //  DIFFERENT person chosen on purpose is kept; the automatic one is worked out
+                //  again when the report is sent.
+                'inspector_id'=>$inspectorId, 'approver_user_id'=>(($b['approver_user_id'] ?? '')!=='' && (int)$b['approver_user_id'] !== (int)idems_inspector_approver($inspectorId)) ? (int)$b['approver_user_id'] : null,
                 'inspection_date'=>$b['inspection_date'] ?? '', 'result'=>$b['result'] ?? '', 'release_status'=>$b['release_status'] ?? '',
                 'remarks'=>trim($b['remarks'] ?? ''),
             ];
+            // Inspection start / end (RPT-08): checked here, stored beside the start date.
+            [$winErr, $wSt, $wEd, $wEt] = idems_window_clean($fields['inspection_date'], $b['inspection_start_time'] ?? '', $b['inspection_end_date'] ?? '', $b['inspection_end_time'] ?? '');
+            if ($winErr !== '') { flash($winErr, 'error'); redirect($doc ? '/document-edit?id=' . (int)$doc['id'] : '/document-new' . (!empty($b['job_id']) ? '?job=' . (int)$b['job_id'] : '')); }
+            $fields += ['inspection_start_time' => $wSt, 'inspection_end_date' => $wEd, 'inspection_end_time' => $wEt];
             if ($doc) {
                 $set = implode('=?, ', array_keys($fields)) . '=?';
                 $args = array_values($fields); $args[] = date('c'); $args[] = $doc['id'];
@@ -5265,6 +5393,11 @@ function ops_idems_documents($route, $method) {
                 // second click and the resend; a genuine second visit carries a
                 // different date and is unaffected.
                 $twin = idems_existing_twin($fields);
+                if ($twin && !empty($twin['deputation'])) {
+                    flash($twin['irn'] . ' is already this ' . Tl('job') . '\'s report. This ' . Tl('job')
+                        . ' has one report for the whole deputation, so every day goes into that one report — open it below to carry on.', 'warning');
+                    redirect('/document?id=' . (int)$twin['id']);
+                }
                 if ($twin) {
                     flash($twin['irn'] . ' already covers this — same ' . Tl('report') . ' type, same '
                         . ($fields['job_id'] ? Tl('job') : Tl('client'))
@@ -5351,6 +5484,20 @@ function ops_idems_documents($route, $method) {
             }
             $ctx = idems_context_for($gCall, $gJob);
             if ($ctx) $pre = $ctx;
+            // Inspection start / end (RPT-08): from the site check-in / check-out when there
+            // are any; the inspector can correct them on the form.
+            if ($gJob) {
+                [$wsd, $wst, $wed, $wet] = idems_window_from_checkins($gJob, (int)($pre['inspector_id'] ?? 0));
+                if ($wsd !== '') { $pre['inspection_date'] = $wsd; $pre['inspection_start_time'] = $wst; $pre['window_from_checkin'] = 1; }
+                if ($wed !== '') { $pre['inspection_end_date'] = $wed; $pre['inspection_end_time'] = $wet; }
+                if (idems_job_one_report($gJob)) {
+                    $pre['one_report'] = 1;
+                    $jEnd = substr(trim((string)ops_val("SELECT inspection_end_date FROM jobs WHERE id=?", [$gJob])), 0, 10);
+                    if (empty($pre['inspection_end_date']) && $jEnd !== '' && $jEnd >= (string)($pre['inspection_date'] ?? '')) $pre['inspection_end_date'] = $jEnd;
+                    $ex = ops_one("SELECT id, irn FROM report_docs WHERE job_id=? AND deleted=0 AND UPPER(COALESCE(type_code,'')) NOT IN ('RN','IRN') ORDER BY id DESC LIMIT 1", [$gJob]);
+                    if ($ex) $pre['one_report_existing'] = $ex;
+                }
+            }
             // Field #27 (stage b) — arriving via "Continue from" a prior inspection:
             // preselect its report type and carry the source id, so on create the new
             // report seeds its body from that inspection and carries its QAPs forward.
@@ -5395,8 +5542,10 @@ function ops_idems_documents($route, $method) {
         view('ops/idems/doc_form', ['doc'=>$doc, 'pre'=>$pre, 'types'=>$types, 'allTypes'=>$allTypes, 'typeReady'=>$typeReady,
             'clients'=>$pickList('is_client', 'client_id'),
             'vendors'=>$pickList('is_vendor', 'vendor_id'),
-            'inspectors'=>ops_all("SELECT id, name FROM inspectors WHERE status='ACTIVE' ORDER BY name"),
-            'approvers'=>ops_all("SELECT id, first_name, last_name, username, role FROM users WHERE is_active=1 ORDER BY first_name, last_name"),
+            'inspectors'=>ops_all("SELECT id, name, home_office_id FROM inspectors WHERE status='ACTIVE' ORDER BY name"),
+            //  RPT-09 — only people who may approve reports; the form then shows only those of
+            //  the chosen inspector's office (data-office).
+            'approvers'=>array_values(idems_office_approvers(0)),
             'offices'=>ops_all("SELECT id, name FROM offices ORDER BY is_ahmedabad DESC, name"),
             // B5 (DEF-REP-007) — only work orders whose executing or contracting
             // office is within the person's scope (the work-order register's rule).
@@ -6463,6 +6612,15 @@ function ops_idems_fill($route, $method) {
         if (!empty($_FILES) || !empty($_POST['sig'])) $changed[] = 'Photos / files';
         idems_log_contracting_edit($doc, array_values(array_unique($changed)), 'body');
         flash('Report body saved.');
+        //  RPT-09 (owner, 9 Dec 2026): "Submit for approval" on the fill screen saves what
+        //  is on the screen FIRST — the Reviewed by / Approved by picks included — and then
+        //  submits. It was a separate form, so picks made but not saved were dropped and the
+        //  report went to whoever was pre-filled.
+        if (!empty($_POST['_then_submit'])) {
+            $_GET['id'] = $_POST['id'] = (int)$doc['id'];
+            ops_idems_documents('document-submit', 'POST');
+            return true;
+        }
         redirect('/document?id=' . $doc['id']);
     }
     $data = json_decode($doc['data'] ?: '[]', true); if (!is_array($data)) $data = [];
@@ -6594,6 +6752,10 @@ function idems_signoff_people($kind, $doc = null) {
     } catch (Throwable $e) {}
     if ($exOff && function_exists('user_scope_covers'))
         $ids = array_filter($ids, fn($u) => user_scope_covers($u, $exOff, $exSbu));
+    //  RPT-08/09 (owner, 9 Dec 2026): "forwarded only to the same branch approver" — and only
+    //  people POSTED to the executing office (their home office), not everyone whose reach
+    //  covers it. A company-wide login posted elsewhere is no longer offered.
+    if ($exOff) $ids = array_filter($ids, fn($u) => (int)($u['home_office_id'] ?? 0) === $exOff);
     $uidOf = [];
     foreach ($ids as $u) {
         $nm = trim(function_exists('user_name') ? (string) user_name($u) : trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? '')));
@@ -6779,9 +6941,57 @@ function idems_evidence_attach($doc, $caption = '') {
     if ($big)   $notes[] = $big . ' over the 12 MB limit';
     flash($notes ? ucfirst(implode(', ', $notes)) . '.' : 'Nothing was attached.', $added ? 'success' : 'error');
 }
+//  RPT-04 (owner, 9 Dec 2026: "photos are not geotagged nor have time stamp on it"; approved
+//  stamp: date-time, GPS, job, name). Burns two lines across the bottom of a report photo:
+//      09-12-2026 14:32 IST · 19.07600 N, 72.87770 E (±12 m)
+//      JOB-00019 · Ravi Kumar
+//  The time is the SERVER's clock at upload (a phone clock can be set back); the place is the
+//  phone's location fix taken with the photo, or the photo's own GPS. Plain GD (no font file
+//  ships with the app): the built-in lettering is drawn small and enlarged smoothly so it reads
+//  at any photo size. Returns [bytes, mime]; the original is returned if GD cannot read it.
+function idems_photo_stamp($bytes, $mime, array $lines) {
+    if (!function_exists('imagecreatefromstring') || strpos((string)$mime, 'image/') !== 0) return [$bytes, $mime];
+    $lines = array_values(array_filter(array_map(fn($l) => trim(preg_replace('/[^\x20-\x7E]/', ' ', (string)$l)), $lines), 'strlen'));
+    if (!$lines) return [$bytes, $mime];
+    $im = @imagecreatefromstring($bytes); if (!$im) return [$bytes, $mime];
+    $w = imagesx($im); $h = imagesy($im);
+    if (!imageistruecolor($im)) { $tc = imagecreatetruecolor($w, $h); imagecopy($tc, $im, 0, 0, 0, 0, $w, $h); imagedestroy($im); $im = $tc; }
+    $font = 5; $cw = imagefontwidth($font); $ch = imagefontheight($font);
+    $maxLen = max(array_map('strlen', $lines));
+    $tw = $maxLen * $cw + 6; $th = count($lines) * ($ch + 2) + 4;
+    $txt = imagecreatetruecolor($tw, $th);
+    imagealphablending($txt, false); imagesavealpha($txt, true);
+    imagefill($txt, 0, 0, imagecolorallocatealpha($txt, 0, 0, 0, 127));
+    $white = imagecolorallocate($txt, 255, 255, 255);
+    foreach ($lines as $i => $l) imagestring($txt, $font, 3, 2 + $i * ($ch + 2), $l, $white);
+    $lineH = max(16, (int)round(min($w, $h) * 0.034));               // each line about 3.4% of the short side
+    $scale = $lineH / ($ch + 2);
+    if ($tw * $scale > $w * 0.96) $scale = ($w * 0.96) / $tw;
+    $sw = (int)round($tw * $scale); $sh = (int)round($th * $scale);
+    $pad = max(4, (int)round($sh * 0.18));
+    imagealphablending($im, true);
+    imagefilledrectangle($im, 0, $h - $sh - 2 * $pad, $w, $h, imagecolorallocatealpha($im, 0, 0, 0, 45));
+    imagecopyresampled($im, $txt, $pad, $h - $sh - $pad, 0, 0, $sw, $sh, $tw, $th);
+    imagedestroy($txt);
+    ob_start(); imagejpeg($im, null, 86); $out = (string)ob_get_clean(); imagedestroy($im);
+    return $out !== '' ? [$out, 'image/jpeg'] : [$bytes, $mime];
+}
+//  The two stamp lines for a photo on this report (see idems_photo_stamp()).
+function idems_photo_stamp_lines($doc, $gpsText, $gf = null) {
+    $tz = date('T'); $when = date('d-m-Y H:i') . ($tz !== '' && !preg_match('/^[+-]/', $tz) ? ' ' . $tz : '');
+    $lat = null; $lon = null; $acc = '';
+    if (preg_match('/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?/', (string)$gpsText, $m)) { $lat = (float)$m[1]; $lon = (float)$m[2]; $acc = isset($m[3]) ? (string)round((float)$m[3]) : ''; }
+    elseif ($gf && isset($gf['exif_lat'], $gf['exif_lon']) && $gf['exif_lat'] !== null && $gf['exif_lat'] !== '') { $lat = (float)$gf['exif_lat']; $lon = (float)$gf['exif_lon']; }
+    $where = $lat === null ? 'location not captured'
+        : sprintf('%.5f %s, %.5f %s', abs($lat), $lat >= 0 ? 'N' : 'S', abs($lon), $lon >= 0 ? 'E' : 'W') . ($acc !== '' ? ' (+/-' . $acc . ' m)' : '');
+    $job = !empty($doc['job_id']) ? (string)ops_val("SELECT job_code FROM jobs WHERE id=?", [(int)$doc['job_id']]) : '';
+    $who = !empty($doc['inspector_id']) ? (string)ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$doc['inspector_id']]) : '';
+    if ($who === '' && function_exists('current_user')) $who = (string)user_name(current_user());
+    return [$when . '  ' . $where, trim(($job !== '' ? $job : (string)($doc['irn'] ?? '')) . ($who !== '' ? '  ' . $who : ''))];
+}
 function idems_handle_uploads($doc, $fields) {
     if (empty($_FILES['upl'])) return;
-    $pdo = db(); $added = 0; $dupes = 0; $saved = 0;
+    $pdo = db(); $added = 0; $dupes = 0; $saved = 0; $problems = [];
     foreach ($fields as $f) {
         if (!in_array($f['ftype'], ['photo','file'], true)) continue;
         $k = $f['fkey'];
@@ -6790,8 +7000,16 @@ function idems_handle_uploads($doc, $fields) {
         $tmp = $_FILES['upl']['tmp_name'][$k]; $types = $_FILES['upl']['type'][$k]; $errs = $_FILES['upl']['error'][$k];
         $names = (array)$names; $tmp = (array)$tmp; $types = (array)$types; $errs = (array)$errs;
         for ($i = 0; $i < count($names); $i++) {
-            if (($errs[$i] ?? 1) !== 0 || !is_uploaded_file($tmp[$i])) continue;
-            $bytes = @file_get_contents($tmp[$i]); if ($bytes === false || strlen($bytes) > 12*1024*1024) continue;
+            //  RPT-04 — a file that did not arrive is SAID, not skipped silently.
+            $nm = substr((string)($names[$i] ?? 'file'), 0, 60);
+            if ((int)($errs[$i] ?? 1) === UPLOAD_ERR_NO_FILE) continue;
+            if (($errs[$i] ?? 1) !== 0 || !is_uploaded_file($tmp[$i])) {
+                $why = function_exists('upload_error_reason') ? upload_error_reason(['error' => (int)($errs[$i] ?? 1)]) : '';
+                $problems[] = $nm . ' — ' . ($why !== '' ? $why : 'it did not arrive; try again'); continue;
+            }
+            $bytes = @file_get_contents($tmp[$i]);
+            if ($bytes === false) { $problems[] = $nm . ' — it could not be read; try again'; continue; }
+            if (strlen($bytes) > 12*1024*1024) { $problems[] = $nm . ' — too large (' . round(strlen($bytes) / 1048576, 1) . ' MB; the limit is 12 MB)'; continue; }
             $origLen = strlen($bytes);
             $mime = $types[$i] ?: 'application/octet-stream';
             $taken = ($f['ftype'] === 'photo') ? idems_exif_taken($bytes) : '';
@@ -6800,11 +7018,12 @@ function idems_handle_uploads($doc, $fields) {
             $gfPre = function_exists('evidence_geo_facts')
                 ? evidence_geo_facts($bytes, $mime, trim($_POST['gps'][$k] ?? ''), (int)($doc['job_id'] ?? 0)) : null;
             [$bytes, $mime, ] = idems_compress_image($bytes, $mime);
-            $sha = sha1($bytes);
+            $sha = sha1($bytes);      // of the photo itself, before the stamp — so a re-upload is still caught
             // duplicate guard — same content already on this report
             if (ops_val("SELECT COUNT(*) FROM report_files WHERE report_doc_id=? AND sha1=?", [$doc['id'], $sha])) { $dupes++; continue; }
-            $b64 = 'data:' . $mime . ';base64,' . base64_encode($bytes);
             $gps = trim($_POST['gps'][$k] ?? '');
+            if ($f['ftype'] === 'photo') [$bytes, $mime] = idems_photo_stamp($bytes, $mime, idems_photo_stamp_lines($doc, $gps, $gfPre));
+            $b64 = 'data:' . $mime . ';base64,' . base64_encode($bytes);
             $gf = $gfPre;
             $pdo->prepare("INSERT INTO report_files (report_doc_id,field_key,kind,file_name,mime,data,gps,sha1,taken_at,bytes,orig_bytes,created_by,created_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
@@ -6822,6 +7041,7 @@ function idems_handle_uploads($doc, $fields) {
         if ($dupes) $msg .= ' · ' . $dupes . ' duplicate(s) skipped';
         flash($msg . '.');
     }
+    if ($problems) flash('Not attached: ' . implode('; ', array_slice($problems, 0, 6)) . '.', 'error');
 }
 // Stream a stored attachment.
 // Object-level authorization for a report attachment. The route is already
@@ -7055,7 +7275,34 @@ function idems_inspector_approver($inspectorId, $onDate = null) {
         return $rt ? (int)$rt : null;
     }
     if (!empty($m['temp_user_id']) && $m['temp_from'] && $m['temp_to'] && $onDate >= $m['temp_from'] && $onDate <= $m['temp_to']) return (int)$m['temp_user_id'];
-    return !empty($m['approver_user_id']) ? (int)$m['approver_user_id'] : null;
+    if (!empty($m['approver_user_id'])) return (int)$m['approver_user_id'];
+    //  RPT-08 (owner, 9 Dec 2026): "set by the admin or the reporting manager automatically".
+    //  A mapping row left with no approver falls back to the reporting manager, as no row does.
+    $rt = ops_val("SELECT reports_to_id FROM inspectors WHERE id=?", [(int)$inspectorId]);
+    return $rt ? (int)$rt : null;
+}
+//  RPT-09 / RPT-08 (owner, 9 Dec 2026: "the approver list must contain only people of the same
+//  office") — the people who may be picked to review / approve reports for an office: active
+//  logins posted to THAT office (their home office) who hold the report review right
+//  (idems.finalize — the right the sign-off block already asks for). [id => user row].
+//  $officeId 0 = office not known yet → every holder of the right (nothing to compare with).
+function idems_office_approvers($officeId) {
+    static $c = [];
+    $officeId = (int)$officeId;
+    if (isset($c[$officeId])) return $c[$officeId];
+    $out = [];
+    try {
+        foreach (ops_all("SELECT * FROM users WHERE is_active=1 ORDER BY first_name, last_name") as $u) {
+            if ($officeId && (int)($u['home_office_id'] ?? 0) !== $officeId) continue;
+            $perms = function_exists('user_effective_perms') ? (array) user_effective_perms($u) : [];
+            if (!empty($u['is_superuser']) || in_array('idems.finalize', $perms, true)) $out[(int)$u['id']] = $u;
+        }
+    } catch (Throwable $e) {}
+    return $c[$officeId] = $out;
+}
+//  The office an inspector is posted to (0 when not set).
+function idems_inspector_office($inspectorId) {
+    return $inspectorId ? (int)(ops_val("SELECT home_office_id FROM inspectors WHERE id=?", [(int)$inspectorId]) ?: 0) : 0;
 }
 // §R5 — inspector_id => effective approver user id, for pre-filling the report's
 // Approver box on the form (mapped approver first, reporting manager as fallback).
@@ -7134,7 +7381,9 @@ function idems_chain_steps_classic($doc) {
         }
     } else {
         // default: single-level to the inspector's mapped approver (or reporting manager)
-        $uid = idems_inspector_approver($doc['inspector_id'] ?? 0, $doc['inspection_date'] ?? null);
+        //  Leave cover is judged on the day it is sent (owner, 9 Dec 2026) — that is when the
+        //  approver is away — not on the inspection date.
+        $uid = idems_inspector_approver($doc['inspector_id'] ?? 0, date('Y-m-d'));
         $steps[] = ['level'=>1, 'kind'=>'INSPECTOR_MAP', 'role'=>'', 'user'=>$uid, 'sla'=>24];
     }
     // §R5 — if no step resolved to a real person (a rule matched but pointed at
@@ -7144,7 +7393,7 @@ function idems_chain_steps_classic($doc) {
     $hasUser = false;
     foreach ($steps as $s) { if ($s['user'] || $s['role']) { $hasUser = true; break; } }
     if (!$hasUser) {
-        $fb = idems_inspector_approver($doc['inspector_id'] ?? 0, $doc['inspection_date'] ?? null);
+        $fb = idems_inspector_approver($doc['inspector_id'] ?? 0, date('Y-m-d'));
         if ($fb) $steps = [['level'=>1, 'kind'=>'INSPECTOR_MAP', 'role'=>'', 'user'=>(int)$fb, 'sla'=>24]];
     }
     return $steps;
@@ -7280,6 +7529,13 @@ function idems_can_act_step($step) {
     $uid = (int)(current_user()['id'] ?? 0);
     if (!empty($step['delegated_to']) && (int)$step['delegated_to'] === $uid) return true;
     if (!empty($step['resolved_user_id']) && (int)$step['resolved_user_id'] === $uid) return true;
+    //  RPT-08 (owner, 9 Dec 2026: "if delegated then accordingly") — the person covering for
+    //  the approver under Who covers whom (reports) acts on the approver's step.
+    if (!empty($step['resolved_user_id'])) {
+        $sd = ops_one("SELECT * FROM report_docs WHERE id=?", [(int)($step['report_doc_id'] ?? 0)]);
+        $so = $sd ? (int)(idems_doc_exec_office($sd) ?: ($sd['office_id'] ?? 0)) : 0;
+        if (in_array((int)$step['resolved_user_id'], idems_report_delegators($uid, $so), true)) return true;
+    }
     if (!empty($step['approver_role']) && (function_exists('user_holds_approver_role') ? user_holds_approver_role(user_role(), $step['approver_role']) : user_role() === $step['approver_role'])) return true;
     if (empty($step['resolved_user_id']) && empty($step['approver_role']) && can('idems.finalize')) return true;
     return false;
@@ -7290,16 +7546,42 @@ function idems_can_act_step($step) {
 // Matches the report's current pending step (lowest still-pending level) when it
 // resolves to me by name, delegation, or my role, or is an open "any approver"
 // step I may finalize. Returns ['0', []] when nobody is logged in.
+//  The approvers the given person is currently covering for, for reports (Who covers whom):
+//  [[delegator user id, office id (0 = any office)], …]. A cover that names a branch covers
+//  that branch's reports only — appr_valid_delegations() decides validity (dates, entity,
+//  a delegator who has left), exactly as it does for every other approval.
+function idems_report_delegations($uid) {
+    static $c = [];
+    $uid = (int)$uid; if (!$uid || !function_exists('appr_valid_delegations')) return [];
+    if (isset($c[$uid])) return $c[$uid];
+    $out = [];
+    try {
+        foreach (ops_all("SELECT DISTINCT COALESCE(office_id,0) o FROM approval_delegations WHERE delegate_user_id=? AND active=1", [$uid]) as $r) {
+            $o = (int)$r['o'];
+            foreach (appr_valid_delegations('delegate_user_id', $uid, 'REPORT', $o ?: null) as $d)
+                if ((int)($d['office_id'] ?? 0) === $o) $out[(int)$d['delegator_user_id'] . '|' . $o] = [(int)$d['delegator_user_id'], $o];
+        }
+    } catch (Throwable $e) {}
+    return $c[$uid] = array_values($out);
+}
+function idems_report_delegators($uid, $officeId = 0) {
+    $out = [];
+    foreach (idems_report_delegations($uid) as [$dl, $o]) if ($o === 0 || $o === (int)$officeId) $out[] = $dl;
+    return array_values(array_unique($out));
+}
 function idems_awaiting_my_approval_clause() {
     $uid = (int)(current_user()['id'] ?? 0);
     if (!$uid) return ['0', []];
+    $dlgSql = '';
+    foreach (idems_report_delegations($uid) as [$dl, $o])
+        $dlgSql .= ' OR (a.resolved_user_id=' . (int)$dl . ($o ? ' AND d.office_id=' . (int)$o : '') . ')';
     $role = function_exists('user_role') ? (string)user_role() : '';
     $canFin = (is_master() || (function_exists('can') && can('idems.finalize'))) ? true : false;
     $sql = "d.status='UNDER_REVIEW' AND EXISTS (
               SELECT 1 FROM report_approvals a
               WHERE a.report_doc_id=d.id AND a.status='PENDING'
                 AND a.level=(SELECT MIN(a2.level) FROM report_approvals a2 WHERE a2.report_doc_id=d.id AND a2.status='PENDING')
-                AND ( a.resolved_user_id=? OR a.delegated_to=? OR (COALESCE(a.approver_role,'')<>'' AND a.approver_role IN (?,?))"
+                AND ( a.resolved_user_id=? OR a.delegated_to=?" . $dlgSql . " OR (COALESCE(a.approver_role,'')<>'' AND a.approver_role IN (?,?))"
               . ($canFin ? " OR (COALESCE(a.resolved_user_id,0)=0 AND COALESCE(a.approver_role,'')='')" : "")
               . " ) )";
     //  A custom role also answers for the role it is built on (owner, 12 Nov 2026).
@@ -7312,13 +7594,21 @@ function idems_awaiting_my_approval_count() {
     if (!function_exists('idems_awaiting_my_approval_clause')) return 0;
     [$aw, $aa] = idems_awaiting_my_approval_clause();
     if ($aw === '0') return 0;
-    [$w, $a] = function_exists('scope_clause') ? scope_clause('d.office_id', 'd.sbu') : ['1=1', []];
+    //  RPT-09 — the same reach the register uses (issuing, executing or contracting office), so
+    //  the count and the list never disagree.
+    [$w, $a] = function_exists('idems_doc_scope_sql') ? idems_doc_scope_sql() : (function_exists('scope_clause') ? scope_clause('d.office_id', 'd.sbu') : ['1=1', []]);
     try { return (int) ops_val("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND $w AND $aw", array_merge($a, $aa)); }
     catch (Throwable $e) { return 0; }
 }
 function idems_approver_email($userId) { return $userId ? (string)ops_val("SELECT email FROM users WHERE id=? AND is_active=1", [(int)$userId]) : ''; }
 function idems_notify_approver($doc, $step) {
     $to = idems_approver_email($step['resolved_user_id'] ?? 0);
+    //  RPT-08 — whoever is covering for the approver (Who covers whom, reports) is told as well.
+    if (!empty($step['resolved_user_id']) && function_exists('appr_delegates_of')) {
+        $off = (int)(idems_doc_exec_office($doc) ?: ($doc['office_id'] ?? 0));
+        try { foreach (appr_delegates_of((int)$step['resolved_user_id'], 'REPORT', $off ?: null) as $dg)
+            if (($em = idems_approver_email($dg)) !== '') $to = trim($to . ',' . $em, ','); } catch (Throwable $e) {}
+    }
     if (!$to && !empty($step['approver_role'])) {
         $rows = ops_all("SELECT email FROM users WHERE role=? AND email<>'' AND is_active=1", [$step['approver_role']]);
         $to = implode(',', array_filter(array_column($rows, 'email')));
@@ -7933,30 +8223,76 @@ function idems_map_reroute_pending($inspectorId) {
 }
 
 // ---- Handler: per-inspector approver mapping ----
+//  RPT-08 / RPT-09 (owner, 9 Dec 2026: the screen "is not at all good"; "against every employee
+//  the approver list must contain only people of the same office"). Grouped by office; each
+//  person's approver and leave cover are picked from people POSTED to that person's office who
+//  may approve reports (idems_office_approvers); the line "Goes to now" says who it reaches
+//  today and why; one step sets an approver for everyone in an office who has none. A saved
+//  approver from another office is shown in red and is refused on save.
 function ops_idems_approver_map($method) {
     ops_require(is_master() || can('idems.type.manage') || can('users.manage.global'), 'You cannot manage approver mapping.');
     $pdo = db();
+    $officeOf = fn($uid) => $uid ? (int)(ops_val("SELECT home_office_id FROM users WHERE id=?", [(int)$uid]) ?: 0) : 0;
+    $save = function ($iid, $ap, $tp, $from, $to) use ($pdo) {
+        $ex = ops_one("SELECT id FROM idems_approver_map WHERE inspector_id=?", [$iid]);
+        if ($ex) $pdo->prepare("UPDATE idems_approver_map SET approver_user_id=?, temp_user_id=?, temp_from=?, temp_to=?, active=1, updated_at=? WHERE id=?")
+            ->execute([$ap, $tp, $from, $to, date('c'), $ex['id']]);
+        else $pdo->prepare("INSERT INTO idems_approver_map (inspector_id,approver_user_id,temp_user_id,temp_from,temp_to,active,updated_at) VALUES (?,?,?,?,?,1,?)")
+            ->execute([$iid, $ap, $tp, $from, $to, date('c')]);
+        return idems_map_reroute_pending($iid);
+    };
     if ($method === 'POST') {
+        $back = '/approver-map' . (!empty($_POST['_office']) ? '?office=' . (int)$_POST['_office'] : '');
+        //  One step: everyone of an office who has no approver gets this one.
+        if (!empty($_POST['bulk_office'])) {
+            $off = (int)$_POST['bulk_office']; $ap = (int)($_POST['bulk_approver'] ?? 0);
+            if (!$ap || !isset(idems_office_approvers($off)[$ap])) { flash('Pick an approver of this office first.', 'error'); redirect($back); }
+            $n = 0; $mv = 0;
+            foreach (ops_all("SELECT i.id FROM inspectors i LEFT JOIN idems_approver_map m ON m.inspector_id=i.id
+                               WHERE i.status='ACTIVE' AND i.home_office_id=? AND COALESCE(m.approver_user_id,0)=0", [$off]) as $r) {
+                if ((int)$r['id'] <= 0) continue;
+                $m = ops_one("SELECT * FROM idems_approver_map WHERE inspector_id=?", [(int)$r['id']]) ?: [];
+                $mv += $save((int)$r['id'], $ap, $m['temp_user_id'] ?? null, $m['temp_from'] ?? '', $m['temp_to'] ?? ''); $n++;
+            }
+            flash($n ? ($n . ' ' . ($n === 1 ? 'person' : 'people') . ' now go to ' . user_name(ops_one("SELECT * FROM users WHERE id=?", [$ap])) . '.' . ($mv ? ' ' . $mv . ' report(s) already waiting moved to them.' : ''))
+                     : 'Everyone in this office already has an approver.');
+            redirect($back);
+        }
         $iid = (int)($_POST['inspector_id'] ?? 0);
         $ap = ($_POST['approver_user_id'] ?? '') !== '' ? (int)$_POST['approver_user_id'] : null;
         $tp = ($_POST['temp_user_id'] ?? '') !== '' ? (int)$_POST['temp_user_id'] : null;
+        $from = (string)($_POST['temp_from'] ?? ''); $to = (string)($_POST['temp_to'] ?? '');
         if ($iid) {
-            $ex = ops_one("SELECT id FROM idems_approver_map WHERE inspector_id=?", [$iid]);
-            if ($ex) $pdo->prepare("UPDATE idems_approver_map SET approver_user_id=?, temp_user_id=?, temp_from=?, temp_to=?, active=1, updated_at=? WHERE id=?")
-                ->execute([$ap, $tp, $_POST['temp_from'] ?? '', $_POST['temp_to'] ?? '', date('c'), $ex['id']]);
-            else $pdo->prepare("INSERT INTO idems_approver_map (inspector_id,approver_user_id,temp_user_id,temp_from,temp_to,active,updated_at) VALUES (?,?,?,?,?,1,?)")
-                ->execute([$iid, $ap, $tp, $_POST['temp_from'] ?? '', $_POST['temp_to'] ?? '', date('c')]);
-            $mv = idems_map_reroute_pending($iid);
+            $io = idems_inspector_office($iid);
+            if ($io) {
+                $ok = idems_office_approvers($io);
+                foreach (['approver' => $ap, 'leave cover' => $tp] as $what => $uid)
+                    if ($uid && !isset($ok[$uid])) { flash('The ' . $what . ' must be someone posted to the same office who may approve reports.', 'error'); redirect($back); }
+            }
+            if ($tp && ($from === '' || $to === '' || $to < $from)) { flash('Give the leave cover a From and a To date (To on or after From).', 'error'); redirect($back); }
+            if (!$tp) { $from = ''; $to = ''; }
+            $mv = $save($iid, $ap, $tp, $from, $to);
             flash('Approver mapping saved.' . ($mv ? ' ' . $mv . ' report' . ($mv === 1 ? '' : 's') . ' already waiting now go' . ($mv === 1 ? 'es' : '') . ' to the new approver.' : ''));
         }
-        redirect('/approver-map');
+        redirect($back);
     }
-    $rows = ops_all("SELECT i.id inspector_id, i.name inspector_name, i.emp_code, m.approver_user_id, m.temp_user_id, m.temp_from, m.temp_to,
-            au.first_name af, au.last_name al, au.username au_name, tu.first_name tf, tu.last_name tl, tu.username tu_name
+    $rows = ops_all("SELECT i.id inspector_id, i.name inspector_name, i.emp_code, i.home_office_id, i.reports_to_id,
+            m.approver_user_id, m.temp_user_id, m.temp_from, m.temp_to
         FROM inspectors i LEFT JOIN idems_approver_map m ON m.inspector_id=i.id
-        LEFT JOIN users au ON au.id=m.approver_user_id LEFT JOIN users tu ON tu.id=m.temp_user_id
         WHERE i.status='ACTIVE' ORDER BY i.name");
-    view('ops/idems/approver_map', ['rows'=>$rows, 'users'=>ops_all("SELECT id, first_name, last_name, username, role FROM users WHERE is_active=1 ORDER BY first_name, last_name")]);
+    $users = [];
+    foreach (ops_all("SELECT id, first_name, last_name, username, role, home_office_id, is_active FROM users") as $u) $users[(int)$u['id']] = $u;
+    $offices = [];
+    foreach (ops_all("SELECT id, name FROM offices ORDER BY is_ahmedabad DESC, name") as $o) $offices[(int)$o['id']] = $o['name'];
+    $byOffice = []; $approvers = [];
+    foreach ($rows as $r) {
+        $o = (int)($r['home_office_id'] ?? 0);
+        $byOffice[$o][] = $r;
+        if (!isset($approvers[$o])) $approvers[$o] = idems_office_approvers($o);
+    }
+    uksort($byOffice, fn($a, $b) => ($a === 0) <=> ($b === 0) ?: strcasecmp($offices[$a] ?? '', $offices[$b] ?? ''));
+    view('ops/idems/approver_map', ['byOffice' => $byOffice, 'offices' => $offices, 'users' => $users, 'approvers' => $approvers,
+        'pick' => (int)($_GET['office'] ?? 0)]);
     return true;
 }
 
@@ -8524,6 +8860,11 @@ function report_pdf_build($doc, $sections, $fields, $data, $files, $lh, $sigs, $
             $p->y = $yrow + 13;
         }
     }
+    // Inspection start / end (RPT-08) — printed whenever a time or an end date is known.
+    $winTxt = idems_window_text($doc);
+    if ($winTxt !== '') {
+        $p->needSpace(14); $p->text($ml, 'Inspection period:', 8.5, true, [90,90,90]); $p->text($ml + 90, $winTxt, 9); $p->y += 13;
+    }
     // Order chain — "PO references" (owner, 25 Nov 2026, Q2). Printed only when the
     // call has an order chain; an issued report prints only what was frozen onto it.
     $pcLines = function_exists('pochain_print_lines') ? pochain_print_lines($doc) : [];
@@ -8637,6 +8978,8 @@ function report_pdf_build($doc, $sections, $fields, $data, $files, $lh, $sigs, $
             $p->y = $y0 + $rows*11 + 4;
         };
         foreach ($fl as $f) {
+            // A folded ("Hidden by default") paragraph box left empty is not printed (RPT-07).
+            if ($f['ftype']==='textarea' && !empty($f['hidden']) && trim((string)(is_array($data[$f['fkey']] ?? '') ? '' : ($data[$f['fkey']] ?? ''))) === '') continue;
             if ($f['ftype']==='richtext') {
                 $flushGrid();
                 if (trim((string)($f['label'] ?? '')) !== '') { $p->needSpace(12); $p->line($f['label'], 9.5, true, 12, [70,70,70]); }
@@ -9007,6 +9350,7 @@ function report_docx_build($doc, $sections, $fields, $data, $lh) {
     if ($formHasHeader) {
         $kv = [
             'Standards' => $doc['standards'] ?? '', 'Issue date' => $doc['issue_date'] ?? '',
+            'Inspection period' => idems_window_text($doc),
             'Result' => lk_options_or('inspection_result', IDEMS_RESULTS)[$doc['result'] ?? ''] ?? '',
             'Release' => lk_options_or('release_status', IDEMS_RELEASE)[$doc['release_status'] ?? ''] ?? '',
         ];
@@ -9017,6 +9361,7 @@ function report_docx_build($doc, $sections, $fields, $data, $lh) {
             'Drawing' => trim(($doc['drawing_no'] ?? '') . ' ' . (($doc['drawing_rev'] ?? '') ? 'Rev ' . $doc['drawing_rev'] : '')), 'QAP rev' => $doc['qap_rev'] ?? '',
             'Standards' => $doc['standards'] ?? '', 'Location' => $doc['location'] ?? '',
             'Inspection date' => $doc['inspection_date'] ?? '', 'Issue date' => $doc['issue_date'] ?? '',
+            'Inspection period' => idems_window_text($doc),
         ];
     }
     $kvRows = [];
@@ -9097,6 +9442,7 @@ function report_docx_build($doc, $sections, $fields, $data, $lh) {
                 continue;
             }
             $val = $valOf($f);
+            if ($f['ftype'] === 'textarea' && !empty($f['hidden']) && trim((string)$val) === '') continue;   // folded + empty (RPT-07)
             if ($f['ftype'] === 'textarea') {
                 $body .= $para($run($f['label'] . ':', true, 18, '5A5A5A'), ['after' => 10]);
                 foreach (preg_split('/\r?\n/', (string)$val) as $ln) $body .= $para($run($ln, false, 18), ['after' => 20]);
@@ -10652,6 +10998,108 @@ function idems_polish_text($text, $fieldLabel = '', $docId = 0) {
         idems_log('report_doc', (int)$docId, 'AI_POLISH',
             ['field' => substr((string)$fieldLabel, 0, 60), 'reason' => idems_ai_provenance(strlen($text))]);
     return ['ok' => true, 'text' => $clean];
+}
+// ---- RPT-07 (owner, 9 Dec 2026): "QAP when typed point wise shall create an inspection
+// activity write up accordingly below in the text box." ------------------------------------
+// Builds the "Details of inspection carried out" paragraph from the scope / QAP rows on the
+// form (or from points typed in the box). Rule-based standard wording always works; when AI
+// is switched on, the rule draft is smoothed by AI under the same never-invent rule, and
+// the use is logged like Polish. The inspector reads and edits it before saving — nothing is
+// saved by this call. $rows = [[column label => value], …] as on the screen.
+function idems_writeup_rules(array $rows, $typed = '', array $ctx = []) {
+    $pick = function (array $r, array $pats) {
+        foreach ($pats as $p) foreach ($r as $lbl => $v) {
+            if (trim((string)$v) === '') continue;
+            if (preg_match($p, strtolower((string)$lbl))) return trim((string)$v);
+        }
+        return '';
+    };
+    $tidy = function ($t) {
+        $t = trim(preg_replace('/\s+/', ' ', (string)$t));
+        if ($t === '') return '';
+        if (function_exists('tech_expand')) { $x = tech_expand($t); if (trim((string)($x['text'] ?? '')) !== '') return trim($x['text']); }
+        $t = ucfirst($t); return preg_match('/[.!?]$/', $t) ? $t : $t . '.';
+    };
+    $lines = []; $acc = 0; $hold = 0; $rej = 0;
+    foreach ($rows as $r) {
+        if (!is_array($r)) continue;
+        $desc = $pick($r, ['/descr/', '/activit/', '/characteristic/', '/item/']);
+        $cl   = $pick($r, ['/^(itp|qap)?\s*\/?\s*(itp|qap)?\s*clause/', '/clause/']);
+        $sub  = $pick($r, ['/sub-?clause/']);
+        if ($sub !== '' && $sub === $cl) $sub = '';
+        $qty  = $pick($r, ['/quantum/', '/extent/', '/sample/']);
+        $typ  = $pick($r, ['/inspection type/', '/^type/']);
+        $obs  = $pick($r, ['/observ/', '/finding/', '/result$/']);
+        $rem  = $pick($r, ['/remark/']);
+        $dis  = $pick($r, ['/disposition/', '/decision/', '/accept/']);
+        if ($desc === '' && $obs === '' && $cl === '') continue;
+        $head = $desc !== '' ? ucfirst($desc) : 'Clause ' . $cl;
+        $ref = [];
+        if ($cl !== '' && $desc !== '') $ref[] = 'clause ' . $cl;
+        if ($sub !== '') $ref[] = 'sub-clause ' . $sub;
+        $s1 = $head . ($ref ? ' (' . implode(', ', $ref) . ')' : '');
+        $how = [];
+        if ($typ !== '') $how[] = $typ;
+        if ($qty !== '') $how[] = $qty;
+        $s1 .= $how ? ' — ' . implode(', ', $how) . '.' : '.';
+        $sent = [$s1];
+        if ($obs !== '') $sent[] = $tidy($obs);
+        if ($rem !== '' && $rem !== $obs) $sent[] = $tidy($rem);
+        if ($dis !== '') {
+            $sent[] = 'Disposition: ' . $dis . '.';
+            $dl = strtolower($dis);
+            if (preg_match('/reject|not accept|fail/', $dl)) $rej++; elseif (preg_match('/hold|pending|conditional/', $dl)) $hold++; elseif (preg_match('/accept|pass|ok|satisf/', $dl)) $acc++;
+        }
+        $lines[] = implode(' ', $sent);
+    }
+    $src = 'rows';
+    if (!$lines) {                                   // no rows: the points typed in the box
+        $src = 'points';
+        foreach (preg_split('/\r?\n|;\s*/', (string)$typed) as $pt) {
+            $pt = trim(preg_replace('/^\s*(?:[-*•▪]|\d+[.)])\s*/u', '', $pt));
+            if ($pt !== '') $lines[] = $tidy($pt);
+        }
+    }
+    if (!$lines) return ['ok' => false, 'error' => 'Nothing to write up yet. Fill the scope / QAP rows (use "Auto-fill from QAP"), or type the points in the box, one per line — then press Write it up.'];
+    $qap = trim((string)($ctx['qap_rev'] ?? ''));
+    $when = trim((string)($ctx['period'] ?? ''));
+    $intro = 'Inspection was carried out as per the approved QAP / ITP' . ($qap !== '' ? ' (rev. ' . $qap . ')' : '') . ($when !== '' ? ' on ' . $when : '')
+           . '. The following ' . (count($lines) === 1 ? 'activity was' : 'activities were') . ' covered:';
+    $out = $intro . "\n";
+    foreach ($lines as $i => $l) $out .= ($i + 1) . '. ' . $l . "\n";
+    if ($acc + $hold + $rej > 0) {
+        $bits = [];
+        if ($acc) $bits[] = $acc . ' accepted'; if ($hold) $bits[] = $hold . ' on hold'; if ($rej) $bits[] = $rej . ' rejected';
+        $out .= 'Of the ' . count($lines) . ' ' . (count($lines) === 1 ? 'activity' : 'activities') . ' inspected, ' . implode(', ', $bits) . '.';
+    }
+    return ['ok' => true, 'text' => rtrim($out), 'mode' => 'rules', 'source' => $src, 'count' => count($lines)];
+}
+function idems_writeup($doc, array $rows, $typed = '') {
+    $ctx = ['qap_rev' => $doc['qap_rev'] ?? '', 'period' => idems_window_text($doc) ?: (!empty($doc['inspection_date']) && function_exists('fdate') ? fdate($doc['inspection_date']) : '')];
+    $r = idems_writeup_rules($rows, $typed, $ctx);
+    if (!$r['ok'] || !function_exists('ai_enabled') || !ai_enabled() || !function_exists('ai_chat')) return $r;
+    $sys = "You are writing the 'Details of inspection carried out' section of a third-party inspection report from the "
+         . "engineer's structured draft below. Write it as clear, concise, professional inspection-report English: a short "
+         . "opening sentence, then one numbered point per activity, then the closing count if the draft has one. Preserve "
+         . "every clause number, quantity, standard, observation and disposition EXACTLY — never add, invent, soften or omit "
+         . "anything, and never add a finding the draft does not state. Return ONLY the text — no preamble or notes.";
+    try { [$out, $err] = ai_chat($sys, substr($r['text'], 0, 6000), 1100); } catch (Throwable $e) { $out = ''; }
+    if (!is_string($out) || trim($out) === '') return $r + ['ai_note' => 'AI did not answer — standard wording used.'];
+    if (function_exists('idems_log'))
+        idems_log('report_doc', (int)($doc['id'] ?? 0), 'AI_WRITEUP', ['field' => 'write-up', 'reason' => idems_ai_provenance(strlen($r['text']))]);
+    return ['ok' => true, 'text' => trim($out), 'mode' => 'ai', 'source' => $r['source'], 'count' => $r['count']];
+}
+function ops_idems_writeup($method) {
+    header('Content-Type: application/json');
+    if (!current_user()) { echo json_encode(['ok' => false, 'error' => 'Please log in.']); return true; }
+    if ($method !== 'POST') { echo json_encode(['ok' => false, 'error' => 'POST only.']); return true; }
+    if (function_exists('csrf_ok') && !csrf_ok($_POST['_csrf'] ?? '')) { echo json_encode(['ok' => false, 'error' => 'Session expired — reload the page.']); return true; }
+    $doc = ops_one("SELECT * FROM report_docs WHERE id=? AND deleted=0", [(int)($_POST['doc'] ?? 0)]);
+    if (!$doc || idems_doc_access($doc) === '') { echo json_encode(['ok' => false, 'error' => 'That report is not open to you.']); return true; }
+    $rows = json_decode((string)($_POST['rows'] ?? '[]'), true);
+    $rows = is_array($rows) ? array_slice(array_values(array_filter($rows, 'is_array')), 0, 200) : [];
+    echo json_encode(idems_writeup($doc, $rows, substr((string)($_POST['typed'] ?? ''), 0, 8000)));
+    return true;
 }
 function ops_idems_polish_text($method) {
     header('Content-Type: application/json');

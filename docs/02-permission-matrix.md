@@ -438,6 +438,16 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   Master Admin). The report page has ONE place to decide (Approvals tab → "Your decision"); the guide on
   top only points to it; the person deciding does not also get the separate "Send back" panel, which
   stays for the executing office's Coordinator-or-above who is not in the steps (`idems_reopen_actor()`).
+  **Same office only (owner, 9 Dec 2026 — RPT-08 / RPT-09). No permission is added; lists only narrow.**
+  The "Reviewed by" / "Approved by" picks, the report form's Approver box and the Approver mapping screen
+  (`/approver-map`) offer only people **posted to the same office** (`home_office_id`) who already hold the
+  report review right or are Master Admin (`idems_office_approvers()`); someone of another office whose
+  reach merely covers this one is no longer offered, and the mapping screen refuses to save one. The
+  automatic approver is worked out when the report is **sent**, not frozen when it is created: the mapping
+  row → its leave cover (judged on the day it is sent) → the inspector's reporting manager (also when a
+  mapping row is left blank). A delegation of report approvals (Who covers whom, entity REPORT, optionally
+  one office) lets the covering person act on that step and see it in "waiting for my approval" — the
+  existing `idems_can_act_step()` rule, now reading those delegations.
 > - **B3 (DEF-OPS-011, DEF-OPS-002).** A work order has two offices. **Opening** it
 >   (`/call?id=`) is allowed to the **executing office and the contracting office**
 >   (`call_view_scope_allows()`), as the register already listed it; anyone else is

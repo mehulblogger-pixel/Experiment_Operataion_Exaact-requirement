@@ -418,29 +418,49 @@
     <span class="pill <?= $comp['ok']?'p-ok':'p-bad' ?>" style="margin-left:6px"><?= (int)$comp['passed'] ?>/<?= (int)$comp['applicable'] ?> passed</span>
     <?php if ($comp['na']): ?><span class="muted" style="font-size:12px">· <?= (int)$comp['na'] ?> n/a</span><?php endif; ?></h3></div>
   <p class="muted" style="margin:0 0 10px">Every applicable check must pass before the report can be submitted for review. Identity, PO, location and specification flow in from the <?= e(Tl('call')) ?> &amp; <?= e(Tl('job')) ?> — fill only what is genuinely new.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px">
-    <?php
-      // A failing check that has a known place to fix it gets a deep link, so
-      // "✕ No inspector signature" becomes a task you can finish in one click
-      // rather than a dead end.
-      $fixFor = function($key) use ($doc) {
-        switch ($key) {
-          case 'signature':   return ['/my-signature', 'Add my signature'];
-          case 'declaration':
-          case 'attachments': return ['/document-fill?id=' . (int)$doc['id'], 'Open report'];
-          default: return null;
-        }
-      };
-      foreach ($comp['checks'] as $c):
-      $pill = $c['status']==='PASS' ? '✓' : ($c['status']==='FAIL' ? '✕' : '–');
-      $col  = $c['status']==='PASS' ? 'var(--ok)' : ($c['status']==='FAIL' ? 'var(--bad)' : 'var(--muted)');
-      $fix  = $c['status']==='FAIL' ? $fixFor($c['key'] ?? '') : null; ?>
-      <div style="display:flex;align-items:baseline;gap:7px;padding:3px 0;font-size:13.5px">
-        <span style="color:<?= $col ?>;font-weight:800;width:12px;flex:none"><?= $pill ?></span>
-        <span><?= e($c['label']) ?><?php if ($c['status']!=='PASS' && $c['detail']): ?> <span class="muted" style="font-size:11.5px">— <?= e($c['detail']) ?></span><?php endif; ?><?php if ($fix): ?> <a href="<?= e($fix[0]) ?>" style="font-size:11.5px;font-weight:700;white-space:nowrap"><?= e($fix[1]) ?> →</a><?php endif; ?></span>
+  <?php
+    //  RPT-05 (owner, 9 Dec 2026): "completeness shows 9/11, the list shows different things" —
+    //  the list now holds exactly the checks the number counts (✓ done, ✕ still to do); the ones
+    //  that do not apply to this report fold away underneath. Every ✕ has "Fix →", and one button
+    //  opens the report with EVERY missing field marked red.
+    $cApp = array_values(array_filter($comp['checks'], fn($c) => $c['status'] !== 'NA'));
+    $cNa  = array_values(array_filter($comp['checks'], fn($c) => $c['status'] === 'NA'));
+    usort($cApp, fn($x, $y) => ($x['status'] === 'FAIL' ? 0 : 1) <=> ($y['status'] === 'FAIL' ? 0 : 1));
+    $allMissing = [];
+    foreach ($cApp as $c) if ($c['status'] === 'FAIL') foreach (($c['fkeys'] ?? []) as $fk) $allMissing[$fk] = true;
+    $allMissing = array_keys($allMissing);
+  ?>
+  <p style="margin:0 0 8px;font-size:13.5px"><b><?= (int)$comp['passed'] ?> of <?= (int)$comp['applicable'] ?> done</b><?php if ($comp['failed']): ?> · <b style="color:var(--bad)"><?= (int)$comp['failed'] ?> still to do</b><?php endif; ?></p>
+  <div class="cc-list">
+    <?php foreach ($cApp as $c): $bad = $c['status'] === 'FAIL'; $fix = $bad ? ($c['fix'] ?? null) : null; ?>
+      <div class="cc-row <?= $bad ? 'cc-bad' : 'cc-ok' ?>">
+        <span class="cc-mark" aria-hidden="true"><?= $bad ? '✕' : '✓' ?></span>
+        <span class="cc-txt"><b><?= e($c['label']) ?></b><?php if ($c['detail'] !== ''): ?><span class="cc-det"><?= e($c['detail']) ?></span><?php endif; ?></span>
+        <?php if ($fix): ?><a class="btn small cc-fix" href="<?= e($fix[0]) ?>"><?= e($fix[1]) ?> →</a><?php endif; ?>
       </div>
     <?php endforeach; ?>
   </div>
+  <?php if ($allMissing): ?>
+    <a class="btn" style="margin-top:10px;background:var(--bad,#b91c1c)" href="/document-fill?id=<?= (int)$doc['id'] ?>&amp;missing=<?= e(rawurlencode(implode(',', $allMissing))) ?>#fw-<?= e($allMissing[0]) ?>">Show me everything missing in the report (marked red) →</a>
+  <?php endif; ?>
+  <?php if ($cNa): ?>
+    <details class="cc-na"><summary>Not needed for this <?= e(Tl('report')) ?> (<?= count($cNa) ?>) — not counted</summary>
+      <?php foreach ($cNa as $c): ?><div class="cc-narow">– <?= e($c['label']) ?><?php if ($c['detail'] !== ''): ?> <span class="muted">· <?= e($c['detail']) ?></span><?php endif; ?></div><?php endforeach; ?>
+    </details>
+  <?php endif; ?>
+  <style>
+  .cc-list{display:flex;flex-direction:column;gap:4px}
+  .cc-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:13.5px;flex-wrap:wrap}
+  .cc-ok{background:color-mix(in srgb,var(--ok,#15803d) 7%,transparent)}
+  .cc-bad{background:color-mix(in srgb,var(--bad,#b91c1c) 9%,transparent);border:1px solid color-mix(in srgb,var(--bad,#b91c1c) 35%,transparent)}
+  .cc-mark{font-weight:800;width:14px;flex:none}
+  .cc-ok .cc-mark{color:var(--ok,#15803d)} .cc-bad .cc-mark{color:var(--bad,#b91c1c)}
+  .cc-txt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column}
+  .cc-det{font-size:12px;color:var(--muted,#64748b)} .cc-bad .cc-det{color:var(--bad,#b91c1c)}
+  .cc-fix{flex:none}
+  .cc-na{margin-top:10px;font-size:12.5px} .cc-na summary{cursor:pointer;color:var(--muted,#64748b)}
+  .cc-narow{padding:2px 0 2px 6px;color:var(--muted,#64748b)}
+  </style>
   <?php if ($comp['ok']): ?>
     <form method="post" action="/document-submit?id=<?= (int)$doc['id'] ?>" style="margin-top:12px">
       <button class="btn" type="submit">✓ <?= (int)$comp['passed'] ?>/<?= (int)$comp['applicable'] ?> checks passed — SUBMIT REPORT</button>
@@ -792,6 +812,7 @@
     <div><span class="k">Inspector</span><?= e($doc['inspector_name'] ?: '—') ?></div>
     <div><span class="k">Approver</span><?= $approver ? e(trim(($approver['first_name']??'').' '.($approver['last_name']??'')) ?: $approver['username']) : '—' ?></div>
     <div><span class="k">Inspection date</span><?= e($doc['inspection_date'] ?: '—') ?></div>
+    <?php $winTxt = idems_window_text($doc); if ($winTxt !== ''): ?><div><span class="k">Inspection period</span><?= e($winTxt) ?></div><?php endif; ?>
     <div><span class="k">Issue date</span><?= e($doc['issue_date'] ?: '—') ?></div>
     <div><span class="k">PO</span><?= e($doc['po_ref'] ?: '—') ?></div>
     <div><span class="k">Drawing</span><?= e(trim(($doc['drawing_no'] ?? '').' '.($doc['drawing_rev']? 'Rev '.$doc['drawing_rev']:'')) ?: '—') ?></div>
@@ -857,7 +878,7 @@
   <div class="panel" data-tab="Report"><div class="kv-grid"><?php foreach ($bySec[0] as $f): if(in_array($f['ftype'],['heading','note'],true)) continue; ?><div class="<?= (int)$f['col_span']===2?'kv-wide':'' ?>"><span class="k"><?= e($f['label']) ?></span><?= $showVal($f) ?></div><?php endforeach; ?></div></div>
 <?php endif; ?>
 <style>
-  .ev-th{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .ev-th{width:160px;height:120px;max-width:44vw;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
   /* Report-body tables: scroll sideways in their own box, never overflow the card. */
   .rt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px;margin-top:4px}
   .rt-tbl{width:auto;min-width:max-content;margin:0}

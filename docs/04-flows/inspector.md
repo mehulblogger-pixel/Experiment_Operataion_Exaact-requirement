@@ -70,6 +70,24 @@ coordinator, manager or anyone holding the money permissions still sees the full
 - **Next stage of a work order (owner, 17 Nov 2026 — `QA-REPORTS/V51/29` §B):** when you are allocated a job on a work order that already has an approved or issued report, your job page shows **Continue the previous stage → ⏭ Start next stage report**. It makes *your* report with the next number of that series, filled in from the previous one (client, vendor, P.O., project, drawing, specifications, location, form and findings); you add this stage's result, inspection date, photos and signature. It says "Continues from <IRN>"; the earlier report is not changed. A Coordinator can also start it for you.
 - **After you submit, it is out of your hands:** to change a submitted, approved or issued report, ask a Coordinator (or above) of the executing office. They send it back to you with a reason (it shows in *Returned for correction*), or — once issued — start a new revision (R1, R2 …) for you to correct; it then goes through approval and issue again (C2 / 0.3).
 
+- **Writing the report (owner, 9 Dec 2026 — RPT-04 … RPT-09, version 2026.11.66):**
+  - **One press:** "Save & submit for approval" on the fill screen saves what is typed and picked (Reviewed by /
+    Approved by) and then sends it — the picks are no longer lost.
+  - **Inspection start and end:** date + time for both ends, on a one-day job too; filled from the site check-in
+    and check-out; the end cannot be before the start. Shown on the report page, PDF and Word copy.
+  - **One report for the whole deputation:** a reporting-frequency choice on the job (per client / job). The days
+    before the last close without it; the last day needs it; a second report of the same type on that job is
+    stopped with a link to the existing one.
+  - **Fewer boxes:** two paragraph boxes are open; the now-and-then ones (hold points, general remarks) fold under
+    "+ More boxes" (the form designer's "Hidden by default" tick) and print only when filled.
+  - **✨ Write it up from the QAP points:** writes "Details of inspection carried out" from the scope / QAP rows (or
+    from points typed one per line) — standard wording, or AI when AI is switched on; nothing is saved until the
+    inspector saves; ↶ Undo puts the box back.
+  - **Photos:** each photo shows as a thumbnail at once with a count; a file that did not attach is named; the
+    date-time, GPS, job and name are stamped on the photo by the server.
+  - **Completeness:** one list matching the "N of M" count; each missing thing has a Fix button that opens the
+    right screen with every missing box marked red.
+
 **Handoff points (named):**
 - **Inspector → Vetter/Approver:** on submit the report leaves the inspector and shows on the approver's dashboard "Reports awaiting your approval" and their pending tasks (`dashboard.php:253`, `ops.php:6336`). A rejected report returns as "to fix & resubmit" (`ops.php:6370`).
 - **Inspector → Report issuer:** once approved, an `idems.finalize` holder sees "to issue" (`ops.php:6342`) and produces the locked PDF.

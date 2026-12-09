@@ -959,6 +959,20 @@ function job_visit_day_report(array $job, $date, $visitInspector = 0) {
         return [0, ($n ? 'Day ' . $n . ' (' . $fd($date) . ')' : $fd($date)) . ' needs its own report: a ' . Tl('report') . ' on this ' . Tl('job')
                  . ' dated ' . $fd($date) . ($visitInspector ? ' by that day\'s ' . Tl('engineer') : '') . ', or paste the report link. Another day\'s report does not close it.'];
     }
+    // One report for the whole deputation (owner, 9 Dec 2026 — RPT-08): every day closes
+    // with that one report; the days before the last close without it (it is written at
+    // the end); the LAST day needs it.
+    if ($freq === 'DEPUTATION') {
+        if ($reps) return [(int)$reps[0]['id'], ''];
+        $last = substr(trim((string)($job['inspection_end_date'] ?? '')), 0, 10);
+        foreach (job_visits($jobId) as $v) {
+            if (strtoupper((string)($v['status'] ?? '')) === 'NO_INSPECTION') continue;
+            $vd = substr((string)$v['visit_date'], 0, 10); if ($vd > $last) $last = $vd;
+        }
+        if ($last !== '' && $date < $last) return [-1, ''];
+        return [0, 'This is the last day of the deputation: its one ' . Tl('report') . ' (covering every day) must be on this '
+                 . Tl('job') . ' first, or paste the report link.'];
+    }
     $start = substr(trim((string)($job['inspection_start_date'] ?? '')) ?: trim((string)($job['scheduled_date'] ?? '')), 0, 10);
     $periodic = isset(REPORT_PERIOD_DAYS[$freq]) || $freq === 'MONTHLY' || ($freq === 'CUSTOM' && (int)($job['report_custom_days'] ?? 0) > 0);
     if ($periodic && $start !== '' && $date >= $start) {
@@ -1365,6 +1379,16 @@ function ops_report_obligations(array $job, $today = null, $ev = null) {
                 break;
             }
         }
+    } elseif ($freq === 'DEPUTATION') {
+        // One report for the whole deputation, owed on its last day (the end date, else the
+        // last planned visit day, else the start), met by any report, link or upload.
+        $res['kind'] = 'DEPUTATION';
+        $end = substr(trim((string)($job['inspection_end_date'] ?? '')), 0, 10);
+        if ($visits && array_key_last($visits) > $end) $end = array_key_last($visits);
+        if ($end === '' || ($start !== '' && $end < $start)) $end = $start !== '' ? $start : $today;
+        if ($stop !== '' && $stop < $end) $end = $start !== '' ? max($start, $stop) : $stop;
+        $by = $written ? $written[count($written) - 1]['by'] : ($undated !== '' ? $undated : ($upload !== '' ? 'report uploaded' : ($linkDays ? 'report link' : '')));
+        $items[] = ['from' => $start !== '' ? $start : $end, 'to' => $end, 'met' => $by !== '', 'by' => $by];
     } else {
         $res['kind'] = 'LEGACY';
         $by = $written ? $written[count($written) - 1]['by'] : ($undated !== '' ? $undated : ($upload !== '' ? 'report uploaded' : ($linkDays ? 'report link' : '')));
@@ -1418,6 +1442,11 @@ function ops_report_progress_line(array $job, $today = null) {
         if ($o['next_due'] !== '') $s .= ' · next due ' . $f($o['next_due']);
         if ($o['overdue']) $s .= ' · OVERDUE since ' . $f($o['oldest_missing']);
         return $s;
+    }
+    if ($o['kind'] === 'DEPUTATION') {
+        $to = $o['items'][0]['to'] ?? '';
+        return $o['met'] ? 'One report for the whole deputation: written'
+                         : 'One report for the whole deputation: still to write' . ($to !== '' ? ' (due ' . $f($to) . ')' : '');
     }
     return $o['met'] ? 'Report: written' : 'Report: still to write';
 }
