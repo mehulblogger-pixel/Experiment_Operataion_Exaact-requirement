@@ -75,6 +75,25 @@ queue only if BOSS has an API. A direct link into BOSS's database is not propose
 | BOSS-10 | Who chases payments, and from which system? Does BOSS send receipts back (daily, or as they happen)? | Without receipts coming back, ageing, client holds and payment reminders here go stale. |
 | BOSS-11 | Which system is the master for the client record (name, GSTIN, billing addresses, credit terms)? | Decides the matching key and which side may edit it. |
 
+### The owner's answers (9 Dec 2026)
+
+| # | Answer | What it means here |
+|---|---|---|
+| BOSS-7 | **BOSS makes its own number.** It does not take one from us. | For a BOSS company, Accounts types BOSS's number into Contracts to register ("their number"); our BRANCH/C/FY generator is not used for them. |
+| BOSS-8 | **Yes — work may start before the BOSS number exists, depending on the client relationship and urgency.** | Urgent work can run on a temporary number; when BOSS's number arrives it replaces the temporary one everywhere (the existing contract correction moves every linked record). Who decides "urgent", and whether a reason is recorded, is still open (BOSS-12). |
+| BOSS-9 | **Vouchers live in a separate application, from preparation to approval, already linked to BOSS.** | Our voucher screens are switched off for that company. Open: whether per-job expense totals should come back from that application so profit per job stays complete (BOSS-13). |
+| BOSS-10 | **Accountants share Excel sheets from BOSS for payment follow-up.** | Proposal: upload that same sheet here so ageing, Customer 360, client holds and payment reminders stay current — no extra work for Accounts. Needs a sample sheet. |
+| BOSS-11 | **Client master can be both; today it is BOSS.** | BOSS stays the master for billing identity (name, GSTIN, billing addresses, credit terms); matching by GSTIN. |
+| BOSS-6 | **Finance** sends the data to Accounts. | When built, the new "Send to accounting" tick is given to Finance; docs/02-permission-matrix.md is updated in the same commit. |
+
+Still open before building the BOSS file: BOSS-1 (product and version), BOSS-2 (import format / sample
+files), BOSS-3 (whether invoice numbers come back, and how), BOSS-5 (codes).
+
+| Q | Question | Why it matters |
+|---|---|---|
+| BOSS-12 | Who may start work before the BOSS number arrives, and must a reason be recorded? | Decides whether a temporary number needs a manager's OK, and how it is listed until replaced. |
+| BOSS-13 | Name of the voucher application, and can it export approved / paid claims per job (Excel)? | Without it, profit per job here shows engineer time but not expenses for that company. |
+
 ## Impact
 
 Nothing changes in the software until BOSS-1 and BOSS-2 are answered. When they are, a plan with an
