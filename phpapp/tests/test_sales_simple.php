@@ -17,7 +17,8 @@ try {
     t_eq(sx_due_label($d(-2))[1], 'p-bad', 'due · 2 days late is red');
     t_eq(sx_due_label($t)[1], 'p-warn', 'due · today is amber');
     t_eq(sx_short(18270000), '₹1.83 Cr', 'money · ₹1,82,70,000 shows as ₹1.83 Cr on a card');
-    t_eq(sx_short(635040), '₹6.4 L', 'money · ₹6,35,040 shows as ₹6.4 L');
+    //  Owner, 9 Dec 2026: one short money format in the whole app (fmoney_short, up to two decimals).
+    t_eq(sx_short(635040), '₹6.35 L', 'money · ₹6,35,040 shows as ₹6.35 L — the same on every screen');
     t_eq(sx_wa('98250 11111'), 'https://wa.me/919825011111', 'WhatsApp · a 10-digit Indian mobile gets 91');
     t_eq(sx_wa('123'), '', 'WhatsApp · no link for a number too short');
 
