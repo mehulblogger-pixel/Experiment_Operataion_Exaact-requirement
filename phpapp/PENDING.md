@@ -14,6 +14,8 @@ unless it says so.
 - **Done on LIVE as a stop-gap (owner, 9 Dec):** a temporary block at the top of the live `.htaccess`
   (refuses any address containing ".." and the setup-db page). Owner checked: "403 Forbidden". It disappears
   by itself when the V60 (or later) zip is extracted on live, because the zip brings its own `.htaccess`.
+- **Owner, 9 Dec: live password changed** ("changed password in 3 config files" — which 3 files, and whether Master Admin,
+  SMTP and Razorpay were changed too, still to confirm).
 - **Owner to do now:** change passwords on LIVE (database, Master Admin, SMTP e-mail, Razorpay secret) and the
   opstest database password, one at a time (docs/go-live-guide.md); ask MilesWeb for access logs and search for
   `r=assets/..`.
