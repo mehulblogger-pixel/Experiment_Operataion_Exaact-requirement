@@ -54,6 +54,13 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   one money format everywhere; Sales home "Deals won this FY"; overdue counted in invoices on Home, Money tiles say
   "inspection jobs · in N invoices"; demo deals built from the year's quotations (deals won = quotations won ₹4.2 L,
   both win rates 50%); demo set-up card complete. To retest: T-20, T-21 + new rows.
+- **Owner, 9 Dec (phone screenshot of Dashboards, "Wtf this screen is in mobile") → 2026.11.63:** the 8 filters
+  were one box pinned to the top; on a phone it filled the screen. Phone now shows one line "Filters · FY 2026-27 ·
+  nothing else filtered ▾" that opens the filters two to a row and scrolls away with the page; laptop unchanged.
+  Also fixed at the root: a tile number a fraction of a pixel too wide still showed "…" (₹64,95,2…) — the fit now
+  measures the exact width, on every screen. Test: test_v63_reports_phone_1209. To retest: T-31.
+- Still open from T-23: utilisation 45.4% on the owner's demo vs 56.8% on a fresh demo — waiting for the owner's
+  Dashboards → Utilization list (the names) to see which 5th person is counted as a field engineer.
 - **Owner to do after V61:** upload the V61 zip to opstest and the demo folder → on the demo, Settings → Demo
   for clients → **Prepare demo** (first time) or **Reset demo** (if already prepared) so the new example data is made.
 - Question: remove "(for example BOSS)" from the help line under "Who gives a new contract its number?"

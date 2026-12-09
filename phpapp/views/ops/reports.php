@@ -6,12 +6,43 @@
 <style>
   .filter-bar{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     box-shadow:var(--shadow-sm);padding:12px 14px;position:sticky;top:56px;z-index:20}
+  /* Owner, 9 Dec 2026: on a phone the 8 filters filled the screen and stayed pinned over the figures.
+     Laptop: unchanged (one pinned row). Phone: one line "Filters · FY 2026-27 · N on" that opens the list,
+     and it scrolls away with the page instead of covering it. */
+  #rf .rf-head{display:none}
+  #rf .rf-fields{display:contents}
+  @media (max-width:720px){
+    #rf.filter-bar{position:static;padding:8px 10px;margin:8px 0 14px}
+    #rf .rf-head{display:flex;align-items:center;gap:10px;width:100%}
+    #rf .rf-tog{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;
+      background:none;border:0;color:var(--text);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+    #rf .rf-tog .rf-sum{font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #rf .rf-tog .rf-car{margin-left:auto;transition:transform .15s}
+    #rf.rf-open .rf-tog .rf-car{transform:rotate(180deg)}
+    #rf .rf-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;padding-top:8px}
+    #rf .rf-fields .form-control{max-width:none;width:100%;min-width:0;min-height:44px}
+    #rf .rf-fields .btn{grid-column:1/-1;min-height:44px;justify-content:center}
+    #rf.rf-js:not(.rf-open) .rf-fields{display:none}
+  }
   h3.tab-sub.fam{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:30px 0 12px;padding-bottom:8px;
     border-bottom:2px solid color-mix(in srgb,var(--brand) 22%,var(--line))}
   #reports .panel h4.tab-sub{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 </style>
 <div id="reports">
-<form method="get" action="/reports" class="filter-bar" style="flex-wrap:wrap;gap:8px;">
+<?php
+  // How many filters are on, besides the year — shown on the phone's one-line filter summary.
+  $rfOn = 0;
+  foreach (['month', 'office', 'sbu', 'client', 'insp', 'act', 'itype'] as $rfK) { if ((string)($F[$rfK] ?? '') !== '') $rfOn++; }
+?>
+<form method="get" action="/reports" class="filter-bar" id="rf" style="flex-wrap:wrap;gap:8px;">
+  <div class="rf-head">
+    <button type="button" class="rf-tog" aria-expanded="false" aria-controls="rf-fields">
+      <span>Filters</span>
+      <span class="rf-sum">FY <?= e($F['fy']) ?> · <?= $rfOn ? $rfOn . ' more filter' . ($rfOn > 1 ? 's' : '') : 'nothing else filtered' ?></span>
+      <span class="rf-car" aria-hidden="true">▾</span>
+    </button>
+  </div>
+  <div class="rf-fields" id="rf-fields">
   <select class="form-control" name="fy" onchange="this.form.submit()"><?php foreach ($fyOpts as $fy): ?><option value="<?= e($fy) ?>" <?= $F['fy']===$fy?'selected':'' ?>>FY <?= e($fy) ?></option><?php endforeach; ?></select>
   <select class="form-control" name="month" onchange="this.form.submit()"><option value="">All months</option>
     <?php $mn=['1'=>'Jan','2'=>'Feb','3'=>'Mar','4'=>'Apr','5'=>'May','6'=>'Jun','7'=>'Jul','8'=>'Aug','9'=>'Sep','10'=>'Oct','11'=>'Nov','12'=>'Dec'];
@@ -29,7 +60,18 @@
   <select class="form-control" name="itype" onchange="this.form.submit()"><option value="">All types</option>
     <?php foreach ($itypeOpts as $k=>$v): ?><option value="<?= e($k) ?>" <?= $F['itype']===$k?'selected':'' ?>><?= e($v) ?></option><?php endforeach; ?></select>
   <a class="btn small secondary" href="/reports">Reset</a>
+  </div>
 </form>
+<script>(function () {
+  // Phone only (CSS decides): the filter list starts folded; the one-line summary opens and closes it.
+  var f = document.getElementById('rf'); if (!f) return;
+  var b = f.querySelector('.rf-tog');
+  f.classList.add('rf-js');
+  b.addEventListener('click', function () {
+    var open = f.classList.toggle('rf-open');
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+})();</script>
 
 <div class="panel" style="margin-bottom:4px">
   <h4 class="tab-sub" style="margin-top:0">Download reports (Excel / CSV)</h4>

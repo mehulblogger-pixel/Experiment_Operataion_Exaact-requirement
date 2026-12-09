@@ -3081,13 +3081,19 @@
   function fit(el) {
     if (!el || !el.isConnected || el.offsetParent === null) return;
     el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
-    var base = parseFloat(getComputedStyle(el).fontSize) || 36, size = base;
-    for (var i = 0; i < 8 && el.scrollWidth > el.clientWidth + 1 && size > MIN; i++) {
-      size = Math.max(MIN, Math.floor(size * el.clientWidth / el.scrollWidth * 0.97 * 10) / 10);
+    var cs = getComputedStyle(el), base = parseFloat(cs.fontSize) || 36, size = base;
+    //  Exact widths, not the browser's rounded ones: the browser cuts with "…" even when the number is a
+    //  fraction of a pixel too wide (9 Dec: "₹64,95,2…", "₹7,95,185.…"). Keep 2px spare.
+    var room = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
+    for (var i = 0; i < 8 && textW(el) > room && size > MIN; i++) {
+      size = Math.max(MIN, Math.floor(size * room / textW(el) * 10) / 10);
       el.style.fontSize = size + 'px';
     }
-    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = 'normal';   // a very narrow tile: two lines, never "…"
+    if (textW(el) > room) el.style.whiteSpace = 'normal';   // a very narrow tile: two lines, never "…"
     if (!el.title) { var t = el.textContent.trim(); if (t) el.title = t; }
+  }
+  function textW(el) {   // the number's own drawn width, to a fraction of a pixel
+    var r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width;
   }
   function all() { document.querySelectorAll(SEL).forEach(fit); }
   var t = null; function soon() { if (t) return; t = setTimeout(function () { t = null; all(); }, 80); }
