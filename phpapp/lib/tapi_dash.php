@@ -63,7 +63,7 @@ function tapi_render_dashboard($role, $filters) {
     $picked = [];
     foreach ($cfg['kpis'] as $k) if (isset($defsByKey[$k])) $picked[] = $defsByKey[$k];
     $h = tapi_style();
-    $h .= '<div class="tapi-kpi-row">';
+    $h .= '<div class="kpi-row tapi-kpi-row">';   // the app's one tile grid: 4 a row on a laptop, 2 on a phone
     foreach ($picked as $d) {
         $card = tapi_kpi_eval($d, $ctx);
         $c = tapi_compare($d, $ctx, $cmp);

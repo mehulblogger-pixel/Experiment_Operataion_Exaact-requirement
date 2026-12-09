@@ -16,7 +16,7 @@
   <div class="panel" style="background:var(--soft);margin:6px 0"><span class="muted">Live sample:</span> <strong style="font-family:monospace;font-size:15px"><?= e($sample) ?></strong></div>
   <div style="margin-top:12px"><button class="btn" type="submit">Save numbering rules</button></div>
 </form>
-<p class="muted" style="margin-top:10px">Example: <code>{COMPANY}/{BRANCH}/{YEAR}/{CLIENT}/{TYPE}/{SERIAL}</code> → <strong>MGH/AHD/2026/RIL/IR/000458</strong>. Add <code>{PROJECT}</code> to include the project code; an empty token drops out cleanly.</p>
+<p class="muted" style="margin-top:10px;overflow-wrap:anywhere">Example: <code>{COMPANY}/{BRANCH}/{YEAR}/{CLIENT}/{TYPE}/{SERIAL}</code> → <strong>MGH/AHD/2026/RIL/IR/000458</strong>. Add <code>{PROJECT}</code> to include the project code; an empty token drops out cleanly.</p>
 
 <?php // §27 — per-office / per-branch numbering pattern override ?>
 <div class="panel" style="margin-top:14px">
@@ -33,7 +33,7 @@
         <input type="hidden" name="office_id" value="<?= (int)$o['id'] ?>">
         <td><strong><?= e($o['name']) ?></strong></td>
         <td class="muted"><?= e($o['code'] ?: '—') ?></td>
-        <td><input class="form-control" name="irn_format" value="<?= e($o['irn_format']) ?>" placeholder="<?= e($format) ?>" style="font-family:monospace;min-width:280px"></td>
+        <td><input class="form-control" name="irn_format" value="<?= e($o['irn_format']) ?>" placeholder="<?= e($format) ?>" style="font-family:monospace;min-width:min(280px,60vw)"></td>
         <td class="num"><button class="btn small secondary" type="submit">Save</button></td>
         </form>
       </tr>

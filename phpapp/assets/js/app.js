@@ -3111,3 +3111,24 @@
   document.addEventListener('click', function () { setTimeout(soon, 60); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+// ---------------------------------------------------------------------------
+//  A wide table scrolls inside its own box (owner, 9 Dec 2026: on a tablet or a
+//  small laptop the Users and Complaints tables pushed the whole page sideways).
+//  Each data table is put once in a <div class="tbl-scroll"> unless something
+//  around it already scrolls. On a phone the same tables still show as cards.
+// ---------------------------------------------------------------------------
+(function () {
+  function wrap() {
+    document.querySelectorAll('table.dt, table.grid, table.tbl, table.rtable').forEach(function (t) {
+      var p = t.parentElement;
+      if (!p || t.dataset.tblWrapped || p.classList.contains('tbl-scroll')) return;
+      var ox = getComputedStyle(p).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return;
+      t.dataset.tblWrapped = '1';
+      var d = document.createElement('div'); d.className = 'tbl-scroll';
+      p.insertBefore(d, t); d.appendChild(t);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap); else wrap();
+})();

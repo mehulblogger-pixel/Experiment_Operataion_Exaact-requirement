@@ -49,7 +49,7 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
 ?>
 <style>
   .rc-quick{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
-  .rc-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px;align-items:start}
+  .rc-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px;align-items:start}
   .rc-col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;box-shadow:var(--shadow-sm,0 1px 2px rgba(18,32,60,.06))}
   .rc-col.today{border-top:3px solid var(--brand)} .rc-col.risk{border-top:3px solid var(--red)} .rc-col.opp{border-top:3px solid var(--green)}
   .rc-head{display:flex;align-items:baseline;gap:9px;padding:11px 12px 4px}
@@ -64,7 +64,7 @@ $rtGrp = function ($icon, $title, $n) use ($rtE) {
   .rc-go{color:var(--field-line);font-size:16px} .rc-row .pill{flex:0 0 auto}
   .rc-empty{padding:8px 12px 12px;color:var(--muted);font-size:12.5px}
   .rc-note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 15px;font-size:12.5px;color:var(--warn-ink);margin-top:18px}
-  @media (max-width:980px){ .rc-cols{grid-template-columns:1fr} }
+  @media (max-width:980px){ .rc-cols{grid-template-columns:minmax(0,1fr)} }
 </style>
 
 <div class="rc-cols">

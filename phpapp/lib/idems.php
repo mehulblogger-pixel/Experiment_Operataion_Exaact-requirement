@@ -6978,7 +6978,8 @@ function ops_job_qap_upload($method) {
     $j = $jobId ? ops_one("SELECT * FROM jobs WHERE id=?", [$jobId]) : null;
     if (!$j) { flash('Job not found.', 'error'); redirect('/jobs'); }
     ops_require(job_qap_can(), 'You cannot attach QAP / ITP documents.');
-    if (function_exists('job_scope_require')) job_scope_require($j, 'attach documents to');
+    //  The job's own inspector attaches to their own job from any branch (owner, 9 Dec 2026).
+    if (function_exists('job_scope_require') && !job_owned_by_me($jobId)) job_scope_require($j, 'attach documents to');
     if ($method !== 'POST') redirect('/job?id=' . $jobId);
     $poLine = trim($_POST['po_line'] ?? '');
     $note   = trim($_POST['note'] ?? '');
@@ -7009,6 +7010,11 @@ function job_qap_authorized($id) {
     [$sw, $sa] = (!$master && function_exists('scope_clause')) ? scope_clause('j.executing_office_id', 'j.sbu') : ['1=1', []];
     $row = ops_one("SELECT q.* FROM job_qaps q JOIN jobs j ON j.id=q.job_id WHERE q.id=? AND $sw",
                    array_merge([(int)$id], $sa));
+    //  The job's own inspector reads its QAP from any branch (owner, 9 Dec 2026).
+    if (!$row && function_exists('job_owned_by_me')) {
+        $own = ops_one("SELECT * FROM job_qaps WHERE id=?", [(int)$id]);
+        if ($own && job_owned_by_me((int)$own['job_id'])) $row = $own;
+    }
     return $row ?: null;
 }
 // Stream a QAP file (inline so the inspector can read it while writing).
@@ -7025,7 +7031,8 @@ function ops_job_qap_del($method) {
     $f = ops_one("SELECT * FROM job_qaps WHERE id=?", [(int)($_POST['id'] ?? 0)]);
     if (!$f) { flash('QAP not found.', 'error'); redirect('/jobs'); }
     ops_require(job_qap_can(), 'You cannot remove QAP / ITP documents.');
-    if (function_exists('job_scope_require')) job_scope_require(ops_one("SELECT * FROM jobs WHERE id=?", [(int)$f['job_id']]), 'remove documents from');
+    if (function_exists('job_scope_require') && !job_owned_by_me((int)$f['job_id']))
+        job_scope_require(ops_one("SELECT * FROM jobs WHERE id=?", [(int)$f['job_id']]), 'remove documents from');
     db()->prepare("DELETE FROM job_qaps WHERE id=?")->execute([(int)$f['id']]);
     flash('QAP removed.');
     redirect('/job?id=' . (int)$f['job_id']);

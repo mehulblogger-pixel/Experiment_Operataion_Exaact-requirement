@@ -956,7 +956,9 @@ function ops_trust($route, $method) {
         // office/SBU of the job it belongs to (closes the long-flagged /checkin-photo IDOR).
         if (function_exists('scope_allows') && !empty($v['job_id'])) {
             $vj = ops_one("SELECT executing_office_id, sbu FROM jobs WHERE id=?", [(int)$v['job_id']]);
-            ops_require(!$vj || scope_allows($vj['executing_office_id'] ?? null, $vj['sbu'] ?? null),
+            //  …or it is the job's own inspector, on their own job (owner, 9 Dec 2026).
+            ops_require(!$vj || scope_allows($vj['executing_office_id'] ?? null, $vj['sbu'] ?? null)
+                || (function_exists('job_owned_by_me') && job_owned_by_me((int)$v['job_id'])),
                 'This check-in photo is outside your office / branch scope.');
         }
         send_uploaded_file(base64_decode((string)$v['photo_data']),

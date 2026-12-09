@@ -11,6 +11,16 @@ unless it says so.
 Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
 (approved by the owner 9 Dec; V61 built, V62 next).
 
+### 2026.11.65 (9 Dec) — done in this version
+- **Owner, opstest:** "When inspector of Mumbai … opens the allocated call to prepare the job he is unable to open the
+  job, it shows outside your scope." Fixed: the job's own inspector (main or per-day) opens their job, its QAP / ITP
+  and check-in photo whichever office runs it. Nobody else gains anything. Test: test_v65_inspector_own_job_scope_1209.
+- **Owner:** "dashboard kpi on laptop showing full screen width … the colorful bar on top of kpi card not central
+  aligned." Fixed: every tile's coloured strip centred; Analytics, Quality, Disruptions, Recruitment columns use the
+  tile grid (4 a row on a laptop); long tables scroll inside their box. Test: test_v65_tiles_layout_1209.
+- **Left open (very small phones, 320px wide only):** Identity, Role workspaces and Vouchers ("your own, another
+  month" form) still scroll sideways a little. 360px and wider are clean.
+
 ### A. Security
 - **Done:** R-01 file-download hole fixed in V60 — owner checked on opstest, 9 Dec: "Not found". /setup-db
   rewrite hole fixed in V59 code.

@@ -11077,7 +11077,13 @@ function ops_jobs($route, $method) {
             WHERE j.id=?", [(int)($_GET['id'] ?? 0)]);
         if (!$job) { http_response_code(404); view('notfound'); return; }
         // Phase 2 §51 — the list layer is office/SBU-scoped; scope the fetch-by-id too.
-        ops_require(scope_allows($job['executing_office_id'] ?? null, $job['sbu'] ?? null),
+        //  Owner, 9 Dec 2026 (opstest): the job's OWN inspector — main inspector or a
+        //  per-day visit (job_owned_by_me) — opens it whichever office runs it. A Mumbai
+        //  inspector allocated to an Ahmedabad order saw it in My Jobs and was then told
+        //  it was outside his scope. The module gate, the close step and the report
+        //  (idems_job_in_scope) already let the owner in; this page was the one step that
+        //  still asked only for the branch. Nobody who is not on the job gains anything.
+        ops_require(job_owned_by_me((int)$job['id']) || scope_allows($job['executing_office_id'] ?? null, $job['sbu'] ?? null),
             'This ' . Tl('job') . ' is outside your office / branch scope.');
         $expenses = ops_all("SELECT * FROM expenses WHERE job_id=? ORDER BY id", [$job['id']]);
         // The engineer standing at the gate needs to know who to ask for and where

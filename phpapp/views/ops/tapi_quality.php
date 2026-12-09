@@ -3,7 +3,7 @@
   <p class="sub" style="margin:2px 0 0">Weak data distorts every KPI. These checks surface it rather than letting analytics quietly mislead.</p>
 </div><div><form method="post" action="/analytics-quality"><button class="btn">Re-run checks</button></form></div></div>
 
-<div class="tapi-kpi-row" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:18px">
+<div class="kpi-row tapi-kpi-row">
   <div class="panel"><div class="muted" style="font-size:12.5px">Checks</div><div style="font-size:26px;font-weight:600"><?= (int)$summary['total'] ?></div></div>
   <div class="panel" style="border-left:4px solid var(--<?= $summary['failed']?'bad':'ok' ?>)"><div class="muted" style="font-size:12.5px">Failing</div><div style="font-size:26px;font-weight:600"><?= (int)$summary['failed'] ?></div></div>
   <div class="panel"><div class="muted" style="font-size:12.5px">Skipped</div><div style="font-size:26px;font-weight:600"><?= (int)$summary['skipped'] ?></div></div>

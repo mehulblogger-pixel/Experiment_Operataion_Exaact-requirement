@@ -25,10 +25,10 @@ t_ok(strpos($rep, '<span class="k">Report turnaround, average (days)</span>') !=
 t_ok(strpos($rep, '<span class="d">inspection end → report upload</span>') !== false, 'Dashboards: "inspection end → report upload" now shows under the number');
 t_ok(strpos($rep, 'inspection end → report upload, days)</span>') === false, 'the old cut heading is gone');
 
-// Phone: headings up to 3 lines, grey lines up to 4, tile grows; laptop keeps the even tiles.
-$m = strpos($css, '@media (max-width:699px){' . "\n" . '  .kpi{height:auto;min-height:var(--kpi-h)}');
-t_ok($m !== false, 'phone: a tile grows to fit its words');
+// Phone and tablet (widened in 2026.11.65 from phones only): headings and grey lines take the lines they need; the tile grows.
+$m = strpos($css, '@media (max-width:1199px){' . "\n" . '  .kpi{height:auto;min-height:var(--kpi-h)}');
+t_ok($m !== false, 'phone and tablet: a tile grows to fit its words');
 $ph = substr($css, (int) $m, 400);
-t_ok(strpos($ph, '.kpi .k, .kpi .k-lab, .kpi .l{-webkit-line-clamp:3;height:auto;') !== false, 'phone: a heading may take 3 lines');
-t_ok(strpos($ph, '.kpi .d, .kpi .k-sub, .kpi .dd{-webkit-line-clamp:4;max-height:none}') !== false, 'phone: a grey line may take 4 lines');
+t_ok(strpos($ph, '.kpi .k, .kpi .k-lab, .kpi .l{-webkit-line-clamp:unset;height:auto;') !== false, 'phone and tablet: a heading is never cut');
+t_ok(strpos($ph, '.kpi .d, .kpi .k-sub, .kpi .dd{-webkit-line-clamp:unset;max-height:none}') !== false, 'phone and tablet: a grey line is never cut');
 t_ok(strpos($css, 'height:var(--kpi-h);min-width:0;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;') !== false, 'laptop: tiles keep one even height');

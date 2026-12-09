@@ -147,7 +147,7 @@
   <div class="ctitle" style="margin-top:0"><h3>3 · Who can get at it</h3></div>
   <p class="sub" style="margin-top:0">Read from the permission engine, not from an org chart — this is what the
     software would actually let each person do today.</p>
-  <table class="dt">
+  <div style="overflow-x:auto;max-width:100%"><table class="dt">
     <thead><tr><th>Who</th><th>Role</th><th>Last signed in</th><th>Two-step</th>
       <?php foreach (DC_POWERS as $p => $label): ?><th style="font-size:11px"><?= e($label) ?></th><?php endforeach; ?></tr></thead>
     <tbody>
@@ -165,7 +165,7 @@
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php // Module 02 — segregation-of-duties flags: non-master people holding both sides of a maker/checker pair.
         $sod = array_values(array_filter($access, fn($u) => !empty($u['toxic']))); ?>
   <?php if ($sod): ?>

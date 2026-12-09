@@ -131,7 +131,7 @@ foreach ([
     $seg .= '</nav>';
     rec_card_open('Disruptions & changes', 'swap');
     echo '<div class="ox-seg">' . $seg . '</div>'; ?>
-    <div class="sxw-kp sm" style="--n:2">
+    <div class="sxw-kp sm kp-2" style="--n:2">
       <?php sxw_kpi('bad',  'x',        'Client cancelled', 'Client cancelled', (string) (int) $d['client_cancel'],   'the call was called off',    '#dz');
             sxw_kpi('warn', 'swap',     'Engineer changes', 'Engineer changes', (string) (int) $d['engineer_change'], 'reassigned to another',      '#dz');
             sxw_kpi('bad',  'building', 'Office cancelled', 'Office cancelled', (string) (int) $d['office_cancel'],   'executing branch pulled it', '#dz');

@@ -33,7 +33,7 @@ board shows **no money figure**; the monthly voucher stays a link, not a total.
 
 **Walkthrough:**
 1. Land on the personal dashboard; tap into **My Jobs** (`/my-jobs`) — job cards + a week/month schedule.
-2. Open a job (`/job?id=`). *(An assigned inspector can open and act on their own job even without the jobs module, via the owner bypass, `ops.php:2384-2388`.)*
+2. Open a job (`/job?id=`). *(An assigned inspector can open and act on their own job even without the jobs module, via the owner bypass in `ops_module_gate()`. **Whichever office runs the job** (owner, 9 Dec 2026): a Mumbai inspector allocated to an Ahmedabad order opens it, reads and attaches its QAP / ITP and sees its check-in photo — the job's own inspector, main or per-day, is never told it is "outside your office / branch scope". An inspector who is not on the job is still refused.)*
 3. **Site check-in** — arrival/departure punch (`/site-checkin`, `job_detail.php:263`); the timesheet is built from these punches, geofenced if enabled (`job_detail.php:204-219`).
 4. **New report** → `/document-new?job=&call=` (`job_detail.php:504`) — prefilled (client/vendor/PO/scope carried from the call), pick the report type, Save.
 5. **Fill** → `/document-fill?id=` — write the body (dictation/AI-polish helpers available).
