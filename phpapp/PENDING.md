@@ -59,6 +59,8 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - Every module tested on opstest → then ask "Shall I prepare the live update?" (never before).
 - Three automatic tests already failed on V59 (not V60's): test_b4_terminology_relationships,
   test_m2_org_structure, test_master_and_lookup_links — to fix.
+  Also already failing on V60 (found in the V61 run, 9 Dec): test_p6_batch3 check B4 (three processes racing the
+  same database change read two different answers) — to look into; not caused by V61.
 
 ### D. Enterprise (assessment artifact LReWwDDz6Z9D9FpG1y8osR)
 - Decided 9 Dec: AWS hosting is the customer's scope (we supply the package, guide, health check, support);
