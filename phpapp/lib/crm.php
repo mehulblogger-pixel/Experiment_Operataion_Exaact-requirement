@@ -1098,7 +1098,9 @@ function crm_add_group_contract($quoteId, $partnerId, array $b = []) {
     if (!in_array($partnerId, $group, true)) return ['err' => 'That company is not in this client’s group, or it belongs to another office. Link it as a subsidiary / related company on the client record first.'];
     $branchId = (int)($b['branch_id'] ?? 0) ?: (($q['office_id'] ?? null) ?: null);
     $no = trim((string)($b['contract_number'] ?? ''));
-    if (!empty($b['auto_contract']) || $no === '') $no = function_exists('gen_contract_number') ? gen_contract_number($branchId) : $no;
+    if (function_exists('contract_numbers_external') && contract_numbers_external()) {
+        if ($no === '') return ['err' => contract_number_external_msg()];
+    } elseif (!empty($b['auto_contract']) || $no === '') $no = function_exists('gen_contract_number') ? gen_contract_number($branchId) : $no;
     if ($no === '') return ['err' => 'Enter the contract number, or tick auto-generate.'];
     // Point 1 — the same duplicate check the main registration uses, so a group
     // contract cannot slip a duplicate number in through the side door.
@@ -3906,6 +3908,11 @@ function ops_crm_quotes($route, $method) {
             redirect('/quote?id=' . $q['id']);
         }
         if (!empty($q['client_id']) && ($tb = partner_trade_block((int)$q['client_id'])) !== '') { flash($tb, 'error'); redirect('/quote?id=' . $q['id']); }
+        //  ADR-006 (owner, 9 Dec 2026): this company's numbers come from its accounts system — refuse a
+        //  blank number BEFORE anything is written, so a refused press changes nothing.
+        if (function_exists('contract_numbers_external') && contract_numbers_external() && trim((string)($_POST['contract_number'] ?? '')) === '') {
+            flash(contract_number_external_msg(), 'error'); redirect('/quote?id=' . $q['id'] . '#contract');
+        }
         $cid = crm_register_client_for_quote($q);
         // Point 1/2 — nothing here is re-typed. The purchase order and the
         // quotation already carry the value, the dates, the subject and the
@@ -3920,7 +3927,9 @@ function ops_crm_quotes($route, $method) {
         $branchId = (int)($_POST['branch_id'] ?? 0) ?: ((int)($pf['branch_id'] ?? 0) ?: ((int)($q['office_id'] ?? 0) ?: null));
         // §6b — a structured number can be generated instead of typed: BRANCH/C/FY/NNNNN.
         $contractNo = trim($_POST['contract_number'] ?? '');
-        if (!empty($_POST['auto_contract']) || $contractNo === '') {
+        if (function_exists('contract_numbers_external') && contract_numbers_external()) {
+            if ($contractNo === '') { flash(contract_number_external_msg(), 'error'); redirect('/quote?id=' . $q['id'] . '#contract'); }
+        } elseif (!empty($_POST['auto_contract']) || $contractNo === '') {
             $contractNo = gen_contract_number($branchId);
         }
         // The inherited value is used when the field was NOT SENT — which is what
@@ -4276,6 +4285,30 @@ function quotes_awaiting_contract($limit = 100) {
                     ORDER BY q.accepted_date, q.id", $a);
 }
 function quotes_awaiting_contract_count() { return count(quotes_awaiting_contract()); }
+// Owner, 9 Dec 2026 (ADR-006, BOSS-8): "Yes — depending on client relationships and urgency;
+// the coordinator starts it." Urgent work may start before its contract number exists. This is
+// Accounts' reminder: every OPEN work order whose contract is not in the register — no number
+// and no quotation behind it, or a number typed that was never registered. A work order raised
+// from a won quotation is not repeated here: that quotation is already in the list above it.
+// It disappears by itself once the contract is registered and the work order carries its number.
+function calls_awaiting_contract($limit = 200) {
+    [$w, $a] = scope_clause('c.ibo_office_id', 'c.sbu');
+    $open = function_exists('opk_call_open_sql') ? opk_call_open_sql('c') : "COALESCE(c.status,'') NOT IN ('CLOSED','CANCELLED')";
+    $rows = ops_all("SELECT c.id, c.call_code, c.client_id, c.contract_number, c.created_at,
+                           COALESCE(NULLIF(p.display_name,''), p.legal_name) AS client_name,
+                           u.first_name AS coord_first, u.last_name AS coord_last
+                      FROM calls c
+                      LEFT JOIN business_partners p ON p.id=c.client_id
+                      LEFT JOIN users u ON u.id=c.coordinator_id
+                     WHERE $open AND $w
+                       AND (   (COALESCE(c.contract_number,'')='' AND COALESCE(c.quotation_id,0)=0)
+                            OR (COALESCE(c.contract_number,'')<>''
+                                AND NOT EXISTS (SELECT 1 FROM partner_contracts pc WHERE pc.contract_number=c.contract_number)))
+                     ORDER BY c.created_at, c.id LIMIT " . (int)$limit, $a) ?: [];
+    foreach ($rows as &$r) { $r['coordinator_name'] = trim(($r['coord_first'] ?? '') . ' ' . ($r['coord_last'] ?? '')); }
+    unset($r);
+    return $rows;
+}
 // Days since a won quotation has been waiting for its contract number.
 function contract_wait_days($q) {
     $d = trim((string)($q['accepted_date'] ?? ''));

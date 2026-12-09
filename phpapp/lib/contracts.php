@@ -774,6 +774,16 @@ function can_grant_override() { return is_master(); }
 // A structured, unique contract number: BRANCH / C / FY / 00001, e.g.
 // AHM/C/25-26/00042. The branch and financial year make it readable and keep
 // it unique across the company; the running number is the next free one.
+//  Owner, 9 Dec 2026 (ADR-006, BOSS-7): a company whose accounts system (BOSS, Tally…) gives
+//  every contract number. Then this software never makes one — the number is typed as given.
+//  One setting (Admin → Approvals → Sales → Contract), off by default.
+function contract_numbers_external() {
+    return function_exists('setting_get') && (string) setting_get('contract_numbers_from', 'here') === 'accounts';
+}
+function contract_number_external_msg() {
+    return 'Type the contract number your accounts system gave. This company\'s contract numbers come from its accounts system, '
+         . 'so none is made here (Admin → Approvals → Sales → Contract).';
+}
 function gen_contract_number($branchId = null) {
     $code = 'GEN';
     if ($branchId) {

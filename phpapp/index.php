@@ -1860,7 +1860,7 @@ if ($route === 'partner-contract-new') {
         'contracts' => children('partner_contracts', $p['id']),
         'awaiting' => function_exists('quotations_awaiting_contract') ? quotations_awaiting_contract($p['id']) : [],
         'branches' => function_exists('offices_list') ? offices_list() : [], 'branchId' => $branchId,
-        'nextNo' => function_exists('gen_contract_number') ? gen_contract_number($branchId) : '',
+        'nextNo' => (function_exists('contract_numbers_external') && contract_numbers_external()) ? '' : (function_exists('gen_contract_number') ? gen_contract_number($branchId) : ''),
         'preTitle' => partner_name($p) . ' — contract', 'back' => $back]);
 }
 
@@ -2013,6 +2013,10 @@ if ($route === 'partner-add' && $method === 'POST') {
         $ctBranch = null;
         if ($kind === 'contract') {
             $ctBranch = (int)($b['branch_id'] ?? 0) ?: ((int)($p['home_branch_id'] ?? 0) ?: null);
+            if (trim((string)($b['contract_number'] ?? '')) === '' && function_exists('contract_numbers_external') && contract_numbers_external()) {
+                flash(contract_number_external_msg(), 'error');
+                redirect("/partner?id={$p['id']}&tab=contracts");
+            }
             if (trim((string)($b['contract_number'] ?? '')) === '' && function_exists('gen_contract_number'))
                 $b['contract_number'] = gen_contract_number($ctBranch);
         }

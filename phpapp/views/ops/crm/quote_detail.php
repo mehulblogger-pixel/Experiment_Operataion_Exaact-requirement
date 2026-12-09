@@ -252,9 +252,12 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
         // client's other contracts, is the right place to decide.
         if ($canContract && empty($clientContracts)): ?>
     <form method="post" action="/quote-contract?id=<?= (int)$q['id'] ?>" style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <input type="hidden" name="auto_contract" value="1">
+<?php $cnExt = function_exists('contract_numbers_external') && contract_numbers_external(); ?>
+      <?php if ($cnExt): ?>
+      <input class="form-control" name="contract_number" maxlength="80" required placeholder="Number from your accounts system" style="max-width:240px" aria-label="Contract number from your accounts system">
+      <?php else: ?><input type="hidden" name="auto_contract" value="1"><?php endif; ?>
       <?php if (!empty($contractPrefill['po_id'])): ?><input type="hidden" name="po_id" value="<?= (int)$contractPrefill['po_id'] ?>"><?php endif; ?>
-      <button class="btn small" type="submit">✓ Register the contract — next number</button>
+      <button class="btn small" type="submit"><?= $cnExt ? '✓ Register the contract with this number' : '✓ Register the contract — next number' ?></button>
       <a href="#contract" style="font-size:12.5px">Check the details, or type the <?= e(Tl('client')) ?>'s own number →</a>
     </form>
   <?php else: ?>
@@ -943,7 +946,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
                   </select>
                   <small class="muted">Only companies linked to <?= e($q['client_name'] ?: 'this client') ?> as parent / subsidiary appear here.</small></div>
                 <div class="ff"><label>Contract number</label><input class="form-control" name="contract_number" placeholder="their number, or auto">
-                  <label class="chk" style="margin-top:6px"><input type="checkbox" name="auto_contract" value="1"> Generate automatically</label></div>
+                  <?php if (!(function_exists('contract_numbers_external') && contract_numbers_external())): ?><label class="chk" style="margin-top:6px"><input type="checkbox" name="auto_contract" value="1"> Generate automatically</label><?php endif; ?></div>
                 <div class="ff"><label>Value before GST (<?= e(cur_sym()) ?>)</label><input class="form-control" type="number" step="0.01" name="value" placeholder="their PO value, before GST (optional)"></div>
                 <div class="ff"><label>Start</label><input class="form-control" type="date" name="start_date"></div>
                 <div class="ff"><label>End</label><input class="form-control" type="date" name="end_date"></div>
@@ -994,11 +997,12 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
     <?php // The one-click path. It posts nothing but auto_contract and the PO it
           // read from; the server fills the rest from the same two documents. ?>
     <form method="post" action="/quote-contract?id=<?= (int)$q['id'] ?>" style="margin-bottom:10px">
-      <input type="hidden" name="auto_contract" value="1">
+<?php $cnExt = function_exists('contract_numbers_external') && contract_numbers_external(); ?>
+      <?php if (!$cnExt): ?><input type="hidden" name="auto_contract" value="1"><?php endif; ?>
       <?php if (!empty($pf['po_id'])): ?><input type="hidden" name="po_id" value="<?= (int)$pf['po_id'] ?>"><?php endif; ?>
       <div class="panel" style="margin:0;border:1px solid var(--ok)">
         <table class="grid" style="margin:0">
-          <tr><th style="width:38%">Contract number</th><td><b>generated</b> <span class="muted">— BRANCH/C/FY/00001</span></td></tr>
+          <tr><th style="width:38%">Contract number</th><td><?php if ($cnExt): ?><input class="form-control" name="contract_number" maxlength="80" required placeholder="The number your accounts system gave" aria-label="Contract number from your accounts system"><?php else: ?><b>generated</b> <span class="muted">— BRANCH/C/FY/00001</span><?php endif; ?></td></tr>
           <tr><th>Billing branch</th><td><b><?= e($pfBranchName ?: '—') ?></b> <span class="muted">— owns this contract &amp; its invoices</span></td></tr>
           <tr><th>Value</th><td><b><?= e(fmoney($pfValue)) ?></b><?= !empty($pf['from']['value']) ? ' <span class="muted">— from ' . e($pf['from']['value']) . '</span>' : '' ?></td></tr>
           <tr><th>Runs from</th><td><b><?= e(($pf['start_date'] ?? '') !== '' ? fdate($pf['start_date']) : '—') ?></b>
@@ -1027,7 +1031,7 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
           <input class="form-control" name="contract_number" id="contract_number" placeholder="e.g. CON/2026/0142"
                  maxlength="<?= defined('CONTRACT_NO_MAX') ? (int)CONTRACT_NO_MAX : 40 ?>"
                  data-client="<?= (int)($q['client_id'] ?? 0) ?>">
-          <label class="chk" style="margin-top:6px"><input type="checkbox" name="auto_contract" value="1" id="auto_contract"> Generate automatically <span class="muted">(BRANCH/C/FY/00001)</span></label>
+          <?php if (!(function_exists('contract_numbers_external') && contract_numbers_external())): ?><label class="chk" style="margin-top:6px"><input type="checkbox" name="auto_contract" value="1" id="auto_contract"> Generate automatically <span class="muted">(BRANCH/C/FY/00001)</span></label><?php endif; ?>
           <?php // Point 1 — the duplicate is named while it is being typed. ?>
           <small id="cno_warn" style="display:none;margin-top:6px"></small></div>
         <?php // The branch is set ONCE here and carries to every call, job and the

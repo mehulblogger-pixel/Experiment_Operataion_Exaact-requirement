@@ -10,7 +10,8 @@
 //  Behind the right Accounts already hold (crm.contract.register). It shows about a
 //  deal only what the dashboard already showed them: reference, name, customer, value.
 $deals = $deals ?? []; $quotes = $quotes ?? []; $offices = $offices ?? []; $gstRows = $gstRows ?? [];
-$total = count($deals) + count($quotes);
+$calls = $calls ?? [];
+$total = count($deals) + count($quotes) + count($calls);
 ?>
 <div class="master-head">
   <div><h1>Contracts to register</h1>
@@ -22,7 +23,7 @@ $total = count($deals) + count($quotes);
 <?php endif; ?>
 
 <?php if (!$total): ?>
-  <div class="panel" style="margin-top:16px"><p style="margin:0">Nothing is waiting. Every won <?= e(Tl('quote')) ?> and every won deal handed to Accounts has its contract number.</p></div>
+  <div class="panel" style="margin-top:16px"><p style="margin:0">Nothing is waiting. Every won <?= e(Tl('quote')) ?>, every won deal handed to Accounts and every open <?= e(Tl('call')) ?> has its contract number.</p></div>
 <?php endif; ?>
 
 <?php if ($deals): ?>
@@ -42,8 +43,10 @@ $total = count($deals) + count($quotes);
       </div>
       <form method="post" action="/opportunity-contract" style="margin-top:12px">
         <input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="from" value="list">
-        <input type="hidden" name="auto_contract" value="1"><input type="hidden" name="branch_id" value="<?= (int)($d['office_id'] ?? 0) ?: '' ?>">
-        <button class="btn" type="submit">✓ Register the contract — next number</button>
+<?php $cnExt = function_exists('contract_numbers_external') && contract_numbers_external(); ?>
+        <?php if ($cnExt): ?><input class="form-control" name="contract_number" maxlength="80" required placeholder="Number from your accounts system" style="max-width:240px;display:inline-block" aria-label="Contract number from your accounts system">
+        <?php else: ?><input type="hidden" name="auto_contract" value="1"><?php endif; ?><input type="hidden" name="branch_id" value="<?= (int)($d['office_id'] ?? 0) ?: '' ?>">
+        <button class="btn" type="submit"><?= $cnExt ? '✓ Register the contract with this number' : '✓ Register the contract — next number' ?></button>
       </form>
       <details class="fold" style="margin-top:10px">
         <summary>Enter it differently <span class="sub">type the <?= e(Tl('client')) ?>'s own number, set the dates or the branch</span></summary>
@@ -86,6 +89,37 @@ $total = count($deals) + count($quotes);
             <td class="num"><?= e(fmoney($q['total_amount'])) ?></td>
             <td class="muted" style="font-size:12.5px"><?= trim((string)($q['accepted_date'] ?? '')) !== '' ? e(fdate(substr((string)$q['accepted_date'], 0, 10))) : '—' ?></td>
             <td class="num"><a class="btn small" href="/quote?id=<?= (int)$q['id'] ?>#contract">Open &amp; register</a></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<?php //  Owner, 9 Dec 2026 (ADR-006, BOSS-8): urgent work the coordinator started before its contract
+      //  number existed. A list only — Accounts register the contract as usual (Client → Contract
+      //  numbers, typing the number the accounts system gave); the coordinator then puts the number
+      //  on the work order, and the row leaves this list by itself.
+  if ($calls): ?>
+<section aria-labelledby="ctr-calls" id="started" style="margin-top:20px">
+  <h2 class="tab-sub" id="ctr-calls" style="margin:0 0 4px">Work already started without a contract number <span class="muted">(<?= count($calls) ?>)</span></h2>
+  <p class="sub" style="margin:0 0 10px">The coordinator started these before the contract was registered. Register the contract for the <?= e(Tl('client')) ?><?= function_exists('contract_numbers_external') && contract_numbers_external() ? ' with the number your accounts system gave' : '' ?>; the coordinator then puts the number on the <?= e(Tl('call')) ?> and it leaves this list.</p>
+  <div class="panel" style="padding:0;overflow:hidden">
+    <div class="dt-scroll">
+      <table class="dt">
+        <thead><tr><th><?= e(T('call')) ?></th><th><?= e(TH('client')) ?></th><th>Started</th><th class="num">Waiting</th><th>Coordinator</th><th>Number typed</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($calls as $c): $cd = substr((string)($c['created_at'] ?? ''), 0, 10); $wd = $cd !== '' && function_exists('days_between') ? days_between($cd, date('Y-m-d')) : null; ?>
+          <tr>
+            <td><?= links_only_open('<a href="/call?id=' . (int)$c['id'] . '"><b>' . e($c['call_code'] ?: '#' . (int)$c['id']) . '</b></a>') ?></td>
+            <td><?= e($c['client_name'] ?: '—') ?></td>
+            <td class="muted" style="font-size:12.5px"><?= $cd !== '' ? e(fdate($cd)) : '—' ?></td>
+            <td class="num"><?= $wd !== null ? (int)$wd . ' d' : '—' ?></td>
+            <td><?= e(trim((string)$c['coordinator_name']) ?: '—') ?></td>
+            <td class="muted" style="font-size:12.5px"><?= trim((string)$c['contract_number']) !== '' ? e($c['contract_number']) . ' — not registered' : 'none' ?></td>
+            <td class="num"><?= (int)$c['client_id'] ? links_only_open('<a class="btn small" href="/partner-contract-new?id=' . (int)$c['client_id'] . '">Register the contract</a>') : '' ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

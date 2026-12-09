@@ -1073,7 +1073,9 @@ function opp_register_contract($oppId, array $b = []) {
     $cid = (int)$o['partner_id'];
     $branchId = (int)($b['branch_id'] ?? 0) ?: (($o['office_id'] ?? null) ?: null);
     $contractNo = trim((string)($b['contract_number'] ?? ''));
-    if (!empty($b['auto_contract']) || $contractNo === '') {
+    if (function_exists('contract_numbers_external') && contract_numbers_external()) {
+        if ($contractNo === '') return ['err' => contract_number_external_msg()];
+    } elseif (!empty($b['auto_contract']) || $contractNo === '') {
         $contractNo = function_exists('gen_contract_number') ? gen_contract_number($branchId) : $contractNo;
     }
     if ($contractNo === '') return ['err' => 'Enter the contract number, or tick auto-generate.'];
@@ -1201,6 +1203,7 @@ function ops_contracts_to_register($method) {
     $quotes = function_exists('quotes_awaiting_contract') ? (quotes_awaiting_contract() ?: []) : [];
     view('ops/contracts_to_register', [
         'deals' => $deals, 'quotes' => $quotes,
+        'calls' => function_exists('calls_awaiting_contract') ? calls_awaiting_contract() : [],
         'offices' => function_exists('offices_list') ? (offices_list() ?: []) : [],
         'ruleWords' => function_exists('contract_rule_sentence') ? contract_rule_sentence() : '',
         //  Owner, 6 Dec 2026 (G-h): contracts whose value may include GST — to correct by amendment.

@@ -466,7 +466,7 @@ $lateDays = $nextOn !== '' && $nextOn < $todayYmd ? (int)floor((strtotime($today
                   <?php foreach ($offices as $f): ?><option value="<?= (int)$f['id'] ?>" <?= (int)$f['id'] === (int)$o['office_id'] ? 'selected' : '' ?>><?= e($f['name']) ?></option><?php endforeach; ?>
                 </select></div>
               <div><label>Contract number</label><input class="form-control" name="contract_number" maxlength="80" placeholder="The number they gave, or auto">
-                <label class="ff-check" style="margin-top:4px"><input type="checkbox" name="auto_contract" value="1"> Auto-generate</label></div>
+                <?php if (!(function_exists('contract_numbers_external') && contract_numbers_external())): ?><label class="ff-check" style="margin-top:4px"><input type="checkbox" name="auto_contract" value="1"> Auto-generate</label><?php endif; ?></div>
               <div><label>Start date</label><input class="form-control" type="date" name="start_date"></div>
               <div><label>End date</label><input class="form-control" type="date" name="end_date"></div>
             </div>

@@ -183,7 +183,7 @@ try {
     t_eq([contract_open_rule()['sig'][2]['roles'], contract_open_rule()['sig'][2]['user'], count($ch)], [['FINANCE'], 0, 1], 'only real roles and active people are stored; the change is reported in words: ' . implode('; ', $ch));
     $set = setupqa_sales_set();
     $sec = array_values(array_filter($set['sections'], fn($s) => ($s['tab'] ?? '') === 'contract'))[0] ?? null;
-    t_ok($sec && ($sec['editor'] ?? '') === 'contract_signers' && array_column($sec['questions'], 'key') === ['contract_open_signatures', 'contract_same_person'], 'the Contract tab asks: how many approvals, may one person give both, and who signs');
+    t_ok($sec && ($sec['editor'] ?? '') === 'contract_signers' && array_column($sec['questions'], 'key') === ['contract_open_signatures', 'contract_numbers_from', 'contract_same_person'], 'the Contract tab asks: how many approvals, who gives the number (ADR-006, 9 Dec 2026), may one person give both, and who signs');
     $as($BM);
     $changed = setupqa_save(['title' => 'Sales', 'sections' => [$sec]], ['contract_open_signatures' => '0']);
     t_eq([$changed, contract_open_rule()['signatures']], [[], 2], 'the questions on the Contract tab are closed to someone who may not change company settings');

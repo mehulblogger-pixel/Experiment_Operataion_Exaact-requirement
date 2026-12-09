@@ -31,9 +31,15 @@ $nlc = count($liveContracts);
 <?php endif; ?>
   <form method="post" action="/partner-add?id=<?= $id ?>&amp;kind=contract" class="inline-add">
     <?php if ($back !== ''): ?><input type="hidden" name="back_tab" value="<?= e($back) ?>"><?php endif; ?>
+    <?php if (function_exists('contract_numbers_external') && contract_numbers_external()): ?>
+    <div class="ff"><label for="ct_no">Contract number <span class="muted">— from your accounts system</span></label>
+      <input class="form-control" id="ct_no" name="contract_number" maxlength="80" required placeholder="The number your accounts system gave">
+      <small class="muted">Your company's contract numbers come from its accounts system, so none is made here.</small></div>
+    <?php else: ?>
     <div class="ff"><label for="ct_no">Contract number <span class="muted">— leave blank for the next number</span></label>
       <input class="form-control" id="ct_no" name="contract_number" maxlength="80" placeholder="<?= e($nextNo) ?>">
       <small class="muted">Blank gives <b><?= e($nextNo) ?></b> (the branch below decides the first part). Type the <?= e(Tl('client')) ?>'s own number only if the contract must carry it.</small></div>
+    <?php endif; ?>
     <div class="ff"><label for="ct_branch">Branch <span class="muted">— from the <?= e(Tl('client')) ?></span></label>
       <select class="form-control" id="ct_branch" name="branch_id"><option value="">—</option>
         <?php foreach ($branches as $o): ?><option value="<?= (int)$o['id'] ?>"<?= (int)$o['id'] === (int)$branchId ? ' selected' : '' ?>><?= e($o['name']) ?></option><?php endforeach; ?></select></div>

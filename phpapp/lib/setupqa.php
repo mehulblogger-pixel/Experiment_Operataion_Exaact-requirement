@@ -206,6 +206,15 @@ function setupqa_sales_set() {
                         'default' => '2',
                     ],
                     [
+                        //  Owner, 9 Dec 2026 (ADR-006): "BOSS generates its own number".
+                        'key' => 'contract_numbers_from',
+                        'ask' => 'Who gives a new contract its number?',
+                        'why' => 'If your accounts system (for example BOSS) gives every contract number, this software must never make a second one. Accounts then always type the number the accounts system gave.',
+                        'options' => ['here' => 'This software makes it (BRANCH/C/FY/00001), or Accounts type the client\'s own number',
+                                      'accounts' => 'Our accounts system gives it — Accounts always type that number'],
+                        'default' => 'here',
+                    ],
+                    [
                         'key' => 'contract_same_person',
                         'ask' => 'With two or more approvals, may one person give more than one?',
                         'why' => 'Different people is the safer answer. A very small company, where one person holds several jobs, may need "yes".',

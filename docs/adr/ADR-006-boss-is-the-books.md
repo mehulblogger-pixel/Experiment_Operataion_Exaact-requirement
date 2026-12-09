@@ -94,7 +94,31 @@ files), BOSS-3 (whether invoice numbers come back, and how), BOSS-5 (codes).
 | BOSS-12 | Who may start work before the BOSS number arrives, and must a reason be recorded? | Decides whether a temporary number needs a manager's OK, and how it is listed until replaced. |
 | BOSS-13 | Name of the voucher application, and can it export approved / paid claims per job (Excel)? | Without it, profit per job here shows engineer time but not expenses for that company. |
 
+### Built — 2026.11.60 (owner, 9 Dec 2026: "Ok please proceed but don't complicate the things")
+
+Two small pieces, both reusing what exists (no new permission, no new status, no new table):
+
+1. **Settings question "Who gives a new contract its number?"** (Admin → Approvals, also Set up Sales → "Opening a contract"; setting
+   `contract_numbers_from`: `here` = default, unchanged; `accounts` = "Our accounts system gives it").
+   Who may change it: the same people who may change the contract approval rule (`contract_rule_editable()`:
+   `settings.manage` or master). When set to `accounts`, every registration path — the quotation's amber box and
+   one-click panel, Contracts to register (deal), the client's Contract numbers tab / new-contract pop-up, and a
+   group-company contract — refuses a blank number with "Type the contract number your accounts system gave",
+   and the "Generate automatically" tick is not shown. Example: Finance types `BOSS/2026/0042`; it is registered
+   exactly as typed and goes through the same signatures as before.
+2. **Accounts' reminder list** on Contracts to register: "Work already started without a contract number" —
+   every OPEN work order (inside the person's branch / business-unit scope) whose contract is not in the register:
+   no number and no quotation behind it, or a number the coordinator typed that was never registered. Columns:
+   work order, client, started, days waiting, coordinator, number typed, and "Register the contract" (the existing
+   new-contract form for that client). The row leaves the list by itself once the contract is registered and the
+   number is on the work order (the coordinator uses the existing "link the work order" step). A list only: it
+   is behind the screen's existing door (`crm.contract.register` or master); the work-order link is drawn only
+   for someone who may open it (`links_only_open()`).
+
+Not built (kept simple, as asked): approval or reason for starting early (BOSS-12 stays open — today the
+coordinator's existing "Save anyway" for an unregistered number is the only step).
+
 ## Impact
 
-Nothing changes in the software until BOSS-1 and BOSS-2 are answered. When they are, a plan with an
+Apart from the two pieces above, nothing changes in the software until BOSS-1 and BOSS-2 are answered. When they are, a plan with an
 "existing vs needed" table and examples goes to the owner for OK before any code.
