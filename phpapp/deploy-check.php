@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.63 · 2173bfb1 · 2026-12-09 12:51 UTC · 786 files';
+$RELEASE = 'v2026.11.64 · c75567de · 2026-12-09 13:02 UTC · 786 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
@@ -205,7 +205,7 @@ $EXPECT  = [
     'lib/portal.php' => ['s'=>156339,'h'=>'42856d282b055bee'],
     'lib/portalvendor.php' => ['s'=>24852,'h'=>'3b60711815532eda'],
     'lib/position.php' => ['s'=>19418,'h'=>'d4646625078beb55'],
-    'lib/preflight.php' => ['s'=>5475,'h'=>'507632ea622de455'],
+    'lib/preflight.php' => ['s'=>5475,'h'=>'7a8ee9c57dd346d2'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/productitem.php' => ['s'=>7947,'h'=>'e32afc343d72e059'],
     'lib/projcosting.php' => ['s'=>153628,'h'=>'57e11fd1b5d277a2'],
@@ -595,7 +595,7 @@ $EXPECT  = [
     'views/ops/method_detail.php' => ['s'=>4169,'h'=>'29e46cfc7bc87543'],
     'views/ops/method_form.php' => ['s'=>3213,'h'=>'7fe89933bdbb7c9b'],
     'views/ops/methods_list.php' => ['s'=>2052,'h'=>'1ea340c0a5181047'],
-    'views/ops/mis.php' => ['s'=>15874,'h'=>'a9ec3c1672d5a45a'],
+    'views/ops/mis.php' => ['s'=>15931,'h'=>'12ab7336dc037ad9'],
     'views/ops/missed_punches.php' => ['s'=>3445,'h'=>'baa078cd9794d24d'],
     'views/ops/mkt_escrow.php' => ['s'=>8035,'h'=>'6c4bf4337fcff539'],
     'views/ops/mkt_gates.php' => ['s'=>2005,'h'=>'5b76fd1376724d3a'],
@@ -652,7 +652,7 @@ $EXPECT  = [
     'views/ops/recurring.php' => ['s'=>3370,'h'=>'d2f6614eeccda8b2'],
     'views/ops/reimbursable_dedup.php' => ['s'=>5091,'h'=>'7d1fa08d1a6e4cfd'],
     'views/ops/report_reviews.php' => ['s'=>5158,'h'=>'5c6478b108810e06'],
-    'views/ops/reports.php' => ['s'=>17198,'h'=>'4db06c1df85b0a4c'],
+    'views/ops/reports.php' => ['s'=>17219,'h'=>'a9de868f855eb9b2'],
     'views/ops/requisition_detail.php' => ['s'=>33581,'h'=>'8b5f3744e13a53fb'],
     'views/ops/requisition_form.php' => ['s'=>69296,'h'=>'f558a8a5b95734fc'],
     'views/ops/requisition_list.php' => ['s'=>2648,'h'=>'66616c189a32653d'],
