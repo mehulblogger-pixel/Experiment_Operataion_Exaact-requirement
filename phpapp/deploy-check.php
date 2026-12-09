@@ -24,7 +24,7 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.62 · 6f316f59 · 2026-12-09 09:00 UTC · 786 files';
+$RELEASE = 'v2026.11.63 · eabb7e27 · 2026-12-09 12:51 UTC · 786 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
@@ -205,7 +205,7 @@ $EXPECT  = [
     'lib/portal.php' => ['s'=>156339,'h'=>'42856d282b055bee'],
     'lib/portalvendor.php' => ['s'=>24852,'h'=>'3b60711815532eda'],
     'lib/position.php' => ['s'=>19418,'h'=>'d4646625078beb55'],
-    'lib/preflight.php' => ['s'=>5475,'h'=>'90bd96ee5dd7e6bc'],
+    'lib/preflight.php' => ['s'=>5475,'h'=>'507632ea622de455'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/productitem.php' => ['s'=>7947,'h'=>'e32afc343d72e059'],
     'lib/projcosting.php' => ['s'=>153628,'h'=>'57e11fd1b5d277a2'],
@@ -652,7 +652,7 @@ $EXPECT  = [
     'views/ops/recurring.php' => ['s'=>3370,'h'=>'d2f6614eeccda8b2'],
     'views/ops/reimbursable_dedup.php' => ['s'=>5091,'h'=>'7d1fa08d1a6e4cfd'],
     'views/ops/report_reviews.php' => ['s'=>5158,'h'=>'5c6478b108810e06'],
-    'views/ops/reports.php' => ['s'=>14795,'h'=>'55ba3bfc6e479ce2'],
+    'views/ops/reports.php' => ['s'=>17198,'h'=>'4db06c1df85b0a4c'],
     'views/ops/requisition_detail.php' => ['s'=>33581,'h'=>'8b5f3744e13a53fb'],
     'views/ops/requisition_form.php' => ['s'=>69296,'h'=>'f558a8a5b95734fc'],
     'views/ops/requisition_list.php' => ['s'=>2648,'h'=>'66616c189a32653d'],
