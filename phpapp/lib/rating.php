@@ -59,7 +59,10 @@ function rating_for($inspectorId, $cfg = null) {
         if ($up === '') continue;                            // never reported → not on time
         $base = substr((string)($j['inspection_end_date'] ?: $j['closed_at']), 0, 10);
         if ($base === '') { $onTime++; continue; }           // no basis to judge → give benefit
-        $tat = (int)($j['tat_days'] ?? 0) ?: $cfg['tat_days'];
+        //  Owner, 9 Dec 2026 (V61 item 5): jobs.tat_days holds the ACTUAL days taken (set at closure),
+        //  so using it as the allowance made every late report "on time". The allowance is the
+        //  rating setting "Reporting grace (TAT days)".
+        $tat = (int)$cfg['tat_days'];
         $due = date('Y-m-d', strtotime($base . ' +' . $tat . ' days'));
         if ($up <= $due) $onTime++;
     }

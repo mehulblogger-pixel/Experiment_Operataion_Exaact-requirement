@@ -27,7 +27,7 @@ $right = '<div class="sxw-ctl">' . ($canEdit ? '<a class="sxw-bt p" href="/oppor
           sxw_kpi('info', 'rupee', 'Pipeline estimate', 'Pipeline estimate', fmoney_short($c['value']), 'open ' . Tlp('opportunity'), $tileHref('open'));
           sxw_kpi('info', 'chart', 'Weighted forecast', 'Weighted forecast', fmoney_short($c['weighted']), 'value × stage win %', $tileHref('open'));
           sxw_kpi($c['stalled'] ? 'warn' : 'grey', 'hour', "Past their stage's service level", 'Past stage time', (string)(int)$c['stalled'], 'stalled', $tileHref('stalled'));
-          sxw_kpi('ok', 'target', 'Win rate, 12 months', 'Win rate', $win['rate'] === null ? '—' : (int)$win['rate'] . '%', 'last 12 months', $tileHref('closed'));
+          sxw_kpi('ok', 'target', 'Win rate — deals, 12 months', 'Win rate — deals', $win['rate'] === null ? '—' : (int)$win['rate'] . '%', 'last 12 months', $tileHref('closed'));
           sxw_kpi('grey', 'trophy', 'Won · Lost, 12 months', 'Won · Lost', (int)$win['won'] . ' · ' . (int)$win['lost'], 'last 12 months', $tileHref('closed')); ?>
   </div>
   <?php if (($tile ?? '') !== ''): ?>

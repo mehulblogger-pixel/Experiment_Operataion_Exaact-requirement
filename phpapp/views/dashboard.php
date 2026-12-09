@@ -406,7 +406,12 @@
           FROM quotations q WHERE is_current=1 AND $qw", $qa) ?: [];
       $fuDue = (int)ops_val("SELECT COUNT(*) FROM quote_followups f JOIN quotations q ON q.id=f.quote_id WHERE f.status='PENDING' AND f.due_date<=? AND q.status='SENT' AND $qw", array_merge([$today], $qa));
       $pendApprove = (can('crm.quote.approve') || is_master()) ? (int)ops_val("SELECT COUNT(*) FROM quote_approvals a JOIN quotations q ON q.id=a.quote_id WHERE a.status='PENDING' AND q.status='PENDING_APPROVAL' AND $qw", $qa) : 0;
-      $winRate = ((int)$qs['won_n'] + (int)$qs['lost_n']) > 0 ? round((int)$qs['won_n'] / ((int)$qs['won_n'] + (int)$qs['lost_n']) * 100) : 0;
+      //  Won value, won count and win rate are THIS financial year's quotations, before GST — the same
+      //  function as the Quotation report (owner, 9 Dec 2026, V61 item 1). The pipeline counts above stay
+      //  "open now", whatever year the quote was made in.
+      $qfy = crm_quote_fy_totals(current_fy());
+      $qs['won_val'] = $qfy['wonVal']; $qs['won_n'] = $qfy['nWon']; $qs['lost_n'] = $qfy['nLost'];
+      $winRate = $qfy['winRate'];
       // Won, but the contract number has not been raised yet. Accounts see it as
       // work to do; everyone else sees it as something outstanding on an order
       // they may already be scheduling against.
@@ -474,7 +479,7 @@
         <?php if ($pendApprove): ?><a class="qcard tone-bad" href="/quotes?v=pending"><div class="qic">✔</div><div class="qn"><?= $pendApprove ?></div><div class="ql">Pending your approval</div></a>
         <?php elseif ($fuDue): ?><a class="qcard tone-bad" href="/quotes?v=pending"><div class="qic">✉</div><div class="qn"><?= $fuDue ?></div><div class="ql">Follow-ups due</div></a>
         <?php else: ?><a class="qcard tone-ok" href="/quotes?v=closed"><div class="qic">🏆</div><div class="qn"><?= (int)$qs['won_n'] ?></div><div class="ql">Won this FY</div></a><?php endif; ?>
-        <a class="qcard tone-ok" href="/quotes?v=open"><div class="qic">💰</div><div class="qn" style="font-size:16px"><?= fmoney_short($qs['open_val']) ?></div><div class="ql">Pipeline value<?= $isExec ? ' · '.$winRate.'% win' : '' ?></div></a>
+        <a class="qcard tone-ok" href="/quotes?v=open"><div class="qic">💰</div><div class="qn" style="font-size:16px"><?= fmoney_short($qs['open_val']) ?></div><div class="ql">Pipeline value<?= $isExec ? ' · '.$winRate.'% quotations won (FY)' : '' ?></div></a>
       </div>
       <?php $secCrm = ob_get_clean();
     }
@@ -488,15 +493,17 @@
       $fyPrev = fy_of(date('Y-m-d', strtotime($cf . ' -1 day'))); [$pf, ] = fy_range($fyPrev);
       // revenue date = inspection end, else scheduled, else creation
       $rd = "COALESCE(NULLIF(j.inspection_end_date,''), NULLIF(j.scheduled_date,''), j.created_at)";
-      $revCur  = (float)ops_val("SELECT COALESCE(SUM(j.expected_credit),0) FROM jobs j WHERE $rd>=? AND $rd<? AND $ew", array_merge([$cf, $nf], $ea));
-      $revPrev = (float)ops_val("SELECT COALESCE(SUM(j.expected_credit),0) FROM jobs j WHERE $rd>=? AND $rd<? AND $ew", array_merge([$pf, $cf], $ea));
+      //  Revenue = the MIS revenue (owner, 9 Dec 2026 — V61 item 3): work done in the year, billed or
+      //  agreed, before GST. This used to sum the inter-office credit, which is not revenue.
+      $misCur  = mis_revenue_period($cf, date('Y-m-d', strtotime($nf . ' -1 day')));
+      $misPrev = mis_revenue_period($pf, date('Y-m-d', strtotime($cf . ' -1 day')));
+      $revCur  = (float)$misCur['revenue'];
+      $revPrev = (float)$misPrev['revenue'];
       $yoy = $revPrev > 0 ? round(($revCur - $revPrev) / $revPrev * 100) : null;
       $target = (float)(setting_get('fy_revenue_target', '') ?: 0);
       $closedFy = (int)ops_val("SELECT COUNT(*) FROM jobs j WHERE j.closed_flag=1 AND $rd>=? AND $rd<? AND $ew", array_merge([$cf, $nf], $ea));
-      $topClients = ops_all("SELECT COALESCE(bp.display_name, bp.legal_name, '—') client, COALESCE(SUM(j.expected_credit),0) v
-          FROM jobs j LEFT JOIN calls c ON c.id=j.call_id LEFT JOIN business_partners bp ON bp.id=c.client_id
-          WHERE $rd>=? AND $rd<? AND $ew GROUP BY client ORDER BY v DESC", array_merge([$cf, $nf], $ea));
-      $topClients = array_values(array_filter($topClients, fn($r)=>(float)$r['v']>0));
+      $topClients = [];
+      foreach ($misCur['byClient'] as $cn => $cv) if ((float)$cv > 0) $topClients[] = ['client' => $cn, 'v' => (float)$cv];
       $tcMax = $topClients ? max(array_map(fn($r)=>(float)$r['v'], $topClients)) : 0;
       // The one number a director asks about an inspection business and which
       // was not on this screen: what share of the engineer-days available were
@@ -514,7 +521,7 @@
         <div class="kpi"><span class="kic">✅</span><div class="k">Jobs delivered (FY)</div><div class="v"><?= $closedFy ?></div><div class="d">closed this FY</div></div>
         <?php endif; ?>
         <?php if ($crmView): ?>
-        <div class="kpi"><span class="kic">🏆</span><div class="k">Sales won (FY)</div><div class="v"><?= fmoney_short($qs['won_val'] ?? 0) ?></div><div class="d"><?= (int)($qs['won_n'] ?? 0) ?> quote(s) · <?= $winRate ?? 0 ?>% win</div></div>
+        <div class="kpi"><span class="kic">🏆</span><div class="k">Sales won (FY)</div><div class="v"><?= fmoney_short($qs['won_val'] ?? 0) ?></div><div class="d"><?= (int)($qs['won_n'] ?? 0) ?> quote(s) · <?= $winRate ?? 0 ?>% win rate — quotations</div></div>
         <?php endif; ?>
         <div class="kpi"><span class="kic">🗂</span><div class="k">Open jobs now</div><div class="v"><a href="/jobs?status=open"><?= $openJobs ?></a></div><div class="d"><?= $overdue ? '<span class="down">'.$overdue.' overdue</span>' : 'on track' ?></div></div>
         <?php if ($util && $util['available'] > 0): ?>

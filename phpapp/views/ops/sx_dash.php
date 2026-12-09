@@ -29,7 +29,7 @@ $ring = ['var(--info)', 'var(--brand)', 'var(--warn)', 'var(--purple)', 'var(--o
   <div class="sxw-kp" style="--n:4">
     <?php sxw_kpi('info', 'users', 'New leads', 'New leads', (string) $k['leads'], $k['deals_new'] . ' deals started', '/leads');
           sxw_kpi('ok', 'trophy', 'Won value', 'Won value', sx_short($k['won_v']), $k['won_n'] . ' deals won — deals marked won, not invoices', '/opportunities?status=WON');
-          sxw_kpi('teal', 'target', 'Win rate', 'Win rate', $k['rate'] === null ? '—' : $k['rate'] . '%', $k['won_n'] . ' won · ' . $k['lost_n'] . ' lost');
+          sxw_kpi('teal', 'target', 'Win rate — deals', 'Win rate — deals', $k['rate'] === null ? '—' : $k['rate'] . '%', $k['won_n'] . ' won · ' . $k['lost_n'] . ' lost');
           sxw_kpi('grey', 'brief', 'Avg deal size', 'Avg deal size', $k['avg'] === null ? '—' : sx_short($k['avg']), 'per won deal');
           sxw_kpi('info', 'flow', 'Open pipeline', 'Open pipeline', sx_short($k['open_v']), $k['open_n'] . ' open deals (today)', '/sales-board');
           sxw_kpi('grey', 'chart', 'Weighted forecast', 'Weighted forecast', sx_short($k['weighted']), 'pipeline × win %');

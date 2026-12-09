@@ -6049,14 +6049,30 @@ function ops_crm_templates($route, $method) {
 // ---------------------------------------------------------------------------
 //  Sales / CRM dashboard + monthly report + win/loss analytics (§14,§15)
 // ---------------------------------------------------------------------------
+//  One definition of "quotations of a financial year" (owner, 9 Dec 2026 — V61 plan item 1): the
+//  quotation report and the Home "Sales won (FY)" figure both read these, so they can never disagree.
+//  A quote belongs to the year it was created in; values are BEFORE GST (DEF-06); the person's own
+//  quote / branch rules apply (scope_quote_clause).
+function crm_quote_fy_rows($fy) {
+    [$from, $to] = fy_range($fy);
+    [$sw, $sa] = scope_quote_clause('q.office_id', 'q.sbu');
+    $rows = ops_all("SELECT q.*, bp.display_name client_disp FROM quotations q LEFT JOIN business_partners bp ON bp.id=q.client_id WHERE q.is_current=1 AND $sw", $sa) ?: [];
+    return array_values(array_filter($rows, function ($r) use ($from, $to) { $d = substr((string)$r['created_at'], 0, 10); return $d >= $from && $d <= $to; }));
+}
+//  Won value / count and the quotation win rate (won ÷ (won + lost + expired)) for one financial year.
+function crm_quote_fy_totals($fy) {
+    $wonVal = 0.0; $nWon = 0; $nLost = 0;
+    foreach (crm_quote_fy_rows($fy) as $r) {
+        if ($r['status'] === 'ACCEPTED') { $nWon++; $wonVal += crm_quote_before_gst($r); }
+        elseif (in_array($r['status'], ['LOST', 'EXPIRED'], true)) $nLost++;
+    }
+    return ['wonVal' => $wonVal, 'nWon' => $nWon, 'nLost' => $nLost,
+            'winRate' => ($nWon + $nLost) > 0 ? (int) round($nWon / ($nWon + $nLost) * 100) : 0];
+}
 function ops_crm_reports() {
     ops_require(can('mod.crm_reports.view') || is_master_of('crm_reports'), 'You do not have access to sales reports.');
     $fy = $_GET['fy'] ?? current_fy();
-    [$from, $to] = fy_range($fy);
-    [$sw, $sa] = scope_quote_clause('q.office_id', 'q.sbu');
-    $rows = ops_all("SELECT q.*, bp.display_name client_disp FROM quotations q LEFT JOIN business_partners bp ON bp.id=q.client_id WHERE q.is_current=1 AND $sw", $sa);
-    // keep FY by created date
-    $rows = array_values(array_filter($rows, function ($r) use ($from, $to) { $d = substr((string)$r['created_at'], 0, 10); return $d >= $from && $d <= $to; }));
+    $rows = crm_quote_fy_rows($fy);
 
     $sbuLbl = lk_options_or('sbu', OPS_SBUS); $lostLbl = lk_options_or('quote_lost_reason', QUOTE_LOST_REASONS);
     $byStatus = []; $bySbu = []; $byClient = []; $wonByClient = []; $lost = []; $months = [];

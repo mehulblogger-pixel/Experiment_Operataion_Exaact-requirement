@@ -9,7 +9,7 @@ with an example → owner's OK → code + tests → test book row → opstest. N
 unless it says so.
 
 Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
-(proposed 9 Dec, awaiting the owner's OK).
+(approved by the owner 9 Dec; V61 built, V62 next).
 
 ### A. Security
 - **Done:** R-01 file-download hole fixed in V60 — owner checked on opstest, 9 Dec: "Not found". /setup-db
@@ -39,15 +39,19 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - **Owner to do:** upload the V60 zip to the demo folder (same zip as opstest; sent 9 Dec as
   EXAACT-V60-2026.11.60-DEMO-SITE-install-or-update.zip) → Settings →
   Demo for clients → Prepare demo. Script: EXAACT-Client-Demo-Script.xlsx / artifact GMLse5h55sKN7JWE8E8whn.
-- **Numbers that disagree (found 8 Dec, marked "Keep apart" in the script) — awaiting owner's OK to fix:**
-  1. Director Home "Sales won this year" ₹19.35 L = all years (Quotation report: ₹4.2 L this year).
-  2. Two "Outstanding" figures: Home ₹12.53 L vs Receivables ₹10.76 L.
-  3. Home "Revenue booked this year" ₹4.32 L = only credit between offices.
-  4. Utilisation counted 3 ways (14.3% Home/MIS, 9% Scheduling, Dashboards a third way); turnaround 2 ways;
-     win rate 4 ways — the owner chooses the one definition (a business rule: do not guess).
-  5. Branch manager's Home figure strip not branch-only (Mumbai BM sees 137 = whole company).
-  6. Demo data: turnaround targets look 99% missed; no example sales deals; Command Centre shows held-back demo
-     e-mails as "273 failed"; Mumbai shows more received than invoiced.
+- **Done in V61 (2026.11.61, owner's OK 9 Dec — "Then you can priceed"), to be checked on opstest + demo:**
+  1. Home "won this year" = the Quotation report for this year (₹4.2 L on a fresh demo), labelled "% quotations won (FY)".
+  2. Home outstanding = Receivables (₹10.76 L).
+  3. Home revenue = MIS revenue (₹61.58 L); top clients from the same figure.
+  4. Utilisation one way everywhere: field engineers' man-days ÷ their working days so far (56.8%); turnaround
+     and win rate keep their own clear names ("Report turnaround", "Call stages within target (SLA)",
+     "Win rate — quotations" / "— deals").
+  5. Branch manager's strip shows their branch only (Mumbai BM: 32); Revenue billed tile only with the money tick.
+  6. Demo data: realistic call dates (SLA mostly on time), 8 example deals, held e-mails shown as "held" not
+     "failed", MIS shows invoiced before GST / with GST / received. Also on every site: Response stage ends at
+     allocation for same-office calls; inspector rating counts a late report as late.
+- **Owner to do after V61:** upload the V61 zip to opstest and the demo folder → on the demo, Settings → Demo
+  for clients → **Prepare demo** (first time) or **Reset demo** (if already prepared) so the new example data is made.
 - Question: remove "(for example BOSS)" from the help line under "Who gives a new contract its number?"
 
 ### C. Testing and going live

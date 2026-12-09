@@ -82,7 +82,7 @@
     <thead><tr>
       <th>Job</th><th>Client</th><th>Inspector</th><th>Scheduled</th>
       <?php if ($seeCredit): ?><th class="num">Expected credit</th><?php endif; ?>
-      <th class="num">TAT</th><th>Status</th><th></th>
+      <th class="num" title="Report turnaround: inspection end → report upload">TAT</th><th>Status</th><th></th>
     </tr></thead>
     <tbody>
     <?php foreach ($rows as $j):

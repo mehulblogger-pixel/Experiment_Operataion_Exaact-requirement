@@ -20,7 +20,7 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
   <div class="kpi"><div class="k-lab"><?= e(THP('quote')) ?></div><div class="k-val"><?= (int)$total ?></div><div class="k-sub">this FY</div></div>
   <div class="kpi"><div class="k-lab">Pipeline value (open, before GST)</div><div class="k-val"><?= fmoney_short($openVal) ?></div><div class="k-sub">of <?= fmoney_short($totVal) ?> quoted</div></div>
   <div class="kpi"><div class="k-lab">Won value (before GST)</div><div class="k-val up"><?= fmoney_short($wonVal) ?></div><div class="k-sub"><?= (int)$nWon ?> won</div></div>
-  <div class="kpi"><div class="k-lab">Win rate</div><div class="k-val <?= $winRate>=50?'up':'' ?>"><?= (int)$winRate ?>%</div><div class="k-sub"><?= (int)$nWon ?> won · <?= (int)$nLost ?> lost</div></div>
+  <div class="kpi"><div class="k-lab">Win rate — quotations</div><div class="k-val <?= $winRate>=50?'up':'' ?>"><?= (int)$winRate ?>%</div><div class="k-sub"><?= (int)$nWon ?> won · <?= (int)$nLost ?> lost</div></div>
 </div>
 
 <div class="panel-split">

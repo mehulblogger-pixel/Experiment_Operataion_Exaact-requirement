@@ -1687,6 +1687,11 @@ function tosrm_tat($call) {
     $cid = (int)($call['id'] ?? 0);
     $received = substr((string)($call['call_received_date'] ?? ''), 0, 10);
     $forwarded = substr((string)($call['forwarded_at'] ?? ''), 0, 10);
+    //  When the call was given to an engineer (calls.allocated_at) — read from the call row if the
+    //  caller did not pass it. Ends the Response stage of a call that stays in its own office.
+    $allocated = array_key_exists('allocated_at', $call) ? (string)$call['allocated_at']
+               : (string)($cid ? (ops_val("SELECT allocated_at FROM calls WHERE id=?", [$cid]) ?: '') : '');
+    $allocated = substr($allocated, 0, 10);
     $jobs = ops_all("SELECT id, scheduled_date, inspection_end_date, closed_at, closed_flag FROM jobs WHERE call_id=?", [$cid]) ?: [];
     $minNonEmpty = function($rows, $k) { $vals = array_filter(array_map(fn($r)=>substr((string)($r[$k] ?? ''),0,10), $rows)); return $vals ? min($vals) : ''; };
     $maxNonEmpty = function($rows, $k) { $vals = array_filter(array_map(fn($r)=>substr((string)($r[$k] ?? ''),0,10), $rows)); return $vals ? max($vals) : ''; };
@@ -1707,7 +1712,7 @@ function tosrm_tat($call) {
     if ($closure === '') { $closedJobs = array_filter($jobs, fn($j)=>!empty($j['closed_flag'])); if ($closedJobs) $closure = $maxNonEmpty($closedJobs, 'closed_at'); }
     $db = fn($a,$b) => ($a !== '' && $b !== '' && function_exists('days_between')) ? days_between($a, $b) : null;
     return [
-        'dates' => compact('received','forwarded','scheduled','executed','report','closure'),
+        'dates' => compact('received','forwarded','allocated','scheduled','executed','report','closure'),
         'stages' => [
             'received_to_scheduled' => $db($received, $scheduled),
             'scheduled_to_executed' => $db($scheduled, $executed),
@@ -1744,7 +1749,10 @@ function tosrm_sla_eval($call) {
     $dbn = fn($a,$b) => ($a !== '' && $b !== '' && function_exists('days_between')) ? days_between($a, $b) : null;
     // stage => [startDate, endDate]
     $map = [
-        'RESPONSE'   => [$d['received'], $d['forwarded']],
+        //  Owner, 9 Dec 2026 (V61 item 6a): forwarded_at is set only when a call is sent to another
+        //  office, so on a call that stays in its own office the Response stage never ended and was
+        //  counted late against today. It now ends when the call is forwarded OR allocated.
+        'RESPONSE'   => [$d['received'], $d['forwarded'] !== '' ? $d['forwarded'] : ($d['allocated'] ?? '')],
         'SCHEDULING' => [$d['received'], $d['scheduled']],
         'EXECUTION'  => [$d['scheduled'], $d['executed']],
         'REPORT'     => [$d['executed'], $d['report']],

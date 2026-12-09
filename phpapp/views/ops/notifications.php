@@ -10,7 +10,7 @@
 
 <div class="kpi-row" style="margin:14px 0">
   <div class="kpi"><span class="kic">✅</span><div class="k">Sent (30d)</div><div class="v"><?= nf($stats['sent']) ?></div><div class="d">delivered to the mail server</div></div>
-  <div class="kpi"><span class="kic">⚠️</span><div class="k">Failed (30d)</div><div class="v <?= $stats['failed'] ? 'down' : '' ?>"><a href="<?= e($qs(['failed'=>1,'kind'=>''])) ?>"><?= nf($stats['failed']) ?></a></div><div class="d"><?= (int)$stats['norecip'] ?> had no recipient</div></div>
+  <div class="kpi"><span class="kic">⚠️</span><div class="k">Failed (30d)</div><div class="v <?= $stats['failed'] ? 'down' : '' ?>"><a href="<?= e($qs(['failed'=>1,'kind'=>''])) ?>"><?= nf($stats['failed']) ?></a></div><div class="d"><?= (int)$stats['norecip'] ?> had no recipient<?= !empty($stats['held']) ? ' · ' . nf($stats['held']) . ' held (test / demo copy)' : '' ?></div></div>
   <div class="kpi"><span class="kic">📨</span><div class="k">Total (30d)</div><div class="v"><?= nf($stats['total']) ?></div><div class="d">send attempts</div></div>
 </div>
 
@@ -50,6 +50,8 @@
         <td><?= e($short($r['subject'], 70)) ?></td>
         <td><?php if ((int)$r['sent_ok'] === 1): ?>
               <span class="pill p-ok">sent</span>
+            <?php elseif (strpos((string)$r['error'], 'not sent: this is a test copy') === 0): ?>
+              <span class="pill">held — test / demo copy</span>
             <?php else: ?>
               <span class="pill p-bad">failed</span>
               <?php if ($r['error']): ?><br><span class="muted" style="font-size:11px"><?= e($short($r['error'], 50)) ?></span><?php endif; ?>

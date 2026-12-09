@@ -2689,7 +2689,13 @@ function ops_invoicing_counts() {
         // What is waiting to be billed is the invoice value, not the inter-office
         // credit — on a same-office job there is no credit and this read zero.
         'unbilled'   => (float)ops_val("SELECT COALESCE(SUM(COALESCE(NULLIF(j.invoice_value,0), j.expected_credit)),0) FROM jobs j WHERE $jw AND j.closed_flag=1 AND j.invoice_raised=0", $ja),
-        'outstanding'=> (float)ops_val("SELECT COALESCE(SUM(j.invoice_amount),0) FROM jobs j WHERE $jw AND j.invoice_raised=1 AND j.payment_received=0", $ja),
+        //  Outstanding = the Receivables total (owner, 9 Dec 2026 — V61 item 2): what is still owed
+        //  after part-payments, TDS and credit notes, from the invoice register (ar_rows falls back to
+        //  the job columns when no invoice is issued yet). Summing invoice_amount on unpaid jobs counted
+        //  a part-paid invoice at its full value, so Home and Receivables quoted different figures.
+        'outstanding'=> function_exists('ar_rows') && function_exists('ar_totals')
+            ? (float) ar_totals(ar_by_client(ar_rows()))['total']
+            : (float)ops_val("SELECT COALESCE(SUM(j.invoice_amount),0) FROM jobs j WHERE $jw AND j.invoice_raised=1 AND j.payment_received=0", $ja),
     ];
 }
 
@@ -12554,11 +12560,15 @@ function notifications_can_view() {
         || (function_exists('can') && (can('idems.audit.view') || can('settings.manage')))
         || (function_exists('is_admin_level') && is_admin_level());
 }
+//  Owner, 9 Dec 2026 (V61 item 6c): an e-mail a test copy or the demo site holds back ON PURPOSE
+//  (ops_mail writes "not sent: this is a test copy …") is not a failure. It is counted as "held";
+//  "failed" is only a real send that did not go.
+function email_held_sql() { return "COALESCE(error,'') LIKE 'not sent: this is a test copy%'"; }
 // Module 38 — count of failed sends in the last N days (for a surface/alert).
 function email_failed_count($days = 7) {
     try {
         $since = date('c', strtotime('-' . max(1, (int)$days) . ' days'));
-        return (int)ops_val("SELECT COUNT(*) FROM email_log WHERE sent_ok=0 AND created_at >= ?", [$since]);
+        return (int)ops_val("SELECT COUNT(*) FROM email_log WHERE sent_ok=0 AND NOT (" . email_held_sql() . ") AND created_at >= ?", [$since]);
     } catch (Throwable $e) { return 0; }
 }
 // Module 38 — the notification / outbox log. Every ops_mail() call is already
@@ -12574,7 +12584,7 @@ function ops_notifications($method) {
     $q      = trim((string)($_GET['q'] ?? ''));
     $w = ['1=1']; $a = [];
     if ($kind !== '')  { $w[] = 'kind = ?';    $a[] = $kind; }
-    if ($failed)       { $w[] = 'sent_ok = 0'; }
+    if ($failed)       { $w[] = 'sent_ok = 0 AND NOT (' . email_held_sql() . ')'; }
     if ($q !== '')     { $w[] = '(to_addr LIKE ? OR cc_addr LIKE ? OR subject LIKE ?)';
                          $like = '%' . $q . '%'; array_push($a, $like, $like, $like); }
     $where = implode(' AND ', $w);
@@ -12583,11 +12593,12 @@ function ops_notifications($method) {
                            FROM email_log WHERE $where ORDER BY id DESC LIMIT 400", $a) ?: []; }
     catch (Throwable $e) { $rows = []; }
     $since30 = date('c', strtotime('-30 days'));
-    $stats = ['total'=>0, 'sent'=>0, 'failed'=>0, 'norecip'=>0];
+    $stats = ['total'=>0, 'sent'=>0, 'failed'=>0, 'norecip'=>0, 'held'=>0];
     try {
         $stats['total']  = (int)ops_val("SELECT COUNT(*) FROM email_log WHERE created_at >= ?", [$since30]);
         $stats['sent']   = (int)ops_val("SELECT COUNT(*) FROM email_log WHERE created_at >= ? AND sent_ok=1", [$since30]);
-        $stats['failed'] = (int)ops_val("SELECT COUNT(*) FROM email_log WHERE created_at >= ? AND sent_ok=0", [$since30]);
+        $stats['failed'] = (int)ops_val("SELECT COUNT(*) FROM email_log WHERE created_at >= ? AND sent_ok=0 AND NOT (" . email_held_sql() . ")", [$since30]);
+        $stats['held']   = (int)ops_val("SELECT COUNT(*) FROM email_log WHERE created_at >= ? AND sent_ok=0 AND " . email_held_sql(), [$since30]);
         $stats['norecip']= (int)ops_val("SELECT COUNT(*) FROM email_log WHERE created_at >= ? AND sent_ok=0 AND error LIKE '%recipient%'", [$since30]);
     } catch (Throwable $e) {}
     $kinds = [];
@@ -12741,9 +12752,17 @@ function ops_reports() {
     // The denominator is the PERIOD REPORTED, not the calendar month the screen is
     // opened in: a month filter → that month's working days; no month → the whole
     // financial year's. (Until 19 Oct 2026 this was always today's month — GAP-042.)
-    $wd = $F['month'] !== ''
-        ? working_days_in_month((int)substr($fyFrom, 0, 4) + ((int)$F['month'] < (int)substr($fyFrom, 5, 2) ? 1 : 0), (int)$F['month'])
-        : working_days_between($fyFrom, $fyTo);
+    //  Owner, 9 Dec 2026 (V61 item 4a): the same one definition as Home and MIS — field engineers only,
+    //  and only the working days that have already passed (mis_working_days_elapsed).
+    if ($F['month'] !== '') {
+        $uy = (int)substr($fyFrom, 0, 4) + ((int)$F['month'] < (int)substr($fyFrom, 5, 2) ? 1 : 0);
+        $uFrom = sprintf('%04d-%02d-01', $uy, (int)$F['month']);
+        $wd = mis_working_days_elapsed($uFrom, date('Y-m-t', strtotime($uFrom)));
+        $utilPeriod = date('M Y', strtotime($uFrom));
+    } else {
+        $wd = mis_working_days_elapsed($fyFrom, $fyTo);
+        $utilPeriod = 'FY so far';
+    }
     $util=[]; $mdBySbu=[]; $depMd=0;$inspMd=0;$subMd=0;
     foreach ($jobs as $j) { $md=job_mandays($j); $sk=$j['sbu']?:'—'; $mdBySbu[$sk]=($mdBySbu[$sk]??0)+$md;
         if (($j['job_type']??'')==='DEPUTATION') $depMd+=$md; else $inspMd+=$md; if ($j['subcon_id']) $subMd+=$md; }
@@ -12769,7 +12788,7 @@ function ops_reports() {
 
     view('ops/reports', [
         'F'=>$F, 'seeFin'=>$seeFin, 'seeSalary'=>$seeSalary, 'tatThresh'=>$tatThresh,
-        'op'=>$op, 'fin'=>$fin, 'byInspector'=>$byInspector, 'util'=>$util, 'mdBySbu'=>$mdBySbu,
+        'op'=>$op, 'fin'=>$fin, 'byInspector'=>$byInspector, 'util'=>$util, 'utilPeriod'=>$utilPeriod ?? '', 'mdBySbu'=>$mdBySbu,
         'depMd'=>$depMd, 'inspMd'=>$inspMd, 'subMd'=>$subMd, 'certSoon'=>$certSoon, 'byTrade'=>$byTrade,
         'fyOpts'=>fy_options(6), 'offOpts'=>$offOpts, 'sbuOpts'=>$sbuOpts, 'clientOpts'=>$clientOpts,
         'inspOpts'=>inspectors_list(false), 'actType'=>lk_type('activity'),

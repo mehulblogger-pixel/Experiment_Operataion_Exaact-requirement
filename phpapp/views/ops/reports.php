@@ -51,8 +51,8 @@
   <div class="kpi"><span class="k">Open jobs</span><span class="v"><?= (int)$op['open'] ?></span></div>
   <div class="kpi"><span class="k">Closed jobs</span><span class="v"><?= (int)$op['closed'] ?></span></div>
   <div class="kpi <?= $op['overdue']?'tone-bad':'tone-ok' ?>"><span class="k">Jobs overdue</span><span class="v"><?= (int)$op['overdue'] ?></span></div>
-  <div class="kpi"><span class="k">TAT on-time (≤<?= (int)$tatThresh ?>d)</span><span class="v"><?= $op['tatTotal']?round($op['tatOn']/$op['tatTotal']*100):0 ?>%</span></div>
-  <div class="kpi"><span class="k">Avg TAT (days)</span><span class="v"><?= $op['tatTotal']?round($op['tatSum']/$op['tatTotal'],1):0 ?></span></div>
+  <div class="kpi"><span class="k">Report turnaround on time (≤<?= (int)$tatThresh ?>d)</span><span class="v"><?= $op['tatTotal']?round($op['tatOn']/$op['tatTotal']*100):0 ?>%</span></div>
+  <div class="kpi"><span class="k">Report turnaround, average (inspection end → report upload, days)</span><span class="v"><?= $op['tatTotal']?round($op['tatSum']/$op['tatTotal'],1):0 ?></span></div>
 </div>
 <div class="panel-split">
   <div class="panel"><h4 class="tab-sub" style="margin-top:0">Job status</h4>
@@ -130,7 +130,7 @@
 <?php endif; ?>
 
 <?php if ($canUtil): ?>
-<h3 class="tab-sub fam">📈 Utilization <span class="muted">(this month · <?= (int)($util[0]['working'] ?? 0) ?> working days)</span></h3>
+<h3 class="tab-sub fam">📈 Utilization <span class="muted">(field <?= e(Tlp('engineer')) ?> · <?= e($utilPeriod ?? '') ?> · <?= (int)($util[0]['working'] ?? 0) ?> working days)</span></h3>
 <div class="panel-split">
   <div class="panel"><table class="grid"><tr><th>Inspector</th><th>Man-days</th><th>Utilization</th></tr>
     <?php foreach ($util as $r): ?><tr><td><?= e($r['name']) ?></td><td><?= e($r['mandays']) ?></td><td><div class="bar"><div class="bar-fill" style="width:<?= min(100,(int)$r['pct']) ?>%"></div></div><?= (int)$r['pct'] ?>%</td></tr><?php endforeach; ?>
@@ -146,7 +146,7 @@
     <?= svg_donut(['Day-based'=>$inspMd, TH('job')=>$depMd, 'Sub-con'=>$subMd]) ?></div>
   <div class="panel" style="text-align:center"><h4 class="tab-sub" style="margin-top:0">Avg utilization</h4>
     <?php $avgU = $util ? array_sum(array_map(fn($r)=>(float)$r['pct'],$util))/max(1,count($util)) : 0; ?>
-    <?= svg_gauge($avgU, 'this month') ?></div>
+    <?= svg_gauge($avgU, (string)($utilPeriod ?? '')) ?></div>
 </div>
 <?php endif; ?>
 

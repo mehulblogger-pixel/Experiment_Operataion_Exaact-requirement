@@ -383,8 +383,11 @@ function demo_finish_job($jobId, array $days, $irn, $approver, $reportedOn) {
         } catch (Throwable $e) {}
     }
     foreach ($days as $d) tp_c_close_day($jobId, $d, $r);
-    db()->prepare("UPDATE jobs SET closed_flag=1, closed_at=?, report_upload_date=?, report_approval='APPROVED', report_approved_by=?, report_approved_at=?, stage='CLOSED' WHERE id=?")
-        ->execute([$last . 'T18:00:00', $reportedOn, $approver, $reportedOn . 'T12:00:00', $jobId]);
+    //  tat_days the way a real closure sets it (lib/ops.php job-close: inspection end → report date),
+    //  so the report turnaround figures have something to read (V61 item 6a).
+    $tat = function_exists('days_between') ? days_between($last, $reportedOn) : null;
+    db()->prepare("UPDATE jobs SET closed_flag=1, closed_at=?, report_upload_date=?, report_approval='APPROVED', report_approved_by=?, report_approved_at=?, stage='CLOSED', tat_days=? WHERE id=?")
+        ->execute([$last . 'T18:00:00', $reportedOn, $approver, $reportedOn . 'T12:00:00', $tat, $jobId]);
     $callId = (int) ops_val("SELECT call_id FROM jobs WHERE id=?", [$jobId]);
     if ($callId && function_exists('tosrm_set_status')) try {
         if (tosrm_set_status($callId, 'CLOSED', 'Inspection done and report issued (example)', DEMO_BY, true)) {
@@ -397,6 +400,50 @@ function demo_finish_job($jobId, array $days, $irn, $approver, $reportedOn) {
         }
     } catch (Throwable $e) {}
     return $r;
+}
+
+/** V61 item 6b (owner, 9 Dec 2026): example leads and deals, so the Sales dashboard, the funnel and
+ *  the deal win rate have something to show. Made with the app's own lead_create / opp_create /
+ *  opp_move, like a salesperson would. Every name and amount is an example. */
+function demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, array &$warn) {
+    if (!function_exists('opp_create') || !function_exists('opp_move')) return [];
+    $made = 0;
+    $stageOf = function ($pipe, $kind, $nth = 0) {
+        $i = 0;
+        foreach (pipeline_stages($pipe) as $s) if (($s['kind'] ?? 'OPEN') === $kind) { if ($i === $nth) return (int)$s['id']; $i++; }
+        return 0;
+    };
+    //  [name, partner, office, value, where it ends (OPEN stage number | WON | LOST), days ago, lost reason]
+    $deals = [
+        ['Annual inspection rate contract — new unit', $C,  $ahm, 450000, 'WON',  (int)($hsAgo * 0.6), ''],
+        ['Third-party inspection of heat exchangers',  $C2, $ahm, 180000, 'WON',  (int)($hsAgo * 0.4), ''],
+        ['Pipeline coating inspection',                $CM, $mum, 260000, 'WON',  (int)($hsAgo * 0.3), ''],
+        ['Boiler IBR inspection support',              $C2, $ahm, 150000, 'LOST', (int)($hsAgo * 0.5), 'PRICE_HIGH'],
+        ['Expediting for imported valves',             $CM, $mum, 120000, 'LOST', (int)($hsAgo * 0.2), 'TIMELINE'],
+        ['Shutdown inspection 2027',                   $C,  $ahm, 380000, 2,      12, ''],
+        ['Vendor assessment — 5 new suppliers',        $CM, $mum, 140000, 1,      8,  ''],
+        ['Structural steel inspection — phase 2',      $C,  $ahm, 220000, 0,      4,  ''],
+    ];
+    foreach ($deals as [$name, $pid, $off, $val, $end, $ago, $why]) {
+        if (!$pid) continue;
+        if (ops_val("SELECT id FROM opportunities WHERE name=?", [$name . ' (example)'])) continue;
+        $r = opp_create(['name' => $name . ' (example)', 'partner_id' => $pid, 'office_id' => $off, 'sbu' => 'IND', 'value' => $val,
+            'source' => 'Referral', 'owner_name' => 'Pooja Nair', 'expected_close' => date('Y-m-d', strtotime('+' . max(10, 40 - $ago) . ' days')),
+            'requirement' => 'Example deal for the demo.']);
+        if (empty($r['id'])) { $warn[] = 'Example deal not made: ' . ($r['err'] ?? $name); continue; }
+        $id = (int)$r['id']; $made++;
+        $pipe = (int)ops_val("SELECT pipeline_id FROM opportunities WHERE id=?", [$id]);
+        $to = is_int($end) ? $stageOf($pipe, 'OPEN', $end) : $stageOf($pipe, $end);
+        if ($to && $to !== (int)ops_val("SELECT stage_id FROM opportunities WHERE id=?", [$id])) {
+            $m = opp_move($id, $to, $end === 'LOST' ? ['lost_reason' => $why, 'lost_note' => 'Example.'] : [], true);
+            if (!empty($m['err'])) $warn[] = 'Example deal not moved: ' . $m['err'];
+        }
+        //  Dated in the past, as a real year's deals would be.
+        $at = date('c', strtotime("-$ago days"));
+        db()->prepare("UPDATE opportunities SET created_at=?, stage_since=?, won_at=CASE WHEN status<>'OPEN' THEN ? ELSE won_at END, won_by=CASE WHEN status<>'OPEN' THEN 'Pooja Nair' ELSE won_by END WHERE id=?")
+            ->execute([date('c', strtotime('-' . ($ago + 20) . ' days')), $at, $at, $id]);
+    }
+    return ['deals' => $made];
 }
 
 function demo_story_more(array $x) {
@@ -439,6 +486,7 @@ function demo_story_more(array $x) {
     $mkContract($C2, 'DEMO-CT-002', 'Process vessel inspection rate contract', $q2, $ahm);
     $mkContract($CM, 'DEMO-CT-003', 'Forgings and piping inspection rate contract', $q3, $mum);
     $out['quotes'] = 8;
+    $out += demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, $warn);
 
     // ---- 2. The year's work, month by month: each engineer busy most days -------------------
     //  About 15 working days a month each — what a real agency's engineers do — so the profit
@@ -480,15 +528,23 @@ function demo_story_more(array $x) {
             if (count($days) < $len || end($days) >= tp_d(0)) continue;
             $code = date('ym', strtotime($mFirst)) . '-' . ($pi + 1);
             $cross = $hold !== $exe;
+            //  V61 item 6a (owner, 9 Dec 2026): realistic made-up history. A call comes in two days
+            //  before its first visit (one in six four days — late against the example target), it is
+            //  given to an engineer (or forwarded to the other office) the next day.
+            $gap = (($pi + $mi) % 6 === 0) ? 4 : 2;
+            $rcv = date('Y-m-d', strtotime($days[0] . " -$gap days"));
+            $handed = date('c', strtotime($rcv . ' +1 day 11:00'));
             $call = ['client_id' => $cl, 'office_id' => $hold, 'executing_office_id' => $exe, 'contract_number' => $ctNo, 'quotation_id' => $quoteOf[$ctNo] ?? null,
                 'vendor_id' => $ven, 'site_address_id' => $site($ven), 'billing_address_id' => $bill($cl),
-                'call_received_date' => date('Y-m-d', strtotime($days[0] . ' -4 days')), 'created_by' => $hold === $mum ? 'Meera Pillai' : DEMO_BY,
+                'call_received_date' => $rcv, 'allocated_at' => $handed, 'created_by' => $hold === $mum ? 'Meera Pillai' : DEMO_BY,
                 'notes' => $note, 'offered_scope' => 'Stage inspection (example)', 'supply_po_ref' => 'PO-' . $code,
                 'billable_basis' => 'MANDAY', 'billable_rate' => $rate, 'billable_qty' => $len, 'billable_value' => $rate * $len]
-                + ($cross ? demo_credit_agreed($len, date('c', strtotime($days[0] . ' -3 days'))) + ['forwarded_at' => date('c', strtotime($days[0] . ' -3 days'))] : []);
+                + ($cross ? demo_credit_agreed($len, $handed) + ['forwarded_at' => $handed] : []);
             $callId = tp_call('DEMO-C-' . $code, tp_c_multi($days, $call));
             $jobId = tp_job('DEMO-J-' . $code, $callId, tp_c_multi($days, ['inspector_id' => $ins ?: null, 'invoice_value' => $rate * $len,
                 'created_by' => $exe === $mum ? 'Meera Pillai' : DEMO_BY] + ($cross ? ['expected_credit' => 9000 * $len] : [])));
+            //  Allocating the job stamps calls.allocated_at with today; put back the history date (V61 6a).
+            db()->prepare("UPDATE calls SET allocated_at=? WHERE id=?")->execute([$handed, $callId]);
             //  Reports go in the next working day; one Mumbai report in the third month went in
             //  five days late — the client's concern about it is below.
             $late = ($mi === 2 && $pi === $latePi);
@@ -740,7 +796,9 @@ function demo_spotlights(array $x, array &$warn) {
 
     // ---- Turnaround targets (days) — EXAMPLES the owner of an agency would set ----------------
     if (function_exists('tosrm_migrate_d')) try { tosrm_migrate_d(); } catch (Throwable $e) {}
-    foreach (['RESPONSE' => 1, 'SCHEDULING' => 2, 'REPORT' => 2, 'CLOSURE' => 5] as $stage => $days) {
+    //  CLOSURE 10 (was 5): a 2–4 day visit plus its report cannot close within 5 days of the call,
+    //  so every example call looked late (V61 item 6a).
+    foreach (['RESPONSE' => 1, 'SCHEDULING' => 2, 'REPORT' => 2, 'CLOSURE' => 10] as $stage => $days) {
         $st = defined('TOSRM_SLA_STAGES') && isset(TOSRM_SLA_STAGES[$stage]) ? $stage : '';
         if ($st !== '' && !ops_val("SELECT id FROM sla_targets WHERE client_id=0 AND stage=?", [$st]))
             tp_insert('sla_targets', ['client_id' => 0, 'stage' => $st, 'target_days' => $days, 'note' => 'Example target',

@@ -52,19 +52,29 @@ function connect_kpi_board($scope = []) {
 
     $isClient = (($scope['audience'] ?? 'staff') === 'client');
     $pid = (int)($scope['party_id'] ?? 0);
+    //  Owner, 9 Dec 2026 (V61 item 5): the staff strip counts only what the person's branch /
+    //  business-unit scope covers — the same helpers every register uses — so a Mumbai branch manager
+    //  sees Mumbai's inspections, concerns and reports, not the whole company's.
+    [$jw, $ja] = $isClient ? ['1=1', []] : scope_clause('j.executing_office_id', 'j.sbu');
+    [$dw, $da] = $isClient ? ['1=1', []] : scope_clause('d.office_id', 'd.sbu');
+    [$cw, $ca] = $isClient ? ['1=1', []] : scope_office_clause('office_id');
+    //  V61 item 5b: money figures only for someone who may see money — the same rule as Home's
+    //  money tiles ($showMoney in views/dashboard.php).
+    $staffMoney = !$isClient && (!function_exists('licence_module_live') || licence_module_live('invoicing'))
+                  && (can('data.credit') || can('finance.reconcile'));
 
     // --- Inspections (jobs) — jobs link to a client only via their call. ------
     if ($isClient) {
         $inspDone = connect_kpi_val("SELECT COUNT(*) FROM jobs j JOIN calls c ON c.id=j.call_id WHERE c.client_id=? AND j.closed_flag=1", [$pid]);
         $inspOpen = connect_kpi_val("SELECT COUNT(*) FROM jobs j JOIN calls c ON c.id=j.call_id WHERE c.client_id=? AND COALESCE(j.closed_flag,0)=0", [$pid]);
     } else {
-        $inspDone = connect_kpi_val("SELECT COUNT(*) FROM jobs WHERE closed_flag=1");
-        $inspOpen = connect_kpi_val("SELECT COUNT(*) FROM jobs WHERE COALESCE(closed_flag,0)=0");
+        $inspDone = connect_kpi_val("SELECT COUNT(*) FROM jobs j WHERE j.closed_flag=1 AND $jw", $ja);
+        $inspOpen = connect_kpi_val("SELECT COUNT(*) FROM jobs j WHERE COALESCE(j.closed_flag,0)=0 AND $jw", $ja);
     }
 
     // --- Revenue — reuse the financial rollup (or books_outstanding). ---------
     $billed = 0.0; $received = 0.0; $outstanding = 0.0;
-    if (function_exists('financial_rollup')) {
+    if (function_exists('financial_rollup') && ($isClient || $staffMoney)) {
         try {
             $r = financial_rollup($isClient ? ['partner_id' => $pid] : []);
             $billed      = (float)($r['billed'] ?? $r['net_billed'] ?? 0);
@@ -79,7 +89,7 @@ function connect_kpi_board($scope = []) {
     if ($isClient) {
         $concerns = connect_kpi_val("SELECT COUNT(*) FROM complaints WHERE status='OPEN' AND partner_id=?", [$pid]);
     } else {
-        $concerns = connect_kpi_val("SELECT COUNT(*) FROM complaints WHERE status='OPEN'");
+        $concerns = connect_kpi_val("SELECT COUNT(*) FROM complaints WHERE status='OPEN' AND $cw", $ca);
         if (function_exists('cx_disputes_open_count')) { try { $concerns += (int)cx_disputes_open_count(); } catch (Throwable $e) {} }
     }
 
@@ -90,7 +100,7 @@ function connect_kpi_board($scope = []) {
     if ($isClient) {
         $reportsPending = connect_kpi_val("SELECT COUNT(*) FROM report_docs WHERE COALESCE(deleted,0)=0 AND client_id=? AND status IN $pend", [$pid]);
     } else {
-        $reportsPending = connect_kpi_val("SELECT COUNT(*) FROM report_docs WHERE COALESCE(deleted,0)=0 AND status IN $pend");
+        $reportsPending = connect_kpi_val("SELECT COUNT(*) FROM report_docs d WHERE COALESCE(d.deleted,0)=0 AND d.status IN $pend AND $dw", $da);
     }
 
     // --- Ratings — marketplace two-way ratings, best-effort. ------------------
@@ -132,6 +142,8 @@ function connect_kpi_board($scope = []) {
          'sub' => $reportsPending > 0 ? 'in drafting or review' : 'up to date', 'tone' => $reportsPending > 0 ? 'warn' : 'ok',
          'url' => $isClient ? '/portal/reports' : '/documents'],
     ];
+
+    if (!$isClient && !$staffMoney) $tiles = array_values(array_filter($tiles, fn($t) => $t['key'] !== 'revenue'));
 
     // --- Appropriate actions — "what needs attention". ------------------------
     $actions = [];

@@ -1,6 +1,10 @@
 # Plan — V61 demo numbers + demo data, V62 twelve small security fixes (9 Dec 2026)
 
-Status: **proposed to the owner, awaiting OK** (owner said "go" for the plan, 9 Dec 2026). No code until OK.
+Status: **approved 9 Dec 2026** — owner: "Then you can proceed" after the plan with recommendations (all recommended
+options taken: revenue = MIS revenue; utilisation = field people, elapsed days; MIS invoiced with GST beside received;
+TAT / win rate kept with clear names; Response stage ends at allocation for same-office calls; "Revenue billed" only
+with the money tick; win year = the report's quote-date rule). Owner's note: the live site has not been updated for
+~2 months; opstest and the demo site are the two sites in use. Build V61 first, then V62.
 Audit: read-only review of 2026.11.60; every figure reproduced on a fresh demo (₹19.35 L, ₹12.53 L / ₹10.76 L,
 ₹4.32 L, 14.3%, 137, "273 failed"). Paths are under phpapp/.
 

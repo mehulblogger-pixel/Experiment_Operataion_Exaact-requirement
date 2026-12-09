@@ -111,11 +111,11 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
     <span class="k-sub"><?= (int)$tot['closed'] ?> closed · <?= (int)$tot['open'] ?> still open · <?= $vs($tot['jobs'], $LY['jobs']) ?></span></div>
   <div class="kpi"><span class="k-lab">Man-days</span><span class="k-val"><?= round($tot['mandays'], 1) ?></span>
     <span class="k-sub"><?= $tot['jobs'] ? round($tot['mandays'] / $tot['jobs'], 1) : 0 ?> per inspection · <?= $vs(round($tot['mandays'], 1), round($LY['mandays'], 1)) ?></span></div>
-  <div class="kpi"<?= $S['available'] ? ' title="Utilisation: man-days worked out of the working days less holidays, across every engineer in the filter"' : '' ?>><span class="k-lab">Utilisation</span>
+  <div class="kpi"<?= $S['available'] ? ' title="Utilisation: man-days worked by field engineers, out of their working days so far (less holidays)"' : '' ?>><span class="k-lab">Utilisation</span>
     <span class="k-val"><?= $S['utilisation'] === null ? '—' : $S['utilisation'] . '%' ?></span>
-    <span class="k-sub"><?= $S['available'] ? round($tot['mandays'], 1) . ' worked of ' . (int)$S['available'] . ' available' : 'no engineers in this filter' ?></span></div>
+    <span class="k-sub"><?= $S['available'] ? round((float)($S['fieldMandays'] ?? 0), 1) . ' field days worked of ' . (int)$S['available'] . ' available so far' : 'no field engineers in this filter' ?></span></div>
   <div class="kpi"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
-    <span class="k-sub"><?= $money($tot['invoiced']) ?> invoiced · <?= $money($tot['paid']) ?> received · <?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></div>
+    <span class="k-sub"><?= $money($tot['invoiced']) ?> invoiced before GST · <?= $money($tot['invoicedGross'] ?? 0) ?> invoiced with GST · <?= $money($tot['paid']) ?> received (with GST) · <?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></div>
   <?php if ($sal): ?>
   <div class="kpi"><span class="k-lab">Direct cost</span><span class="k-val"><?= $money($tot['cost']) ?></span>
     <span class="k-sub"><?= $money($tot['labour']) ?> time · <?= $money($tot['expenses']) ?> expenses · <?= $money($tot['subcon']) ?> sub-con</span></div>
@@ -214,7 +214,7 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
     <li><strong>Revenue</strong> is the invoice where one has been raised, otherwise the expected credit on the <?= e(Tl('job')) ?>.</li>
     <li><strong>Delay</strong> is the days between the date the <?= e(Tl('client')) ?> asked for and the date actually scheduled. A <?= e(Tl('job')) ?> missing either date is left out of the average rather than counted as nil.</li>
     <li><strong>Direct cost</strong> is the <?= e(Tl('engineer')) ?>'s time on the <?= e(Tl('job')) ?>, its expenses and its sub-contractor. Branch salaries and overheads are not pushed onto a <?= e(Tl('job')) ?> — see <a href="/sbu-pl"><?= e(T('sbu')) ?> profit &amp; loss</a>.</li>
-    <li><strong>Utilisation</strong> is man-days worked against days available — working days in the period, less holidays, across every <?= e(Tl('engineer')) ?> the filter covers.</li>
+    <li><strong>Utilisation</strong> is the field <?= e(Tlp('engineer')) ?>' man-days worked against their days available — working days in the period that have already passed, less holidays. Coordinators, office staff, freelancers and sub-contractors are not counted.</li>
     <li><strong>Against last year</strong> compares the same slice of the calendar a year earlier (<?= e(fdate($LY['from'])) ?> to <?= e(fdate($LY['to'])) ?>), with every other filter unchanged. A period with nothing a year ago says so rather than showing a made-up percentage.</li>
     <li>You only see the <?= e(Tlp('office')) ?> your account is scoped to, exactly as on every register.</li>
   </ul>

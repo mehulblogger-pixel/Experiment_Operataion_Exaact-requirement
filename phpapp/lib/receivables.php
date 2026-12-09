@@ -18,11 +18,12 @@
 //   2. **Not-yet-due is its own column.** Rolling it into 0–30 makes the top
 //      bucket meaningless, and dropping it makes the client totals disagree
 //      with the outstanding figure on the money desk.
-//   3. **It is the same number as everywhere else.** Outstanding is
-//      `invoice_amount` on jobs that are raised and unpaid, scoped to the
-//      user's offices — exactly what `ops_invoicing_counts()` sums. Two
-//      screens quoting different figures for the same word is the bug this
-//      codebase has had to fix more than once.
+//   3. **It is the same number as everywhere else.** Since 9 Dec 2026 (V61)
+//      `ops_invoicing_counts()` — Home and the money desk — takes its
+//      "Outstanding" from `ar_totals()` here, so a part-paid invoice counts
+//      only what is still owed on every screen. Two screens quoting different
+//      figures for the same word is the bug this codebase has had to fix more
+//      than once.
 //
 //  Deliberately NOT done: part-payments, credit notes and a promise-to-pay
 //  diary. The data model records payment as a flag and one amount; ageing a

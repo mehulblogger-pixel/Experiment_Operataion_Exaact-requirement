@@ -43,7 +43,7 @@ $__board = (function_exists('sx_can') && sx_can() && (!function_exists('feat_on'
   <div class="qcard tone-info"><div class="qic">◎</div><div class="qn"><?= (int)$h['open'] ?></div><div class="ql">Open deals</div></div>
   <div class="qcard tone-ok"><div class="qic">Σ</div><div class="qn" style="font-size:20px"><?= fmoney_short($h['value']) ?></div><div class="ql">Pipeline value</div></div>
   <div class="qcard tone-warn"><div class="qic">⌀</div><div class="qn" style="font-size:20px"><?= fmoney_short($h['weighted']) ?></div><div class="ql">Weighted forecast</div></div>
-  <div class="qcard"><div class="qic">%</div><div class="qn"><?= $h['rate'] === null ? '—' : (int)$h['rate'] . '%' ?></div><div class="ql">Win rate</div></div>
+  <div class="qcard"><div class="qic">%</div><div class="qn"><?= $h['rate'] === null ? '—' : (int)$h['rate'] . '%' ?></div><div class="ql">Win rate — deals</div></div>
   <div class="qcard"><div class="qic">₹</div><div class="qn" style="font-size:20px"><?= $h['avg_deal'] ? fmoney_short($h['avg_deal']) : '—' ?></div><div class="ql">Average won deal</div></div>
   <div class="qcard"><div class="qic">◷</div><div class="qn"><?= $h['cycle_days'] === null ? '—' : (int)$h['cycle_days'] ?></div><div class="ql">Days to win, average</div></div>
   <?php // Effort, in man-days: what winning costs, and what the losses cost. ?>

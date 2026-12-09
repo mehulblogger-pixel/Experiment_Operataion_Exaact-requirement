@@ -159,7 +159,7 @@ function tapi_metrics() {
                 [$pw, $pa] = tapi_period_sql("substr(COALESCE(d.finalized_at, d.created_at),1,10)", $ctx);
                 return (int) ops_val("SELECT COUNT(*) FROM report_docs d WHERE d.finalized=1 AND COALESCE(d.deleted,0)=0 AND $sw AND $pw", array_merge($sa, $pa));
             }],
-        'report.tat_avg_days' => ['label'=>'Average report TAT','unit'=>'days','agg'=>'avg','source'=>'idems/report_docs',
+        'report.tat_avg_days' => ['label'=>'Report issue turnaround, average (inspection → report issued)','unit'=>'days','agg'=>'avg','source'=>'idems/report_docs',
             'method'=>'AVG(finalized_at − inspection_date) over issued reports', 'resolve'=>function ($ctx) {
                 [$sw, $sa] = tapi_scope('d.office_id', 'd.sbu');
                 [$pw, $pa] = tapi_period_sql("substr(COALESCE(d.finalized_at, d.created_at),1,10)", $ctx);
@@ -525,7 +525,7 @@ function tapi_seed_defaults() {
         ['kpi_key'=>'report_issue_rate', 'name'=>'Report issue rate', 'category'=>'SERVICE',
          'formula'=>'round(reports.issued / reports.total * 100, 1)', 'unit'=>'%', 'direction'=>'HIGHER',
          'target'=>85, 'threshold'=>70, 'sort_order'=>40, 'data_source'=>'idems/report_docs'],
-        ['kpi_key'=>'report_tat', 'name'=>'Average report TAT', 'category'=>'SERVICE', 'formula'=>'report.tat_avg_days',
+        ['kpi_key'=>'report_tat', 'name'=>'Report issue turnaround, average', 'category'=>'SERVICE', 'formula'=>'report.tat_avg_days',
          'unit'=>'days', 'direction'=>'LOWER', 'target'=>3, 'threshold'=>5, 'sort_order'=>50, 'data_source'=>'idems/report_docs'],
         ['kpi_key'=>'open_ncrs', 'name'=>'Open nonconformities', 'category'=>'QUALITY', 'formula'=>'ncr.open',
          'unit'=>'count', 'direction'=>'LOWER', 'target'=>0, 'threshold'=>5, 'sort_order'=>60, 'data_source'=>'ncr/nonconformities'],
@@ -1059,7 +1059,7 @@ function tapi_bd_portal_activity($ctx) {
 function tapi_seed_domain() {
     static $seededAt = -1; if ($seededAt === db_epoch()) return; $seededAt = db_epoch();
     $more = [
-        ['kpi_key'=>'sla_compliance', 'name'=>'SLA compliance', 'category'=>'OPERATIONS',
+        ['kpi_key'=>'sla_compliance', 'name'=>'Call stages within target (SLA)', 'category'=>'OPERATIONS',
          'formula'=>'round(sla.within / sla.evaluable * 100, 1)', 'unit'=>'%', 'direction'=>'HIGHER',
          'target'=>95, 'threshold'=>85, 'sort_order'=>90, 'data_source'=>'tosrm/calls'],
         ['kpi_key'=>'report_revision_rate', 'name'=>'Report revision rate', 'category'=>'SERVICE',

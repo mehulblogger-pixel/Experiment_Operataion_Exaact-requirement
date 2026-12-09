@@ -101,6 +101,11 @@ try {
     // capability-appropriate landing: a non-reporting operating company's staff
     // KPI board drops the inspection-specific tiles (Stage 6 completion)
     if (function_exists('connect_kpi_board')) {
+        //  V61 (owner, 9 Dec 2026): the strip's money tile shows only to someone who may see money,
+        //  so this capability check runs as the Master Admin (the money rule has its own test).
+        $ccPrevSess = $_SESSION ?? [];
+        $ccAdmin = (int) (ops_val("SELECT id FROM users WHERE is_superuser=1 OR role='MASTER_ADMIN' ORDER BY id LIMIT 1") ?: 0);
+        unset($_SESSION['cuid']); $_SESSION['uid'] = $ccAdmin; current_user(true); if (function_exists('ua')) ua(true);
         connect_cap_owner_set(0);
         $keysDefault = array_column(connect_kpi_board(['audience' => 'staff'])['tiles'], 'key');
         t_ok(in_array('inspections', $keysDefault, true) && in_array('reports', $keysDefault, true),
@@ -111,6 +116,7 @@ try {
             'a pure recruiter operating company drops inspection KPIs from the staff dashboard');
         t_ok(in_array('revenue', $keysRec, true) && in_array('ratings', $keysRec, true),
             'universal KPIs (revenue, ratings) remain for every company');
+        $_SESSION = $ccPrevSess; current_user(true); if (function_exists('ua')) ua(true);
     }
     // clearing the operating company returns to fully permissive
     connect_cap_owner_set(0);

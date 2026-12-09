@@ -197,6 +197,7 @@ function mis_summary(array $F) {
     // Narrowed to one branch, every figure is that branch's share; left wide,
     // it is the company's, and the two always add up.
     $scope = (int)($F['office'] ?? 0) ?: null;
+    $fieldIds = mis_field_ids(); $fieldMandays = 0.0;   // utilisation counts field engineers' days only (V61 4a)
     foreach ($jobs as $j) {
         $p = job_profit($j, $scope);
         $delay = mis_schedule_delay($j);
@@ -205,6 +206,7 @@ function mis_summary(array $F) {
         $tot['jobs']++;
         if (!empty($j['closed_flag'])) $tot['closed']++; else $tot['open']++;
         $tot['mandays']  += $p['mandays'];
+        if (isset($fieldIds[(int)($j['inspector_id'] ?? 0)])) $fieldMandays += $p['mandays'];
         $tot['revenue']  += $p['credit'];
         $tot['labour']   += $p['labour'];
         $tot['expenses'] += $p['expenses'];
@@ -213,6 +215,12 @@ function mis_summary(array $F) {
         $tot['profit']   += $unified ? $p['profit'] : ($p['credit'] - $p['labour'] - $p['expenses'] - $p['subcon']);
         $tot['invoiced'] += $invOf($j);
         $tot['paid']     += (float)($j['payment_amount'] ?? 0);
+        //  V61 item 6d (owner, 9 Dec 2026): money received is WITH GST, so it is shown beside the
+        //  invoiced figure WITH GST (books total of the job's invoices; else the job's own invoice
+        //  amount). Revenue and "invoiced" above stay before GST (owner, 5 Dec 2026).
+        $g = function_exists('revrecon_ledger_gross') ? (float) revrecon_ledger_gross((int)$j['id']) : 0.0;
+        if ($g <= 0 && !empty($j['invoice_raised'])) $g = (float)($j['invoice_amount'] ?? 0);
+        $tot['invoicedGross'] = ($tot['invoicedGross'] ?? 0) + $g;
         if ($delay !== null) { $tot['delayCounted']++; $tot['delayDays'] += $delay; if ($delay > 0) $tot['late']++; }
 
         $add($bySbu,      (string)$j['sbu'], sbu_label($j['sbu']), $j, $p, $delay);
@@ -239,8 +247,8 @@ function mis_summary(array $F) {
     $avail = mis_available_days($F);
     return [
         'jobs' => $jobs, 'tot' => $tot, 'seeSalary' => $seeSalary,
-        'available' => $avail,
-        'utilisation' => $avail > 0 ? round($tot['mandays'] / $avail * 100, 1) : null,
+        'available' => $avail, 'fieldMandays' => round($fieldMandays, 1),
+        'utilisation' => $avail > 0 ? round($fieldMandays / $avail * 100, 1) : null,
         'lastYear' => mis_last_year($F),
         'bySbu' => $sortByProfit($bySbu), 'byActivity' => $sortByProfit($byActivity),
         'byOffice' => $sortByProfit($byOffice), 'byInspector' => $sortByJobs($byInspector),
@@ -270,8 +278,8 @@ function mis_utilisation($from, $to, $officeId = 0, $inspectorId = 0) {
     $args = array_merge($a, [$from, $to]);
     if ($officeId)    { $sql .= " AND j.executing_office_id = ?"; $args[] = (int)$officeId; }
     if ($inspectorId) { $sql .= " AND j.inspector_id = ?";        $args[] = (int)$inspectorId; }
-    $worked = 0.0;
-    foreach (ops_all($sql, $args) as $j) $worked += (float)job_mandays($j);
+    $worked = 0.0; $field = mis_field_ids();
+    foreach (ops_all($sql, $args) as $j) if (isset($field[(int)($j['inspector_id'] ?? 0)])) $worked += (float)job_mandays($j);
     return [
         'worked'    => round($worked, 1),
         'available' => $avail,
@@ -317,8 +325,10 @@ function mis_person_utilisation(array $jobs, $workingDays, $filterInsp = '') {
     $workingDays = (int) $workingDays;
     $notStartedYet = function_exists('wf_joining_pending_ids') ? wf_joining_pending_ids() : [];
     $out = [];
+    $field = mis_field_ids();   // V61 4a: field engineers only, as the capacity denominator
     foreach (inspectors_list(false) as $ins) {
         if (isset($notStartedYet[(int) $ins['id']])) continue;
+        if (!isset($field[(int) $ins['id']])) continue;
         $md = 0;
         foreach ($jobs as $j) if ($j['ins_id'] == $ins['id']) $md += job_mandays($j);
         if ($md > 0 || (string) $filterInsp === '') {
@@ -329,22 +339,57 @@ function mis_person_utilisation(array $jobs, $workingDays, $filterInsp = '') {
     return $out;
 }
 
+//  UTILISATION — ONE DEFINITION (owner, 9 Dec 2026 — V61 item 4a)
+//  Field engineers only: our own people (not freelancers or sub-contractors) whose team role is
+//  FIELD — the same "field team" rule as the availability board (res_resource_sql / res_company_sql
+//  in lib/workforce.php). Coordinators, managers, finance and sales are not engineer capacity.
+//  And only the working days that have passed: a year that is half over is measured against its
+//  first half, not against months that have not happened yet.
+function mis_field_sql($a = '') {
+    $co = function_exists('res_company_sql') ? res_company_sql($a) : "COALESCE({$a}staff_kind,'ASSET') NOT IN ('FREELANCER','SUBCON')";
+    return "COALESCE(NULLIF({$a}team_role,''),'FIELD')='FIELD' AND $co";
+}
+//  Ids of every field engineer (any status — a leaver's days in the period still count as worked).
+function mis_field_ids() {
+    static $ids = null;
+    if ($ids === null) { $ids = []; foreach (ops_all("SELECT id FROM inspectors WHERE " . mis_field_sql()) ?: [] as $r) $ids[(int)$r['id']] = true; }
+    return $ids;
+}
+//  Working days from $from to $to, never past today; whole months use working_days_in_month(),
+//  a part month counts its own days (Sundays and holidays off, as working_days_in_month does).
+function mis_working_days_elapsed($from, $to) {
+    $today = date('Y-m-d');
+    $to = substr((string)$to, 0, 10); $from = substr((string)$from, 0, 10);
+    if ($to > $today) $to = $today;
+    if ($from === '' || $to === '' || $to < $from) return 0;
+    $days = 0; $ts = strtotime(date('Y-m-01', strtotime($from)));
+    while ($ts <= strtotime($to)) {
+        $mFirst = date('Y-m-01', $ts); $mLast = date('Y-m-t', $ts);
+        if ($mFirst >= $from && $mLast <= $to) {
+            $days += working_days_in_month((int)date('Y', $ts), (int)date('n', $ts));
+        } else {
+            $a = max($mFirst, $from); $b = min($mLast, $to);
+            $hol = [];
+            foreach (ops_all("SELECT hol_date FROM holidays WHERE hol_date>=? AND hol_date<=?", [$a, $b]) ?: [] as $h) $hol[substr((string)$h['hol_date'], 0, 10)] = true;
+            for ($d = strtotime($a); $d <= strtotime($b); $d += 86400) {
+                $ds = date('Y-m-d', $d);
+                if ((int)date('w', $d) !== 0 && !isset($hol[$ds])) $days++;
+            }
+        }
+        $ts = strtotime($mFirst . ' +1 month');
+    }
+    return $days;
+}
 function mis_available_days(array $F) {
-    // The engineers who appear in the period, or every active one when the
+    // The field engineers who appear in the period, or every active one when the
     // filter does not name a person.
-    $w = ["status='ACTIVE'"]; $a = [];
+    $w = ["status='ACTIVE'", mis_field_sql()]; $a = [];
     if ($F['inspector']) { $w[] = 'id = ?'; $a[] = $F['inspector']; }
     if ($F['office'])    { $w[] = 'home_office_id = ?'; $a[] = $F['office']; }
     $n = (int)ops_val("SELECT COUNT(*) FROM inspectors WHERE " . implode(' AND ', $w), $a);
     if (!$n) return 0;
-    // Working days across the months the filter covers.
-    $days = 0;
-    $ts = strtotime($F['from']); $end = strtotime($F['to']);
-    while ($ts <= $end) {
-        $days += working_days_in_month((int)date('Y', $ts), (int)date('n', $ts));
-        $ts = strtotime(date('Y-m-01', $ts) . ' +1 month');
-    }
-    return $n * $days;
+    // Working days the filter covers that have already passed.
+    return $n * mis_working_days_elapsed($F['from'], $F['to']);
 }
 
 // The same period, one year earlier. Everything else about the filter is kept,
@@ -367,6 +412,29 @@ function mis_last_year(array $F) {
         $out['cost']    += $p['labour'] + $p['expenses'] + $p['subcon'];
         $out['profit']  += $p['credit'] - $p['labour'] - $p['expenses'] - $p['subcon'];
     }
+    return $out;
+}
+//  Revenue for a date range by the MIS rule above (owner, 9 Dec 2026 — V61 item 3): the Home
+//  "Revenue booked (FY)", its year-on-year, "Against target" and "Top clients" read this, so Home
+//  and MIS quote the same revenue. A person limited to one branch gets that branch's share, as the
+//  MIS screen does when narrowed to a branch. Returns ['revenue' => float, 'byClient' => [name => v]].
+function mis_revenue_period($from, $to) {
+    $F = ['from' => $from, 'to' => $to, 'sbu' => '', 'activity' => '', 'office' => 0,
+          'inspector' => 0, 'ibo' => 0, 'client' => 0];
+    $sc = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if (is_array($sc) && count($sc) === 1) $F['office'] = (int) reset($sc);
+    $jobs = mis_jobs($F);
+    $ledgerMap = function_exists('revrecon_ledger_net_map') ? revrecon_ledger_net_map(array_map(fn($j) => (int)$j['id'], $jobs)) : [];
+    $scope = (int)$F['office'] ?: null;
+    $out = ['revenue' => 0.0, 'byClient' => []];
+    foreach ($jobs as $j) {
+        $j['_ledger_net'] = $ledgerMap[(int)$j['id']] ?? 0.0;
+        $v = (float) job_profit($j, $scope)['credit'];
+        $out['revenue'] += $v;
+        $name = trim((string)($j['display_name'] ?: $j['legal_name'])) ?: '—';
+        $out['byClient'][$name] = ($out['byClient'][$name] ?? 0) + $v;
+    }
+    arsort($out['byClient']);
     return $out;
 }
 // "+18.4%" / "−6%" / '' when there is nothing to compare against.
