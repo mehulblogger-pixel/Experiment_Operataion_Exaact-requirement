@@ -125,3 +125,11 @@ guarded by `connect_enabled()`, so a staff-only / fresh install is unaffected.
 > Because these use `pcan()` / `vendor_users` rather than the staff `can()` model, none
 > of the staff permission matrix (doc 02) applies to them. Keep them documented
 > separately so the two access surfaces are never conflated.
+
+### Client portal "Recent activity" (V68, owner, 10 Dec 2026)
+
+The client's Home shows only its **own** issued reports (issued, accepted / rejected by the client) and its
+**own** invoices and credit notes — dated by the record's own date (invoice date, issue date, decision date).
+It never shows the company's internal notes (sales notes, notes on an invoice, payment chasing), a report that
+is not issued yet, or another client's record. Before V68 an invoice note could be filed under the wrong
+client; that was fixed at the source and old notes were moved once (the move is in History).

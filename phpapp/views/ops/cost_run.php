@@ -25,7 +25,7 @@ $basisLabel = [
 ?>
 <div class="master-head">
   <div><h1>Month-end cost run</h1>
-    <p class="sub">Turns one month for one <?= e(Tl('office')) ?> into a cost against each <?= e(Tl('sbu')) ?>, activity code and <?= e(T('boss')) ?> number. Look at it first; nothing is stored until you say so.</p></div>
+    <p class="sub">Turns one month for one <?= e(Tl('office')) ?> into a cost against each <?= e(Tl('sbu')) ?>, activity code and <?= e(T_no('boss')) ?>. Look at it first; nothing is stored until you say so.</p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <a class="btn ghost" href="/office-finance?tab=actual&amp;office=<?= (int)$sel ?>&amp;m=<?= e($ym) ?>">Enter <?= e(Tl('office')) ?> costs</a>
     <a class="btn ghost" href="/sbu-pl?office=<?= (int)$sel ?>&amp;m=<?= e($ym) ?>"><?= e(T('sbu')) ?> P&amp;L</a>

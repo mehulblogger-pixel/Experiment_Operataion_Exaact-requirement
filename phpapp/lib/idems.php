@@ -5932,7 +5932,10 @@ function ops_idems_documents($route, $method) {
                 try { $notified = idems_easy_send_to_client($doc, $to, $fids, substr(trim((string)($_POST['send_note'] ?? '')), 0, 2000)); } catch (Throwable $e) {}
                 $sendMsg = $notified
                     ? ' Sent to the ' . Tl('client') . ' (' . implode(', ', $to) . ') with ' . (count($fids) + 1) . ' attachment' . (count($fids) ? 's' : '') . '.'
-                    : ' It could not be e-mailed just now — the ' . Tl('client') . ' can still open it on the portal; see Settings → E-mail if this keeps happening.';
+                    : ((function_exists('app_is_demo_copy') && app_is_demo_copy())
+                        // V68-B — the demo never sends e-mail; say so instead of an error a visiting client would worry about.
+                        ? ' Demo site: no e-mail leaves this site. On your own site it goes to ' . implode(', ', $to) . ' with ' . (count($fids) + 1) . ' attachment' . (count($fids) ? 's' : '') . '. The ' . Tl('client') . ' can open it on the portal now.'
+                        : ' It could not be e-mailed just now — the ' . Tl('client') . ' can still open it on the portal; see Settings → E-mail if this keeps happening.');
             } else {
                 idems_easy_record_distribution((int)$doc['id'], [], [], 'none');
                 $sendMsg = ' Nobody was ticked to receive it, so no e-mail was sent.';

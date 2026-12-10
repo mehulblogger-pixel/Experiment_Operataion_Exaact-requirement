@@ -22,7 +22,7 @@
 <div class="msg-warning">
   <strong>A merge cannot be undone from this screen.</strong>
   Everything pointing at the record you drop — its <?= e(Tlp('call')) ?>, <?= e(Tlp('quote')) ?>,
-  <?= e(T('boss')) ?> numbers, contracts, orders, contacts and addresses — is repointed at the one you keep.
+  <?= e(T_no('boss', true)) ?>, contracts, orders, contacts and addresses — is repointed at the one you keep.
   The dropped record is marked <em>merged</em> rather than deleted, and says where it went, so anybody
   searching for it still finds it. But the pointers do not come back. Read both sides first.
 </div>

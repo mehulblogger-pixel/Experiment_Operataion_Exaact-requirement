@@ -48,3 +48,15 @@ alike. If one of them takes their approval back, yours is reset with it.
 
 The list at the top shows every level and where it stands; yours is marked "signs last". Approvers do not
 have "Reopen as draft" on a costing waiting for approval — send it back with a reason instead.
+
+### Money screens (V68, owner, 10 Dec 2026)
+
+Costs & margins lists, in this order: **Profit by work order** (one line per job, one financial year),
+**Business Unit profit & loss** (is the branch ahead?), then the **Contract number register** (each contract's
+whole life). Same ticks as before — nothing was taken from anyone.
+
+- The BU P&L opens on the **financial year to date** when the chosen month has not been calculated on the
+  month-end run yet (otherwise it would show revenue with ₹0 cost — a false 100%). "Show" also offers
+  **One month, Financial year, Financial year to date, All periods**.
+- The register shows a **Work value** tile (what profit is worked out on, billed or not) and names any work
+  on its numbers dated outside this financial year — which is why its total can be above Profit by work order.

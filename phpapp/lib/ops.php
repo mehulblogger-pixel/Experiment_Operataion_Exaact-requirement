@@ -11512,7 +11512,7 @@ function chart_relabel_sbu($data) {
 
 // ---- Profitability by contract number / contract number (P7) --------------------------
 // Revenue − labour − expenses − subcon, rolling voucher expenses + job closure
-// expenses into each contract number number. Labour is only counted when salary is visible.
+// expenses into each contract number. Labour is only counted when salary is visible.
 function boss_profit($bossId) {
     $seeSal = can_see_salary();
     $jobs = ops_all("SELECT * FROM jobs WHERE boss_id=?", [$bossId]);
@@ -11675,7 +11675,7 @@ function ops_profitability() {
             'headLabels' => expense_head_label_map(), 'seeSal' => can_see_salary()]);
         return;
     }
-    // list all contract number numbers with profitability + renewal hierarchy (prev / next contract number)
+    // list all contract numbers with profitability + renewal hierarchy (prev / next contract number)
     $rows = [];
     foreach (ops_all("SELECT bn.*, bp.display_name client_disp, bp.legal_name client_name,
                 nw.boss_number next_no, old.boss_number prev_no
@@ -11704,7 +11704,22 @@ function ops_profitability() {
     // profitability screen. Salary-gated (it exposes overhead/contingency, which
     // are labour-derived). Guarded so a missing MIS lib never breaks the screen.
     $reconcile = ($seeSal && function_exists('profit_reconciliation')) ? profit_reconciliation() : null;
-    view('ops/profitability_list', ['rows' => $rows, 'seeSal' => $seeSal, 'reconcile' => $reconcile,
+    // V68 (owner's demo, 10 Dec 2026) — this register covers each number's whole life; "Profit by work
+    // order" opens on one financial year. Name the work on these numbers dated outside that year, so the
+    // two totals are not read as a mistake. Read-only; no figure changes.
+    $outFy = ['n' => 0, 'rev' => 0.0, 'eg' => null, 'fy' => current_fy()];
+    if ($seeSal && function_exists('fy_month_range')) {
+        try {
+            [$fyFrom, $fyTo] = fy_month_range($outFy['fy'], '');
+            foreach (ops_all("SELECT * FROM jobs WHERE boss_id IS NOT NULL AND boss_id<>0
+                    AND (COALESCE(inspection_end_date, inspection_start_date, scheduled_date) < ? OR COALESCE(inspection_end_date, inspection_start_date, scheduled_date) > ?)
+                    ORDER BY invoice_value DESC", [$fyFrom, $fyTo]) as $oj) {
+                $outFy['n']++; $outFy['rev'] += (float)(job_profit($oj, null)['revenue'] ?? 0);
+                if (!$outFy['eg']) $outFy['eg'] = ['code' => $oj['job_code'], 'end' => $oj['inspection_end_date'] ?: ($oj['inspection_start_date'] ?: $oj['scheduled_date'])];
+            }
+        } catch (Throwable $e) { $outFy['n'] = 0; }
+    }
+    view('ops/profitability_list', ['rows' => $rows, 'seeSal' => $seeSal, 'reconcile' => $reconcile, 'outFy' => $outFy,
         'unified' => function_exists('finance_truth_unified') ? finance_truth_unified() : false]);
 }
 

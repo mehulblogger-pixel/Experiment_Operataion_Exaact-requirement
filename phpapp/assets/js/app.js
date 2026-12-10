@@ -1897,6 +1897,24 @@
         });
       });
       t.classList.add('rtable');
+      wrapCardValues(t);
+    });
+  }
+  //  Owner, 10 Dec 2026 (V68-F) — on a phone each cell is a flex row "label | value". A value made
+  //  of several pieces (a bold title, a line break, a grey detail) became several flex columns
+  //  side by side, squeezed to a word each ("Engi-neer cha-nge"). One wrapper keeps the value a
+  //  single block that wraps normally. Cells holding a form control are left exactly as they are.
+  function wrapCardValues(t) {
+    Array.prototype.forEach.call(t.querySelectorAll('td[data-label]'), function (td) {
+      if (td.querySelector('.rt-val, form, input, select, textarea, button')) return;
+      var parts = 0;
+      Array.prototype.forEach.call(td.childNodes, function (n) {
+        if (n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim() !== '')) parts++;
+      });
+      if (parts < 2) return;
+      var w = document.createElement('div'); w.className = 'rt-val';
+      while (td.firstChild) w.appendChild(td.firstChild);
+      td.appendChild(w);
     });
   }
 

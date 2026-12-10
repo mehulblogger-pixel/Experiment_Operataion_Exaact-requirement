@@ -407,6 +407,14 @@ function term_raw($key, $form = 0) {
 }
 function T($key)   { return term_raw($key, 0); }
 function TP($key)  { return term_raw($key, 1); }
+// V68 (owner's demo, 10 Dec 2026) — "<term> number" without doubling the word when the term is
+// already a number ("Contract Number" → "Contract Number", not "Contract Number number";
+// "BOSS" → "BOSS number"; "PO / Contract No." stays as it is). $plural → "… numbers".
+function T_no($key, $plural = false) {
+    $t = term_raw($key, $plural ? 1 : 0);
+    if (preg_match('/(\bnumbers?|\bnos?\.?|#)\s*$/i', $t)) return $t;
+    return $t . ($plural ? ' numbers' : ' number');
+}
 
 // Lower-cased for mid-sentence use, but acronyms are left alone. A multi-word
 // term only lower-cases the words that are not acronyms ("Inspection Call" →

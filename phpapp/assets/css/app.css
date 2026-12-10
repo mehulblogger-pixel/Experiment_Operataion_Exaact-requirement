@@ -302,6 +302,8 @@ table.grid tr:hover td{background:color-mix(in srgb,var(--brand) 5%,transparent)
     text-transform:none;letter-spacing:0;font-size:12px}
   table.rtable td:not([data-label]),table.rtable td:not([data-label]){justify-content:flex-start;text-align:left}
   table.rtable td[data-label]:empty::after,table.rtable td[data-label]:empty::after{content:'—';color:var(--muted)}
+  /* V68-F: a several-piece value (bold title + grey detail) stays one block, right-aligned. */
+  table.rtable td > .rt-val{flex:1 1 auto;min-width:0;text-align:right}
 
   /* A pill is meant for a short label. When one is (mis)used to carry a long
      message it must wrap rather than push the whole page sideways; short pills
@@ -447,6 +449,8 @@ body.app{background:var(--bg)}
    heading by setting the attribute did nothing on screen — the filter left
    headings standing over nothing. Both need saying explicitly. */
 .s-grp[hidden]{display:none}
+/* V68 — a button the page hides (e.g. SLA targets "Cancel" until a row is being edited) stays hidden. */
+.btn[hidden]{display:none !important}
 
 /* Type-to-find. Forty destinations is past the point where grouping alone
    helps; three letters gets there faster than any hierarchy. */
@@ -548,6 +552,9 @@ body.app{background:var(--bg)}
   --kpi-ok:#15803d;--kpi-warn:#b45309;--kpi-bad:#b91c1c;--kpi-info:#0369a1;--kpi-on:#fff;--kpi-h:158px}
 .kpi-row,.sxw-kp,.cd-tiles,.jb-top,.mw-top,.ih-top{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)) !important;margin-bottom:16px}
 @media (min-width:700px){.kpi-row,.sxw-kp,.cd-tiles,.jb-top,.mw-top,.ih-top{grid-template-columns:repeat(4,minmax(0,1fr)) !important}}
+/* V68 (owner, 10 Dec 2026 — "uniform professional screen"): a row of 5, 6 or 9 tiles sits in rows of
+   three on the laptop (3+2, 3+3, 3+3+3) instead of leaving one or two tiles alone under a row of four. */
+@media (min-width:700px){.kpi-row:has(> .kpi:nth-child(5):last-child),.kpi-row:has(> .kpi:nth-child(6):last-child),.kpi-row:has(> .kpi:nth-child(9):last-child){grid-template-columns:repeat(3,minmax(0,1fr)) !important}}
 .kpi{--kh:var(--kpi-brand);position:relative;background:var(--card);border:1px solid var(--line);border-radius:13px;
   height:var(--kpi-h);min-width:0;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;
   box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 22px -18px rgba(16,24,40,.28)}

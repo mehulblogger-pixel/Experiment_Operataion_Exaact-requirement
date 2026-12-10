@@ -11,6 +11,34 @@ unless it says so.
 Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
 (approved by the owner 9 Dec; V61 built, V62 next).
 
+### 2026.11.68 (10 Dec) — done in this version (owner's demo-week results DM-01 … DM-25, approved A–G)
+- **A · Client portal "Recent activity" (privacy):** an invoice note was filed under the wrong client (the
+  invoice id was read as a job id), so a client could see another client's invoice line. Fixed at the source,
+  old notes moved once (written to History), and the portal feed now shows only that client's own issued
+  reports and invoices — never sales notes, internal notes or drafts — dated by the record's own date.
+- **B · Demo:** DEMO-IR-0106 (Ravi's hydro test, approved, two example documents, example signature) is ready
+  for "📤 Issue & send"; on the demo the message says no e-mail leaves the demo (no error shown).
+- **C · Demo:** every demo job is tied to DEMO-CT-001/002/003, so the contract number register is not ₹0.
+- **D · Business Unit P&L:** opens on the financial year to date when the month is not calculated yet (no false
+  "100%"); "All periods" added; the accountant's reconciliation folded under "Why this profit differs…".
+- **E · Plain words:** no "§27/§28/canonical"; register gets a "Work value" tile and a line naming work dated
+  outside this year (e.g. DEMO-J-103 to Jun 2027 — why its total is above Profit by work order); Costs & margins
+  lists Profit by work order → BU P&L → register (same ticks); "Contract Number number" no longer doubled anywhere.
+- **F · Phone:** a several-part card value ("old → new, by whom") stays together; a hidden button stays hidden
+  (SLA Cancel, report Undo, requisition Back); CSS / JS carry the version so phones never keep an old screen.
+- **G · SLA targets:** ✎ Edit per row, "Last changed", every set / change / removal in History by client name.
+- **Laptop:** a row of 5, 6 or 9 tiles sits in rows of three (no lone tile).
+- Tests: test_v68_demo_fixes_1210 (+ demo checks in test_demo_site). **Owner to test on opstest + demo (test book DW / V68 rows).**
+
+### Added to the open list by V68 (not approved for code yet)
+- **Staff declare impartiality themselves** (DM-21): today Quality records each declaration on the Impartiality
+  screen; a "My declaration" page for every staff member is a new feature — needs the owner's OK.
+- **Management dashboard on the phone** (DM-24): it works but is long; a phone layout (fold sections) is planned.
+  For the demo, show it on the laptop.
+- **FY dropdowns:** offer the next financial year (FY 2027-28) once work is booked into it (e.g. DEMO-J-103 ends Jun 2027).
+- **Revenue on long postings:** a 6-month posting's full value counts in the year it ends (DEMO-J-103: ₹14.4 L in
+  FY 2027-28). Question for the owner: should a long posting's revenue be spread month by month instead? Not changed.
+
 ### 2026.11.67 (10 Dec) — done in this version (owner's review of the SGS / BV report formats: "error proof, less work")
 - **Blocks:** only 3 hard stops (quantities do not add up, instrument out of calibration, item table empty);
   pending / hold / NCR / photos warn (amber) and stop the Release Note instead.

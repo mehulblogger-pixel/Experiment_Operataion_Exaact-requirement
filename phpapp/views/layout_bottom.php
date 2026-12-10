@@ -44,5 +44,5 @@ endif; ?>
   if ($__retry): ?>
 <script>window.__formRetry = <?= json_encode($__retry, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;</script>
 <?php endif; ?>
-<script src="/assets/js/app.js"></script>
+<script src="/assets/js/app.js<?= function_exists('asset_v') ? asset_v() : '' ?>"></script>
 </body></html>

@@ -177,6 +177,7 @@ function act_migrate() {
     //  life of the process. The core spine is complete at this point, which is
     //  what act_log() actually needs, so this is where "done" becomes true.
     $doneAt = db_epoch();
+    act_repair_invoice_partner_v68();
     //  Optional metadata is attempted AFTER the guard, so it can never un-do the
     //  core, and it reports rather than throws.
     act_migrate_optional();
@@ -452,6 +453,28 @@ function act_try($fn, $fallback = []) {
     try { return $fn(); } catch (Throwable $e) { if (!act_missing_table($e)) throw $e; return $fallback; }
 }
 
+//  Owner, 10 Dec 2026 (V68-A) — ONE-TIME repair of the invoice notes filed against the wrong
+//  client by the old INVOICE line in act_partner_for(). Only the client link (partner_id) of
+//  INVOICE notes is put right, to the client the invoice is made out to; the wording, dates and
+//  authors are untouched and nothing is deleted. Runs once per workspace (setting flag), and the
+//  number of notes moved is itself written to the activity trail.
+function act_repair_invoice_partner_v68() {
+    if (!function_exists('setting_get') || setting_get('act_inv_partner_v68', '') === '1') return;
+    try {
+        $n = (int) ops_val("SELECT COUNT(*) FROM activities a JOIN invoices i ON i.id=a.entity_id
+            WHERE a.entity_kind='INVOICE' AND i.partner_id>0 AND (a.partner_id IS NULL OR a.partner_id<>i.partner_id)");
+        if ($n > 0) {
+            db()->exec("UPDATE activities SET partner_id=(SELECT i.partner_id FROM invoices i WHERE i.id=activities.entity_id)
+                WHERE entity_kind='INVOICE' AND EXISTS (SELECT 1 FROM invoices i WHERE i.id=activities.entity_id AND i.partner_id>0
+                    AND (activities.partner_id IS NULL OR activities.partner_id<>i.partner_id))");
+            db()->prepare("INSERT INTO activities (kind,entity_kind,entity_id,partner_id,subject,body,direction,occurred_at,duration_mins,outcome,with_whom,owner,office_id,sbu,auto,created_by,created_at)
+                VALUES ('SYSTEM','',NULL,NULL,?,'','',?,0,'','','',NULL,'',1,'system',?)")
+                ->execute(['Repair: ' . $n . ' invoice note(s) moved to the client the invoice is made out to (2026.11.68)', date('c'), date('c')]);
+        }
+        setting_set('act_inv_partner_v68', '1');
+    } catch (Throwable $e) { /* invoices table not there yet — try again on a later request */ }
+}
+
 // ---- Resolving the customer ------------------------------------------------
 // Done ONCE, at write time. Given what an activity is about, work out which
 // customer it belongs to so Customer 360 never has to join its way there.
@@ -469,8 +492,11 @@ function act_partner_for($entityKind, $entityId) {
         case 'INQUIRY':   return $q("SELECT client_id FROM crm_inquiries WHERE id=?");
         case 'QUOTE':     return $q("SELECT client_id FROM quotations WHERE id=?");
         case 'CALL':      return $q("SELECT client_id FROM calls WHERE id=?");
-        case 'JOB':
-        case 'INVOICE':   return $q("SELECT c.client_id FROM jobs j LEFT JOIN calls c ON c.id=j.call_id WHERE j.id=?");
+        case 'JOB':       return $q("SELECT c.client_id FROM jobs j LEFT JOIN calls c ON c.id=j.call_id WHERE j.id=?");
+        //  Owner, 10 Dec 2026 (V68-A) — an invoice belongs to the client it is made out to. It used
+        //  to share the JOB line above, so the invoice's own id was read as a JOB id and the note
+        //  landed on whichever client owned that job (Sunrise's portal showed Seabreeze's invoice).
+        case 'INVOICE':   return $q("SELECT partner_id FROM invoices WHERE id=?");
         case 'REPORT':    return $q("SELECT client_id FROM report_docs WHERE id=?");
         case 'COMPLAINT': return $q("SELECT partner_id FROM complaints WHERE id=?");
         case 'NCR':       return $q("SELECT partner_id FROM nonconformities WHERE id=?");

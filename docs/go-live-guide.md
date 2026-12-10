@@ -258,7 +258,9 @@ refuses it, on the live site or the test copy.
    **Everyday agency problems (2026.11.55).** The demo also holds the situations a TPIA agency
    meets every day, so the app can be seen refusing or warning on its own: Amit's ultrasonic
    certificate has lapsed (he cannot be put on work), the ultrasonic gauge's calibration has
-   lapsed and the report naming it (DEMO-IR-0105) will not issue, a client (Gulmohar) is on hold
+   lapsed and the report naming it (DEMO-IR-0105) will not issue — while Ravi's hydro test report
+   (DEMO-IR-0106, 2026.11.68) is approved and ready for "📤 Issue & send" with two example documents —
+   a client (Gulmohar) is on hold
    for an overdue invoice, Sunrise's stage inspection repeats every month, every person has a
    yearly impartiality declaration (one declared conflict with its safeguard), two internal
    audits cover the whole standard, three clients were asked for feedback, turnaround targets

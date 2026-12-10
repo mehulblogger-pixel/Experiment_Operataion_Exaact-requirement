@@ -233,7 +233,7 @@ function mis_summary(array $F) {
         $add($byClient,   (string)($j['client_id'] ?? ''),
              trim((string)($j['display_name'] ?: $j['legal_name'])) ?: 'No ' . Tl('client'), $j, $p, $delay);
         $add($byMonth,    $month, $month ? date('M Y', strtotime($month . '-01')) : '—', $j, $p, $delay);
-        $add($byBoss,     (string)($j['boss_id'] ?? ''), $j['boss_number'] ?: 'No ' . T('boss') . ' number', $j, $p, $delay);
+        $add($byBoss,     (string)($j['boss_id'] ?? ''), $j['boss_number'] ?: 'No ' . T_no('boss'), $j, $p, $delay);
     }
 
     // The shared cost of the branch, from the month-end run. Not pushed onto a

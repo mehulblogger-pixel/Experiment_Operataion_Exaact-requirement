@@ -344,7 +344,7 @@
           if ($canSalary && (!function_exists('licence_enabled') || licence_enabled('money') || licence_enabled('operations'))): ?>
     <div class="ff-wide" style="border-top:1px solid var(--line);padding-top:14px;margin-top:6px">
       <h3 class="tab-sub" style="margin-top:0">Cost &amp; where it belongs</h3>
-      <p class="sub">Used by the month-end cost run to work out profit by <?= e(Tl('sbu')) ?>, activity code and <?= e(T('boss')) ?> number. Leave the salary blank and this person is simply left out of the calculation.</p>
+      <p class="sub">Used by the month-end cost run to work out profit by <?= e(Tl('sbu')) ?>, activity code and <?= e(T_no('boss')) ?>. Leave the salary blank and this person is simply left out of the calculation.</p>
     </div>
     <div class="ff"><label>Cost to the company, per month (₹)</label>
       <input class="form-control" type="number" step="0.01" min="0" name="monthly_ctc" id="u_ctc"

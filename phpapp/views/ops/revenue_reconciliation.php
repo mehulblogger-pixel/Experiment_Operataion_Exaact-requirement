@@ -11,7 +11,7 @@
   <div><h1>Revenue reconciliation</h1>
     <p class="sub" style="margin:2px 0 0">Where a <?= e(Tl('job')) ?>'s legacy invoice figure disagrees with the books ledger.
       Read-only — it changes no number. Driving this to <strong>green</strong> is what lets the dashboards move fully onto the
-      one ledger truth (§28). Tolerance: <?= e($m($tol)) ?>.</p></div>
+      one set of figures from the books. Tolerance: <?= e($m($tol)) ?>.</p></div>
   <a class="btn secondary" href="/money">← Money</a>
 </div>
 
@@ -50,7 +50,7 @@
 <div class="panel" style="margin-top:12px">
   <?php if ($green): ?>
     <p class="msg msg-ok" style="margin:0">Every candidate <?= e(Tlp('job')) ?> reconciles between the legacy snapshot and the ledger.
-      The revenue readers can be switched onto the ledger as a deliberate §28 step.</p>
+      The revenue readers can be switched onto the books as a deliberate step, in Settings.</p>
   <?php elseif (!$rows): ?>
     <p class="muted" style="margin:0">Nothing to reconcile.</p>
   <?php else: ?>

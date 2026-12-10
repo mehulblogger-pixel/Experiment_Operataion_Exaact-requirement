@@ -1726,12 +1726,26 @@ function tosrm_tat($call) {
 function tosrm_sla_set($clientId, $stage, $days, $note = '') {
     tosrm_migrate_d();
     $stage = strtoupper(trim((string)$stage)); if (!array_key_exists($stage, TOSRM_SLA_STAGES)) return false;
-    $ex = ops_one("SELECT id FROM sla_targets WHERE client_id=? AND stage=?", [(int)$clientId, $stage]);
+    $ex = ops_one("SELECT id, target_days, note FROM sla_targets WHERE client_id=? AND stage=?", [(int)$clientId, $stage]);
+    //  Owner, 10 Dec 2026 (V68-G) — a changed target is written to the History (old → new), so the
+    //  number in force on any date can always be traced.
+    if (function_exists('act_log')) try {
+        $who = (int)$clientId ? ((string)(ops_val("SELECT display_name FROM business_partners WHERE id=?", [(int)$clientId]) ?: '#' . (int)$clientId)) : 'all clients';
+        $what = 'SLA target ' . (TOSRM_SLA_STAGES[$stage] ?? $stage) . ' (' . $who . '): ';
+        if (!$ex) act_log('SYSTEM', 0, 'SYSTEM', $what . 'set to ' . (int)$days . ' day(s)', ['auto' => 1]);
+        elseif ((int)$ex['target_days'] !== (int)$days || (string)$ex['note'] !== (string)$note)
+            act_log('SYSTEM', 0, 'SYSTEM', $what . (int)$ex['target_days'] . ' → ' . (int)$days . ' day(s)', ['auto' => 1]);
+    } catch (Throwable $e) {}
     if ($ex) db()->prepare("UPDATE sla_targets SET target_days=?, note=?, updated_by=?, updated_at=? WHERE id=?")->execute([(int)$days, (string)$note, tosrm_actor(), tosrm_now(), (int)$ex['id']]);
     else db()->prepare("INSERT INTO sla_targets (client_id, stage, target_days, note, updated_by, updated_at) VALUES (?,?,?,?,?,?)")->execute([(int)$clientId, $stage, (int)$days, (string)$note, tosrm_actor(), tosrm_now()]);
     return true;
 }
-function tosrm_sla_delete($id) { db()->prepare("DELETE FROM sla_targets WHERE id=?")->execute([(int)$id]); return true; }
+function tosrm_sla_delete($id) {
+    $r = ops_one("SELECT stage, client_id, target_days FROM sla_targets WHERE id=?", [(int)$id]);
+    if ($r && function_exists('act_log')) try { act_log('SYSTEM', 0, 'SYSTEM', 'SLA target ' . (TOSRM_SLA_STAGES[$r['stage']] ?? $r['stage'])
+        . ' (' . ((int)$r['client_id'] ? ((string)(ops_val("SELECT display_name FROM business_partners WHERE id=?", [(int)$r['client_id']]) ?: '#' . (int)$r['client_id'])) : 'all clients') . ') of ' . (int)$r['target_days'] . ' day(s) removed', ['auto' => 1]); } catch (Throwable $e) {}
+    db()->prepare("DELETE FROM sla_targets WHERE id=?")->execute([(int)$id]); return true;
+}
 function tosrm_sla_targets($clientId = 0) {
     tosrm_migrate_d();
     $out = [];

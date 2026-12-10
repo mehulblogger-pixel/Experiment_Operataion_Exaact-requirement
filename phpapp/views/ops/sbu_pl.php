@@ -5,8 +5,8 @@ $money = function ($v) { return ($v < 0 ? '−₹' : '₹') . nf(abs((float)$v),
 $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); };
 ?>
 <div class="master-head">
-  <div><h1><?= e(T('sbu')) ?> profit &amp; loss — <?= e($spanLabel) ?></h1>
-    <p class="sub">Revenue billed against the cost that landed on it. Real money on both sides.</p></div>
+  <div><h1><?= e(T('sbu')) ?> profit &amp; loss <span class="muted" style="font-weight:500">· <?= e($spanLabel) ?></span></h1>
+    <p class="sub">What each <?= e(Tl('sbu')) ?> billed, what it cost to run, and what is left.</p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <a class="btn ghost" href="/mis?fy=<?= e(fy_of($ym . '-01')) ?>&amp;m=<?= e($ym) ?>&amp;office=<?= (int)$sel ?>">Management dashboard</a>
     <a class="btn ghost" href="/cost-run?office=<?= (int)$sel ?>&amp;m=<?= e($ym) ?>">Month-end run</a>
@@ -23,22 +23,31 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
         <?php endforeach; ?>
       </select></div>
     <?php // A month at a time is no use for the question people actually ask —
-          // how is the year going. All three read the same stored figures. ?>
+          // how is the year going. All four read the same stored figures. Only the boxes the
+          // chosen period needs are shown (owner, 10 Dec 2026: fewer boxes, no confusion). ?>
     <div class="ff"><label>Show</label>
       <select class="form-control" name="span" onchange="this.form.submit()">
         <option value="month"<?= $span === 'month' ? ' selected' : '' ?>>One month</option>
         <option value="ytd"<?= $span === 'ytd' ? ' selected' : '' ?>>Financial year to date</option>
         <option value="fy"<?= $span === 'fy' ? ' selected' : '' ?>>Whole financial year</option>
+        <option value="all"<?= $span === 'all' ? ' selected' : '' ?>>All periods</option>
       </select></div>
-    <div class="ff"><label>Month</label>
+    <?php if ($span === 'month' || $span === 'ytd'): ?>
+    <div class="ff"><label><?= $span === 'ytd' ? 'Up to the month' : 'Month' ?></label>
       <input class="form-control" type="month" name="m" value="<?= e($ym) ?>" onchange="this.form.submit()"></div>
+    <?php endif; ?>
+    <?php if ($span === 'fy' || $span === 'ytd'): ?>
     <div class="ff"><label>Financial year</label>
       <select class="form-control" name="fy" onchange="this.form.submit()">
         <?php foreach ($fyOpts as $o): ?><option value="<?= e($o) ?>"<?= $fy === $o ? ' selected' : '' ?>>FY <?= e($o) ?></option><?php endforeach; ?>
       </select></div>
-    <button class="btn ghost" type="submit">Show</button>
+    <?php endif; ?>
+    <noscript><button class="btn ghost" type="submit">Show</button></noscript>
   </form>
-  <?php if ($span !== 'month'): ?>
+  <?php if (!empty($autoSpan)): ?>
+    <p class="muted" style="margin-top:6px">Opened on the financial year to date because <?= e($mName) ?> has not been
+      calculated on the month-end run yet. Pick <strong>One month</strong> to see <?= e($mName) ?> alone.</p>
+  <?php elseif ($span !== 'month'): ?>
     <p class="muted" style="margin-top:6px"><?= (int)$monthCount ?> month(s) added together;
       <?= (int)$storedMonths ?> of them have been calculated on the month-end run.
       <?php if ($storedMonths < $monthCount): ?><strong>The months that have not been run contribute revenue but no cost</strong>, so the margin reads high until they are.<?php endif; ?></p>
@@ -95,22 +104,20 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
         $keys = array_unique(array_merge(array_keys($rows ?: []), array_keys($jobBasis ?: [])));
         $rP = 0; $jP = 0;
       ?>
-<div class="panel">
-  <h3 class="tab-sub">Two ways of counting cost — reconciled <span class="muted">— no figure here changes either table</span></h3>
-  <p class="muted" style="margin:0 0 8px;font-size:12.5px">
-    The <strong>By <?= e(Tl('sbu')) ?></strong> table above is <strong>period-costing</strong>: every rupee the
-    <?= e(Tl('office')) ?> actually spent this period, allocated to <?= e(Tlp('sbu')) ?> — including idle time, unbilled
-    capacity and all overhead. The <strong>contract table</strong> and the <a href="/mis">management dashboard</a> are
-    <strong>job-costing</strong> (the canonical <code>job_profit()</code> engine): only the cost a <?= e(Tl('job')) ?>
-    carried. They answer different questions, so they differ; the <strong>gap</strong> is the <?= e(Tl('office')) ?> cost
-    <em>no <?= e(Tl('job')) ?> carried this period</em>.
+<details class="panel fold">
+  <summary><strong>Why this profit differs from "Profit by work order"</strong> <span class="sub">— for your accountant; no figure changes</span></summary>
+  <p class="muted" style="margin:8px 0;font-size:12.5px">
+    This page counts <strong>everything the <?= e(Tl('office')) ?> spent</strong> in the period — salaries for days with no
+    <?= e(Tl('job')) ?>, rent and other overheads included. <a href="/call-profit">Profit by work order</a> and the
+    <a href="/mis">Management dashboard</a> count only the cost each <?= e(Tl('job')) ?> carried. Both are right; the
+    difference below is the <?= e(Tl('office')) ?> cost that no <?= e(Tl('job')) ?> carried — mostly idle or unbilled days.
   </p>
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="grid">
     <tr><th><?= e(T('sbu')) ?></th>
-        <th style="text-align:right">Period-costing profit</th>
-        <th style="text-align:right">Job-costing profit</th>
-        <th style="text-align:right">Gap (unabsorbed)</th></tr>
+        <th style="text-align:right">Profit on this page</th>
+        <th style="text-align:right">Profit by work order</th>
+        <th style="text-align:right">Difference</th></tr>
     <?php foreach ($keys as $s):
         $rp = isset($rows[$s]) ? (float)$rows[$s]['revenue'] - (float)$rows[$s]['cost'] : 0.0;
         $jp = isset($jobBasis[$s]) ? (float)$jobBasis[$s]['profit'] : 0.0;
@@ -130,10 +137,9 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
     </tr>
   </table>
   </div>
-  <p class="muted" style="margin-top:8px;font-size:12px">A positive gap means the <?= e(Tl('office') ) ?> carried more cost this period than its
-    <?= e(Tlp('job')) ?> absorbed — idle or unbilled capacity. A large gap is a utilisation signal, not an error. The two
-    bases are meant to differ; this reconciliation makes the difference explicit instead of leaving two unexplained profit numbers.</p>
-</div>
+  <p class="muted" style="margin-top:8px;font-size:12px">A large difference means many paid days carried no
+    <?= e(Tl('job')) ?> — a sign to look at how busy the team is, not a mistake in the figures.</p>
+</details>
 <?php endif; ?>
 
 <div class="panel">
@@ -154,11 +160,11 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
     <?php if (!$byActivity): ?><tr><td colspan="5">No activity code carried any work in <?= e($spanLabel) ?>.</td></tr><?php endif; ?>
   </table>
   </div>
-  <p class="muted" style="margin-top:8px">Only the cost that names an activity code appears here — an engineer's days on that work. Shared costs stop at the <?= e(Tl('sbu')) ?> line and are not pushed down onto activity codes or <?= e(T('boss')) ?> numbers.</p>
+  <p class="muted" style="margin-top:8px">Only the cost that names an activity code appears here — an engineer's days on that work. Shared costs stop at the <?= e(Tl('sbu')) ?> line and are not pushed down onto activity codes or <?= e(T_no('boss', true)) ?>.</p>
 </div>
 
 <div class="panel">
-  <h3 class="tab-sub">By <?= e(T('boss')) ?> number <span class="muted">— what each order directly caused</span></h3>
+  <h3 class="tab-sub">By <?= e(T_no('boss')) ?> <span class="muted">— what each order directly caused</span></h3>
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="grid">
     <tr><th><?= e(T('boss')) ?></th><th><?= e(T('client')) ?></th><th><?= e(T('sbu')) ?></th>
@@ -178,7 +184,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
       <td><span class="pill <?= $pill($p) ?>"><?= $b['revenue'] > 0 ? round($p / $b['revenue'] * 100, 1) . '%' : '—' ?></span></td>
     </tr>
     <?php endforeach; ?>
-    <?php if (!$byBoss): ?><tr><td colspan="9">No <?= e(T('boss')) ?> number was worked in <?= e($spanLabel) ?>.</td></tr><?php endif; ?>
+    <?php if (!$byBoss): ?><tr><td colspan="9">No <?= e(T_no('boss')) ?> was worked in <?= e($spanLabel) ?>.</td></tr><?php endif; ?>
   </table>
   </div>
   <p class="muted" style="margin-top:8px"><?= e($basisText) ?>

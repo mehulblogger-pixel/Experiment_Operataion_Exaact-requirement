@@ -332,6 +332,7 @@ function demo_story() {
     // 8. The rest of the company: the Mumbai branch, a call between the two offices, an
     //    engineer changed midway, and the year's work behind every dashboard.
     $out += demo_story_more(['C' => $C, 'V' => $V, 'V2' => $V2, 'ct' => $ct, 'q' => $q, 'hs' => $hs, 'tube' => $tube, 'vessel' => $vessel]);
+    $out['contract_numbers'] = demo_link_contract_numbers();
 
     setting_set(DEMO_STORY_AT, date('c'));
     return $out;
@@ -914,9 +915,42 @@ function demo_spotlights(array $x, array &$warn) {
             db()->prepare("UPDATE report_docs SET title=?, remarks=?, approved_by='Anand Mehta', approved_at=?, submitted_at=? WHERE id=?")
                 ->execute(['Thickness survey — DEMO-IR-0105', 'Shell readings within the minimum required (example).', date('c', strtotime('-3 hours')), $day . 'T18:00:00', $rep]);
             if (!empty($x['eq']['ut']) && function_exists('report_equipment_add')) report_equipment_add($rep, $x['eq']['ut'], $day);
+            demo_approved_step($rep, 'anand', 'Anand Mehta', date('c', strtotime('-3 hours')));
             if (function_exists('tp_c_close_day')) try { tp_c_close_day($j105, $day, $rep); } catch (Throwable $e) {}
         }
         $out['cannot_issue'] = 'DEMO-IR-0105';
+    }
+
+    // ---- Owner, 10 Dec 2026 (V68-B) — a report READY to issue and send: Ravi's hydro test witness,
+    //  approved, instrument in calibration, two example documents attached — so "📤 Issue & send to
+    //  client" can be shown (DEMO-IR-0105 above is the one that is deliberately stopped).
+    $day6 = $yday[0] ?? tp_d(-2);
+    if ($x['ravi'] && !ops_val("SELECT id FROM calls WHERE call_code='DEMO-C-106'")) {
+        $c106 = tp_call('DEMO-C-106', ['client_id' => $x['C'], 'office_id' => $ahm, 'contract_number' => 'DEMO-CT-001', 'created_by' => DEMO_BY, 'notes' => $note,
+            'vendor_id' => $x['V'], 'site_address_id' => ($x['site'])($x['V']), 'billing_address_id' => ($x['bill'])($x['C']), 'date' => $day6,
+            'call_received_date' => date('Y-m-d', strtotime($day6 . ' -3 days')), 'supply_po_ref' => 'SEPL-PO-2322', 'client_call_ref' => 'SEPL/IC/0436',
+            'offered_scope' => 'Hydrostatic test witness, seamless tubes Lot 1 (example)', 'billable_basis' => 'MANDAY', 'billable_rate' => 12000,
+            'billable_qty' => 1, 'billable_value' => 12000]
+            + (($q = (int) (ops_val("SELECT id FROM quotations WHERE quote_no='DEMO-Q-001'") ?: 0)) ? ['quotation_id' => $q] : []));
+        $j106 = tp_job('DEMO-J-106', $c106, ['inspector_id' => $x['ravi'], 'date' => $day6, 'invoice_value' => 12000, 'created_by' => DEMO_BY]);
+        $rep6 = $j106 ? tp_c_report('DEMO-IR-0106', $j106, 'IR', ['status' => 'APPROVED', 'result' => 'ACCEPTED', 'inspection_date' => $day6]) : 0;
+        if ($rep6) {
+            db()->prepare("UPDATE report_docs SET title=?, remarks=?, approved_by='Vikram Rao', approved_at=?, submitted_at=? WHERE id=?")
+                ->execute(['Hydro test witness — DEMO-IR-0106', 'All 40 tubes held 120 bar for 10 seconds with no leak (example).', date('c', strtotime('-2 hours')), $day6 . 'T18:00:00', $rep6]);
+            if (!empty($x['eq']['pg']) && function_exists('report_equipment_add')) report_equipment_add($rep6, $x['eq']['pg'], $day6);
+            // V68-B — the approval step itself (status alone is not enough: "Issue & send" needs an
+            // approved step and none waiting), and Ravi's example signature so the PDF is signed.
+            demo_approved_step($rep6, 'vikram', 'Vikram Rao', date('c', strtotime('-2 hours')));
+            demo_example_signature('ravi', 'Ravi Patel');
+            foreach ([['Mill test certificate — heat 4471 (example).pdf', 'Mill test certificate - heat 4471 - EXAMPLE ONLY'],
+                      ['Hydro test chart (example).pdf', 'Hydro test chart - 120 bar, 10 s hold - EXAMPLE ONLY']] as [$fn, $txt])
+                if (!ops_val("SELECT id FROM report_files WHERE report_doc_id=? AND file_name=?", [$rep6, $fn]))
+                    tp_track('report_files', tp_insert('report_files', ['report_doc_id' => $rep6, 'field_key' => 'attachments', 'kind' => 'file',
+                        'file_name' => $fn, 'mime' => 'application/pdf', 'data' => 'data:application/pdf;base64,' . base64_encode(demo_tiny_pdf($txt)),
+                        'note' => 'Example document', 'created_by' => 'Ravi Patel', 'created_at' => $day6 . 'T17:30:00']));
+            if (function_exists('tp_c_close_day')) try { tp_c_close_day($j106, $day6, $rep6); } catch (Throwable $e) {}
+        }
+        $out['ready_to_send'] = 'DEMO-IR-0106';
     }
 
     // ---- A monthly repeat order: Sunrise's routine stage inspection raises itself ------------
@@ -967,6 +1001,65 @@ function demo_tidy(array $made) {
         foreach (['notes', 'remarks', 'note', 'title', 'description'] as $c)
             if (isset($cols[$c])) try { db()->exec("UPDATE $table SET $c=REPLACE(REPLACE($c,'Test pack (TP) — ',''),'Test pack (TP)','Demo') WHERE id IN ($in)"); } catch (Throwable $e) {}
     }
+}
+
+/** Owner, 10 Dec 2026 (V68-C) — the demo's jobs carry their work order's contract number into the
+ *  register, through the app's own contract_ref_ensure() — the same step allocation runs — so
+ *  Money → PO / contract no. register shows DEMO-CT-001/002/003 with their figures instead of 0.
+ *  Only the demo's own jobs (DEMO-CT-… numbers) that have no register link yet are touched. */
+function demo_link_contract_numbers() {
+    if (!function_exists('contract_ref_ensure')) return 0;
+    $n = 0;
+    foreach (ops_all("SELECT j.id, c.client_id, c.contract_number, c.quotation_id FROM jobs j JOIN calls c ON c.id=j.call_id
+                      WHERE c.contract_number LIKE 'DEMO-CT-%' AND (j.boss_id IS NULL OR j.boss_id=0)") ?: [] as $r) {
+        $ref = contract_ref_ensure((int) $r['client_id'], (string) $r['contract_number'], (int) ($r['quotation_id'] ?? 0));
+        if (!$ref) continue;
+        db()->prepare("UPDATE jobs SET boss_id=?, contract_number=? WHERE id=?")->execute([$ref, (string) $r['contract_number'], (int) $r['id']]);
+        $n++;
+    }
+    foreach (ops_all("SELECT id FROM boss_numbers WHERE boss_number LIKE 'DEMO-CT-%'") ?: [] as $b) tp_track('boss_numbers', (int) $b['id']);
+    return $n;
+}
+
+/** A one-page PDF carrying one line of text — the example "documents" on the demo report. */
+// V68-B — one APPROVED approval step on a seeded report, the way a real approval is stored
+// (report_approvals), so the report page and "Issue & send" treat it as approved.
+function demo_approved_step($repId, $username, $byName, $at) {
+    if (!$repId || ops_val("SELECT id FROM report_approvals WHERE report_doc_id=?", [(int) $repId])) return;
+    $uid = (int) (ops_val("SELECT id FROM users WHERE username=?", [$username]) ?: 0);
+    if (!$uid) return;
+    tp_track('report_approvals', tp_insert('report_approvals', ['report_doc_id' => (int) $repId, 'level' => 1, 'approver_kind' => 'USER',
+        'approver_role' => '', 'approver_user_id' => $uid, 'resolved_user_id' => $uid, 'status' => 'APPROVED', 'acted_by' => $byName,
+        'acted_at' => $at, 'remarks' => 'Approved for issue (example).', 'sla_due' => $at, 'created_at' => $at]));
+}
+// V68-B — an example signature (a drawn line with the words "example signature") for a demo
+// person who has none, saved where "My signature" saves it (user + linked inspector).
+function demo_example_signature($username, $name) {
+    $u = ops_one("SELECT id, inspector_id, signature FROM users WHERE username=?", [$username]);
+    if (!$u || trim((string) ($u['signature'] ?? '')) !== '' || !function_exists('imagecreatetruecolor')) return;
+    $im = imagecreatetruecolor(360, 110); imagesavealpha($im, true);
+    imagefill($im, 0, 0, imagecolorallocatealpha($im, 255, 255, 255, 127));
+    $ink = imagecolorallocate($im, 20, 40, 110); imagesetthickness($im, 3);
+    $px = 20; $py = 70;
+    for ($i = 1; $i <= 40; $i++) { $nx = 20 + $i * 8; $ny = (int) (60 + 22 * sin($i / 2.2) - ($i % 7 === 0 ? 18 : 0));
+        imageline($im, $px, $py, $nx, $ny, $ink); $px = $nx; $py = $ny; }
+    imagestring($im, 3, 22, 92, $name . ' - example signature', $ink);
+    ob_start(); imagepng($im); $png = ob_get_clean(); imagedestroy($im);
+    $sig = 'data:image/png;base64,' . base64_encode($png);
+    db()->prepare("UPDATE users SET signature=? WHERE id=?")->execute([$sig, (int) $u['id']]);
+    if (!empty($u['inspector_id'])) db()->prepare("UPDATE inspectors SET signature=? WHERE id=?")->execute([$sig, (int) $u['inspector_id']]);
+}
+function demo_tiny_pdf($text) {
+    $t = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], (string) $text);
+    $stream = "BT /F1 14 Tf 60 760 Td ($t) Tj ET";
+    $objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+        "<< /Length " . strlen($stream) . " >>\nstream\n$stream\nendstream", '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+    $pdf = "%PDF-1.4\n"; $off = [];
+    foreach ($objs as $i => $o) { $off[] = strlen($pdf); $pdf .= ($i + 1) . " 0 obj\n$o\nendobj\n"; }
+    $x = strlen($pdf); $pdf .= "xref\n0 " . (count($objs) + 1) . "\n0000000000 65535 f \n";
+    foreach ($off as $o) $pdf .= sprintf("%010d 00000 n \n", $o);
+    return $pdf . "trailer\n<< /Size " . (count($objs) + 1) . " /Root 1 0 R >>\nstartxref\n$x\n%%EOF";
 }
 
 function demo_audit($what) {

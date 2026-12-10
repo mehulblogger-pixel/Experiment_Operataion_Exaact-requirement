@@ -32,3 +32,9 @@ flowchart TD
 - **Copy this call** on the call page opens a new call filled from it — type the new dates, save.
 - A call on a **group company's own contract** is checked against that contract's end date and quantity
   when you allocate.
+
+### SLA targets (V68, owner, 10 Dec 2026)
+
+Every target has **✎ Edit** (the client and stage stay; only the days and the note change) and shows who
+changed it last and when. Setting, changing (old → new) and removing a target are all written to History by
+client name, so the target in force on any date can be traced. Who can open the screen is unchanged.

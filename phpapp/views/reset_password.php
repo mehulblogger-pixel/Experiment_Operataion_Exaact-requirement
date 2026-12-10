@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($app) ?> — Set a new password</title>
-<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/app.css<?= function_exists('asset_v') ? asset_v() : '' ?>">
 <?= function_exists('theme_style_tag') ? theme_style_tag() : '' ?>
 <style>
   html,body{height:100%} body{margin:0;display:grid;place-items:center;min-height:100%;background:var(--bg);padding:24px}
@@ -49,5 +49,5 @@
       <a class="back" href="/login">← Back to sign in</a>
     <?php endif; ?>
   </div>
-  <script src="/assets/js/app.js" defer></script>
+  <script src="/assets/js/app.js<?= function_exists('asset_v') ? asset_v() : '' ?>" defer></script>
 </body></html>

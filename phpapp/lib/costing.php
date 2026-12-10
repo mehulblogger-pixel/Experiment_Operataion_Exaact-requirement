@@ -748,7 +748,7 @@ function costing_boss_lines($officeId, $yr, $mon) {
     foreach ($jobs as $j) {
         $key = (int)($j['boss_id'] ?? 0) ?: 'none';
         if (!isset($out[$key])) $out[$key] = [
-            'boss_number' => $j['boss_number'] ?: 'Not against a ' . T('boss') . ' number',
+            'boss_number' => $j['boss_number'] ?: 'Not against a ' . T_no('boss'),
             'client' => trim((string)($j['display_name'] ?: $j['legal_name'])) ?: '—',
             'sbu' => (string)($j['sbu'] ?? ''), 'revenue'=>0, 'labour'=>0, 'expenses'=>0, 'subcon'=>0];
         $p = job_profit($j, $officeId);
@@ -890,11 +890,21 @@ function ops_sbu_pl() {
     // One month, the whole financial year, or the year so far. A month at a
     // time was the only view, which is no use for the question people actually
     // ask — how is the year going.
-    $span = (string)($_GET['span'] ?? 'month');
-    if (!in_array($span, ['month', 'fy', 'ytd'], true)) $span = 'month';
+    //  Owner, 10 Dec 2026 (V68-D): opened with no choice made, the screen shows the chosen month
+    //  only when that month has been calculated on the month-end run; otherwise it opens on the
+    //  financial year to date — a month not yet run shows revenue with ₹0 cost and a "100%"
+    //  margin, which reads as a fault. "All periods" adds up every month on file.
+    $span = (string)($_GET['span'] ?? '');
+    $autoSpan = false;
+    if ($span === '') {
+        $span = ($sel && !cost_run_status((int)$yr, (int)$mon, $sel)) ? 'ytd' : 'month';
+        $autoSpan = $span === 'ytd';
+    }
+    if (!in_array($span, ['month', 'fy', 'ytd', 'all'], true)) $span = 'month';
     $fy = (string)($_GET['fy'] ?? fy_of(sprintf('%04d-%02d-01', $yr, $mon)));
     $fyOpts = fy_options();
     if (!in_array($fy, $fyOpts, true)) $fy = current_fy();
+    $GLOBALS['__costing_fy_opts'] = $fyOpts;
     $months = costing_span_months($span, $fy, $yr, $mon);
 
     $revenue = []; $cost = [];
@@ -940,7 +950,7 @@ function ops_sbu_pl() {
 
     view('ops/sbu_pl', [
         'offices'=>$offices, 'sel'=>$sel, 'yr'=>$yr, 'mon'=>$mon,
-        'span'=>$span, 'fy'=>$fy, 'fyOpts'=>$fyOpts, 'months'=>$months,
+        'span'=>$span, 'autoSpan'=>$autoSpan, 'fy'=>$fy, 'fyOpts'=>$fyOpts, 'months'=>$months,
         'spanLabel'=>costing_span_label($span, $fy, $yr, $mon),
         'rows'=>$rows, 'tot'=>$tot, 'jobBasis'=>$jobBasis,
         'byActivity'=>$byActivity, 'byBoss'=>array_values($byBoss),
@@ -954,8 +964,20 @@ function ops_sbu_pl() {
 //   month — just the one chosen
 //   fy    — all twelve of the financial year
 //   ytd   — the financial year so far, up to and including the chosen month
+//   all   — every month of every financial year on file, up to this month (owner, 10 Dec 2026)
 function costing_span_months($span, $fy, $yr, $mon) {
     if ($span === 'month') return [[(int)$yr, (int)$mon]];
+    if ($span === 'all') {
+        $fys = $GLOBALS['__costing_fy_opts'] ?? (function_exists('fy_options') ? fy_options() : [$fy]);
+        sort($fys);
+        $out = [];
+        foreach ($fys as $f) foreach (array_keys(fy_months($f)) as $ym) {
+            [$y, $m] = array_map('intval', explode('-', $ym));
+            if (sprintf('%04d%02d', $y, $m) > date('Ym')) break 2;
+            $out[] = [$y, $m];
+        }
+        return $out ?: [[(int)$yr, (int)$mon]];
+    }
     $out = [];
     foreach (array_keys(fy_months($fy)) as $ym) {
         [$y, $m] = array_map('intval', explode('-', $ym));
@@ -971,6 +993,7 @@ function costing_span_months($span, $fy, $yr, $mon) {
     return $out ?: [[(int)$yr, (int)$mon]];
 }
 function costing_span_label($span, $fy, $yr, $mon) {
+    if ($span === 'all') return 'all periods';
     if ($span === 'fy')  return 'FY ' . $fy;
     if ($span === 'ytd') return 'FY ' . $fy . ' to date';
     return date('F Y', mktime(0, 0, 0, (int)$mon, 1, (int)$yr));

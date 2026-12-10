@@ -100,13 +100,36 @@ function connect_client_dash($party, $role, array $siteIds = []) {
     ];
 }
 
+/** Owner, 10 Dec 2026 (V68-A) — what the CLIENT may see of the activity spine: only their own
+ *  issued reports (issued / accepted / rejected by them) and their own issued invoices and credit
+ *  notes. Never drafts, sales notes, calls, meetings, deals or anything about another client —
+ *  every row is checked against the report's / invoice's OWN client, not only the note's link. */
+function connect_client_dash_acts($party, $limit = 8) {
+    if ($party <= 0) return [];
+    //  The date shown is the record's own date — the invoice date, the report's issue date, the
+    //  client's decision date — not the moment the note was written (a bulk import or the demo
+    //  wrote every note "today").
+    return ops_all("SELECT a.kind, a.subject,
+            CASE WHEN a.entity_kind='INVOICE' THEN COALESCE(NULLIF(i.invoice_date,''), a.occurred_at)
+                 WHEN a.subject LIKE '% by the client' THEN COALESCE(NULLIF(d.client_decision_at,''), a.occurred_at)
+                 ELSE COALESCE(NULLIF(d.issue_date,''), a.occurred_at) END AS occurred_at
+        FROM activities a
+        LEFT JOIN invoices i ON a.entity_kind='INVOICE' AND i.id=a.entity_id
+        LEFT JOIN report_docs d ON a.entity_kind='REPORT' AND d.id=a.entity_id
+        WHERE a.partner_id=? AND (
+            (a.entity_kind='REPORT' AND a.kind='SYSTEM' AND d.client_id=a.partner_id AND d.finalized=1)
+         OR (a.entity_kind='INVOICE' AND (a.subject LIKE 'Invoice % issued for %' OR a.subject LIKE 'Credit note %')
+               AND i.partner_id=a.partner_id))
+        ORDER BY 3 DESC, a.id DESC LIMIT " . (int)$limit, [(int)$party]) ?: [];
+}
+
 /** Render the role tiles + a recent-activity feed (reuses the activity spine). */
 function connect_client_dash_render($party, $user) {
     $role = connect_client_dash_role($user);
     $tiles = connect_client_dash($party, $role, connect_client_dash_sites($user));   // point 12 — their site limit
     $roleLabel = ['technical' => 'Technical Manager', 'project' => 'Project Manager', 'commercial' => 'Commercial', 'site' => 'Site', 'admin' => 'Administrator'][$role];
     $acts = [];
-    try { $acts = ops_all("SELECT kind, subject, occurred_at FROM activities WHERE partner_id=? ORDER BY occurred_at DESC, id DESC LIMIT 8", [(int)$party]) ?: []; } catch (Throwable $e) {}
+    try { $acts = connect_client_dash_acts((int)$party); } catch (Throwable $e) {}
     ?>
     <div class="ccd">
       <div class="ccd-head"><span class="ccd-role"><?= e($roleLabel) ?> dashboard</span></div>
@@ -122,7 +145,7 @@ function connect_client_dash_render($party, $user) {
         <div class="ccd-acts">
           <div class="ccd-acts-h">Recent activity</div>
           <?php foreach ($acts as $a): ?>
-            <div class="ccd-act"><span class="ccd-act-t"><?= e(substr((string)$a['occurred_at'], 0, 10)) ?></span> <?= e($a['subject']) ?></div>
+            <div class="ccd-act"><span class="ccd-act-t"><?= e(function_exists('fdate') ? fdate(substr((string)$a['occurred_at'], 0, 10)) : substr((string)$a['occurred_at'], 0, 10)) ?></span> <?= e($a['subject']) ?></div>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>

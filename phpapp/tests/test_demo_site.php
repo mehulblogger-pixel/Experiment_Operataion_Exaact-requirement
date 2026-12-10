@@ -58,6 +58,21 @@ try {
          'the issued report carries a verification code and belongs to the client (portal download, /verify)');
     $j100 = ops_one("SELECT * FROM jobs WHERE job_code='DEMO-J-100'");
     t_ok($j100 && (int) $j100['closed_flag'] === 1, '… its job is closed');
+    //  V68-B / C (owner, 10 Dec 2026) — a report READY to issue & send, and every demo job tied to its contract number.
+    $r106 = ops_one("SELECT * FROM report_docs WHERE irn='DEMO-IR-0106'");
+    t_ok($r106 && $r106['status'] === 'APPROVED' && empty($r106['finalized'])
+         && (int) ops_val("SELECT COUNT(*) FROM report_approvals WHERE report_doc_id=? AND status='APPROVED'", [(int) $r106['id']]) === 1
+         && (int) ops_val("SELECT COUNT(*) FROM report_approvals WHERE report_doc_id=? AND status IN ('PENDING','SENTBACK')", [(int) $r106['id']]) === 0,
+         'V68-B · DEMO-IR-0106 is approved with its approval step on record, so "📤 Issue & send" shows');
+    t_eq($r106 ? (int) ops_val("SELECT COUNT(*) FROM report_files WHERE report_doc_id=? AND kind='file'", [(int) $r106['id']]) : 0, 2,
+         'V68-B · … with two example documents to tick (mill test certificate, hydro test chart)');
+    t_ok(strpos((string) inspector_signature((int) $ravi['inspector_id']), 'data:image/png;base64,') === 0, 'V68-B · Ravi has an example signature, so the issued PDF is signed');
+    $r105 = ops_one("SELECT id FROM report_docs WHERE irn='DEMO-IR-0105'");
+    t_ok($r105 && (int) ops_val("SELECT COUNT(*) FROM report_approvals WHERE report_doc_id=? AND status='APPROVED'", [(int) $r105['id']]) === 1,
+         'V68-B · DEMO-IR-0105 has its approval too — what stops it is only the gauge out of calibration');
+    t_eq((int) ops_val("SELECT COUNT(*) FROM jobs j JOIN calls c ON c.id=j.call_id WHERE c.contract_number LIKE 'DEMO-CT-%' AND COALESCE(j.boss_id,0)=0"), 0,
+         'V68-C · every demo job is tied to its contract number (the register is not ₹0)');
+    t_ok((int) ops_val("SELECT COUNT(*) FROM boss_numbers WHERE boss_number LIKE 'DEMO-CT-%'") >= 3, 'V68-C · … DEMO-CT-001/002/003 are in the contract number register');
     t_ok((int) ops_val("SELECT COUNT(*) FROM portal_requests WHERE status='NEW' AND partner_id=?", [(int) $c100['client_id']]) === 1, 'the client\'s portal request waits on the coordinator\'s Home');
     //  Ravi also has paid claims from past months (the history); this month's claim is the one waiting.
     $v = ops_one("SELECT * FROM vouchers WHERE inspector_id=? AND status='SUBMITTED' ORDER BY id DESC LIMIT 1", [(int) $ravi['inspector_id']]);

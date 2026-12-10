@@ -20,23 +20,22 @@
 </div>
 
 <?php if ($seeSal): ?>
-<div class="msg-info">
-  <strong>What this screen shows, and what it does not.</strong>
-  A <?= e(T('boss')) ?> number is judged on what it <em>directly caused</em> — the <?= e(Tl('engineer')) ?>'s time on it,
-  its expenses and its sub-contractor — plus the single overhead % set for the <?= e(Tl('office')) ?>.
-  No share of the branch manager, the coordinator or the rent is pushed onto an order.
-  Those sit on the <a href="/sbu-pl"><?= e(Tl('sbu')) ?> line</a>, from the month-end run.
-  Read this screen when pricing work; read the <?= e(Tl('sbu')) ?> P&amp;L when asking whether the branch is ahead.
-</div>
+<p class="muted" style="margin:0 0 12px">Each <?= e(Tl('boss')) ?> is judged on what it directly cost — the
+  <?= e(Tl('engineer')) ?>'s time, expenses, sub-contractor and the <?= e(Tl('office')) ?>'s overhead %. Branch-wide costs
+  (manager, coordinator, rent) are on the <a href="/sbu-pl"><?= e(T('sbu')) ?> P&amp;L</a>. Want one line per
+  <?= e(Tl('job')) ?>? Open <a href="/call-profit">Profit by work order</a>.</p>
 <?php endif; ?>
 
 <div class="kpi-row">
   <div class="kpi"><div class="k-lab"><?= e(TP("boss")) ?></div><div class="k-val"><?= count($rows) ?></div><div class="k-sub"><?= $active ?> active</div></div>
+  <?php // Owner, 10 Dec 2026 (V68) — the work value is what profit is worked out on; without it a profit
+        // larger than "Invoiced" (work done, not billed yet) read as a mistake. ?>
+  <div class="kpi"><div class="k-lab">Work value</div><div class="k-val"><?= fmoney_short($tRev) ?></div><div class="k-sub">all <?= e(Tlp('job')) ?> on these numbers</div></div>
   <div class="kpi"><div class="k-lab">Invoiced</div><div class="k-val"><?= fmoney_short($tInv) ?></div><div class="k-sub">Received <?= fmoney_short($tPaid) ?></div></div>
   <div class="kpi"><div class="k-lab">Expenses booked</div><div class="k-val"><?= fmoney_short($tExp) ?></div><div class="k-sub">travel + closure</div></div>
   <?php if ($seeSal): ?>
     <div class="kpi"><div class="k-lab">Salary costing</div><div class="k-val"><?= fmoney_short($tLab) ?></div><div class="k-sub">loaded labour</div></div>
-    <div class="kpi"><div class="k-lab">Profit</div><div class="k-val <?= $tMar>=0?'up':'down' ?>"><?= fmoney_short($tMar) ?></div><div class="k-sub"><?= $tRev? round($tMar/$tRev*100,1).'% margin':'—' ?></div></div>
+    <div class="kpi"><div class="k-lab">Profit</div><div class="k-val <?= $tMar>=0?'up':'down' ?>"><?= fmoney_short($tMar) ?></div><div class="k-sub"><?= $tRev? round($tMar/$tRev*100,1).'% of the work value':'—' ?></div></div>
   <?php endif; ?>
 </div>
 
@@ -45,21 +44,26 @@
   if (!empty($reconcile)): $rc = $reconcile; $om = $rc['omitted']; $overstate = (float)$rc['overstatement']; $uni = !empty($unified); ?>
 <div class="msg <?= ($uni || $rc['consistent']) ? 'msg-ok' : 'msg-warning' ?>" style="margin-bottom:14px">
   <?php if ($uni): ?>
-    <b>Unified financial truth is ON (§28).</b> Every screen — the <a href="/mis">Management dashboard</a>, the
-    <a href="/sbu-pl"><?= e(T('sbu')) ?> P&amp;L</a> contract table and the owner/<?= e(T('boss')) ?> view — now reads the one
-    canonical <code>job_profit()</code> engine (overhead, vouchers, contingency, other cost and client-recovered credit all
-    included, frozen per §30). A job shows the same profit everywhere.
+    <b>✓ One profit everywhere.</b> This register, <a href="/call-profit">Profit by work order</a>, the
+    <a href="/mis">Management dashboard</a> and the <a href="/sbu-pl"><?= e(T('sbu')) ?> P&amp;L</a> show the same profit for a
+    <?= e(Tl('job')) ?> — overhead, expense claims, contingency and other costs all included.
+    <?php if (!empty($outFy['n'])): ?>
+    <br><span style="font-weight:400">This register covers each <?= e(Tl('boss')) ?>'s whole life; Profit by work order opens on
+    <?= e((stripos((string)$outFy['fy'], 'FY') === 0 ? '' : 'FY ') . $outFy['fy']) ?>. <?= (int)$outFy['n'] ?> <?= e($outFy['n'] === 1 ? Tl('job') : Tlp('job')) ?> worth <?= fmoney_short($outFy['rev']) ?>
+    <?= $outFy['n'] === 1 ? 'is' : 'are' ?> dated outside that year<?php if ($outFy['eg']): ?> (e.g. <?= e($outFy['eg']['code']) ?>, to <?= e(fdate($outFy['eg']['end'])) ?>)<?php endif; ?>,
+    so the totals there are lower by that much.</span>
+    <?php endif; ?>
   <?php elseif ($rc['consistent']): ?>
-    <b>Profit figures reconcile.</b> Across <?= (int)$rc['jobs'] ?> job<?= $rc['jobs']===1?'':'s' ?>, every screen's profit matches the canonical <code>job_profit()</code> engine.
+    <b>✓ Profit figures agree.</b> Across <?= (int)$rc['jobs'] ?> <?= e($rc['jobs'] === 1 ? Tl('job') : Tlp('job')) ?>, every screen shows the same profit.
   <?php else: ?>
     <b>Profit figures differ between screens.</b>
     The <a href="/mis">Management dashboard</a> and the <a href="/sbu-pl"><?= e(T('sbu')) ?> P&amp;L</a> contract table compute
     profit as <em>revenue − labour − expenses − sub-contractor</em> — which omits overhead, vouchers, contingency, other cost
     and client-recovered credit. Across <?= (int)$rc['drifting'] ?> of <?= (int)$rc['jobs'] ?> job<?= $rc['jobs']===1?'':'s' ?>
-    that <strong>overstates profit by <?= fmoney_short($overstate) ?></strong> versus the canonical engine this screen and the
+    that <strong>overstates profit by <?= fmoney_short($overstate) ?></strong> versus the full profit this screen and the
     management-report total use.
     <table class="tbl" style="max-width:560px;margin-top:8px;background:var(--card)">
-      <tr><td>Canonical profit — the figure every screen <em>will show</em></td><td style="text-align:right"><b><?= fmoney_short($rc['canonical_profit']) ?></b></td></tr>
+      <tr><td>Full profit — the figure every screen <em>will show</em></td><td style="text-align:right"><b><?= fmoney_short($rc['canonical_profit']) ?></b></td></tr>
       <tr><td>Partial profit — what MIS / <?= e(T('sbu')) ?>-P&amp;L <em>show today</em></td><td style="text-align:right"><?= fmoney_short($rc['partial_profit']) ?></td></tr>
       <tr><td class="muted">— omitted: overhead</td><td class="muted" style="text-align:right"><?= fmoney_short($om['overhead']) ?></td></tr>
       <tr><td class="muted">— omitted: vouchers</td><td class="muted" style="text-align:right"><?= fmoney_short($om['voucher']) ?></td></tr>
@@ -68,8 +72,8 @@
       <tr><td class="muted">— less client-recovered</td><td class="muted" style="text-align:right">(<?= fmoney_short($om['recovered']) ?>)</td></tr>
       <tr style="border-top:1px solid var(--line)"><td><b>Change when unified turns on</b></td><td style="text-align:right"><b>−<?= fmoney_short($overstate) ?></b></td></tr>
     </table>
-    <span class="muted" style="font-size:12px">This is the <b>before/after preview</b> for §28. Turning on <em>Unified financial truth</em> in
-      <a href="/settings">Settings</a> makes those screens show the canonical figure above — profit drops to the true value. Default is OFF; nothing has changed yet.</span>
+    <span class="muted" style="font-size:12px">This is the <b>before/after preview</b>. Turning on <em>Unified financial truth</em> in
+      <a href="/settings">Settings</a> makes those screens show the full figure above — profit drops to the true value. Default is OFF; nothing has changed yet.</span>
   <?php endif; ?>
 </div>
 <?php endif; ?>

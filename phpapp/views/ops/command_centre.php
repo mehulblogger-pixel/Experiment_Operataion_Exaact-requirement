@@ -47,7 +47,7 @@ $attnHi = 0; foreach (($business ?? []) as $b) if (($b['sev'] ?? '') === 'bad' |
       </div>
     <?php endforeach; ?>
   </div>
-  <p class="muted" style="margin:10px 0 0;font-size:12px">Committed = accepted quotations · Billed = issued invoices (net of cancellations) · from the one financial-event stream (§27). <a href="/mis">Full dashboard →</a></p>
+  <p class="muted" style="margin:10px 0 0;font-size:12px">Committed = accepted quotations · Billed = issued invoices (net of cancellations) · — all from the same invoices and payments. <a href="/mis">Full dashboard →</a></p>
 </div>
 <?php endif; ?>
 

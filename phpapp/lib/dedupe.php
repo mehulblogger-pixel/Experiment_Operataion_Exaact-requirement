@@ -70,7 +70,7 @@ function dd_holdings($id) {
         'orders'     => ['partner_purchase_orders', 'partner_id', 'purchase order'],
         'inquiries'  => ['crm_inquiries', 'client_id', Tl('inquiry')],
         'quotes'     => ['quotations', 'client_id', Tl('quote')],
-        'boss'       => ['boss_numbers', 'client_id', T('boss') . ' number'],
+        'boss'       => ['boss_numbers', 'client_id', T_no('boss')],
         'callsC'     => ['calls', 'client_id', Tl('call') . ' as ' . Tl('client')],
         'callsV'     => ['calls', 'vendor_id', Tl('call') . ' as site'],
         'notes'      => ['partner_notes', 'partner_id', 'note'],

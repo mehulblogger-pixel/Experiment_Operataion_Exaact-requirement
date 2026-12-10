@@ -28,6 +28,10 @@ function nfm($n) {
 }
 
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+//  Owner, 10 Dec 2026 (V68) — the version tag on the app's own style and script files. The offline
+//  helper (sw.js) serves a saved copy of a file first, so after an update a phone showed the OLD
+//  screen layout until the next visit. A new version is a new address, so the new files load at once.
+function asset_v() { return defined('APP_VERSION') ? '?v=' . rawurlencode(APP_VERSION) : ''; }
 
 // Field-finding #9/#10 — the in-page popup ("embed") framework. A screen opened inside the modal iframe
 // carries embed=1 (in the URL) or _embed=1 (stamped into every form on the way out), so it renders bare and,
