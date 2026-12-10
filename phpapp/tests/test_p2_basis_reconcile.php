@@ -46,5 +46,7 @@ try {
 $cost = file_get_contents(__DIR__ . '/../lib/costing.php');
 $view = file_get_contents(__DIR__ . '/../views/ops/sbu_pl.php');
 t_ok(strpos($cost, "'jobBasis'=>\$jobBasis") !== false, 'ops_sbu_pl passes the job-costing basis to the view');
-t_ok(strpos($view, 'Two ways of counting cost') !== false, 'the SBU-P&L screen renders the reconciliation panel');
-t_ok(strpos($view, 'no figure here changes either table') !== false, 'the panel states it changes no existing number');
+//  V68 (owner, 10 Dec 2026, plain words): the panel is folded and titled "Why this profit differs from
+//  'Profit by work order'" — the same panel, reworded.
+t_ok(strpos($view, 'Why this profit differs from') !== false && strpos($view, '$jobBasis') !== false, 'the SBU-P&L screen renders the reconciliation panel');
+t_ok(strpos($view, 'no figure changes') !== false, 'the panel states it changes no existing number');
