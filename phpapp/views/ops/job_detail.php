@@ -1068,7 +1068,7 @@
 // First-class intervention points: raised automatically when an inspector
 // issues a report with an activity dispositioned Hold / Witnessed / Reviewed /
 // Client clearance required, or added by hand here. Open points gate despatch.
-$hwPts = function_exists('hwp_for_job') ? hwp_for_job((int)$job['id']) : [];
+$hwPts = function_exists('hwp_for_order') ? hwp_for_order((int)$job['id']) : (function_exists('hwp_for_job') ? hwp_for_job((int)$job['id']) : []);   // V67 — the whole work order's points
 $hwOpen = 0; foreach ($hwPts as $p) { if (($p['status'] ?? '') === 'OPEN') $hwOpen++; }
 $hwCanEdit = function_exists('hwp_can_edit') && hwp_can_edit();
 $hwTypePill = function($t) {
@@ -1101,7 +1101,7 @@ if (function_exists('hwp_for_job')):
         <td><?= e($p['activity'] ?: '') ?><?php if ($p['description']): ?><div class="muted" style="font-size:.9em"><?= e(mb_strimwidth((string)$p['description'],0,140,'…')) ?></div><?php endif; ?></td>
         <td><span class="pill <?= $isOpen?'p-warn':(($p['status']==='CLEARED')?'p-ok':'p-mut') ?>"><?= e(function_exists('hwp_status_label')?hwp_status_label($p['status']):$p['status']) ?></span>
             <?php if (!$isOpen && $p['cleared_by']): ?><div class="muted" style="font-size:.82em"><?= e($p['cleared_by']) ?><?= $p['clearance_ref']?' · '.e($p['clearance_ref']):'' ?></div><?php endif; ?></td>
-        <td><?php if (!empty($p['report_doc_id'])): ?><a href="/document?id=<?= (int)$p['report_doc_id'] ?>" title="<?= e($p['irn']) ?>"><?= e($p['irn'] ?: 'report') ?></a><?php else: ?><span class="pill p-mut">manual</span><?php endif; ?></td>
+        <td><?php if (!empty($p['report_doc_id'])): ?><a href="/document?id=<?= (int)$p['report_doc_id'] ?>" title="<?= e($p['irn']) ?>"><?= e($p['irn'] ?: 'report') ?></a><?php else: ?><span class="pill p-mut">manual</span><?php endif; ?><?php if ((int)($p['job_id'] ?? 0) && (int)$p['job_id'] !== (int)$job['id']): ?><div class="muted" style="font-size:.82em">another <?= e(Tl('job')) ?> on this <?= e(Tl('call')) ?></div><?php endif; ?></td>
         <?php if ($hwCanEdit): ?>
         <td class="num"><?php if ($isOpen): ?>
           <details><summary class="btn small">Clear / waive</summary>

@@ -11,6 +11,10 @@
 //      approval chain runs again from the start on resubmit)
 //    · Issued → only a new revision (test_branch_batch_reports_a3_revise.php)
 //  Each send-back writes who, when and why to the History.
+//  V67 (owner, 10 Dec 2026, item 8): "while the report is with the reviewer /
+//  approver, only they send it back" — the Coordinator's send-back now works on
+//  a report nobody holds yet (submitted, no step waiting) and on an approved one;
+//  under review with a step waiting, it is refused and the page says who has it.
 // ============================================================================
 require_once __DIR__ . '/_bb_reports_fixture.php';
 t_section('C2 — the executing office sends a report back to its inspector, with a reason');
@@ -34,14 +38,21 @@ foreach (['coM' => 'the contracting office\'s Coordinator', 'coP' => 'a Pune Coo
 // The reason is mandatory.
 $r = bbr_drive($fx['coA'], 'document-reopen', 'POST', [], ['id' => $ur, 'reason' => '  ']);
 t_eq((string) bbr_doc($ur)['status'], 'UNDER_REVIEW', 'a send-back needs a reason: ' . bbr_said($r));
-// The Ahmedabad (executing office) Coordinator sends it back.
+// V67 — while the approver holds it, the executing office's Coordinator is told who has it, and refused.
+$pg = bbr_drive($fx['coA'], 'document', 'GET', ['id' => $ur], [], ['only they can send it back', '↩ Send back to the inspector</button>']);
+t_ok(!empty($pg['has']['only they can send it back']) && empty($pg['has']['↩ Send back to the inspector</button>']),
+     'V67 · under review, the Coordinator sees who has it — no Send back button');
+$r = bbr_drive($fx['coA'], 'document-reopen', 'POST', [], ['id' => $ur, 'reason' => 'Photos of the nameplate are missing']);
+t_eq((string) bbr_doc($ur)['status'], 'UNDER_REVIEW', 'V67 · under review with the approver → the Coordinator cannot send it back: ' . bbr_said($r));
+// A submitted report nobody holds yet: the Ahmedabad (executing office) Coordinator sends it back.
+$ur = bbr_report(['title' => 'BBR submitted', 'status' => 'SUBMITTED', 'approver_user_id' => $fx['bmA']]);
 $pg = bbr_drive($fx['coA'], 'document', 'GET', ['id' => $ur], [], ['Send back to the inspector']);
 t_ok(!empty($pg['has']['Send back to the inspector']), 'the executing office\'s Coordinator is offered "Send back to the inspector"');
 $r = bbr_drive($fx['coA'], 'document-reopen', 'POST', [], ['id' => $ur, 'reason' => 'Photos of the nameplate are missing']);
-t_eq((string) bbr_doc($ur)['status'], 'DRAFT', 'under review → Draft by the executing office\'s Coordinator: ' . bbr_said($r));
+t_eq((string) bbr_doc($ur)['status'], 'DRAFT', 'submitted → Draft by the executing office\'s Coordinator: ' . bbr_said($r));
 $h = bbr_history($ur, 'REOPEN');
 t_ok($h && strpos((string) $h[0]['new_value'], 'Neha Probe (BBR Ahmedabad — executing office)') !== false
-     && strpos((string) $h[0]['new_value'], 'Photos of the nameplate are missing') !== false && (string) $h[0]['old_value'] === 'UNDER_REVIEW',
+     && strpos((string) $h[0]['new_value'], 'Photos of the nameplate are missing') !== false && (string) $h[0]['old_value'] === 'SUBMITTED',
      'the History says who sent it back, from which office, from which stage, and why');
 t_eq((int) ops_val("SELECT COUNT(*) FROM report_approvals WHERE report_doc_id=? AND status='PENDING'", [$ur]), 0, 'no approval step is left waiting');
 $r = bbr_drive($fx['amit'], 'document-edit', 'POST', ['id' => $ur], bbr_edit_post($ur, ['title' => 'BBR corrected by inspector']));
@@ -85,15 +96,14 @@ $pdo->prepare("DELETE FROM users WHERE username='bbr_sr_a'")->execute();
 $pdo->prepare("INSERT INTO users (username, first_name, last_name, email, role, is_active, is_superuser, home_office_id) VALUES ('bbr_sr_a','Sunil','Probe','','SR_INSPECTOR',1,0,?)")
     ->execute([$fx['A']]);
 $sr = (int) $pdo->lastInsertId();
-$dg = bbr_report(['title' => 'BBR delegate', 'status' => 'UNDER_REVIEW', 'approver_user_id' => $fx['bmA']]);
-idems_build_approval_chain(bbr_doc($dg));
+$dg = bbr_report(['title' => 'BBR delegate', 'status' => 'SUBMITTED', 'approver_user_id' => $fx['bmA']]);   // V67: nobody holds it yet
 $r = bbr_drive($sr, 'document-reopen', 'POST', [], ['id' => $dg, 'reason' => 'Away cover']);
-t_eq((string) bbr_doc($dg)['status'], 'UNDER_REVIEW', 'a Senior Inspector on his own cannot send it back: ' . bbr_said($r));
+t_eq((string) bbr_doc($dg)['status'], 'SUBMITTED', 'a Senior Inspector on his own cannot send it back: ' . bbr_said($r));
 // A delegation for quotations only does not reach reports.
 $pdo->prepare("INSERT INTO approval_delegations (delegator_user_id, delegate_user_id, entity, office_id, effective_from, effective_to, reason, active, created_by, created_at)
                VALUES (?,?,'QUOTE',NULL,'','','quotes only',1,'test',?)")->execute([$fx['coA'], $sr, date('c')]);
 $r = bbr_drive($sr, 'document-reopen', 'POST', [], ['id' => $dg, 'reason' => 'Away cover']);
-t_eq((string) bbr_doc($dg)['status'], 'UNDER_REVIEW', 'a quotation-only delegation does not reach reports');
+t_eq((string) bbr_doc($dg)['status'], 'SUBMITTED', 'a quotation-only delegation does not reach reports');
 // A delegation for everything, for Ahmedabad: he acts for Neha.
 $pdo->prepare("INSERT INTO approval_delegations (delegator_user_id, delegate_user_id, entity, office_id, effective_from, effective_to, reason, active, created_by, created_at)
                VALUES (?,?,'',?,'','','leave cover',1,'test',?)")->execute([$fx['coA'], $sr, $fx['A'], date('c')]);

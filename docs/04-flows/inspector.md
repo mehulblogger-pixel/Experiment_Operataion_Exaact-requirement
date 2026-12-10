@@ -87,6 +87,30 @@ coordinator, manager or anyone holding the money permissions still sees the full
     date-time, GPS, job and name are stamped on the photo by the server.
   - **Completeness:** one list matching the "N of M" count; each missing thing has a Fix button that opens the
     right screen with every missing box marked red.
+- **Error-proof, less work (owner, 10 Dec 2026 — version 2026.11.67).** No permission is added.
+  - **Only three things stop a report:** the quantities do not add up (Passed + Rejected + Hold more than
+    Offered), an instrument is out of calibration, or the item table is empty. Pending / on-hold activities,
+    open hold points, NCRs and missing photos show **amber** — a warning you read; the report still goes.
+    They stop the **Release Note** instead, until a next-stage report completes them.
+  - **Four steps on the fill screen** (Fill → Prepare → Check → Submit). **✨ Prepare report** fills the
+    inspection write-up (witnessed and documents-reviewed listed separately), the current hold points, the
+    previous hold-point status and the conclusion, and suggests the result (Rejected if anything is rejected,
+    Accepted with conditions if anything is pending / on hold, else Accepted). You read and edit; ↶ Undo.
+  - **QAP on the report screen:** upload the QAP / ITP right there. An Excel or CSV QAP is read by its column
+    headings (clause, sub-clause, activity, quantum, TPI W/H/R/V) without AI and fills the scope table.
+  - **Quantities:** type only Offered / Passed / Rejected / Hold. *Previously passed* comes from the earlier
+    reports of the same PO; *Balance Qty* = PO − previously passed − passed; *Balance in this offer* =
+    offered − passed − rejected − hold.
+  - **Same work order:** starting a report where an earlier one exists asks "Continue from IR-x?" (next stage —
+    everything carried, passed quantities move to Previously passed). The old PO lock is now a question:
+    continue as next stage, start a new report anyway, or open the existing one. Hold points follow the work
+    order (every job on the call).
+  - **Printed by itself:** client call ref., date of the last inspection, Interim / Final, inspection days; the
+    open hold points / NCRs, the attachments list, the photo count and the distribution.
+  - **Optional:** instruments table *Range* and *Calibrated by* columns; an *Attendees* box (folded until used).
+  - **Who sends back:** while the report is with the reviewer / approver only they send it back (from "Your
+    decision"). Once it is approved the coordinator may send it back; after it is issued, a client comment lets
+    the coordinator send it back as the next revision.
 
 **Handoff points (named):**
 - **Inspector → Vetter/Approver:** on submit the report leaves the inspector and shows on the approver's dashboard "Reports awaiting your approval" and their pending tasks (`dashboard.php:253`, `ops.php:6336`). A rejected report returns as "to fix & resubmit" (`ops.php:6370`).

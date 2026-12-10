@@ -328,9 +328,23 @@
       $itemsField = function_exists('idems_items_target_field') ? idems_items_target_field((int)$doc['report_type_id']) : null;
       $autoTarget = $scopeField || $itemsField;
       $aiOn = function_exists('ai_enabled') && ai_enabled();
-      if ($qaps): ?>
+      // V67 (owner, 8 Dec 2026: "there is no such button to prefill the QAP in report") — the
+      // panel now always shows on a report with a scope / items table, with an Upload box, so
+      // the QAP is attached and read from HERE (no trip to the job page).
+      $qapUpload = $autoTarget && !empty($doc['job_id']) && function_exists('job_qap_can') && (job_qap_can() || (function_exists('job_owned_by_me') && job_owned_by_me((int)$doc['job_id'])));
+      if ($qaps || $qapUpload): ?>
 <div class="panel" style="border-left:3px solid var(--brand);background:var(--soft);margin-bottom:14px">
-  <div class="ctitle" style="margin-top:0"><h3 style="margin:0">📋 QAP for this <?= e(Tl('job')) ?> <span class="muted">(<?= count($qaps) ?>)</span></h3></div>
+  <div class="ctitle" style="margin-top:0" id="qap-panel"><h3 style="margin:0">📋 QAP for this <?= e(Tl('job')) ?> <span class="muted">(<?= count($qaps) ?>)</span></h3></div>
+  <?php if ($qapUpload): ?>
+  <form method="post" action="/job-qap-upload" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px">
+    <input type="hidden" name="job_id" value="<?= (int)$doc['job_id'] ?>">
+    <input type="hidden" name="report_id" value="<?= (int)$doc['id'] ?>">
+    <input class="form-control" type="file" name="qap[]" required accept=".xlsx,.csv,.pdf,.docx,.txt,application/pdf" style="max-width:320px">
+    <input class="form-control" name="note" placeholder="Rev. (optional) e.g. R0" style="width:140px">
+    <button class="btn" type="submit">⬆ Upload QAP &amp; fill the activities</button>
+    <span class="muted" style="font-size:11.5px;flex-basis:100%">An <b>Excel (.xlsx) or CSV</b> QAP fills clause, sub-clause, activity, quantum of check and inspection type (W / H / R) straight from its columns — no AI needed. A PDF fills the numbered clauses<?= $aiOn ? ' (AI reads the rest)' : ' (switch AI on to read more of a PDF)' ?>.</span>
+  </form>
+  <?php endif; ?>
   <p class="sub" style="margin:2px 0 8px">Open the Quality Assurance Plan while you write — the method, acceptance criteria and hold points to inspect against.<?php if ($autoTarget): ?> Or let the app read the report out of it for you.<?php endif; ?></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <?php foreach ($qaps as $q): ?>
@@ -399,7 +413,109 @@
   found.forEach(function(w){ w.addEventListener('input', function(){ w.classList.remove('fill-missing'); }, { once: true }); w.addEventListener('change', function(){ w.classList.remove('fill-missing'); }, { once: true }); });
   setTimeout(function(){ found[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
 });</script>
+<?php // V67 (owner, 10 Dec 2026: "error proof, less work, fast and prompt") — the whole report in
+      // four steps, then ONE button writes the boxes and suggests the result.
+      $ezT = function_exists('idems_easy_tables') ? idems_easy_tables($fields) : ['items' => null, 'scope' => null, 'instruments' => null];
+      $ezB = function_exists('idems_easy_text_boxes') ? idems_easy_text_boxes($fields) : [];
+      $ezPhoto = ''; foreach ($fields as $f) if (($f['ftype'] ?? '') === 'photo') { $ezPhoto = $f['fkey']; break; }
+      $ezCan = ($ezT['scope'] || $ezT['items']) && array_filter($ezB);
+      if ($ezCan):
+        $ezRes = lk_options_or('inspection_result', IDEMS_RESULTS); ?>
+<style>#ez-steps [hidden]{display:none!important}</style>
+<div class="panel ez-steps" id="ez-steps">
+  <div class="ez-row">
+    <a class="ez-step" href="/document-edit?id=<?= (int)$doc['id'] ?>"><b>1</b><span>Header<small>filled from the <?= e(Tl('job')) ?> ✓</small></span></a>
+    <?php if ($ezT['items']): ?><a class="ez-step" href="#fw-<?= e($ezT['items']['fkey']) ?>"><b>2</b><span>Items<small>type Offered · Passed · Rejected · Hold</small></span></a><?php endif; ?>
+    <?php if ($ezT['scope']): ?><a class="ez-step" href="#<?= $qapUpload || $qaps ? 'qap-panel' : 'fw-' . e($ezT['scope']['fkey']) ?>"><b>3</b><span>Activities<small>upload QAP · mark Done / Pending / Hold · observation</small></span></a><?php endif; ?>
+    <a class="ez-step" href="#<?= $ezPhoto ? 'fw-' . e($ezPhoto) : ($ezT['instruments'] ? 'fw-' . e($ezT['instruments']['fkey']) : 'fillform') ?>"><b>4</b><span>Photos &amp; instruments<small>pick from the register</small></span></a>
+  </div>
+  <div class="ez-go">
+    <button type="button" class="btn" id="ez-prepare" onclick="idemsPrepare(this)">✨ Prepare report</button>
+    <span class="muted" style="font-size:12px">Writes <?= e(implode(', ', array_filter([$ezB['writeup'] ? 'the inspection write-up' : '', $ezB['holds'] ? 'current hold points / deviations' : '', $ezB['prev'] ? 'status of previous hold points' : '', $ezB['conclusion'] ? 'the conclusion' : '']))) ?> from your rows, and suggests the result. Read it, change anything, then Save.</span>
+    <span id="ez-result" hidden style="display:inline-flex;gap:6px;align-items:center">Result:
+      <select class="form-control" name="_easy_result" form="fillform" id="ez-result-pick" style="width:auto" disabled>
+        <?php foreach ($ezRes as $rk => $rl): ?><option value="<?= e($rk) ?>"><?= e($rl) ?></option><?php endforeach; ?>
+      </select></span>
+    <button type="button" class="btn small secondary" id="ez-undo" hidden onclick="idemsPrepareUndo()">↶ Undo</button>
+  </div>
+  <div class="muted" id="ez-note" style="font-size:12px;margin-top:6px"></div>
+</div>
+<style>
+.ez-steps{margin-bottom:14px}
+.ez-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.ez-step{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 11px;text-decoration:none;color:var(--ink);background:var(--card)}
+.ez-step:hover{border-color:var(--brand,#2563eb)}
+.ez-step b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#2563eb);color:#fff;display:grid;place-items:center;font-size:12.5px}
+.ez-step span{display:flex;flex-direction:column;font-weight:650;font-size:13.5px;min-width:0}
+.ez-step small{font-weight:400;color:var(--muted,#64748b);font-size:11.5px}
+.ez-go{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+</style>
+<script>
+(function(){
+  var undo = null;
+  function rowsOf(t){
+    var out = []; if (!t) return out;
+    t.querySelectorAll('tbody tr').forEach(function(tr){
+      var r = {}, any = false;
+      tr.querySelectorAll('[data-collabel]').forEach(function(el){ var v = (el.value || '').trim(); if (v) any = true; r[el.getAttribute('data-collabel')] = v; });
+      if (any) out.push(r);
+    });
+    return out;
+  }
+  window.idemsPrepare = function(btn){
+    var scope = document.querySelector('.rep-table[data-key="<?= e($ezT['scope']['fkey'] ?? '') ?>"]');
+    var items = document.querySelector('.rep-table[data-key="<?= e($ezT['items']['fkey'] ?? '') ?>"]');
+    var wu = document.getElementById('ta_<?= e($ezB['writeup'] ?? '') ?>');
+    var body = new URLSearchParams({ doc: '<?= (int)$doc['id'] ?>', all: '1', rows: JSON.stringify(rowsOf(scope)), items: JSON.stringify(rowsOf(items)), typed: wu ? wu.value : '', _csrf: '<?= e(csrf_token()) ?>' });
+    var old = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+    fetch('/document-writeup', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body.toString()})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        btn.disabled = false; btn.textContent = old;
+        if (!d || !d.ok) { alert((d && d.error) || 'Could not prepare the report.'); return; }
+        undo = {};
+        Object.keys(d.boxes || {}).forEach(function(k){
+          var ta = document.getElementById('ta_' + k); if (!ta) return;
+          undo[k] = ta.value; ta.value = d.boxes[k];
+          ta.rows = Math.min(18, Math.max(3, d.boxes[k].split('
+').length + 1));
+          var dt = ta.closest('details'); if (dt) dt.open = true;
+          ta.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        var pick = document.getElementById('ez-result-pick'), wrap = document.getElementById('ez-result');
+        if (pick && d.result) { pick.disabled = false; pick.value = d.result; wrap.hidden = false; }
+        document.getElementById('ez-undo').hidden = false;
+        var c = d.counts || {};
+        document.getElementById('ez-note').textContent = '✓ Prepared from your rows' + (d.mode === 'ai' ? ' (AI)' : '') + ': ' + (c.done || 0) + ' done, ' + ((c.pending || 0) + (c.hold || 0)) + ' pending / on hold, ' + (c.rejected || 0) + ' rejected' + (c.open_points ? ', ' + c.open_points + ' open hold point(s) on this order' : '') + '. Suggested result: ' + (d.result_label || d.result) + ' — change it if needed. Read the boxes below, then Save.' + (d.ai_note ? ' ' + d.ai_note : '');
+      })
+      .catch(function(){ btn.disabled = false; btn.textContent = old; alert('Could not reach the server — check the connection and try again.'); });
+  };
+  window.idemsPrepareUndo = function(){
+    if (!undo) return;
+    Object.keys(undo).forEach(function(k){ var ta = document.getElementById('ta_' + k); if (ta) { ta.value = undo[k]; ta.dispatchEvent(new Event('input', {bubbles: true})); } });
+    undo = null;
+    var pick = document.getElementById('ez-result-pick'); if (pick) pick.disabled = true;
+    document.getElementById('ez-result').hidden = true; document.getElementById('ez-undo').hidden = true;
+    document.getElementById('ez-note').textContent = 'Put back as it was.';
+  };
+})();
+</script>
+<?php endif; ?>
 <form method="post" action="/document-fill?id=<?= (int)$doc['id'] ?>" enctype="multipart/form-data" id="fillform" data-autosave="report-<?= (int)$doc['id'] ?>" class="field-form">
+  <?php // V67 item 11 (owner, 10 Dec 2026) — one tick: every activity from every past report of the order, as per the QAP.
+    if (in_array(strtoupper((string)($doc['type_code'] ?? '')), ['RN', 'IRN'], true) && function_exists('idems_easy_rn_carry_all')):
+      $rnCarryOn = (($data['rn_carry_all'] ?? '') === '1'); ?>
+    <div class="panel" id="rn-carry" style="margin-bottom:14px;border:1px solid <?= $rnCarryOn ? 'var(--ok)' : 'var(--line)' ?>">
+      <input type="hidden" name="_rn_carry_all" value="0">
+      <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:0">
+        <input type="checkbox" name="_rn_carry_all" value="1" <?= $rnCarryOn ? 'checked' : '' ?> style="margin-top:3px">
+        <span><b>Carry forward all activities from all past reports (as per QAP)</b><br>
+        <span class="muted" style="font-size:12.5px"><?= $rnCarryOn
+          ? 'Done — the activities table below lists every activity of this order with the report it was done in, and the QAP completeness. Untick and save to stop; the table is kept.'
+          : 'Tick and save: every activity from every inspection report on this order comes into the activities table, each with its report number and date, and “N of M QAP activities completed” is filled in. Some clients ask for this completeness as per the approved QAP.' ?></span></span>
+      </label>
+    </div>
+  <?php endif; ?>
   <?php foreach ($sections as $s): if (empty($bySection[(int)$s['id']])) continue; ?>
     <div class="panel" style="margin-bottom:14px"<?= $condAttr($s) ?> data-sectionwrap>
       <div class="ctitle" style="margin-top:0"><h3><?= e($s['title']) ?></h3></div>
@@ -741,3 +857,43 @@ function idemsSigUpload(input,k){
   evalConds(); evalCalcs();
 })();
 </script>
+<?php // V67 (owner, 10 Dec 2026) — the two balances are worked out live as Offered / Passed /
+      // Rejected / Hold are typed (the server works them out again on Save):
+      //   Balance Qty           = PO Qty − Previously passed − Passed
+      //   Balance in this offer = Offered − Passed − Rejected − Hold
+      $easyItems = function_exists('idems_easy_tables') ? (idems_easy_tables($fields)['items'] ?? null) : null;
+      if ($easyItems): ?>
+<script>
+(function(){
+  var cfg = <?= json_encode(['fkey' => $easyItems['fkey'], 'cols' => $easyItems['cols']]) ?>;
+  var wrap = document.querySelector('.rep-table[data-key="' + cfg.fkey + '"]'); if (!wrap) return;
+  function num(v){ v = String(v || '').replace(/,/g, '').toLowerCase().trim(); if (!v || v === 'nil' || v === 'na') return 0; var m = v.match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; }
+  function fmt(n){ n = Math.round(n * 1000) / 1000; return String(n); }
+  function cell(tr, key){ return key ? tr.querySelector('[name$="[' + key + ']"]') : null; }
+  function has(el){ return el && String(el.value || '').trim() !== ''; }
+  function calc(tr){
+    var c = cfg.cols, off = cell(tr, c.offered), pas = cell(tr, c.passed), rej = cell(tr, c.rejected), hld = cell(tr, c.hold),
+        po = cell(tr, c.po_qty), prev = cell(tr, c.prev), bal = cell(tr, c.balance), balo = cell(tr, c.balance_offer);
+    var used = num(pas && pas.value) + num(rej && rej.value) + num(hld && hld.value);
+    if (balo && has(off)) balo.value = fmt(Math.max(0, num(off.value) - used));
+    if (bal) {
+      if (has(po)) bal.value = fmt(Math.max(0, num(po.value) - num(prev && prev.value) - num(pas && pas.value)));
+      else if (has(off) && !balo) bal.value = fmt(Math.max(0, num(off.value) - used));
+    }
+    // HARD STOP shown at once: Passed + Rejected + Hold more than Offered.
+    var bad = has(off) && used > num(off.value) + 0.0005;
+    [pas, rej, hld].forEach(function(el){ if (el) { el.style.borderColor = bad ? 'var(--bad,#b91c1c)' : ''; el.title = bad ? 'Passed + Rejected + Hold (' + fmt(used) + ') is more than Offered (' + fmt(num(off.value)) + ')' : ''; } });
+  }
+  function lock(tr){
+    [cfg.cols.balance, cfg.cols.balance_offer].forEach(function(k){ var el = cell(tr, k); if (el && !el.dataset.calc) { el.dataset.calc = 1; el.readOnly = true; el.style.background = 'color-mix(in srgb, var(--accent,#2563eb) 6%, transparent)'; el.title = 'Worked out — not typed'; } });
+  }
+  function all(){ wrap.querySelectorAll('tbody tr').forEach(function(tr){ lock(tr); calc(tr); }); }
+  wrap.addEventListener('input', function(e){ var tr = e.target.closest('tr'); if (tr) { lock(tr); calc(tr); } });
+  new MutationObserver(all).observe(wrap.querySelector('tbody'), {childList: true});
+  all();
+  var note = document.createElement('div'); note.className = 'muted'; note.style.cssText = 'font-size:12px;margin:4px 0 0';
+  note.textContent = 'Type only Offered / Passed / Rejected / Hold. Balance Qty = PO Qty − Previously passed − Passed; Balance in this offer = Offered − Passed − Rejected − Hold — both worked out for you.' + (cfg.cols.prev ? ' Previously passed comes from the earlier reports of this PO (change it if it is wrong).' : '');
+  wrap.parentNode.insertBefore(note, wrap.nextSibling);
+})();
+</script>
+<?php endif; ?>

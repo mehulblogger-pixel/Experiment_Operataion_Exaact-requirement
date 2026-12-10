@@ -65,6 +65,10 @@ if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_tra
 //  "JOB-… — <engineer> on leave on <date>, change the engineer", on top until it is sorted.
 if (function_exists('leave_clashes_for_me')) { $lvC = []; try { $lvC = leave_clashes_for_me(); } catch (Throwable $e) {}
     foreach (array_reverse($lvC) as $lc) array_unshift($actions, ['users', leave_clash_text($lc), count($lc['dates']), 'bad', leave_clash_link($lc)]); }
+//  V67 (owner, 10 Dec 2026, item 7): approved reports waiting to be issued & sent — shown only
+//  to a person with the issue tick (idems.finalize); same count as "Your pending tasks".
+if (function_exists('idems_easy_ready_to_send_count') && (is_master() || can('idems.finalize'))) { $rtsN = idems_easy_ready_to_send_count();
+    if ($rtsN) array_unshift($actions, ['file', 'Approved — ready to send to the ' . Tl('client'), $rtsN, 'ok', '/documents?status=APPROVED']); }
 $actionList = function ($max = 99) use ($actions) {
     $rows = array_filter($actions, fn($a) => $a[2] > 0); $tot = count($rows);
     $h = '<div class="cd-card"><div class="cd-hd"><h3>Today\'s priorities</h3><span class="cd-badge">' . $tot . ' to do</span></div><ul class="cd-act">';

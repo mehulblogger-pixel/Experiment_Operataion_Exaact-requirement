@@ -96,6 +96,17 @@ function hwp_for_job($jobId) {
     try { return ops_all("SELECT * FROM hw_points WHERE job_id=? ORDER BY (status='OPEN') DESC, id", [(int)$jobId]); }
     catch (Throwable $e) { if (hwp_missing_table($e)) return []; throw $e; }
 }
+// V67 (owner, 8 Dec 2026 — "hold points follow the work order"): the points of this job AND
+// of every other job on the same work order (call), so inspector Y sees what inspector X
+// left on hold. Closing a job still reads only its own points (hwp_for_job).
+function hwp_for_order($jobId) {
+    $jobId = (int)$jobId;
+    try {
+        $callId = (int)ops_val("SELECT COALESCE(call_id,0) FROM jobs WHERE id=?", [$jobId]);
+        if (!$callId) return hwp_for_job($jobId);
+        return ops_all("SELECT * FROM hw_points WHERE job_id=? OR call_id=? OR job_id IN (SELECT id FROM jobs WHERE call_id=?) ORDER BY (status='OPEN') DESC, id", [$jobId, $callId, $callId]);
+    } catch (Throwable $e) { if (hwp_missing_table($e)) return []; throw $e; }
+}
 function hwp_open_count($jobId) {
     try { return (int)ops_val("SELECT COUNT(*) FROM hw_points WHERE job_id=? AND status='OPEN'", [(int)$jobId]); }
     catch (Throwable $e) { if (hwp_missing_table($e)) return 0; throw $e; }

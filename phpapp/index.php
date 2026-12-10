@@ -219,6 +219,7 @@ require __DIR__ . '/lib/address.php';         // One address, one set of boxes: 
     require __DIR__ . '/lib/tally.php';
     require __DIR__ . '/lib/receivables.php';
     require __DIR__ . '/lib/idems.php';
+    require __DIR__ . '/lib/idems_easy.php';   // V67 — easy, error-proof reporting (owner, 10 Dec 2026)
     require __DIR__ . '/lib/urfe.php';
     require __DIR__ . '/lib/uire.php';
     require __DIR__ . '/lib/urade.php';

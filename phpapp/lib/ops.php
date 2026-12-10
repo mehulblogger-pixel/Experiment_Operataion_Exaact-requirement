@@ -3374,7 +3374,7 @@ function ops_mail($to, $subject, $body, $cc = '', $kind = '', $attachments = [])
     } else { $err = 'no recipient'; }
     // Tests read what would have been sent here (the same pattern as Razorpay's
     // __rzp_transport); nothing in the application sets it.
-    if (!empty($GLOBALS['__mail_capture']) && is_callable($GLOBALS['__mail_capture'])) ($GLOBALS['__mail_capture'])($to, $subject, $body, $kind);
+    if (!empty($GLOBALS['__mail_capture']) && is_callable($GLOBALS['__mail_capture'])) ($GLOBALS['__mail_capture'])($to, $subject, $body, $kind, $attachments);
     // Sign-up codes, temporary passwords and reset links are never kept in the
     // log: anybody with the database, or a backup of it, could use them.
     $logBody = (function_exists('platform_mail_sender') && defined('PLATFORM_ACCOUNT_KINDS') && in_array($kind, PLATFORM_ACCOUNT_KINDS, true))
@@ -11990,9 +11990,10 @@ function ops_pending_tasks() {
             '✔', 'reports to approve', 'reports awaiting your approval', '/documents?mine=approve', 'info');
     }
     // To issue — approved reports waiting to be finalised (only if I may finalise).
+    //  V67 (owner, 10 Dec 2026): the same count as the coordinator's Home box (idems_easy_ready_to_send_count).
     if (is_master() || can('idems.finalize'))
-        $add($cnt("SELECT COUNT(*) $base AND d.status='APPROVED' AND COALESCE(d.finalized,0)=0", $scopeArgs),
-            '📄', 'reports awaiting issue', 'approved reports to finalise', '/documents?status=APPROVED', 'ok');
+        $add(function_exists('idems_easy_ready_to_send_count') ? idems_easy_ready_to_send_count() : $cnt("SELECT COUNT(*) $base AND d.status='APPROVED' AND COALESCE(d.finalized,0)=0", $scopeArgs),
+            '📄', 'reports awaiting issue', 'approved reports to issue & send to the ' . Tl('client'), '/documents?status=APPROVED', 'ok');
     // To release — issued reports marked for a Release Note that have none yet.
     if (can('mod.idems.edit') || is_master_of('idems'))
         //  UD-08: counted under the register's own office rule (idems_doc_scope_sql), so the

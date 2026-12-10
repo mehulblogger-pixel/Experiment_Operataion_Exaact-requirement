@@ -42,7 +42,7 @@
     <?php endif; ?>
     <?php if (!$doc['finalized'] && (is_master() || can('idems.finalize'))): ?>
       <?php if ($canFinalize): ?>
-      <form method="post" action="/document-finalize?id=<?= (int)$doc['id'] ?>" style="display:inline" onsubmit="return confirm('Finalize &amp; issue this report? It becomes permanently locked (immutable).')"><button class="btn" type="submit">Finalize &amp; issue</button></form>
+      <a class="btn" href="#issue-send" title="Issue the report and e-mail it to the client with the documents you tick">📤 Issue &amp; send to <?= e(Tl('client')) ?></a>
       <?php endif; ?>
     <?php endif; ?>
     <?php // ---- ONE download button. Before a report is issued this IS the draft
@@ -112,6 +112,49 @@
 <?php // Guided path from a blank report to an issued, signed PDF — one clear
       // "do this now" step, with the automatic signature made a visible step. ?>
 <?php if (function_exists('idems_render_report_playbook')) idems_render_report_playbook($doc, $approvals ?? [], $hasSchema ?? false); ?>
+
+<?php // V67 item 7 (owner, 10 Dec 2026) — "📤 Issue & send to client": one place to
+      // issue an approved report and e-mail it with the supporting documents the
+      // issuer ticks. The existing issue tick (idems.finalize); no new permission.
+  if (!$doc['finalized'] && (is_master() || can('idems.finalize')) && $canFinalize):
+    $isTo = function_exists('idems_client_notify_emails') ? idems_client_notify_emails((int)($doc['client_id'] ?? 0)) : [];
+    $isFiles = function_exists('idems_easy_send_files') ? idems_easy_send_files((int)$doc['id']) : [];
+    $isBlocked = function_exists('idems_issue_blocked_for_approver') && idems_issue_blocked_for_approver($doc); ?>
+<div class="panel" id="issue-send" style="border:2px solid var(--ok)">
+  <div class="ctitle" style="margin-top:0"><h3>📤 Issue &amp; send to <?= e(Tl('client')) ?></h3></div>
+  <?php if ($isBlocked): ?>
+  <p class="muted" style="margin:0">You approved this <?= e(Tl('report')) ?>, so a different person must issue it (the approver and the issuer cannot be the same).</p>
+  <?php else: ?>
+  <p class="muted" style="margin:0 0 10px;font-size:13px">The people you tick get <b>one e-mail</b> with the <?= e(Tl('report')) ?> PDF and the documents you tick. Who it went to is kept on the <?= e(Tl('report')) ?> and printed as <b>Distribution</b>. Once issued it is locked.</p>
+  <form method="post" action="/document-finalize?id=<?= (int)$doc['id'] ?>" onsubmit="return confirm('Issue this report and send it now? It becomes permanently locked.')">
+    <input type="hidden" name="send" value="1">
+    <div class="is-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+      <div style="min-width:0">
+        <div style="font-weight:600;margin-bottom:4px">Send to</div>
+        <?php foreach ($isTo as $em): ?>
+          <label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" name="send_to[]" value="<?= e($em) ?>" checked> <?= e($em) ?></label>
+        <?php endforeach; ?>
+        <?php if (!$isTo): ?><p class="muted" style="margin:2px 0 6px;font-size:12.5px">No <?= e(Tl('client')) ?> e-mail is on file. Type one below (or add a portal user / contact to the <?= e(Tl('client')) ?>).</p><?php endif; ?>
+        <input class="form-control" name="send_extra" placeholder="Also send to — e-mails separated by commas (vendor, site, PMC…)" style="margin-top:6px">
+      </div>
+      <div style="min-width:0">
+        <div style="font-weight:600;margin-bottom:4px">Documents to attach</div>
+        <label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" checked disabled> <?= e(ucfirst(Tl('report'))) ?> <?= e($doc['irn']) ?> (PDF) — always</label>
+        <?php foreach ($isFiles as $f): ?>
+          <label style="display:flex;gap:8px;align-items:center;padding:3px 0;min-width:0"><input type="checkbox" name="send_files[]" value="<?= (int)$f['id'] ?>" checked> <span style="overflow-wrap:anywhere"><?= e($f['file_name'] ?: 'document') ?></span> <span class="muted" style="font-size:12px;white-space:nowrap"><?= e(idems_easy_size($f['bytes'] ?? 0)) ?></span></label>
+        <?php endforeach; ?>
+        <?php if (!$isFiles): ?><p class="muted" style="margin:2px 0;font-size:12.5px">No supporting documents are attached to this <?= e(Tl('report')) ?>. Attach test certificates, calibration certificates etc. on the Fill screen and they appear here.</p><?php endif; ?>
+      </div>
+    </div>
+    <textarea class="form-control" name="send_note" rows="2" placeholder="Message to add to the e-mail (optional)" style="margin:10px 0 8px"></textarea>
+    <button class="btn" type="submit">📤 Issue &amp; send</button>
+  </form>
+  <form method="post" action="/document-finalize?id=<?= (int)$doc['id'] ?>" style="margin-top:8px" onsubmit="return confirm('Issue this report without sending the e-mail above? It becomes permanently locked; the client gets the usual portal notice.')">
+    <button class="btn secondary small" type="submit">Issue only (the <?= e(Tl('client')) ?> gets the usual portal notice)</button>
+  </form>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <?php
   // ---- Release Note decision: the inspector marks whether an IRN / Release Note
@@ -417,7 +460,7 @@
   <div class="ctitle" style="margin-top:0"><h3>Inspection completeness check
     <span class="pill <?= $comp['ok']?'p-ok':'p-bad' ?>" style="margin-left:6px"><?= (int)$comp['passed'] ?>/<?= (int)$comp['applicable'] ?> passed</span>
     <?php if ($comp['na']): ?><span class="muted" style="font-size:12px">· <?= (int)$comp['na'] ?> n/a</span><?php endif; ?></h3></div>
-  <p class="muted" style="margin:0 0 10px">Every applicable check must pass before the report can be submitted for review. Identity, PO, location and specification flow in from the <?= e(Tl('call')) ?> &amp; <?= e(Tl('job')) ?> — fill only what is genuinely new.</p>
+  <p class="muted" style="margin:0 0 10px"><b style="color:var(--bad)">✕ Red</b> stops the report until it is fixed. <b style="color:var(--warn)">! Amber</b> is a warning only — read it, the report can still go (pending / hold points stop only the Release Note). Identity, PO, location and specification flow in from the <?= e(Tl('call')) ?> &amp; <?= e(Tl('job')) ?> — fill only what is genuinely new.</p>
   <?php
     //  RPT-05 (owner, 9 Dec 2026): "completeness shows 9/11, the list shows different things" —
     //  the list now holds exactly the checks the number counts (✓ done, ✕ still to do); the ones
@@ -425,23 +468,24 @@
     //  opens the report with EVERY missing field marked red.
     $cApp = array_values(array_filter($comp['checks'], fn($c) => $c['status'] !== 'NA'));
     $cNa  = array_values(array_filter($comp['checks'], fn($c) => $c['status'] === 'NA'));
-    usort($cApp, fn($x, $y) => ($x['status'] === 'FAIL' ? 0 : 1) <=> ($y['status'] === 'FAIL' ? 0 : 1));
+    $cRank = fn($c) => $c['status'] === 'FAIL' ? 0 : ($c['status'] === 'WARN' ? 1 : 2);
+    usort($cApp, fn($x, $y) => $cRank($x) <=> $cRank($y));
     $allMissing = [];
     foreach ($cApp as $c) if ($c['status'] === 'FAIL') foreach (($c['fkeys'] ?? []) as $fk) $allMissing[$fk] = true;
     $allMissing = array_keys($allMissing);
   ?>
-  <p style="margin:0 0 8px;font-size:13.5px"><b><?= (int)$comp['passed'] ?> of <?= (int)$comp['applicable'] ?> done</b><?php if ($comp['failed']): ?> · <b style="color:var(--bad)"><?= (int)$comp['failed'] ?> still to do</b><?php endif; ?></p>
+  <p style="margin:0 0 8px;font-size:13.5px"><b><?= (int)$comp['passed'] ?> of <?= (int)$comp['applicable'] ?> done</b><?php if ($comp['failed']): ?> · <b style="color:var(--bad)"><?= (int)$comp['failed'] ?> still to do</b><?php endif; ?><?php if (!empty($comp['warned'])): ?> · <b style="color:var(--warn)"><?= (int)$comp['warned'] ?> warning<?= (int)$comp['warned'] === 1 ? '' : 's' ?></b><?php endif; ?></p>
   <div class="cc-list">
-    <?php foreach ($cApp as $c): $bad = $c['status'] === 'FAIL'; $fix = $bad ? ($c['fix'] ?? null) : null; ?>
-      <div class="cc-row <?= $bad ? 'cc-bad' : 'cc-ok' ?>">
-        <span class="cc-mark" aria-hidden="true"><?= $bad ? '✕' : '✓' ?></span>
+    <?php foreach ($cApp as $c): $bad = $c['status'] === 'FAIL'; $warn = $c['status'] === 'WARN'; $fix = ($bad || $warn) ? ($c['fix'] ?? null) : null; ?>
+      <div class="cc-row <?= $bad ? 'cc-bad' : ($warn ? 'cc-warn' : 'cc-ok') ?>">
+        <span class="cc-mark" aria-hidden="true"><?= $bad ? '✕' : ($warn ? '!' : '✓') ?></span>
         <span class="cc-txt"><b><?= e($c['label']) ?></b><?php if ($c['detail'] !== ''): ?><span class="cc-det"><?= e($c['detail']) ?></span><?php endif; ?></span>
         <?php if ($fix): ?><a class="btn small cc-fix" href="<?= e($fix[0]) ?>"><?= e($fix[1]) ?> →</a><?php endif; ?>
       </div>
     <?php endforeach; ?>
   </div>
   <?php if ($allMissing): ?>
-    <a class="btn" style="margin-top:10px;background:var(--bad,#b91c1c)" href="/document-fill?id=<?= (int)$doc['id'] ?>&amp;missing=<?= e(rawurlencode(implode(',', $allMissing))) ?>#fw-<?= e($allMissing[0]) ?>">Show me everything missing in the report (marked red) →</a>
+    <a class="btn" style="margin-top:10px;background:var(--bad)" href="/document-fill?id=<?= (int)$doc['id'] ?>&amp;missing=<?= e(rawurlencode(implode(',', $allMissing))) ?>#fw-<?= e($allMissing[0]) ?>">Show me everything missing in the report (marked red) →</a>
   <?php endif; ?>
   <?php if ($cNa): ?>
     <details class="cc-na"><summary>Not needed for this <?= e(Tl('report')) ?> (<?= count($cNa) ?>) — not counted</summary>
@@ -451,19 +495,21 @@
   <style>
   .cc-list{display:flex;flex-direction:column;gap:4px}
   .cc-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:13.5px;flex-wrap:wrap}
-  .cc-ok{background:color-mix(in srgb,var(--ok,#15803d) 7%,transparent)}
-  .cc-bad{background:color-mix(in srgb,var(--bad,#b91c1c) 9%,transparent);border:1px solid color-mix(in srgb,var(--bad,#b91c1c) 35%,transparent)}
+  .cc-ok{background:color-mix(in srgb,var(--ok) 7%,transparent)}
+  .cc-bad{background:color-mix(in srgb,var(--bad) 9%,transparent);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+  .cc-warn{background:color-mix(in srgb,var(--amber) 9%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
+  .cc-warn .cc-mark,.cc-warn .cc-det{color:var(--warn)}
   .cc-mark{font-weight:800;width:14px;flex:none}
-  .cc-ok .cc-mark{color:var(--ok,#15803d)} .cc-bad .cc-mark{color:var(--bad,#b91c1c)}
+  .cc-ok .cc-mark{color:var(--ok)} .cc-bad .cc-mark{color:var(--bad)}
   .cc-txt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column}
-  .cc-det{font-size:12px;color:var(--muted,#64748b)} .cc-bad .cc-det{color:var(--bad,#b91c1c)}
+  .cc-det{font-size:12px;color:var(--muted)} .cc-bad .cc-det{color:var(--bad)}
   .cc-fix{flex:none}
-  .cc-na{margin-top:10px;font-size:12.5px} .cc-na summary{cursor:pointer;color:var(--muted,#64748b)}
-  .cc-narow{padding:2px 0 2px 6px;color:var(--muted,#64748b)}
+  .cc-na{margin-top:10px;font-size:12.5px} .cc-na summary{cursor:pointer;color:var(--muted)}
+  .cc-narow{padding:2px 0 2px 6px;color:var(--muted)}
   </style>
   <?php if ($comp['ok']): ?>
     <form method="post" action="/document-submit?id=<?= (int)$doc['id'] ?>" style="margin-top:12px">
-      <button class="btn" type="submit">✓ <?= (int)$comp['passed'] ?>/<?= (int)$comp['applicable'] ?> checks passed — SUBMIT REPORT</button>
+      <button class="btn" type="submit">✓ <?= (int)$comp['passed'] ?>/<?= (int)$comp['applicable'] ?> checks passed<?= !empty($comp['warned']) ? ' (' . (int)$comp['warned'] . ' warning' . ((int)$comp['warned'] === 1 ? '' : 's') . ')' : '' ?> — SUBMIT REPORT</button>
     </form>
   <?php else: ?>
     <div class="msg-warning" style="margin-top:12px"><strong><?= (int)$comp['failed'] ?> check(s) failing.</strong> Resolve them in <a href="/document-fill?id=<?= (int)$doc['id'] ?>">the report body</a> or <a href="/document-edit?id=<?= (int)$doc['id'] ?>">the header</a>, then this gate opens.</div>
@@ -759,7 +805,13 @@
       // back to its inspector, with a reason. Issued reports get a new revision instead.
   //  PH-17: whoever has "Your decision" above already has Send back there — one place, not two.
   $reopenActor = function_exists('idems_reopen_actor') ? idems_reopen_actor($doc) : '';
-  if ($reopenActor !== '' && !(!empty($canAct) && !empty($curStep) && !empty($approvals))): ?>
+  //  V67 item 8 (owner, 10 Dec 2026): while it is with the reviewer / approver only they send it back.
+  $sbWith = ($reopenActor !== '' && !is_master() && function_exists('idems_easy_with_reviewer')) ? idems_easy_with_reviewer($doc) : null;
+  if ($sbWith && !(!empty($canAct) && !empty($curStep) && !empty($approvals))): ?>
+<div class="panel" data-tab="Approvals" id="send-back">
+  <p class="muted" style="margin:0;font-size:13px">↩ This <?= e(Tl('report')) ?> is with <b><?= e($sbWith['who']) ?></b> (<?= e($sbWith['word']) ?>) — only they can send it back to the inspector now. You can send it back once it is approved, or start a new revision if the <?= e(Tl('client')) ?> comments after it is issued.</p>
+</div>
+<?php elseif ($reopenActor !== '' && !(!empty($canAct) && !empty($curStep) && !empty($approvals))): ?>
 <div class="panel" data-tab="Approvals" id="send-back">
   <div class="ctitle" style="margin-top:0"><h3>Send back to the inspector</h3></div>
   <p class="muted" style="margin:0 0 8px;font-size:12.5px">The inspector can change this <?= e(Tl('report')) ?> again only after you send it back. It returns to Draft<?= strtoupper((string)$doc['status']) === 'APPROVED' ? ', the approvals given so far are cleared, and it goes through approval again from the start when they resubmit it' : ' and goes through review again when they resubmit it' ?>. Your name and reason are kept in the History.</p>
@@ -767,6 +819,23 @@
     <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
     <textarea class="form-control" name="reason" rows="2" required placeholder="What should the inspector correct? (required)" style="margin-bottom:8px"></textarea>
     <button class="btn secondary" type="submit">↩ Send back to the inspector</button>
+  </form>
+</div>
+<?php endif; ?>
+
+<?php // V67 item 8 (owner, 10 Dec 2026) — "Once a client comment is received, the
+      // coordinator can send back." An issued report is never changed: sending it
+      // back starts the next revision (the existing /document-revise), which goes to the inspector.
+  $ccRow = (function_exists('idems_easy_client_comment') && empty($doc['revised_by_id'])) ? idems_easy_client_comment($doc) : null;
+  $ccActor = $ccRow && function_exists('idems_reopen_actor') ? idems_reopen_actor($doc, true) : '';
+  if ($ccRow && $ccActor !== ''): ?>
+<div class="panel" id="client-comment" style="border:2px solid var(--amber)">
+  <div class="ctitle" style="margin-top:0"><h3>💬 The <?= e(Tl('client')) ?> <?= strtoupper((string)$ccRow['decision']) === 'REJECTED' ? 'rejected' : 'commented on' ?> this <?= e(Tl('report')) ?></h3></div>
+  <p style="margin:0 0 6px;font-size:13.5px"><?= e(defined('RCR_REASONS') ? (string)(RCR_REASONS[$ccRow['reason'] ?? ''] ?? '') : '') ?><?= trim((string)($ccRow['note'] ?? '')) !== '' ? ' — “' . e((string)$ccRow['note']) . '”' : '' ?></p>
+  <p class="muted" style="margin:0 0 8px;font-size:12.5px"><?= e((string)($ccRow['decided_by_name'] ?: 'The ' . Tl('client'))) ?><?= ($ccRow['decided_at'] ?? '') ? ', ' . e(fdate(substr((string)$ccRow['decided_at'], 0, 10))) : '' ?>. Sending it back starts Rev <?= (int)($doc['rev'] ?? 0) + 1 ?> for the inspector to correct; this issued copy stays on file, unchanged.</p>
+  <form method="post" action="/document-revise" onsubmit="return confirm('Send back to the inspector as Rev <?= (int)($doc['rev'] ?? 0) + 1 ?>? The issued original stays on file, unchanged.')">
+    <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
+    <button class="btn" type="submit">↩ Send back to the inspector (Rev <?= (int)($doc['rev'] ?? 0) + 1 ?>)</button>
   </form>
 </div>
 <?php endif; ?>

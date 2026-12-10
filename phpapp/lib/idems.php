@@ -69,6 +69,24 @@ const IDEMS_OPEN_STATES = ['DRAFT','SUBMITTED','VETTING','UNDER_REVIEW','REJECTE
 // inspector as a DRAFT, with a reason. APPROVED → DRAFT is the one new move;
 // an ISSUED report is corrected only by a new revision.
 const IDEMS_REOPEN_STATES = ['SUBMITTED','VETTING','UNDER_REVIEW','APPROVED'];
+// The shipped PO line-items table. V67 (owner, 10 Dec 2026: "balance qty shall be
+// automatically calculated from offered, passed, hold, rejected qty" — both ways, "a. Ok,
+// b. ok") adds "Previously passed Qty" (from the earlier reports of the same PO) and
+// "Balance in this offer Qty". Both balances are worked out (lib/idems_easy.php):
+//   Balance Qty              = PO Qty − Previously passed − Passed now
+//   Balance in this offer    = Offered − Passed − Rejected − Hold
+// The old list is kept so forms still carrying it EXACTLY are upgraded once; a
+// customised table is never touched.
+const IDEMS_PO_ITEMS_COLS_V66 = "PO Sr. No.|merge\nDescription as per PO\nSize\nUnit|unit\nPO Qty|number\nOffered Qty|number\nPassed Qty|number\nRejected Qty|number\nHold Qty|number\nBalance Qty|number\nHeat No.\nProduct Sr. No.";
+const IDEMS_PO_ITEMS_COLS = "PO Sr. No.|merge\nDescription as per PO\nSize\nUnit|unit\nPO Qty|number\nPreviously passed Qty|number\nOffered Qty|number\nPassed Qty|number\nRejected Qty|number\nHold Qty|number\nBalance Qty|number\nBalance in this offer Qty|number\nHeat No.\nProduct Sr. No.";
+// V67 (owner, 10 Dec 2026): "Let the column range and calibrated by column, but not required,
+// it's optional under Measuring instrument." The shipped layouts are kept for the one-time upgrade.
+const IDEMS_INSTR_COLS_V66   = "Instrument|select|equip:instruments\nSr. No. / Identification number\nCalibrated on|date\nCalibrated due date|date\nNABL Traceable|select|Yes; No";
+const IDEMS_INSTR_COLS_B_V66 = "Instrument|select|equip:instruments\nSr. No. / Identification number\nCalibrated on|date\nCalibrated due date|date\nNABL Traceable|select|Yes,No";
+const IDEMS_INSTR_COLS   = "Instrument|select|equip:instruments\nSr. No. / Identification number\nRange\nCalibrated on|date\nCalibrated due date|date\nCalibrated by\nNABL Traceable|select|Yes; No";
+const IDEMS_INSTR_COLS_B = "Instrument|select|equip:instruments\nSr. No. / Identification number\nRange\nCalibrated on|date\nCalibrated due date|date\nCalibrated by\nNABL Traceable|select|Yes,No";
+const IDEMS_ATTENDEES_LABEL = 'Attendees (manufacturer / client representatives present)';
+const IDEMS_PO_ITEMS_HELP = 'One row per PO line item. Type only Offered / Passed / Rejected / Hold — Previously passed comes from the earlier reports of this PO, and both balances are worked out: Balance Qty = PO Qty − Previously passed − Passed; Balance in this offer = Offered − Passed − Rejected − Hold.';
 const IDEMS_RESULTS = ['ACCEPTED'=>'Accepted','ACCEPTED_COND'=>'Accepted with observations','REJECTED'=>'Rejected','HOLD'=>'Hold','NA'=>'Not applicable'];
 const IDEMS_RELEASE = ['RELEASED'=>'Released','RELEASED_COND'=>'Released with observations','NOT_RELEASED'=>'Not released','PENDING'=>'Pending'];
 
@@ -576,6 +594,37 @@ function idems_migrate() {
             if ($has) { idems_fold_secondary_boxes(0); if (function_exists('setting_set')) setting_set('idems_boxes_folded_v66', '1'); }
         } catch (Throwable $e) {}
     }
+    // ONE-TIME (V67, 10 Dec 2026): the shipped PO items table gains "Previously passed Qty"
+    // and "Balance in this offer Qty". Only a table still EXACTLY as shipped is upgraded —
+    // the column keys come from the labels, so every value already saved stays put.
+    if (function_exists('setting_get') && !setting_get('idems_po_items_v67', '')) {
+        try {
+            $pdo->prepare("UPDATE report_fields SET table_cols=? WHERE ftype='table' AND table_cols=?")->execute([IDEMS_PO_ITEMS_COLS, IDEMS_PO_ITEMS_COLS_V66]);
+            if (function_exists('setting_set')) setting_set('idems_po_items_v67', '1');
+        } catch (Throwable $e) {}
+    }
+    // ONE-TIME (V67): the instruments table gains the optional "Range" and "Calibrated by"
+    // columns, and the inspection form an optional "Attendees" box (folded until used).
+    // Only a table still exactly as shipped is upgraded; every saved value stays put.
+    if (function_exists('setting_get') && !setting_get('idems_instr_v67', '')) {
+        try {
+            $st = $pdo->prepare("UPDATE report_fields SET table_cols=? WHERE ftype='table' AND table_cols=?");
+            $st->execute([IDEMS_INSTR_COLS, IDEMS_INSTR_COLS_V66]);
+            $st->execute([IDEMS_INSTR_COLS_B, IDEMS_INSTR_COLS_B_V66]);
+            foreach (ops_all("SELECT report_type_id, section_id, sort_order FROM report_fields WHERE fkey='general_remarks' AND ftype='textarea' AND label='General remarks'") as $gr) {
+                $t = (int)$gr['report_type_id'];
+                if (!(int)ops_val("SELECT COUNT(*) FROM report_fields WHERE report_type_id=? AND fkey='scope_activities'", [$t])) continue;
+                if ((int)ops_val("SELECT COUNT(*) FROM report_fields WHERE report_type_id=? AND fkey='attendees'", [$t])) continue;
+                $pdo->prepare("INSERT INTO report_fields (report_type_id,section_id,fkey,label,ftype,options,table_cols,sort_order,col_span,hidden) VALUES (?,?,?,?,?,'','',?,2,1)")
+                    ->execute([$t, (int)$gr['section_id'], 'attendees', IDEMS_ATTENDEES_LABEL, 'textarea', (int)$gr['sort_order'] + 1]);
+            }
+            if (function_exists('setting_set')) setting_set('idems_instr_v67', '1');
+        } catch (Throwable $e) {}
+    }
+    // V67 (owner, 10 Dec 2026, item 7) — who an issued report was sent to, and
+    // which supporting documents went with it. Printed as "Distribution" on the
+    // report. Not part of the content seal (it records the sending, not the report).
+    ensure_column('report_docs', 'distribution', "TEXT");
     // ONE-TIME rescue: an "IR" inspection report whose form was auto-imported from
     // a Word file ended up with garbled labels ("Client s p o no date", "Item as
     // percontract order table"…). Replace that garbled form with the clean layout,
@@ -1068,7 +1117,7 @@ function idems_install_inspection_sections($typeId) {
     // 3) PO line items & quantities (unit chosen once per line).
     $s = $addSection('PO items & quantities', 'One row per PO line item — quantities and the unit chosen once per line.');
     $addField($s, 'po_items', 'PO line items', 'table', '',
-        "PO Sr. No.|merge\nDescription as per PO\nSize\nUnit|unit\nPO Qty|number\nOffered Qty|number\nPassed Qty|number\nRejected Qty|number\nHold Qty|number\nBalance Qty|number\nHeat No.\nProduct Sr. No.", 2);
+        IDEMS_PO_ITEMS_COLS, 2);
 
     // 4) ITP / Inspection scope.
     $s = $addSection('ITP / Inspection scope', 'Each activity in the ITP — clause, quantum of check, inspection type, observation and disposition.');
@@ -1078,7 +1127,7 @@ function idems_install_inspection_sections($typeId) {
     // 5) Instruments & calibration — linked to the equipment register.
     $s = $addSection('Instruments & calibration', 'Pick an instrument from the equipment register — serial and calibration dates fill in automatically.');
     $addField($s, 'instruments', 'Instruments used', 'table', '',
-        "Instrument|select|equip:instruments\nSr. No. / Identification number\nCalibrated on|date\nCalibrated due date|date\nNABL Traceable|select|Yes; No", 2);
+        IDEMS_INSTR_COLS, 2);
 
     // 6) Order & hold-point status.
     $s = $addSection('Order & hold-point status', 'Status of the order and of any hold / deviation points from the previous visit.');
@@ -1091,6 +1140,9 @@ function idems_install_inspection_sections($typeId) {
     $addField($s, 'observations', 'Details of inspection carried out / observations', 'textarea', '', '', 2);
     $addField($s, 'conclusion', 'Conclusion', 'textarea', '', '', 2);
     $addField($s, 'general_remarks', 'General remarks', 'textarea', '', '', 2);
+    // V67 (owner, 10 Dec 2026) — optional, folded under "+ More boxes" until used.
+    $addField($s, 'attendees', IDEMS_ATTENDEES_LABEL, 'textarea', '', '', 2);
+    db()->prepare("UPDATE report_fields SET hidden=1 WHERE report_type_id=? AND fkey='attendees'")->execute([$typeId]);
 
     // 8) Photographs.
     $s = $addSection('Photographs', 'Take or upload photos — each auto-compressed and captioned; or mark photography denied.');
@@ -1229,13 +1281,16 @@ function idems_install_fire_extinguisher_sections($typeId) {
     // 6) Instruments & calibration — linked to the equipment register.
     $s = $addSection('Instruments & calibration', 'Pick an instrument from the equipment register (weighing scale, pressure gauge …) — serial and calibration dates fill in automatically.');
     $addField($s, 'instruments', 'Instruments used', 'table', '',
-        "Instrument|select|equip:instruments\nSr. No. / Identification number\nCalibrated on|date\nCalibrated due date|date\nNABL Traceable|select|Yes,No", 2);
+        IDEMS_INSTR_COLS_B, 2);
 
     // 7) Observations & conclusion.
     $s = $addSection('Observations & conclusion');
     $addField($s, 'observations', 'Details of inspection carried out / observations', 'textarea', '', '', 2);
     $addField($s, 'conclusion', 'Conclusion', 'textarea', '', '', 2);
     $addField($s, 'general_remarks', 'General remarks', 'textarea', '', '', 2);
+    // V67 (owner, 10 Dec 2026) — optional, folded under "+ More boxes" until used.
+    $addField($s, 'attendees', IDEMS_ATTENDEES_LABEL, 'textarea', '', '', 2);
+    db()->prepare("UPDATE report_fields SET hidden=1 WHERE report_type_id=? AND fkey='attendees'")->execute([$typeId]);
 
     // 8) Photographs.
     $s = $addSection('Photographs', 'Take or upload photos of each extinguisher, its gauge, nameplate and location — auto-compressed and captioned.');
@@ -1292,7 +1347,7 @@ function idems_install_release_note_sections($typeId) {
     // Items offered — the same PO item table carried from the report.
     $s = $addSection('Items offered / released', 'The PO line items released — carried from the inspection report.');
     $addField($s, 'po_items', 'PO line items', 'table', '',
-        "PO Sr. No.|merge\nDescription as per PO\nSize\nUnit|unit\nPO Qty|number\nOffered Qty|number\nPassed Qty|number\nRejected Qty|number\nHold Qty|number\nBalance Qty|number\nHeat No.\nProduct Sr. No.", 2);
+        IDEMS_PO_ITEMS_COLS, 2);
 
     // Activities carried out — the ITP scope carried from the report.
     $s = $addSection('Activities carried out', 'The ITP / inspection scope activities carried out — carried from the inspection report.');
@@ -1338,6 +1393,7 @@ function idems_build_release_note() {
     }
     $has = (int)ops_val("SELECT COUNT(*) FROM report_sections WHERE report_type_id=?", [$typeId]);
     if (!$has) idems_install_release_note_sections($typeId);
+    if (function_exists('idems_easy_rn_fields')) idems_easy_rn_fields($typeId);   // V67 — "Release" (completely / partially) + "QAP completeness"
     return $typeId;
 }
 
@@ -2664,7 +2720,8 @@ function idems_expediting_projects($docs, $today = null) {
 function idems_released_line_items($rows) {
     if (!is_array($rows) || !$rows) return $rows;
     $first = (array)($rows[0] ?? []); $passKey = null;
-    foreach ($first as $k => $_) { $lk = strtolower((string)$k); if (strpos($lk,'passed')!==false || strpos($lk,'cleared')!==false || strpos($lk,'released')!==false || strpos($lk,'accepted')!==false) { $passKey = $k; break; } }
+    foreach ($first as $k => $_) { $lk = strtolower((string)$k); if (strpos($lk,'prev')!==false) continue;   // V67: "Previously passed" is not this release
+        if (strpos($lk,'passed')!==false || strpos($lk,'cleared')!==false || strpos($lk,'released')!==false || strpos($lk,'accepted')!==false) { $passKey = $k; break; } }
     if ($passKey === null) return $rows;
     $out = array_values(array_filter($rows, function($r) use ($passKey) {
         $rr = (array)$r; $v = preg_replace('/[^0-9.\-]/', '', (string)($rr[$passKey] ?? ''));
@@ -3290,6 +3347,9 @@ function idems_qa_run($doc, $fields = null, $data = null, $srcDocs = null) {
         try { $c = idems_completeness_check($doc);
             foreach (($c['checks'] ?? []) as $chk) if (($chk['status'] ?? '') === 'FAIL') {
                 $add('high', 'completeness', ($chk['label'] ?? 'A required detail') . ' is missing or incomplete', $chk['label'] ?? '', (string)($chk['detail'] ?? ''), $chk['label'] ?? '', 'Complete this before the report is issued.');
+                if (!empty($chk['fix'])) $issues[count($issues) - 1]['fix'] = $chk['fix'];
+            } elseif (($chk['status'] ?? '') === 'WARN') {
+                $add('medium', 'completeness', ($chk['label'] ?? 'A detail') . ' — please check', $chk['label'] ?? '', (string)($chk['detail'] ?? ''), $chk['label'] ?? '', 'This does not stop the report; read it and decide.');
                 if (!empty($chk['fix'])) $issues[count($issues) - 1]['fix'] = $chk['fix'];
             }
         } catch (Throwable $e) {}
@@ -4711,7 +4771,7 @@ function idems_rn_blockers($doc) {
     if (empty($doc['rn_to_issue'])) $b[] = 'It is not marked for a Release Note — the inspector must tick “Release Note to be issued”.';
     $jobId = (int)($doc['job_id'] ?? 0);
     if ($jobId && function_exists('hwp_open_count')) {
-        $h = (int)hwp_open_count($jobId);
+        $h = function_exists('idems_easy_points') ? count(array_filter(idems_easy_points($doc), fn($p) => ($p['status'] ?? '') === 'OPEN')) : (int)hwp_open_count($jobId);   // V67 — the whole work order
         if ($h > 0) $b[] = $h . ' hold / witness point' . ($h === 1 ? '' : 's') . ' still open — close them first.';
     }
     $docId = (int)($doc['id'] ?? 0);
@@ -4721,6 +4781,10 @@ function idems_rn_blockers($doc) {
             $jobId ? [$docId, $jobId] : [$docId]);
     } catch (Throwable $e) { $ncrOpen = 0; }
     if ($ncrOpen > 0) $b[] = $ncrOpen . ' deviation / nonconformity' . ($ncrOpen === 1 ? '' : 's') . ' still open — close them first.';
+    // V67 (owner, 8 Dec 2026: "QAP stages pending … report can be issued but release note
+    // cannot") — activities still pending / on hold on the report stop the Release Note.
+    $pend = function_exists('idems_easy_rn_pending') ? idems_easy_rn_pending($doc) : 0;
+    if ($pend > 0) $b[] = $pend . ' QAP activit' . ($pend === 1 ? 'y is' : 'ies are') . ' still pending / on hold — complete them (a next-stage report can do it) first.';
     $cd = strtoupper(trim((string)($doc['client_decision'] ?? '')));
     if ($cd === 'REJECTED') $b[] = 'The client rejected this report — it cannot be released.';
     elseif ($cd !== 'ACCEPTED' && function_exists('setting_get') && (string)setting_get('rn_require_client_acceptance', '') === '1')
@@ -4742,7 +4806,7 @@ function idems_rn_blocker_links($doc) {
                   'confirm' => 'Create a new revision of this report? The original stays on file, unchanged.'];
     elseif (empty($doc['rn_to_issue']) && $docId)
         $out[] = ['label' => 'Ask a Coordinator of the executing or issuing office to reissue it as a new revision (then tick “Release Note to be issued”)', 'href' => '/document?id=' . $docId];
-    if ($jobId && function_exists('hwp_open_count') && (int)hwp_open_count($jobId) > 0)
+    if ($jobId && function_exists('hwp_open_count') && (function_exists('idems_easy_points') ? count(array_filter(idems_easy_points($doc), fn($p) => ($p['status'] ?? '') === 'OPEN')) : (int)hwp_open_count($jobId)) > 0)
         $out[] = ['label' => 'Clear the open hold / witness points (on the job)', 'href' => '/job?id=' . $jobId . '#holdpoints'];
     $ncrOpen = 0;
     try {
@@ -4986,7 +5050,8 @@ function idems_completeness_check($doc) {
     $ncrs = $docId ? ops_all("SELECT id, disposition, status FROM nonconformities WHERE report_doc_id=?", [$docId]) : [];
     if (!$ncrs) $add('ncr','NCR disposition','NA','No NCR raised on this report');
     else { $noDisp=0; foreach ($ncrs as $n) if (trim((string)($n['disposition'] ?? ''))==='') $noDisp++; [$s,$d]=$yn($noDisp===0,count($ncrs).' NCR(s) dispositioned',"$noDisp NCR(s) without disposition"); $add('ncr','NCR disposition',$s,$d); }
-    $hwAll = (!empty($doc['job_id']) && function_exists('hwp_for_job')) ? hwp_for_job((int)$doc['job_id']) : [];
+    // V67 — the hold / witness points of the whole work order (another inspector's included).
+    $hwAll = function_exists('idems_easy_points') ? idems_easy_points($doc) : ((!empty($doc['job_id']) && function_exists('hwp_for_job')) ? hwp_for_job((int)$doc['job_id']) : []);
     if (!$hwAll) $add('holdwitness','Hold / Witness status','NA','No hold / witness points');
     else { $open=0; foreach ($hwAll as $p) if (($p['status'] ?? '')==='OPEN') $open++; [$s,$d]=$yn($open===0,'All cleared/waived',"$open point(s) still open"); $add('holdwitness','Hold / Witness status',$s,$d); }
 
@@ -5026,12 +5091,19 @@ function idems_completeness_check($doc) {
         elseif (in_array($k, ['ncr', 'holdwitness'], true) && !empty($doc['job_id'])) $c['fix'] = ['/job?id=' . (int)$doc['job_id'], 'Open the ' . (function_exists('Tl') ? Tl('job') : 'job')];
     }
     unset($c);
-    // Summary — the gate opens when no applicable check has failed.
+    // V67 (owner, 10 Dec 2026) — pending / hold / deviation / photos only WARN (the
+    // Release Note waits, not the report); the three hard stops are added: quantities
+    // that do not add up, an empty item table, and (above) an instrument out of
+    // calibration. lib/idems_easy.php.
+    if (function_exists('idems_easy_adjust_checks')) $checks = idems_easy_adjust_checks($checks, $doc, $fields, $data);
+    // Summary — the gate opens when no applicable check has FAILED. A WARN is shown
+    // (amber) but never stops the report.
     $applicable = array_values(array_filter($checks, fn($c) => $c['status'] !== 'NA'));
     $passed = count(array_filter($applicable, fn($c) => $c['status'] === 'PASS'));
     $failed = count(array_filter($applicable, fn($c) => $c['status'] === 'FAIL'));
+    $warned = count(array_filter($applicable, fn($c) => $c['status'] === 'WARN'));
     return ['checks'=>$checks, 'passed'=>$passed, 'applicable'=>count($applicable), 'total'=>count($checks),
-            'na'=>count($checks)-count($applicable), 'failed'=>$failed, 'ok'=>($failed===0)];
+            'na'=>count($checks)-count($applicable), 'failed'=>$failed, 'warned'=>$warned, 'ok'=>($failed===0)];
 }
 
 // ---------------------------------------------------------------------------
@@ -5409,13 +5481,18 @@ function ops_idems_documents($route, $method) {
                 // the items are settled — another cannot be prepared for the same
                 // P.O. (a different P.O. is fine, which is how several P.O.s for one
                 // vendor on the same day are handled). A super-admin may override.
+                // V67 (owner, 8 Dec 2026: "Relax the rule for PO LOCK") — no longer a refusal: the
+                // person is ASKED — continue it as the next stage (recommended), start a new report
+                // anyway (recorded in the History), or open the existing one.
                 $poLock = idems_po_locked($fields);
-                if ($poLock && !is_master()) {
-                    flash('An inspection report for this P.O. is already ' . strtolower(IDEMS_STATUS[$poLock['status']] ?? $poLock['status'])
-                        . ' (' . $poLock['irn'] . '). The items on this P.O. are settled, so another ' . Tl('report')
-                        . ' of the same type cannot be prepared for it. Use a different P.O., open the existing '
-                        . Tl('report') . ', or reissue it as a revision.', 'error');
-                    redirect('/document?id=' . (int)$poLock['id']);
+                $poNew = $poLock && !empty($_POST['_po_new']);
+                if ($poLock && !is_master() && !$poNew) {
+                    $lockDoc = ops_one("SELECT d.*, i.name inspector_name FROM report_docs d LEFT JOIN inspectors i ON i.id=d.inspector_id WHERE d.id=?", [(int)$poLock['id']]) ?: $poLock;
+                    $act = function_exists('idems_next_stage_actor') ? idems_next_stage_actor($lockDoc) : ['as' => ''];
+                    view('ops/idems/po_lock_choice', ['lock' => $lockDoc, 'po' => $fields['po_ref'], 'posted' => $_POST, 'act' => $act,
+                        'jobId' => (int)($fields['job_id'] ?? 0), 'inspectorId' => (int)($fields['inspector_id'] ?? 0),
+                        'inspectors' => ($act['as'] ?? '') === 'OFFICE' && function_exists('idems_next_stage_inspectors') ? idems_next_stage_inspectors($lockDoc) : []]);
+                    return true;
                 }
                 // generate the IRN from the resolved fields
                 [$irn, $serial] = idems_generate_irn($fields + ['inspection_date'=>$fields['inspection_date']]);
@@ -5428,6 +5505,8 @@ function ops_idems_documents($route, $method) {
                 idems_log('report_doc', $id, 'CREATE', ['irn'=>$irn]);
                 job_report_added_after_noreport_close($id);   // 27 Nov 2026 — late report after a no-report close
                 idems_log('report_doc', $id, 'IRN_GEN', ['irn'=>$irn, 'new'=>$irn]);
+                if (!empty($poNew)) idems_log('report_doc', $id, 'PO_NEW_ANYWAY', ['irn'=>$irn, 'field'=>'P.O.',
+                    'new'=>'Started as a new ' . Tl('report') . ' although ' . $poLock['irn'] . ' is already ' . strtolower(IDEMS_STATUS[$poLock['status']] ?? $poLock['status']) . ' for P.O. ' . $fields['po_ref'] . ' — by ' . user_name(current_user())]);
                 // Field #27 (stage b) — "continue from" a prior inspection: seed this new
                 // report's body from it and carry its QAPs forward. Guarded to a genuine
                 // prior inspection for this job (same client + vendor + contract, issued).
@@ -5497,6 +5576,24 @@ function ops_idems_documents($route, $method) {
                     $ex = ops_one("SELECT id, irn FROM report_docs WHERE job_id=? AND deleted=0 AND UPPER(COALESCE(type_code,'')) NOT IN ('RN','IRN') ORDER BY id DESC LIMIT 1", [$gJob]);
                     if ($ex) $pre['one_report_existing'] = $ex;
                 }
+            }
+            // V67 (owner, 8 Dec 2026 — the X / Y inspectors): a work order that already has an
+            // approved / issued report offers "Continue from IR-x" first, so the next inspector
+            // starts from everything already done instead of a blank report.
+            $gCallId = $gCall ?: ($gJob ? (int)ops_val("SELECT COALESCE(call_id,0) FROM jobs WHERE id=?", [$gJob]) : 0);
+            if ($gCallId && empty($_GET['continue_from']) && empty($_GET['blank']) && function_exists('idems_easy_stage_source')) {
+                $ss = idems_easy_stage_source($gCallId);
+                if ($ss) {
+                    $sa = function_exists('idems_next_stage_actor') ? idems_next_stage_actor($ss) : ['as' => ''];
+                    $already = $gJob > 0
+                        ? ops_one("SELECT id, irn FROM report_docs WHERE prev_stage_doc_id=? AND deleted=0 AND job_id=? ORDER BY id DESC LIMIT 1", [(int)$ss['id'], $gJob])
+                        : ops_one("SELECT id, irn FROM report_docs WHERE prev_stage_doc_id=? AND deleted=0 AND COALESCE(job_id,0)=0 ORDER BY id DESC LIMIT 1", [(int)$ss['id']]);
+                    $pre['stage_src'] = ['id' => (int)$ss['id'], 'irn' => $ss['irn'], 'status' => $ss['status'], 'inspector_name' => (string)($ss['inspector_name'] ?? '')];
+                    $pre['stage_act'] = $sa; $pre['stage_job'] = $gJob; $pre['stage_done'] = $already ?: null;
+                    $pre['stage_inspectors'] = ($sa['as'] ?? '') === 'OFFICE' && function_exists('idems_next_stage_inspectors') ? idems_next_stage_inspectors($ss) : [];
+                }
+                $sip = function_exists('idems_easy_stage_in_progress') ? idems_easy_stage_in_progress($gCallId, $gJob) : null;
+                if ($sip && (!$ss || (int)$sip['id'] > (int)$ss['id'])) $pre['stage_wip'] = $sip;
             }
             // Field #27 (stage b) — arriving via "Continue from" a prior inspection:
             // preselect its report type and carry the source id, so on create the new
@@ -5777,6 +5874,7 @@ function ops_idems_documents($route, $method) {
         $pdo->prepare("UPDATE report_docs SET finalized=1, status='ISSUED', finalized_at=?, finalized_by=?, issue_date=?, updated_at=? WHERE id=?")
             ->execute([date('c'), user_name(current_user()), $issue, date('c'), $doc['id']]);
         idems_snapshot_signatures($doc);   // freeze inspector + approver signatures onto the report
+        if (function_exists('idems_easy_freeze_facts')) idems_easy_freeze_facts((int)$doc['id']);   // V67 — open points / attachments as at issue
         if (function_exists('pochain_snapshot_doc')) pochain_snapshot_doc($doc);   // freeze the order chain ("PO references") as issued
         idems_seal_content($doc['id']);    // freeze a content hash so /verify can prove it is unaltered
         idems_freeze_presentation($doc['id']); // §33 freeze the form schema + company template used, so later edits never change this issued report
@@ -5822,10 +5920,30 @@ function ops_idems_documents($route, $method) {
             idems_log('report_doc', $doc['id'], 'SAME_PERSON_ISSUE', ['irn'=>$doc['irn'], 'field'=>'segregation', 'reason'=>'Approved and issued by the same person (the approver ≠ issuer rule is switched off).']);
         // P2 — tell the client it is ready. A report they can see on the portal
         // but are never told about might as well not be there. Never blocks issue.
-        $notified = 0;
-        try { $notified = idems_notify_client_issued(ops_one("SELECT * FROM report_docs WHERE id=?", [$doc['id']])); } catch (Throwable $e) {}
-        $issuedMsg = 'Report ' . $doc['irn'] . ' finalized & issued. It is now locked (immutable).'
-            . ($notified ? ' The ' . Tl('client') . ' has been notified (' . $notified . ' recipient' . ($notified === 1 ? '' : 's') . ').' : '');
+        $notified = 0; $sendMsg = '';
+        if (!empty($_POST['send']) && function_exists('idems_easy_send_to_client')) {
+            // V67 item 7 — "📤 Issue & send to client": the issuer chose who gets it
+            // and which supporting documents go with it.
+            $to = array_values(array_unique(array_merge(
+                array_values(array_filter(array_map(fn($e) => strtolower(trim((string)$e)), (array)($_POST['send_to'] ?? [])), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL))),
+                idems_easy_emails($_POST['send_extra'] ?? ''))));
+            $fids = array_map('intval', (array)($_POST['send_files'] ?? []));
+            if ($to) {
+                try { $notified = idems_easy_send_to_client($doc, $to, $fids, substr(trim((string)($_POST['send_note'] ?? '')), 0, 2000)); } catch (Throwable $e) {}
+                $sendMsg = $notified
+                    ? ' Sent to the ' . Tl('client') . ' (' . implode(', ', $to) . ') with ' . (count($fids) + 1) . ' attachment' . (count($fids) ? 's' : '') . '.'
+                    : ' It could not be e-mailed just now — the ' . Tl('client') . ' can still open it on the portal; see Settings → E-mail if this keeps happening.';
+            } else {
+                idems_easy_record_distribution((int)$doc['id'], [], [], 'none');
+                $sendMsg = ' Nobody was ticked to receive it, so no e-mail was sent.';
+            }
+        } else {
+            try { $notified = idems_notify_client_issued(ops_one("SELECT * FROM report_docs WHERE id=?", [$doc['id']])); } catch (Throwable $e) {}
+            if ($notified && function_exists('idems_easy_record_distribution'))
+                idems_easy_record_distribution((int)$doc['id'], idems_client_notify_emails((int)($doc['client_id'] ?? 0)), [], 'portal notice');
+            $sendMsg = $notified ? ' The ' . Tl('client') . ' has been notified (' . $notified . ' recipient' . ($notified === 1 ? '' : 's') . ').' : '';
+        }
+        $issuedMsg = 'Report ' . $doc['irn'] . ' finalized & issued. It is now locked (immutable).' . $sendMsg;
         // The next step after issuing is closing the job and recording the day's
         // expenses. Send the assigned inspector to their job list — where "Upload &
         // close" now opens the close screen — instead of leaving them on the locked
@@ -5926,6 +6044,14 @@ function ops_idems_documents($route, $method) {
         }
         $actor = idems_reopen_actor($doc);
         ops_require($actor !== '', 'Only a Coordinator or above of the executing office (or the person acting for them) can send this ' . Tl('report') . ' back to the inspector.');
+        // V67 item 8 (owner, 10 Dec 2026) — while the report is with the reviewer /
+        // approver, only they send it back (from "Your decision"). The coordinator
+        // sends back once it is approved, or (issued) by a new revision when the
+        // client comments. Master keeps the standing exception.
+        if (!is_master() && function_exists('idems_easy_with_reviewer') && ($wr = idems_easy_with_reviewer($doc))) {
+            flash('This ' . Tl('report') . ' is with ' . $wr['who'] . ' (' . $wr['word'] . ') — only they can send it back now. You can send it back once it is approved, or after the ' . Tl('client') . ' comments on the issued report.', 'warning');
+            redirect('/document?id=' . $doc['id']);
+        }
         $reason = trim((string)($_POST['reason'] ?? ''));
         if ($reason === '') { flash('Please give the reason for sending this ' . Tl('report') . ' back to the inspector.', 'error'); redirect('/document?id=' . $doc['id']); }
         $reason = substr($reason, 0, 1000);
@@ -6342,7 +6468,7 @@ function ops_idems_builder($route, $method) {
             // repeatable instrument table. The first column is master-linked to the
             // equipment register (equip:instruments) — picking an instrument auto-
             // fills its serial, calibration dates and traceability from the register.
-            $cols = "Instrument|select|equip:instruments\nSr. No. / Identification number\nCalibrated on|date\nCalibrated due date|date\nNABL Traceable|select|Yes; No";
+            $cols = IDEMS_INSTR_COLS;
             if (!(int)ops_val("SELECT COUNT(*) FROM report_fields WHERE report_type_id=? AND fkey=?", [$typeId, 'instruments'])) {
                 $pdo->prepare("INSERT INTO report_fields (report_type_id,section_id,fkey,label,ftype,table_cols,help,sort_order,col_span)
                                VALUES (?,?,?,?,?,?,?,?,2)")
@@ -6376,12 +6502,12 @@ function ops_idems_builder($route, $method) {
             // Full PO line item: Sr.No / Description / Size / Unit (picked once per
             // line) / PO / Offered / Passed / Rejected / Hold / Balance qty, plus
             // heat & serial for traceability.
-            $cols = "PO Sr. No.|merge\nDescription as per PO\nSize\nUnit|unit\nPO Qty|number\nOffered Qty|number\nPassed Qty|number\nRejected Qty|number\nHold Qty|number\nBalance Qty|number\nHeat No.\nProduct Sr. No.";
+            $cols = IDEMS_PO_ITEMS_COLS;
             if (!(int)ops_val("SELECT COUNT(*) FROM report_fields WHERE report_type_id=? AND fkey=?", [$typeId, 'po_items'])) {
                 $pdo->prepare("INSERT INTO report_fields (report_type_id,section_id,fkey,label,ftype,table_cols,help,sort_order,col_span)
                                VALUES (?,?,?,?,?,?,?,?,2)")
                     ->execute([$typeId, $secId, 'po_items', 'PO items inspected', 'table', $cols,
-                        'One row per PO line item. Pick the Unit once against the line (nos, mtr, kg…). Balance Qty = ordered − passed to date. Heat & serial give traceability.', $base]);
+                        IDEMS_PO_ITEMS_HELP, $base]);
             }
             flash('Added the “PO items & inspection” section — a ready multi-row table: PO Sr.No, description, size, unit, and ordered / offered / passed / rejected / hold / balance quantities, with heat &amp; serial no. Tip: change “Description as per PO” to a dropdown of the order’s items with call:po_items.');
             redirect('/report-builder?type=' . $typeId);
@@ -6600,6 +6726,26 @@ function ops_idems_fill($route, $method) {
             $data[$k.'__photo_denied'] = !empty($_POST['pdenied'][$k]) ? '1' : '';
             $data[$k.'__photo_denied_note'] = substr(trim((string)($_POST['pdenied_note'][$k] ?? '')), 0, 300);
         }
+        // V67 — the result suggested by "✨ Prepare report" (kept, or changed, by the inspector).
+        $easyRes = strtoupper(trim((string)($_POST['_easy_result'] ?? '')));
+        if ($easyRes !== '' && array_key_exists($easyRes, IDEMS_RESULTS) && $easyRes !== (string)($doc['result'] ?? '')) {
+            $pdo->prepare("UPDATE report_docs SET result=? WHERE id=?")->execute([$easyRes, $doc['id']]);
+            idems_log('report_doc', $doc['id'], 'EDIT', ['irn'=>$doc['irn'], 'field'=>'result', 'old'=>(string)($doc['result'] ?? ''), 'new'=>$easyRes]);
+        }
+        // V67 — Previously passed / Balance Qty / Balance in this offer are worked out, never typed.
+        if (function_exists('idems_easy_fill_quantities')) $data = idems_easy_fill_quantities($doc, $fields, $data);
+        // V67 item 11 — Release Note: the tick "Carry forward all activities from all past
+        // reports (as per QAP)". Ticking it fetches them (and the completeness line); unticking
+        // keeps what is in the table — nothing is deleted.
+        $rnCarryMsg = '';
+        if (in_array(strtoupper((string)($doc['type_code'] ?? '')), ['RN', 'IRN'], true) && array_key_exists('_rn_carry_all', $_POST) && function_exists('idems_easy_rn_carry_all')) {
+            $want = (string)$_POST['_rn_carry_all'] === '1';
+            if ($want && ($data['rn_carry_all'] ?? '') !== '1') {
+                [$data, $res] = idems_easy_rn_carry_all($doc, $data);
+                $rnCarryMsg = $res['rows'] ? ' Activities carried forward from all past reports: ' . $res['text'] . '.' : ' No earlier report on this order has activities to carry forward.';
+                if ($res['rows']) idems_log('report_doc', $doc['id'], 'RN_CARRY_ALL', ['irn' => $doc['irn'], 'new' => $res['text']]);
+            } elseif (!$want) $data['rn_carry_all'] = '';
+        }
         $pdo->prepare("UPDATE report_docs SET data=?, updated_at=? WHERE id=?")->execute([json_encode($data), date('c'), $doc['id']]);
         idems_log('report_doc', $doc['id'], 'EDIT', ['irn'=>$doc['irn'], 'field'=>'body']);
         // B4 / Q6 — a contracting-office edit of the body names the fields it changed.
@@ -6611,7 +6757,7 @@ function ops_idems_fill($route, $method) {
         }
         if (!empty($_FILES) || !empty($_POST['sig'])) $changed[] = 'Photos / files';
         idems_log_contracting_edit($doc, array_values(array_unique($changed)), 'body');
-        flash('Report body saved.');
+        flash('Report body saved.' . $rnCarryMsg);
         //  RPT-09 (owner, 9 Dec 2026): "Submit for approval" on the fill screen saves what
         //  is on the screen FIRST — the Reviewed by / Approved by picks included — and then
         //  submits. It was a separate form, so picks made but not saved were dropped and the
@@ -6631,6 +6777,7 @@ function ops_idems_fill($route, $method) {
         WHERE d.id=?", [$doc['id']]) ?: $doc;
     $auto = idems_autofill($ctxDoc, $fields, $data);
     foreach ($auto as $k => $v) $data[$k] = $v;
+    if (function_exists('idems_easy_fill_quantities')) $data = idems_easy_fill_quantities($doc, $fields, $data);   // V67 — shown before the first save
     // learned suggestions per text field (Phase 13) — offered, never applied automatically
     $sugg = [];
     if (function_exists('learn_suggestions')) {
@@ -7217,6 +7364,28 @@ function ops_job_qap_upload($method) {
             'data:' . $mime . ';base64,' . base64_encode($bytes), $note,
             function_exists('user_name') ? user_name(current_user()) : '', date('c')]);
         $n++;
+    }
+    // V67 (owner, 8 Dec 2026) — uploaded from the REPORT screen: attach it to the job AND fill
+    // the report's scope (and items) from it in the same step, then go back to the report.
+    $repId = (int)($_POST['report_id'] ?? 0);
+    $rep = $repId ? ops_one("SELECT * FROM report_docs WHERE id=? AND deleted=0", [$repId]) : null;
+    if ($rep && (int)$rep['job_id'] === $jobId && function_exists('idems_can_edit_doc') && idems_can_edit_doc($rep)) {
+        if (!$n) { flash('Nothing uploaded.' . ($skipped ? ' Skipped: ' . implode(', ', $skipped) : ''), 'error'); redirect('/document-fill?id=' . $repId); }
+        $qid = (int)db()->lastInsertId();
+        $sf = function_exists('idems_scope_target_field') ? idems_scope_target_field((int)$rep['report_type_id']) : null;
+        $rd = json_decode((string)($rep['data'] ?: '[]'), true);
+        $hasRows = $sf && is_array($rd) && !empty($rd[$sf['fkey']]) && is_array($rd[$sf['fkey']]);
+        if ($hasRows) {
+            flash('QAP attached. Your activity table already has rows, so nothing was replaced — press “♻️ Overwrite scope from revised QAP” beside it to read it in.', 'warning');
+        } else {
+            $sc = idems_scope_from_qap($rep, $qid, false);
+            $rep2 = ops_one("SELECT * FROM report_docs WHERE id=?", [$repId]) ?: $rep;
+            $it = function_exists('idems_items_from_qap') ? idems_items_from_qap($rep2, $qid) : ['n' => 0];
+            if (!empty($sc['err'])) flash('QAP attached, but its activities could not be read: ' . $sc['err'], 'warning');
+            else flash('QAP attached and read' . ($sc['source'] === 'sheet' ? ' from its Excel / CSV columns (no AI needed)' : ($sc['source'] === 'ai' ? ' with AI' : '')) . ': ' . (int)$sc['n'] . ' activit' . ((int)$sc['n'] === 1 ? 'y' : 'ies')
+                . ((int)($it['n'] ?? 0) ? ' and ' . (int)$it['n'] . ' item line(s)' : '') . ' added. Now mark each Done / Pending / Hold and write the observation.');
+        }
+        redirect('/document-fill?id=' . $repId);
     }
     flash($n ? ($n . ' QAP file(s) attached.' . ($skipped ? ' Skipped: ' . implode(', ', $skipped) : ''))
              : ('Nothing uploaded.' . ($skipped ? ' Skipped: ' . implode(', ', $skipped) : '')), $n ? 'success' : 'error');
@@ -9175,6 +9344,14 @@ function report_pdf_build($doc, $sections, $fields, $data, $files, $lh, $sigs, $
     }
     // remarks
     if (!empty($doc['remarks'])) { $p->gap(4); $p->needSpace(16); $p->line('Remarks', 10, true, 13, $band); foreach ($p->wrap($doc['remarks'],9,$p->contentW()) as $ln2){ $p->needSpace(11); $p->line($ln2,9,false,11); } }
+    // V67 item 10 (owner, 10 Dec 2026) — open hold points / NCRs, attachments, photo count, distribution.
+    if (function_exists('idems_easy_pdf_facts')) {
+        try { $v67f = idems_easy_pdf_facts($doc, $fields, $files); } catch (Throwable $e) { $v67f = []; }
+        foreach ($v67f as $fh => $fl) {
+            $p->gap(4); $p->needSpace(16); $p->line($fh, 10, true, 13, $band);
+            foreach ($fl as $fx) foreach ($p->wrap((string)$fx, 9, $p->contentW()) as $ln2) { $p->needSpace(11); $p->line($ln2, 9, false, 11); }
+        }
+    }
     // ---- Release Note block (RN / IRN documents only) ----
     if (in_array(strtoupper((string)($doc['type_code'] ?? '')), ['RN','IRN'], true) && empty($fields)) { idems_release_block($p, $doc, $lh, $band); }   // legacy form-less RN only; a form-driven RN renders through the normal engine
     // ---- signature block ----
@@ -9888,6 +10065,7 @@ function idems_report_refs($doc) {
     $out = [];
     if (!empty($ctx['call_code']))       $out['Our file No.'] = (string)$ctx['call_code'];
     if (!empty($ctx['contract_number'])) $out['Contract No.'] = (string)$ctx['contract_number'];
+    if (function_exists('idems_easy_header_facts')) { try { $out += idems_easy_header_facts($doc); } catch (Throwable $e) {} }
     return $out;
 }
 function idems_render_schema($doc) {
@@ -11020,7 +11198,7 @@ function idems_writeup_rules(array $rows, $typed = '', array $ctx = []) {
         if (function_exists('tech_expand')) { $x = tech_expand($t); if (trim((string)($x['text'] ?? '')) !== '') return trim($x['text']); }
         $t = ucfirst($t); return preg_match('/[.!?]$/', $t) ? $t : $t . '.';
     };
-    $lines = []; $acc = 0; $hold = 0; $rej = 0;
+    $lines = []; $groups = []; $acc = 0; $hold = 0; $rej = 0;
     foreach ($rows as $r) {
         if (!is_array($r)) continue;
         $desc = $pick($r, ['/descr/', '/activit/', '/characteristic/', '/item/']);
@@ -11051,6 +11229,8 @@ function idems_writeup_rules(array $rows, $typed = '', array $ctx = []) {
             if (preg_match('/reject|not accept|fail/', $dl)) $rej++; elseif (preg_match('/hold|pending|conditional/', $dl)) $hold++; elseif (preg_match('/accept|pass|ok|satisf/', $dl)) $acc++;
         }
         $lines[] = implode(' ', $sent);
+        // V67 — like the BV / SGS reports: what was WITNESSED and what was REVIEWED (documents) are listed apart.
+        $groups[] = preg_match('/review|record|document|certificate|verif/', strtolower($typ)) ? 'review' : 'witness';
     }
     $src = 'rows';
     if (!$lines) {                                   // no rows: the points typed in the box
@@ -11066,7 +11246,13 @@ function idems_writeup_rules(array $rows, $typed = '', array $ctx = []) {
     $intro = 'Inspection was carried out as per the approved QAP / ITP' . ($qap !== '' ? ' (rev. ' . $qap . ')' : '') . ($when !== '' ? ' on ' . $when : '')
            . '. The following ' . (count($lines) === 1 ? 'activity was' : 'activities were') . ' covered:';
     $out = $intro . "\n";
-    foreach ($lines as $i => $l) $out .= ($i + 1) . '. ' . $l . "\n";
+    if ($src === 'rows' && in_array('witness', $groups, true) && in_array('review', $groups, true)) {
+        $n = 0;
+        foreach (['witness' => 'Witnessed / inspected:', 'review' => 'Documents reviewed:'] as $g => $head) {
+            $out .= $head . "\n";
+            foreach ($lines as $i => $l) if (($groups[$i] ?? 'witness') === $g) $out .= (++$n) . '. ' . $l . "\n";
+        }
+    } else foreach ($lines as $i => $l) $out .= ($i + 1) . '. ' . $l . "\n";
     if ($acc + $hold + $rej > 0) {
         $bits = [];
         if ($acc) $bits[] = $acc . ' accepted'; if ($hold) $bits[] = $hold . ' on hold'; if ($rej) $bits[] = $rej . ' rejected';
@@ -11098,6 +11284,13 @@ function ops_idems_writeup($method) {
     if (!$doc || idems_doc_access($doc) === '') { echo json_encode(['ok' => false, 'error' => 'That report is not open to you.']); return true; }
     $rows = json_decode((string)($_POST['rows'] ?? '[]'), true);
     $rows = is_array($rows) ? array_slice(array_values(array_filter($rows, 'is_array')), 0, 200) : [];
+    // V67 "✨ Prepare report" — the same call fills ALL the write-up boxes and suggests the result.
+    if (!empty($_POST['all']) && function_exists('idems_easy_prepare')) {
+        $items = json_decode((string)($_POST['items'] ?? '[]'), true);
+        $items = is_array($items) ? array_slice(array_values(array_filter($items, 'is_array')), 0, 300) : [];
+        echo json_encode(idems_easy_prepare($doc, $rows, $items, substr((string)($_POST['typed'] ?? ''), 0, 8000)));
+        return true;
+    }
     echo json_encode(idems_writeup($doc, $rows, substr((string)($_POST['typed'] ?? ''), 0, 8000)));
     return true;
 }
@@ -11392,6 +11585,8 @@ function idems_next_stage_data($doc) {
         if (is_string($data[$k]) && trim($data[$k]) === $na) unset($data[$k]);
     }
     unset($data['source_report_id'], $data['source_irn']);
+    // V67 — what was passed so far becomes "Previously passed"; this visit's quantities start empty.
+    if (function_exists('idems_easy_carry_quantities')) $data = idems_easy_carry_quantities((int)($doc['report_type_id'] ?? 0), $data);
     return $data;
 }
 // Make the next stage report. Returns [newId, ''] or [0, plain reason]; an
@@ -11718,6 +11913,13 @@ function ops_idems_release_note($method) {
     if (isset($rnArr['po_items'])) $rnArr['po_items'] = idems_released_line_items($rnArr['po_items']);   // §releasenote — show only released line items
     $rnArr['release_statement'] = idems_release_statement_default();
     $rnArr['ir_numbers']        = '';
+    // V67 item 11 (owner, 10 Dec 2026) — filled in, still editable: the report number
+    // with its revision and date, and Completely / Partially released from the quantities.
+    if (function_exists('idems_easy_ir_ref')) {
+        $rnArr['ir_numbers'] = idems_easy_ir_ref($src);
+        $comp = idems_easy_po_complete($fields, $data);
+        if ($comp !== null) $rnArr['release_extent'] = IDEMS_RN_EXTENT[$comp ? 0 : 1];
+    }
     $rnData = json_encode($rnArr);
     $cols = array_merge(['irn','company_code','branch_code','fy_label','serial','status','rev','data','created_by','created_at','updated_at'], array_keys($fieldsNew));
     $vals = array_merge([$irn, $tok['{COMPANY}'], $tok['{BRANCH}'], $tok['{FY}'], $serial, 'DRAFT', 0, $rnData, user_name(current_user()), date('c'), date('c')], array_values($fieldsNew));
@@ -11725,6 +11927,15 @@ function ops_idems_release_note($method) {
     db()->prepare("INSERT INTO report_docs (" . implode(',', $cols) . ") VALUES ($ph)")->execute($vals);
     $id = (int)db()->lastInsertId();
     idems_log('report_doc', $id, 'RELEASE_NOTE_DRAFT', ['irn'=>$irn, 'new'=>'from ' . $src['irn']]);
+    // V67 — the tick on the Create button: every activity from every past report of the order.
+    if (!empty($_POST['carry_all']) && function_exists('idems_easy_rn_carry_all')) {
+        $rnDoc = ops_one("SELECT * FROM report_docs WHERE id=?", [$id]);
+        [$d2, $res] = idems_easy_rn_carry_all($rnDoc, json_decode((string)$rnDoc['data'], true) ?: []);
+        if ($res['rows']) {
+            db()->prepare("UPDATE report_docs SET data=?, updated_at=? WHERE id=?")->execute([json_encode($d2), date('c'), $id]);
+            idems_log('report_doc', $id, 'RN_CARRY_ALL', ['irn' => $irn, 'new' => $res['text']]);
+        }
+    }
     job_report_added_after_noreport_close($id);
     idems_log('report_doc', $src['id'], 'RELEASE_NOTE_CREATED', ['irn'=>$src['irn'], 'new'=>$irn]);
     flash('Release Note ' . $irn . ' drafted from ' . $src['irn'] . '. Review the wording, then submit/issue it.');
@@ -11997,7 +12208,10 @@ function idems_scope_from_qap($doc, $qapId, $overwrite = false) {
     $mime = $qap['mime'] ?: 'application/pdf';
     $raw = (string)$qap['data'];
     if (($p = strpos($raw, 'base64,')) !== false) $raw = base64_decode(substr($raw, $p + 7)) ?: '';
-    $textq = function_exists('idems_source_text') ? idems_source_text($mime, $raw, 16000) : '';
+    // V67 (owner, 8 Dec 2026) — an Excel / CSV QAP is read by its column headings, no AI needed:
+    // ITP clause, sub-clause, activity, quantum of check, inspection type (W/H/R) all filled.
+    $sheetRows = function_exists('idems_easy_qap_from_sheet') ? idems_easy_qap_from_sheet($mime, $raw, (string)($qap['file_name'] ?? '')) : [];
+    $textq = $sheetRows ? 'sheet' : (function_exists('idems_source_text') ? idems_source_text($mime, $raw, 16000) : '');
     // The model can read the actual file when the provider supports it — the reliable
     // path for real QAPs (tables) and even scanned PDFs (its own OCR).
     $canDoc = function_exists('ai_enabled') && ai_enabled() && function_exists('ai_can_send_doc') && $raw !== '' && ai_can_send_doc($mime);
@@ -12005,8 +12219,11 @@ function idems_scope_from_qap($doc, $qapId, $overwrite = false) {
 
     // Cache by the file's content, so the same QAP is turned into scope once and reused.
     $sig = sha1('scopev2|' . sha1($raw) . '|' . $textq);
-    $cached = ops_one("SELECT rows_json FROM qap_scope_cache WHERE sig=?", [$sig]);
-    if ($cached && !empty($cached['rows_json'])) {
+    $cached = $sheetRows ? null : ops_one("SELECT rows_json FROM qap_scope_cache WHERE sig=?", [$sig]);
+    if ($sheetRows) {
+        $generic = $sheetRows;
+        $source = 'sheet';
+    } elseif ($cached && !empty($cached['rows_json'])) {
         $generic = json_decode($cached['rows_json'], true) ?: [];
         $source = 'cache';
     } else {
@@ -12043,7 +12260,7 @@ function idems_scope_from_qap($doc, $qapId, $overwrite = false) {
          'reason' => ($overwrite ? 'OVERWROTE ' . $replaced . ' row(s) with ' : 'added ')
                    . count($mapped) . ' scope rows from QAP #' . (int)$qapId . ' (' . $source . ')'
                    . ($overwrite ? ' · hold points retained' : '')
-                   . ($source !== 'heuristic' && function_exists('idems_ai_provenance') ? ' · ' . idems_ai_provenance(null, 1) : '')]);
+                   . (!in_array($source, ['heuristic', 'sheet'], true) && function_exists('idems_ai_provenance') ? ' · ' . idems_ai_provenance(null, 1) : '')]);
     return ['n' => count($mapped), 'source' => $source, 'overwrote' => $replaced, 'err' => ''];
 }
 // ---- Item / product particulars (the PO-items table) -----------------------
@@ -12206,8 +12423,9 @@ function ops_idems_scope_from_qap($method) {
     $doc2 = ops_one("SELECT * FROM report_docs WHERE id=?", [(int)$doc['id']]) ?: $doc;
     $items = idems_items_from_qap($doc2, $qapId);
     if (!empty($scope['err'])) { flash($scope['err'], 'error'); redirect('/document-fill?id=' . (int)$doc['id']); }
-    $how = $scope['source'] === 'cache' ? ' (reused from a previous QAP — no AI used)'
-         : ($scope['source'] === 'ai' ? ' with AI' : ' (basic extraction — enable AI for richer results)');
+    $how = $scope['source'] === 'sheet' ? ' (read from the Excel / CSV columns — no AI needed)'
+         : ($scope['source'] === 'cache' ? ' (reused from a previous QAP — no AI used)'
+         : ($scope['source'] === 'ai' ? ' with AI' : ' (basic extraction — enable AI for richer results; an Excel / CSV QAP is read fully without AI)'));
     $msg = ($overwrite && (int)($scope['overwrote'] ?? 0) > 0
               ? 'Replaced the scope with ' . (int)$scope['n'] . ' inspection-scope ' . ((int)$scope['n'] === 1 ? 'activity' : 'activities') . ' from the revised QAP' . $how . ' — hold points kept.'
               : 'Filled in ' . (int)$scope['n'] . ' inspection-scope ' . ((int)$scope['n'] === 1 ? 'activity' : 'activities') . ' from the QAP' . $how . '.');

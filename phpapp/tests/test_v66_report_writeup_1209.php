@@ -69,7 +69,7 @@ if ($BOSS) {
 
 // ---- 4. Fewer text boxes ---------------------------------------------------------------
 $hid = ops_all("SELECT fkey FROM report_fields WHERE report_type_id=? AND ftype='textarea' AND COALESCE(hidden,0)=1 ORDER BY sort_order", [$T]);
-t_eq(implode(',', array_column($hid, 'fkey')), 'prev_holdpoint_status,current_holdpoints,general_remarks', 'a new inspection form folds the three now-and-then boxes');
+t_eq(implode(',', array_column($hid, 'fkey')), 'prev_holdpoint_status,current_holdpoints,general_remarks,attendees', 'a new inspection form folds the three now-and-then boxes (and V67 Attendees)');
 $open = ops_all("SELECT fkey FROM report_fields WHERE report_type_id=? AND ftype='textarea' AND COALESCE(hidden,0)=0 ORDER BY sort_order", [$T]);
 t_eq(implode(',', array_column($open, 'fkey')), 'observations,conclusion', 'two boxes stay open: inspection carried out, and conclusion');
 // A box an administrator renamed is never ticked by the one-time fold.
@@ -79,11 +79,12 @@ idems_fold_secondary_boxes($T2);
 t_eq((int) ops_val("SELECT hidden FROM report_fields WHERE report_type_id=?", [$T2]), 0, 'a box the administrator re-labelled is left as it is');
 if ($BOSS) {
     $r = $drive($BOSS, 'document-fill', 'GET', ['id' => $D], [], ['+ More boxes (2)', '+ More boxes (1)', 'Write it up from the QAP points', 'id="ta_observations"', 'id="ta_general_remarks"']);
-    t_ok(!empty($r['has']['+ More boxes (2)']) && !empty($r['has']['+ More boxes (1)']), 'the fill screen folds the three boxes under "+ More boxes" (2 hold-point boxes, 1 remarks box)' . (!empty($r['error']) ? ' [' . $r['error'] . ']' : ''));
+    //  V67 (10 Dec 2026): the optional Attendees box folds beside General remarks → that section shows "(2)".
+    t_ok(!empty($r['has']['+ More boxes (2)']), 'the fill screen folds the boxes under "+ More boxes" (2 hold-point boxes; remarks + V67 Attendees)' . (!empty($r['error']) ? ' [' . $r['error'] . ']' : ''));
     t_ok(!empty($r['has']['id="ta_general_remarks"']), 'the folded boxes are still there to open (nothing removed)');
     t_ok(!empty($r['has']['Write it up from the QAP points']), 'the Write it up button sits under the inspection write-up box');
     $pdo->prepare("UPDATE report_docs SET data=? WHERE id=?")->execute([json_encode(['general_remarks' => 'Vendor to repaint']), $D]);
-    $r = $drive($BOSS, 'document-fill', 'GET', ['id' => $D], [], ['+ More boxes (2)', '+ More boxes (1)']);
-    t_ok(!empty($r['has']['+ More boxes (2)']) && empty($r['has']['+ More boxes (1)']), 'a folded box that already holds text always shows open');
+    $r = $drive($BOSS, 'document-fill', 'GET', ['id' => $D], [], ['+ More boxes (2)', '+ More boxes (1)', 'id="ta_attendees"']);
+    t_ok(!empty($r['has']['+ More boxes (2)']) && !empty($r['has']['+ More boxes (1)']) && !empty($r['has']['id="ta_attendees"']), 'a folded box that already holds text always shows open (only Attendees stays folded beside it)');
 }
 $_SESSION = $prev;

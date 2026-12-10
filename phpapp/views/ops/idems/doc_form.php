@@ -20,6 +20,36 @@
   <?php if (!empty($_GET['job'])): ?><input type="hidden" name="job" value="<?= (int)$_GET['job'] ?>"><?php endif; ?>
   <button class="btn small secondary" type="submit">Load</button>
 </form>
+<?php // V67 — this work order already has an approved / issued report: continue it (recommended).
+      if (!empty($pre['stage_src'])): $ssrc = $pre['stage_src']; $sact = $pre['stage_act'] ?? ['as' => '']; ?>
+<div class="panel" id="continue-stage" style="border:2px solid var(--ok)">
+  <?php if (!empty($pre['stage_done'])): ?>
+    <b>⏭ The next stage of <?= e($ssrc['irn']) ?> is already started for this <?= e(Tl('job')) ?>:</b>
+    <a class="btn small" href="/document?id=<?= (int)$pre['stage_done']['id'] ?>">Open <?= e($pre['stage_done']['irn']) ?> →</a>
+  <?php else: ?>
+  <form method="post" action="/document-next-stage" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0">
+    <input type="hidden" name="id" value="<?= (int)$ssrc['id'] ?>">
+    <div style="flex:1 1 320px;min-width:0"><b>⏭ <?= e($ssrc['irn']) ?> is already on this <?= e(Tl('call')) ?></b> (<?= e(strtolower(IDEMS_STATUS[$ssrc['status']] ?? $ssrc['status'])) ?><?= $ssrc['inspector_name'] !== '' ? ', by ' . e($ssrc['inspector_name']) : '' ?>).
+      <span class="muted">Continue from it and the new <?= e(Tl('report')) ?> starts with its items, QAP activities, observations and hold points — you only add this visit's work. <a href="/document?id=<?= (int)$ssrc['id'] ?>" target="_blank" rel="noopener">See <?= e($ssrc['irn']) ?></a></span></div>
+    <?php if (($sact['as'] ?? '') === 'INSPECTOR'): ?>
+      <input type="hidden" name="job_id" value="<?= (int)($pre['stage_job'] ?? 0) ?: (int)($sact['jobs'][0]['id'] ?? 0) ?>">
+      <button class="btn" type="submit">⏭ Continue from <?= e($ssrc['irn']) ?> (recommended)</button>
+    <?php elseif (($sact['as'] ?? '') === 'OFFICE'): ?>
+      <select class="form-control" name="inspector_id" required style="width:auto">
+        <?php foreach (($pre['stage_inspectors'] ?? []) as $iv): ?><option value="<?= (int)$iv['id'] ?>" <?= (int)$iv['id'] === (int)($pre['inspector_id'] ?? 0) ? 'selected' : '' ?>><?= e($iv['name']) ?></option><?php endforeach; ?>
+      </select>
+      <button class="btn" type="submit">⏭ Continue from <?= e($ssrc['irn']) ?> (recommended)</button>
+    <?php else: ?>
+      <span class="muted" style="font-size:12px">Ask the coordinator of the executing office to start the next stage for you.</span>
+    <?php endif; ?>
+  </form>
+  <small class="muted" style="display:block;margin-top:6px">Or fill the form below for a separate, blank <?= e(Tl('report')) ?>.</small>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
+<?php if (!empty($pre['stage_wip'])): $w = $pre['stage_wip']; ?>
+<div class="msg-warning" style="margin-bottom:12px">ℹ <b><?= e($w['irn']) ?></b><?= !empty($w['inspector_name']) ? ' by ' . e($w['inspector_name']) : '' ?> on this <?= e(Tl('call')) ?> is still <?= e(strtolower(IDEMS_STATUS[$w['status']] ?? $w['status'])) ?>. Once it is approved you can continue from it here, with everything it records.</div>
+<?php endif; ?>
 <?php if ($pre): ?>
 <div class="panel" style="border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 6%,transparent)">
   <b style="color:var(--ok)">✓ Prefilled from <?= e($pre['call_code'] ?? $pre['job_code'] ?? 'the call') ?></b>

@@ -438,6 +438,15 @@ overrides and the Settings→Roles editor can change any of this at runtime.
   Master Admin). The report page has ONE place to decide (Approvals tab → "Your decision"); the guide on
   top only points to it; the person deciding does not also get the separate "Send back" panel, which
   stays for the executing office's Coordinator-or-above who is not in the steps (`idems_reopen_actor()`).
+  **Who sends back (owner, 10 Dec 2026 — V67). No permission is added; a door only narrows.** While a
+  report is with a reviewer / approver (a pending step, or at vetting), the executing office's
+  Coordinator-or-above can no longer send it back (`idems_easy_with_reviewer()` in `/document-reopen`;
+  Master Admin keeps the standing exception) — the person in the step sends it back. Once approved, the
+  Coordinator's Send back works as before. After issue, a client rejection or comment
+  (`report_client_reviews`) shows the existing revision step (`/document-revise`, `idems_reopen_actor($doc, true)`)
+  as "Send back to the inspector (Rev N)". **Issue & send to client** uses the existing issue door
+  (`idems.finalize` or master) and the existing `/document-finalize`; it adds who to send to and which
+  attached files go, recorded in `report_docs.distribution`.
   **Same office only (owner, 9 Dec 2026 — RPT-08 / RPT-09). No permission is added; lists only narrow.**
   The "Reviewed by" / "Approved by" picks, the report form's Approver box and the Approver mapping screen
   (`/approver-map`) offer only people **posted to the same office** (`home_office_id`) who already hold the

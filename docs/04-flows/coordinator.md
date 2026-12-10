@@ -456,3 +456,24 @@ The three resource screens are in the Operations-home look, with one tab strip: 
   while it is not invoiced — not by a coordinator. Ask them.
 - A call raised on a **group company's own contract** is checked against that contract's dates and
   quantity when you allocate.
+
+## Owner, 10 Dec 2026 — issue & send a report; who sends a report back (version 2026.11.67)
+
+- **📤 Issue & send to client.** On an approved report, a person with the issue tick (`idems.finalize`, as
+  before — no new permission) sees one panel: the client's e-mail addresses (ticked), a box for other
+  addresses (vendor, site, PMC), the supporting documents attached to the report (ticked), and an optional
+  message. **Issue & send** issues the report and sends one e-mail with the report PDF and the ticked
+  documents. Who it went to and which documents went is kept on the report and printed as **Distribution**.
+  **Issue only** keeps the old way (the client gets the usual portal notice). The approver ≠ issuer rule,
+  the approval chain and the quality / calibration checks stop issue exactly as before.
+- **Your Home** shows "Approved — ready to send to the client" with the same count as "Your pending tasks →
+  reports awaiting issue"; only someone with the issue tick sees it.
+- **Sending back:** while the report is with the reviewer / approver, only they send it back; your Send back
+  panel says who has it. Once it is approved you may send it back (as before). After it is issued, when the
+  client rejects it or writes a comment, the report shows the comment and **↩ Send back to the inspector
+  (Rev N)** — the existing new-revision step; the issued copy stays on file, unchanged.
+- **Release Note:** the inspection report number with its revision and date, and *Completely / Partially
+  released*, are filled in; only lines released now are listed. One tick on the Release Note's fill screen —
+  **Carry forward all activities from all past reports (as per QAP)** — brings every activity of the order,
+  each with the report it was done in, and "N of M QAP activities completed" (against the approved QAP when
+  the QAP is a spreadsheet, else against the activities reported).

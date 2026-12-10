@@ -86,22 +86,22 @@ foreach ($byOffice as $o => $list) foreach ($list as $r) { $totalPeople++; if (!
 .am-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .am-bar #am-q{flex:1 1 240px;min-width:0}
 .am-chips{display:flex;flex-wrap:wrap;gap:6px}
-.am-chip{border:1px solid var(--line,#d6dbe3);background:var(--card,#fff);color:inherit;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
-.am-chip.on{background:var(--brand,#1e3a8a);border-color:var(--brand,#1e3a8a);color:#fff}
+.am-chip{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.am-chip.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand,var(--card))}
 .am-none{display:flex;gap:6px;align-items:center;font-size:13px;margin:0}
 .am-office{margin-bottom:14px}
 .am-ohead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .am-ohead h3{margin:0}
 .am-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;margin:0}
 .am-bulk select{width:auto;min-width:180px}
-.am-red{color:var(--bad,#b91c1c)}
-.am-warn{background:#fff4e5;border:1px solid #f5c26b;border-radius:8px;padding:8px 10px;font-size:13px}
-.am-row{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(150px,1fr) minmax(150px,1fr) 140px 140px auto;gap:10px;align-items:end;padding:10px 0;border-top:1px solid var(--line,#e5e7eb)}
+.am-red{color:var(--bad)}
+.am-warn{background:var(--warn-bg);border:1px solid var(--amber);border-radius:8px;padding:8px 10px;font-size:13px}
+.am-row{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(150px,1fr) minmax(150px,1fr) 140px 140px auto;gap:10px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
 .am-row form{display:none}
 .am-who{align-self:center;min-width:0}
 .am-now{font-size:12.5px;margin-top:2px}
 .am-f{display:flex;flex-direction:column;gap:3px;margin:0;min-width:0}
-.am-f span{font-size:11.5px;color:var(--muted,#64748b)}
+.am-f span{font-size:11.5px;color:var(--muted)}
 .am-save{align-self:end}
 @media (max-width:900px){
   .am-row{grid-template-columns:1fr 1fr}

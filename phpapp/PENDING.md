@@ -11,6 +11,23 @@ unless it says so.
 Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
 (approved by the owner 9 Dec; V61 built, V62 next).
 
+### 2026.11.67 (10 Dec) — done in this version (owner's review of the SGS / BV report formats: "error proof, less work")
+- **Blocks:** only 3 hard stops (quantities do not add up, instrument out of calibration, item table empty);
+  pending / hold / NCR / photos warn (amber) and stop the Release Note instead.
+- **✨ Prepare report** (4 boxes + suggested result, witnessed vs documents reviewed); 4-step strip on the fill screen.
+- **QAP upload on the report screen**; Excel / CSV QAP read by headings without AI.
+- **Previously passed + Balance both ways** worked out (PO items table gains 2 columns; one-time upgrade of the shipped layout).
+- **PO lock is a question**; a new report on a work order asks "Continue from IR-x?"; hold points follow the work order.
+- **📤 Issue & send to client** (ticked recipients + supporting documents, Distribution recorded and printed);
+  coordinator Home box "Approved — ready to send to the client" (same count as pending tasks).
+- **Send back:** reviewer / approver only while they hold it; coordinator after approval, and after a client comment (as the next revision).
+- **Printed by itself:** client call ref., last inspection date, Interim / Final, inspection days; open hold points /
+  NCRs, attachments list, photo count, distribution.
+- **Release Note:** Completely / Partially released, IR revision + date, released lines only, one tick "Carry forward
+  all activities from all past reports (as per QAP)" with "N of M QAP activities completed".
+- **Optional:** instruments Range / Calibrated by; Attendees box (folded).
+- Test: test_v67_report_easy_1210. **Owner to test on opstest (test book V67 rows).**
+
 ### 2026.11.66 (9 Dec) — done in this version (owner's RP Reporting results RPT-04 … RPT-09)
 - **RPT-09 (FAIL):** the Reviewed by / Approved by picks were lost when the report was submitted (a separate form),
   and the approver chosen when the report was created was frozen. Fixed: one "Save & submit" press; the automatic
