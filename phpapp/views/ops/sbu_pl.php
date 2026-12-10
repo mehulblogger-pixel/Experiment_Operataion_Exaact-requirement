@@ -6,7 +6,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
 ?>
 <div class="master-head">
   <div><h1><?= e(T('sbu')) ?> profit &amp; loss <span class="muted" style="font-weight:500">· <?= e($spanLabel) ?></span></h1>
-    <p class="sub">What each <?= e(Tl('sbu')) ?> billed, what it cost to run, and what is left.</p></div>
+    <p class="sub">What each <?= e(Tl('sbu')) ?> did, what it billed, what it cost to run, and what is left.</p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <a class="btn ghost" href="/mis?fy=<?= e(fy_of($ym . '-01')) ?>&amp;m=<?= e($ym) ?>&amp;office=<?= (int)$sel ?>">Management dashboard</a>
     <a class="btn ghost" href="/cost-run?office=<?= (int)$sel ?>&amp;m=<?= e($ym) ?>">Month-end run</a>
@@ -50,7 +50,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
   <?php elseif ($span !== 'month'): ?>
     <p class="muted" style="margin-top:6px"><?= (int)$monthCount ?> month(s) added together;
       <?= (int)$storedMonths ?> of them have been calculated on the month-end run.
-      <?php if ($storedMonths < $monthCount): ?><strong>The months that have not been run contribute revenue but no cost</strong>, so the margin reads high until they are.<?php endif; ?></p>
+      <?php if ($storedMonths < $monthCount): ?><strong>The months that have not been run contribute work done but no cost</strong>, so the margin reads high until they are.<?php endif; ?></p>
   <?php endif; ?>
 </div>
 
@@ -58,11 +58,16 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
   <div class="msg-warning"><strong><?= e($spanLabel) ?> has not been calculated yet.</strong>
     Costs are only shared out across <?= e(Tlp('sbu')) ?> when the month-end run has been stored.
     <a href="/cost-run?office=<?= (int)$sel ?>&amp;m=<?= e($ym) ?>">Open the month-end run</a> — you can look at it
-    before storing anything. Revenue below is what has been billed; the cost columns stay empty until then.</div>
+    before storing anything. Work done below is shown now; the cost columns stay empty until then.</div>
 <?php endif; ?>
 
 <div class="kpi-row">
-  <div class="kpi"><span class="k-lab">Revenue billed</span><span class="k-val"><?= $money($tot['revenue']) ?></span></div>
+  <div class="kpi" title="The fee for the work done in this period. A job running across months is split by its calendar days. Profit is worked out on this."><span class="k-lab">Work done</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
+    <span class="k-sub">what profit is worked out on</span></div>
+  <div class="kpi" title="Invoices issued with an invoice date in this period, before GST, less credit notes."><span class="k-lab">Billed (invoices)</span><span class="k-val"><?= $money($billed ?? 0) ?></span>
+    <span class="k-sub">invoices dated in this period, before GST</span></div>
+  <div class="kpi" title="Work done up to the end of this period that has not been invoiced yet, job by job."><span class="k-lab">Work done, not yet billed</span><span class="k-val"><?= $money($notBilled['amount'] ?? 0) ?></span>
+    <span class="k-sub"><?= !empty($notBilled['jobs']) ? (int)$notBilled['jobs'] . ' ' . ((int)$notBilled['jobs'] === 1 ? 'job' : 'jobs') . ' to invoice' : 'nothing waiting to be invoiced' ?></span></div>
   <div class="kpi"><span class="k-lab">Cost allocated</span><span class="k-val"><?= $money($tot['cost']) ?></span></div>
   <div class="kpi"><span class="k-lab"><?= e(TH('office')) ?> profit</span>
     <span class="k-val"><?= $money($tot['revenue'] - $tot['cost']) ?></span></div>
@@ -74,7 +79,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
   <h3 class="tab-sub">By <?= e(Tl('sbu')) ?></h3>
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="grid">
-    <tr><th><?= e(T('sbu')) ?></th><th style="text-align:right">Revenue</th>
+    <tr><th><?= e(T('sbu')) ?></th><th style="text-align:right">Work done</th>
         <th style="text-align:right">Engineers</th><th style="text-align:right">Other salary</th>
         <th style="text-align:right">Sub-contractor</th>
         <th style="text-align:right"><?= e(TH('office')) ?> costs</th>
@@ -95,7 +100,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
     <?php if (!$rows): ?><tr><td colspan="9">Nothing billed and nothing costed in <?= e($spanLabel) ?>.</td></tr><?php endif; ?>
   </table>
   </div>
-  <p class="muted" style="margin-top:8px">A <?= e(Tl('sbu')) ?> can show a loss while the branch as a whole is profitable — that is the point of the split. Revenue counts a <?= e(Tl('job')) ?> in the month its inspection finished, and this view adds those months together.</p>
+  <p class="muted" style="margin-top:8px">A <?= e(Tl('sbu')) ?> can show a loss while the branch as a whole is profitable — that is the point of the split. Work done counts a <?= e(Tl('job')) ?> in the month its inspection finished; a <?= e(Tl('job')) ?> running across months is split by its calendar days in each month (from <?= e(date('j M Y', strtotime(work_spread_from()))) ?>). Billed counts only invoices issued, by invoice date.</p>
 </div>
 
 <?php // Phase 2 §28 Option 3 — reconcile the two profit bases this screen sits between. No number
@@ -146,7 +151,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
   <h3 class="tab-sub">By activity code</h3>
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="grid">
-    <tr><th>Activity</th><th><?= e(T('sbu')) ?></th><th style="text-align:right">Revenue</th>
+    <tr><th>Activity</th><th><?= e(T('sbu')) ?></th><th style="text-align:right">Work done</th>
         <th style="text-align:right">Cost booked directly</th><th style="text-align:right">Profit</th></tr>
     <?php foreach ($byActivity as $key => $a): $p = $a['revenue'] - $a['cost']; ?>
     <tr>
@@ -168,7 +173,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
   <div class="tbl-scroll" style="overflow-x:auto">
   <table class="grid">
     <tr><th><?= e(T('boss')) ?></th><th><?= e(T('client')) ?></th><th><?= e(T('sbu')) ?></th>
-        <th style="text-align:right">Revenue</th><th style="text-align:right">Engineer time</th>
+        <th style="text-align:right">Work done</th><th style="text-align:right">Engineer time</th>
         <th style="text-align:right">Expenses</th><th style="text-align:right">Sub-con</th>
         <th style="text-align:right">Profit</th><th style="width:90px">Margin</th></tr>
     <?php foreach ($byBoss as $b): $p = $b['revenue'] - $b['labour'] - $b['expenses'] - $b['subcon']; ?>

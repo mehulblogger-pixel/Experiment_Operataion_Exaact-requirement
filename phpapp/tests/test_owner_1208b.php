@@ -105,7 +105,7 @@ try {
 
     // ---- N-58 ----
     $ins('site_visits', ['job_id' => $J, 'inspector_id' => $ravi, 'kind' => 'ENTRY', 'lat' => 23.0, 'lon' => 72.5, 'at' => $d0 . 'T09:30:00+05:30', 'created_at' => date('c')]);   // yesterday: in, never out
-    $why = site_checkin($J, ['kind' => 'ENTRY', 'gps' => '23.0001,72.5001,20', 'device_at' => date('c')], null, $ravi);
+    $why = site_checkin($J, ['kind' => 'ENTRY', 'gps' => '23.0001,72.5001,20', 'device_at' => date('c'), 'imp_ok' => '1'], null, $ravi);
     t_eq($why, '', 'yesterday\'s missed check-out does not stop today\'s check-in');
     t_eq(site_checkin($J, ['kind' => 'EXIT', 'gps' => '23.0001,72.5001,20', 'device_at' => date('c')], null, $ravi), '', '… and today\'s check-out');
 

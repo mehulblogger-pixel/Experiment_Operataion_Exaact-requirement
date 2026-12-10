@@ -19,6 +19,19 @@
 </div>
 
 <?php
+  //  V69 (owner, 10 Dec 2026) — the person's own impartiality declaration, when it is due or runs
+  //  out within the reminder days (a setting). Only for a sign-in linked to an engineer record.
+  if (!empty($u['inspector_id']) && function_exists('imp_self_state')):
+    try { $impSt = imp_self_state((int)$u['inspector_id']); } catch (Throwable $e) { $impSt = ['remind' => false]; }
+    if (!empty($impSt['remind'])): ?>
+<div class="msg-warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+  <span>🛡️ <strong><?= $impSt['current'] ? 'Your impartiality declaration runs out on ' . e(fdate($impSt['valid_to'])) . '.' : 'Your impartiality declaration is due.' ?></strong>
+    It takes about a minute.</span>
+  <a class="btn small" href="/my-declaration"><?= $impSt['current'] ? 'Renew my declaration' : 'Make my declaration' ?></a>
+</div>
+<?php endif; endif; ?>
+
+<?php
   //  FIRST-RUN JOURNEY (R-17). What a new workspace still has to decide, in the
   //  order that works, with each step saying what breaks if it is skipped.
   //  Administrators only — every link goes to a screen that already requires
@@ -514,7 +527,7 @@
       ob_start(); ?>
       <div class="ctitle" style="margin-top:20px"><h3>Business overview — FY <?= e($fyCur) ?></h3><a href="/reports">Insights →</a></div>
       <div class="kpi-row">
-        <div class="kpi"><span class="kic">📈</span><div class="k">Revenue booked (FY)</div><div class="v"><?= fmoney_short($revCur) ?></div><div class="d"><?php if ($yoy!==null): ?><span class="<?= $yoy>=0?'up':'down' ?>"><?= $yoy>=0?'▲':'▼' ?> <?= abs($yoy) ?>% YoY</span><?php else: ?>vs <?= fmoney_short($revPrev) ?> last FY<?php endif; ?></div></div>
+        <div class="kpi"><span class="kic">📈</span><div class="k">Work done (FY)</div><div class="v"><?= fmoney_short($revCur) ?></div><div class="d"><?php if ($yoy!==null): ?><span class="<?= $yoy>=0?'up':'down' ?>"><?= $yoy>=0?'▲':'▼' ?> <?= abs($yoy) ?>% YoY</span><?php else: ?>vs <?= fmoney_short($revPrev) ?> last FY<?php endif; ?></div></div>
         <?php if ($target>0): $prog = min(100, round($revCur/$target*100)); ?>
         <div class="kpi"><span class="kic">🎯</span><div class="k">Against target</div><div class="v"><?= $prog ?>%</div><div class="d"><?= fmoney_short($target) ?> target</div></div>
         <?php else: ?>

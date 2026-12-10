@@ -4,7 +4,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
 ?>
 <div class="master-head">
   <div><h1>Profit by <?= e(Tl('call')) ?></h1>
-    <p class="sub">What each inspection actually made, one line at a time. Revenue less the
+    <p class="sub">What each inspection actually made, one line at a time. Work done less the
       <?= e(Tl('engineer')) ?>'s time, the overhead on it, everything claimed against it and the contingency.</p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <a class="btn ghost" href="/mis">Management dashboard</a>
@@ -49,7 +49,10 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
 
 <div class="kpi-row">
   <div class="kpi"><span class="k-lab"><?= e(TP('job')) ?></span><span class="k-val"><?= (int)$tot['jobs'] ?></span></div>
-  <div class="kpi"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span></div>
+  <?php // V69 (owner, 10 Dec 2026): "Work done" is what profit is worked out on — a job running across
+        // months counts the days in this period. "Billed" is what was invoiced in the period. ?>
+  <div class="kpi"><span class="k-lab">Work done</span><span class="k-val"><?= $money($tot['revenue']) ?></span><span class="k-sub">what profit is worked out on</span></div>
+  <div class="kpi"><span class="k-lab">Billed</span><span class="k-val"><?= $money($billed ?? 0) ?></span><span class="k-sub">invoices dated in this period, before GST</span></div>
   <div class="kpi"><span class="k-lab">Total cost</span><span class="k-val"><?= $money($tot['cost']) ?></span></div>
   <div class="kpi"><span class="k-lab">Profit</span>
     <span class="k-val" style="color:<?= $tot['profit'] >= 0 ? 'var(--ok)' : 'var(--bad)' ?>"><?= $money($tot['profit']) ?></span></div>
@@ -85,7 +88,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
       <th><?= e(ucfirst(Tl('job'))) ?></th><th><?= e(T('client')) ?></th>
       <th><?= e(T('engineer')) ?></th><th><?= e(T('office')) ?></th>
       <th class="num">Days</th>
-      <th class="num">Revenue</th>
+      <th class="num">Work done</th>
       <th class="num">Salary</th>
       <th class="num" title="The branch percentage on the salary">Overhead</th>
       <th class="num" title="Booked against the job when it closed">Expenses</th>
@@ -98,7 +101,8 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
     <?php foreach ($rows as $r): $j = $r['job']; $p = $r['p']; ?>
       <tr>
         <td><a href="/job?id=<?= (int)$j['id'] ?>"><b><?= e($j['job_code']) ?></b></a>
-          <?php if (!empty($j['call_code'])): ?><div class="muted" style="font-size:11px"><?= e($j['call_code']) ?></div><?php endif; ?></td>
+          <?php if (!empty($j['call_code'])): ?><div class="muted" style="font-size:11px"><?= e($j['call_code']) ?></div><?php endif; ?>
+          <?php if (!empty($r['part'])): ?><div class="muted" style="font-size:11px"><?= (int)$r['part'][0] ?> of <?= (int)$r['part'][1] ?> days in this period</div><?php endif; ?></td>
         <td><?= e($j['display_name'] ?: $j['legal_name'] ?: '—') ?>
           <?php if (!empty($j['boss_number'])): ?><div class="muted" style="font-size:11px"><?= e($j['boss_number']) ?></div><?php endif; ?></td>
         <td><?= e($j['inspector_name'] ?: '—') ?></td>
@@ -147,7 +151,7 @@ $pill  = function ($v) { return $v > 0 ? 'p-ok' : ($v < 0 ? 'p-bad' : 'p-mut'); 
 <div class="panel">
   <h3 class="tab-sub">How the profit on one <?= e(Tl('job')) ?> is worked out</h3>
   <table class="grid" style="max-width:640px">
-    <tr><td>Revenue</td><td class="muted">the invoice value, less any credit passed to the branch that did the work</td></tr>
+    <tr><td>Work done</td><td class="muted">the invoice value, less any credit passed to the branch that did the work. A <?= e(Tl('job')) ?> running across months counts the calendar days that fall in the period chosen — its costs are split the same way</td></tr>
     <tr><td>− <?= e(ucfirst(T('engineer'))) ?>'s salary</td><td class="muted">their annual cost ÷ 12 ÷ the working days in the month, × the days on this <?= e(Tl('job')) ?></td></tr>
     <tr><td>− Overhead</td><td class="muted">the <?= e(Tl('office')) ?>'s percentage on that salary — set per <?= e(Tl('office')) ?>, or company-wide in Settings</td></tr>
     <tr><td>− Expenses</td><td class="muted">what was booked against the <?= e(Tl('job')) ?> when it was closed</td></tr>

@@ -11,6 +11,28 @@ unless it says so.
 Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): docs/plans/PLAN-V61-V62-demo-numbers-and-security.md
 (approved by the owner 9 Dec; V61 built, V62 next).
 
+### 2026.11.69 (10 Dec) — done in this version (owner's answers: work done vs billed; Option A; blocking punch-in)
+- **Work done vs Billed:** a job running across months has its fee and costs split by its calendar days per
+  month (from the "Split by days from" date, default 1 Apr 2026 — Office finance → percentages). "Revenue
+  billed" on the BU P&L becomes **Work done**, beside **Billed (invoices)** (issued invoices by invoice date,
+  before GST, less credit notes) and **Work done, not yet billed**. Same on the Management dashboard and Profit
+  by work order ("111 of 182 days in this period"); Home reads "Work done (FY)"; the register names only the
+  out-of-year part (DEMO-J-103: ₹5.62 L). Average delay never shows "−0"; a minus says "days early".
+- **My impartiality declaration** (`/my-declaration`, self-service like My signature, no new tick): 4 Yes/No
+  questions + the promise; a Yes names the company and becomes an OPEN threat (stops that work until Quality
+  decides); update any time, history kept; Home reminder N days before it runs out (setting on the Impartiality
+  screen, example 30); Quality's list shows "Self-declared on …". Demo: Ravi is left due.
+- **No-conflict check before the first punch-in on a job** (blocking): the engineer sees client, vendor /
+  manufacturer, site and end user, ticks "no interest or relationship" (recorded with name and time), or
+  "I have a conflict" → no arrival, OPEN threat, coordinator e-mailed + Home line "change the engineer", red
+  line on the job. The coordinator's tick at allocation stays.
+- Tests: test_v69_workdone_impartiality_1210 (+ punch tests now tick the confirmation). **Owner to test on
+  opstest + demo (test book V69 rows).**
+
+### Still open after V69
+- **Management dashboard on the phone** (DM-24): works but long; fold sections — after the demo, as agreed.
+- **FY dropdowns:** offer FY 2027-28 once work is booked into it.
+
 ### 2026.11.68 (10 Dec) — done in this version (owner's demo-week results DM-01 … DM-25, approved A–G)
 - **A · Client portal "Recent activity" (privacy):** an invoice note was filed under the wrong client (the
   invoice id was read as a job id), so a client could see another client's invoice line. Fixed at the source,
@@ -31,13 +53,12 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - Tests: test_v68_demo_fixes_1210 (+ demo checks in test_demo_site). **Owner to test on opstest + demo (test book DW / V68 rows).**
 
 ### Added to the open list by V68 (not approved for code yet)
-- **Staff declare impartiality themselves** (DM-21): today Quality records each declaration on the Impartiality
-  screen; a "My declaration" page for every staff member is a new feature — needs the owner's OK.
+- ✅ **Staff declare impartiality themselves** (DM-21) — done in 2026.11.69 (My impartiality declaration).
 - **Management dashboard on the phone** (DM-24): it works but is long; a phone layout (fold sections) is planned.
   For the demo, show it on the laptop.
 - **FY dropdowns:** offer the next financial year (FY 2027-28) once work is booked into it (e.g. DEMO-J-103 ends Jun 2027).
-- **Revenue on long postings:** a 6-month posting's full value counts in the year it ends (DEMO-J-103: ₹14.4 L in
-  FY 2027-28). Question for the owner: should a long posting's revenue be spread month by month instead? Not changed.
+- ✅ **Revenue on long postings** — done in 2026.11.69: split by days per month (owner: "Yes month by month";
+  billed still counts by invoice date).
 
 ### 2026.11.67 (10 Dec) — done in this version (owner's review of the SGS / BV report formats: "error proof, less work")
 - **Blocks:** only 3 hard stops (quantities do not add up, instrument out of calibration, item table empty);

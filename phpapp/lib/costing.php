@@ -512,9 +512,14 @@ function costing_run($yr, $mon, $officeId, $commit = false) {
                             COALESCE(j.subcon_cost,0) subcon_cost, s.agency
                      FROM jobs j LEFT JOIN subcons s ON s.id = j.subcon_id
                      WHERE j.executing_office_id = ? AND COALESCE(j.subcon_cost,0) > 0
-                       AND COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) >= ?
-                       AND COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) <= ?",
+                       AND " . job_period_sql($from, $to, 'j')[0] . "",
                     [$officeId, $from, $to]);
+    //  V69 — a job running across months carries its sub-contractor cost by its days in each month.
+    foreach ($subs as &$sc0) {
+        $full = ops_one("SELECT id, inspection_start_date, inspection_end_date, scheduled_date FROM jobs WHERE id=?", [(int)$sc0['id']]) ?: [];
+        $sc0['subcon_cost'] = round((float)$sc0['subcon_cost'] * job_period_share($full, $from, $to), 2);
+    } unset($sc0);
+    $subs = array_values(array_filter($subs, fn($x) => (float)$x['subcon_cost'] > 0));
     foreach ($subs as $sc) {
         $sbu = trim((string)$sc['sbu']);
         if ($sbu === '') { $warn[] = $sc['job_code'] . ' has a sub-contractor cost but no ' . Tl('sbu') . '.'; continue; }
@@ -562,9 +567,15 @@ function costing_office_revenue($officeId, $yr, $mon) {
                        AND COALESCE(inspection_end_date, inspection_start_date) >= ?
                        AND COALESCE(inspection_end_date, inspection_start_date) <= ?",
                     [(int)$officeId, $from, $to]);
+    //  V69 — plus the jobs running across months that have days in this month.
+    [$pw, $pa] = job_period_sql($from, $to, '');
+    $seen = array_flip(array_map(fn($j) => (int)$j['id'], $jobs));
+    foreach (ops_all("SELECT * FROM jobs WHERE executing_office_id=? AND sbu <> '' AND $pw", array_merge([(int)$officeId], $pa)) as $x)
+        if (!isset($seen[(int)$x['id']])) $jobs[] = $x;
+    $jobs = jobs_with_share($jobs, $from, $to);
     $out = [];
     foreach ($jobs as $j) {
-        $v = job_revenue_for($j, (int)$officeId);
+        $v = job_revenue_for($j, (int)$officeId) * (float)$j['_share'];
         if ($v > 0) $out[(string)$j['sbu']] = ($out[(string)$j['sbu']] ?? 0) + $v;
     }
     return $out;
@@ -669,13 +680,13 @@ function costing_sbu_revenue($officeId, $yr, $mon) {
     // credit together, and a COALESCE cannot say "unless it is the same branch".
     $jobs = ops_all("SELECT * FROM jobs
                      WHERE executing_office_id=?
-                       AND COALESCE(inspection_end_date, inspection_start_date, scheduled_date) >= ?
-                       AND COALESCE(inspection_end_date, inspection_start_date, scheduled_date) <= ?",
+                       AND " . job_period_sql($from, $to, '')[0] . "",
                     [(int)$officeId, $from, $to]);
+    $jobs = jobs_with_share($jobs, $from, $to);   // V69 — a job across months counts its days here
     $out = [];
     foreach ($jobs as $j) {
         $k = (string)($j['sbu'] ?? '');
-        $out[$k] = ($out[$k] ?? 0) + job_revenue_for($j, (int)$officeId);
+        $out[$k] = ($out[$k] ?? 0) + job_revenue_for($j, (int)$officeId) * (float)$j['_share'];
     }
     return $out;
 }
@@ -716,15 +727,15 @@ function costing_stored_by_activity($officeId, $yr, $mon) {
     $to   = date('Y-m-t', strtotime($from));
     $rev = ops_all("SELECT * FROM jobs
                     WHERE executing_office_id=? AND activity_id IS NOT NULL
-                      AND COALESCE(inspection_end_date, inspection_start_date, scheduled_date) >= ?
-                      AND COALESCE(inspection_end_date, inspection_start_date, scheduled_date) <= ?",
+                      AND " . job_period_sql($from, $to, '')[0] . "",
                    [(int)$officeId, $from, $to]);
+    $rev = jobs_with_share($rev, $from, $to);   // V69
     foreach ($rev as $r) {
         $k = $r['activity_id'] . '|' . $r['sbu'];
         if (!isset($out[$k]))
             $out[$k] = ['activity'=>(string)$r['activity_id'], 'sbu'=>(string)$r['sbu'], 'cost'=>0, 'revenue'=>0,
                         'label'=>lk_value_path($r['activity_id']) ?: (string)$r['activity_id']];
-        $out[$k]['revenue'] += job_revenue_for($r, (int)$officeId);
+        $out[$k]['revenue'] += job_revenue_for($r, (int)$officeId) * (float)$r['_share'];
     }
     uasort($out, function ($a, $b) { return ($b['revenue'] - $b['cost']) <=> ($a['revenue'] - $a['cost']); });
     return $out;
@@ -741,9 +752,9 @@ function costing_boss_lines($officeId, $yr, $mon) {
                      LEFT JOIN boss_numbers b ON b.id = j.boss_id
                      LEFT JOIN business_partners p ON p.id = b.client_id
                      WHERE j.executing_office_id = ?
-                       AND COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) >= ?
-                       AND COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) <= ?",
+                       AND " . job_period_sql($from, $to, 'j')[0] . "",
                     [(int)$officeId, $from, $to]);
+    $jobs = jobs_with_share($jobs, $from, $to);   // V69
     $out = [];
     foreach ($jobs as $j) {
         $key = (int)($j['boss_id'] ?? 0) ?: 'none';
@@ -751,7 +762,7 @@ function costing_boss_lines($officeId, $yr, $mon) {
             'boss_number' => $j['boss_number'] ?: 'Not against a ' . T_no('boss'),
             'client' => trim((string)($j['display_name'] ?: $j['legal_name'])) ?: '—',
             'sbu' => (string)($j['sbu'] ?? ''), 'revenue'=>0, 'labour'=>0, 'expenses'=>0, 'subcon'=>0];
-        $p = job_profit($j, $officeId);
+        $p = job_profit_period($j, $officeId);
         // Phase 2 §28 — with the financial-truth switch ON, the contract table reads the ONE canonical
         // engine: overhead folds into labour and voucher/other/contingency (net of the client-recovered
         // credit) fold into expenses, so revenue − labour − expenses − subcon equals the engine's profit
@@ -782,11 +793,11 @@ function costing_basis_reconciliation($officeId, array $months) {
         $to   = date('Y-m-t', strtotime($from));
         $jobs = ops_all("SELECT j.* FROM jobs j
                          WHERE j.executing_office_id = ?
-                           AND COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) >= ?
-                           AND COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) <= ?",
+                           AND " . job_period_sql($from, $to, 'j')[0] . "",
                         [(int)$officeId, $from, $to]) ?: [];
+        $jobs = jobs_with_share($jobs, $from, $to);   // V69
         foreach ($jobs as $jrow) {
-            $p = job_profit($jrow, $officeId);
+            $p = job_profit_period($jrow, $officeId);
             $s = (string)($jrow['sbu'] ?? '');
             $job[$s]['revenue'] = ($job[$s]['revenue'] ?? 0) + (float)$p['credit'];
             $job[$s]['cost']    = ($job[$s]['cost']    ?? 0) + (float)$p['cost'];
@@ -941,6 +952,20 @@ function ops_sbu_pl() {
     }
     // §28 Option 3 — the job-costing side of the same span, per SBU, for the basis reconciliation.
     $jobBasis = $sel ? costing_basis_reconciliation($sel, $months) : [];
+    // V69 (owner, 10 Dec 2026) — beside the work done: what was actually BILLED in the span
+    // (issued invoices by invoice date, before GST, less credit notes) and the work done up to the
+    // end of the span that is not yet invoiced.
+    $billed = 0.0; $notBilled = ['amount' => 0.0, 'jobs' => 0];
+    if ($sel && $months) {
+        $spanFrom = sprintf('%04d-%02d-01', $months[0][0], $months[0][1]);
+        $last = end($months);
+        $spanTo = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $last[0], $last[1])));
+        $billed = billed_in_period($spanFrom, $spanTo, (int)$sel);
+        if (function_exists('mis_not_billed'))
+            $notBilled = mis_not_billed(['from' => $spanFrom, 'to' => $spanTo, 'sbu' => '', 'activity' => '',
+                                         'office' => (int)$sel, 'inspector' => 0, 'ibo' => 0, 'client' => 0],
+                                        min($spanTo, date('Y-m-d')));
+    }
 
     uasort($byActivity, function ($a, $b) { return ($b['revenue'] - $b['cost']) <=> ($a['revenue'] - $a['cost']); });
     uasort($byBoss, function ($a, $b) {
@@ -952,7 +977,7 @@ function ops_sbu_pl() {
         'offices'=>$offices, 'sel'=>$sel, 'yr'=>$yr, 'mon'=>$mon,
         'span'=>$span, 'autoSpan'=>$autoSpan, 'fy'=>$fy, 'fyOpts'=>$fyOpts, 'months'=>$months,
         'spanLabel'=>costing_span_label($span, $fy, $yr, $mon),
-        'rows'=>$rows, 'tot'=>$tot, 'jobBasis'=>$jobBasis,
+        'rows'=>$rows, 'tot'=>$tot, 'jobBasis'=>$jobBasis, 'billed'=>$billed, 'notBilled'=>$notBilled,
         'byActivity'=>$byActivity, 'byBoss'=>array_values($byBoss),
         'stored'=>$storedMonths > 0, 'storedMonths'=>$storedMonths, 'monthCount'=>count($months),
         'sbuLabels'=>lk_options_or('sbu', OPS_SBUS),

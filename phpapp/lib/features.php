@@ -40,7 +40,7 @@ const FEAT_CORE = ['', 'admin', 'workspace/setup', 'workspace/setup/modules', 'w
     'approvals', 'my-approvals', 'voucher-approvals', 'sales-approvals', 'approval-rules', 'approvals-setup',
     'approver-map', 'vetting-checklist', 'recruit-approvals', 'approval-delegations', 'voucher-rules',
     // a person's own sign-in and signature
-    'my-signature', 'change-password', 'two-factor',
+    'my-signature', 'my-declaration', 'change-password', 'two-factor',
     // the platform owner's screens (never shown inside a customer's company)
     'super-admin', 'companies', 'tenants', 'product-package'];
 

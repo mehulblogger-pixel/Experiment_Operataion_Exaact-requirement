@@ -139,8 +139,10 @@ try {
     t_ok($gul && stripos((string) partner_trade_block($gul), 'on hold') !== false, 'Gulmohar is on hold for an overdue invoice — nothing new can be raised for them');
     t_eq((int) ops_val("SELECT COUNT(*) FROM recurring_services WHERE source_call_id=?", [(int) ops_val("SELECT id FROM calls WHERE call_code='DEMO-C-100'")]), 1,
          'Sunrise\'s stage inspection repeats every month');
-    t_eq((int) ops_val("SELECT COUNT(DISTINCT person_id) FROM impartiality_declarations WHERE valid_to >= ?", [date('Y-m-d')]), count(DEMO_PEOPLE),
-         'every person has a current impartiality declaration');
+    //  V69 (owner, 10 Dec 2026): Ravi is left due, so the demo shows "My impartiality declaration".
+    t_eq((int) ops_val("SELECT COUNT(DISTINCT person_id) FROM impartiality_declarations WHERE valid_to >= ?", [date('Y-m-d')]), count(DEMO_PEOPLE) - 1,
+         'every person but Ravi has a current impartiality declaration');
+    t_ok(imp_self_state(demo_ins('ravi'))['remind'], '… Ravi is reminded on Home to make one');
     t_eq((int) ops_val("SELECT COUNT(*) FROM impartiality_threats WHERE status IN ('MITIGATED','ACCEPTED')"), 1, '… and the one declared conflict is decided, with safeguards');
     $cov = [];
     foreach (ops_all("SELECT clauses FROM internal_audits WHERE ref LIKE 'DEMO-IA-%' AND status='CLOSED'") as $a) foreach (explode(',', $a['clauses']) as $cl) $cov[trim($cl)] = 1;

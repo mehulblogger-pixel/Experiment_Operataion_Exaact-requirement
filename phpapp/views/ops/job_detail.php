@@ -37,6 +37,12 @@
   </div>
 </div>
 
+<?php //  V69 (owner, 10 Dec 2026) — the engineer declared a conflict at punch-in: say it first, plainly.
+      if (function_exists('imp_eng_conflict_live') && imp_eng_conflict_live($job)): ?>
+  <div class="msg-error" style="margin-bottom:12px"><strong>⛔ <?= e($job['impartiality_eng_by'] ?: 'The ' . Tl('engineer')) ?> declared a conflict of interest and has not started.</strong>
+    <?= e($job['impartiality_eng_conflict']) ?><?= !empty($job['impartiality_eng_at']) ? ' — ' . e(fdate(substr((string)$job['impartiality_eng_at'], 0, 10)) . ', ' . substr((string)$job['impartiality_eng_at'], 11, 5)) : '' ?>.
+    Allocate another <?= e(Tl('engineer')) ?>; Quality has it on the <a href="/impartiality">impartiality register</a>.</div>
+<?php endif; ?>
 <?php // Owner, 2 Dec 2026 (answer 5 "Yes"): the deputation page in the new look — four aligned
       //  boxes at the top, the same style as the engineer's Home. Read-only facts from the
       //  existing engines (dates, site check-in, reports, the close-by lock). ?>
@@ -464,6 +470,10 @@
       if ($ciBlock !== '') $canCheckIn = false; ?>
 <div class="panel" id="checkin" data-tab="Schedule &amp; site">
   <div class="ctitle" style="margin-top:0"><h3>Site check-in <span class="muted">(<?= count($visits) ?>)</span></h3></div>
+  <?php //  V69 — the two impartiality confirmations on this job: the coordinator's at allocation, the engineer's at punch-in. ?>
+  <p class="muted" style="font-size:12px;margin:0 0 8px">🛡️ No-conflict check —
+    <?= !empty($job['impartiality_ok']) ? 'coordinator: ✓ ' . e($job['impartiality_by'] ?: '') . (!empty($job['impartiality_at']) ? ' on ' . e(fdate(substr((string)$job['impartiality_at'], 0, 10))) : '') : 'coordinator: not ticked' ?> ·
+    <?= !empty($job['impartiality_eng_ok']) ? e(Tl('engineer')) . ': ✓ ' . e($job['impartiality_eng_by']) . (!empty($job['impartiality_eng_at']) ? ' at punch-in, ' . e(fdate(substr((string)$job['impartiality_eng_at'], 0, 10)) . ' ' . substr((string)$job['impartiality_eng_at'], 11, 5)) : '') : e(Tl('engineer')) . ': confirms before the first punch-in' ?></p>
   <?php // The timesheet is not typed — it is built from these punches. Say so here,
         //  so an engineer knows that checking IN and OUT on site is how their hours
         //  are recorded. Coordinators/managers get a link to the assembled sheet. ?>
@@ -630,6 +640,8 @@
       <input class="form-control" name="note" placeholder="gate number, unit, who you met"></div>
     <button class="btn" type="button" id="ciBtn">📍 Record this</button>
     <span class="muted" id="ciMsg" style="font-size:13px"></span>
+    <?php //  V69 — before the first arrival on this job: who is involved, and "no conflict" (or "I have one").
+          if (function_exists('imp_eng_box')) { echo imp_eng_box($job, (int)(current_user()['inspector_id'] ?? 0)); echo imp_eng_js(); } ?>
   </form>
   <small class="muted">The time is <strong>ours, not the phone's</strong> — a device clock can be changed, and a
     browser cannot read the mobile network's clock, so the server stamps it. The location is the browser's fix at
@@ -639,7 +651,9 @@
   (function(){
     var b=document.getElementById('ciBtn'), m=document.getElementById('ciMsg');
     if(!b) return;
-    b.addEventListener('click', function(){
+    b.addEventListener('click', function go(){
+      var f=document.getElementById('ciForm');
+      if (window.impGate && !window.impGate(f, '<?= (int)$job['id'] ?>', f.querySelector('[name=kind]').value, go)) return;
       if(!navigator.geolocation){ m.textContent='This browser cannot give a location.'; return; }
       b.disabled=true; m.textContent='Getting your location…';
       navigator.geolocation.getCurrentPosition(function(p){

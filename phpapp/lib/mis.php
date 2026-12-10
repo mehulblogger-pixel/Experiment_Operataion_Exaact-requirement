@@ -49,9 +49,10 @@ function mis_filters() {
 
 // The one filtered set. Everything else on the screen is counted off this.
 function mis_jobs(array $F) {
-    $w = ["COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) >= ?",
-          "COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) <= ?"];
-    $a = [$F['from'], $F['to']];
+    //  V69 (owner, 10 Dec 2026): every job with work in the period; each carries its share (_share)
+    //  — a job running across months counts the days that fall in the period (job_period_share).
+    [$pw, $a] = job_period_sql($F['from'], $F['to'], 'j');
+    $w = [$pw];
     if ($F['sbu'] !== '')      { $w[] = "j.sbu = ?";                 $a[] = $F['sbu']; }
     if ($F['activity'] !== '') { $w[] = "j.activity_id = ?";         $a[] = $F['activity']; }
     if ($F['office'])          { $w[] = "j.executing_office_id = ?"; $a[] = $F['office']; }
@@ -63,7 +64,7 @@ function mis_jobs(array $F) {
     if ($scope !== 'ALL' && is_array($scope) && $scope) {
         $w[] = "j.executing_office_id IN (" . implode(',', array_map('intval', $scope)) . ")";
     }
-    return ops_all("SELECT j.*, c.client_id, c.call_received_date, c.inspection_required_date,
+    return jobs_with_share(ops_all("SELECT j.*, c.client_id, c.call_received_date, c.inspection_required_date,
                            c.forwarded_at, c.allocated_at, c.ibo_office_id,
                            -- aliased: j.* already carries contracting_office_id, and an
                            -- unaliased second column of the same name would overwrite it
@@ -78,7 +79,7 @@ function mis_jobs(array $F) {
                     LEFT JOIN business_partners p ON p.id = c.client_id
                     LEFT JOIN boss_numbers b ON b.id = j.boss_id
                     WHERE " . implode(' AND ', $w) . "
-                    ORDER BY COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date)", $a);
+                    ORDER BY COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date)", $a), $F['from'], $F['to']);
 }
 
 // Days between the date the client asked for and the date it was actually
@@ -114,7 +115,7 @@ function profit_reconciliation($F = null) {
             'omitted' => ['overhead' => 0.0, 'voucher' => 0.0, 'other' => 0.0,
                           'contingency' => 0.0, 'recovered' => 0.0]];
     foreach ($jobs as $j) {
-        $p = job_profit($j, $scope);
+        $p = job_profit_period($j, $scope);
         $partialCost   = $p['labour'] + $p['expenses'] + $p['subcon'];   // the MIS / SBU-PL formula
         $partialProfit = $p['credit'] - $partialCost;
         $out['jobs']++;
@@ -199,7 +200,8 @@ function mis_summary(array $F) {
     $scope = (int)($F['office'] ?? 0) ?: null;
     $fieldIds = mis_field_ids(); $fieldMandays = 0.0;   // utilisation counts field engineers' days only (V61 4a)
     foreach ($jobs as $j) {
-        $p = job_profit($j, $scope);
+        $raw = job_profit($j, $scope);
+        $p = job_profit_scaled($raw, (float)($j['_share'] ?? 1.0));
         $delay = mis_schedule_delay($j);
         $month = substr((string)($j['inspection_end_date'] ?: $j['inspection_start_date'] ?: $j['scheduled_date']), 0, 7);
 
@@ -232,6 +234,16 @@ function mis_summary(array $F) {
         $add($byIbo,      (string)$ibo, $ibo ? (office_name($ibo) ?: '—') : 'No contracting ' . Tl('office'), $j, $p, $delay);
         $add($byClient,   (string)($j['client_id'] ?? ''),
              trim((string)($j['display_name'] ?: $j['legal_name'])) ?: 'No ' . Tl('client'), $j, $p, $delay);
+        //  V69 — a job running across months lands in each month by its days there.
+        if (function_exists('job_is_spread') && job_is_spread($j)) {
+            [$js, $je] = job_span_dates($j);
+            $m0 = substr(max($js, (string)$F['from']), 0, 7); $m1 = substr(min($je, (string)$F['to']), 0, 7);
+            for ($mm = $m0; $mm <= $m1; $mm = date('Y-m', strtotime($mm . '-01 +1 month'))) {
+                $ms = max($mm . '-01', (string)$F['from']); $me = min(date('Y-m-t', strtotime($mm . '-01')), (string)$F['to']);
+                $shM = job_period_share($j, $ms, $me);
+                if ($shM > 0) $add($byMonth, $mm, date('M Y', strtotime($mm . '-01')), $j, job_profit_scaled($raw, $shM), $mm === $month ? $delay : null);
+            }
+        } else
         $add($byMonth,    $month, $month ? date('M Y', strtotime($month . '-01')) : '—', $j, $p, $delay);
         $add($byBoss,     (string)($j['boss_id'] ?? ''), $j['boss_number'] ?: 'No ' . T_no('boss'), $j, $p, $delay);
     }
@@ -256,7 +268,35 @@ function mis_summary(array $F) {
         'byMonth' => $byMonth, 'byBoss' => $sortByProfit($byBoss),
         'shared' => $shared,
         'sharedTotal' => array_sum(array_column($shared, 'amount')),
+        // V69 — Billed counts only once an invoice is issued, by its date (before GST, less credit notes).
+        'billed' => billed_in_period($F['from'], $F['to'], (int)$F['office'], (int)$F['client'], (string)$F['sbu']),
+        'notBilled' => mis_not_billed($F, min((string)$F['to'], date('Y-m-d'))),
     ];
+}
+
+// V69 (owner, 10 Dec 2026) — "Work done, not yet billed" up to a date: for every job with work
+// on or before $to, the part of its fee already worked (day split, as profit uses) less what has
+// been invoiced on that job, never below nothing on any one job. An advance on one job does not
+// hide unbilled work on another. Same filters and scope as mis_jobs().
+function mis_not_billed(array $F, $to = null) {
+    $to = (string)($to ?? $F['to']);
+    $G = $F; $G['from'] = '2000-01-01'; $G['to'] = $to;
+    $jobs = mis_jobs($G);
+    $ledgerMap = function_exists('revrecon_ledger_net_map') ? revrecon_ledger_net_map(array_map(fn($j) => (int)$j['id'], $jobs)) : [];
+    $scope = !empty($F['office']) ? (int)$F['office'] : null;
+    $amt = 0.0; $n = 0;
+    foreach ($jobs as $j) {
+        if (strtoupper((string)($j['dep_status'] ?? '')) === 'CANCELLED') continue;
+        $m = job_money($j);
+        $full = (float)$m['invoice'];
+        if ($full <= 0) continue;
+        $mine = $scope ? (float)job_revenue_for($j, $scope) : $full;
+        if ($mine <= 0) continue;
+        $billed = function_exists('job_invoiced_amount') ? (float)job_invoiced_amount($j, $ledgerMap[(int)$j['id']] ?? 0) : (float)($j['invoice_amount'] ?? 0);
+        $left = max(0.0, $full * (float)$j['_share'] - $billed) * ($mine / $full);
+        if ($left >= 0.5) { $amt += $left; $n++; }
+    }
+    return ['amount' => round($amt, 2), 'jobs' => $n, 'to' => $to];
 }
 
 // How many days the engineers in this period actually had. Utilisation is
@@ -274,12 +314,19 @@ function mis_utilisation($from, $to, $officeId = 0, $inspectorId = 0) {
     // revenue date used elsewhere is the inspection end, so it is used here too.
     [$w, $a] = scope_clause('j.executing_office_id', 'j.sbu');
     $rd = "COALESCE(NULLIF(j.inspection_end_date,''), NULLIF(j.scheduled_date,''), j.created_at)";
-    $sql = "SELECT * FROM jobs j WHERE $w AND $rd >= ? AND $rd <= ?";
-    $args = array_merge($a, [$from, $to]);
+    //  V69 — a job running across months counts its days in this window (job_period_share).
+    [$pw, $pa] = job_period_sql($from, $to, 'j');
+    $sql = "SELECT * FROM jobs j WHERE $w AND (($rd >= ? AND $rd <= ?) OR $pw)";
+    $args = array_merge($a, [$from, $to], $pa);
     if ($officeId)    { $sql .= " AND j.executing_office_id = ?"; $args[] = (int)$officeId; }
     if ($inspectorId) { $sql .= " AND j.inspector_id = ?";        $args[] = (int)$inspectorId; }
     $worked = 0.0; $field = mis_field_ids();
-    foreach (ops_all($sql, $args) as $j) if (isset($field[(int)($j['inspector_id'] ?? 0)])) $worked += (float)job_mandays($j);
+    foreach (ops_all($sql, $args) as $j) {
+        if (!isset($field[(int)($j['inspector_id'] ?? 0)])) continue;
+        if (job_is_spread($j)) { $worked += (float)job_mandays($j) * job_period_share($j, $from, $to); continue; }
+        $d = substr((string)(($j['inspection_end_date'] ?? '') ?: (($j['scheduled_date'] ?? '') ?: ($j['created_at'] ?? ''))), 0, 10);
+        if ($d >= substr((string)$from, 0, 10) && $d <= (string)$to) $worked += (float)job_mandays($j);
+    }
     return [
         'worked'    => round($worked, 1),
         'available' => $avail,
@@ -405,7 +452,7 @@ function mis_last_year(array $F) {
             'from' => $P['from'], 'to' => $P['to']];
     $scope = (int)($P['office'] ?? 0) ?: null;
     foreach ($jobs as $j) {
-        $p = job_profit($j, $scope);
+        $p = job_profit_period($j, $scope);
         $out['jobs']++;
         $out['mandays'] += $p['mandays'];
         $out['revenue'] += $p['credit'];
@@ -415,7 +462,7 @@ function mis_last_year(array $F) {
     return $out;
 }
 //  Revenue for a date range by the MIS rule above (owner, 9 Dec 2026 — V61 item 3): the Home
-//  "Revenue booked (FY)", its year-on-year, "Against target" and "Top clients" read this, so Home
+//  "Work done (FY)" (was "Revenue booked"), its year-on-year, "Against target" and "Top clients" read this, so Home
 //  and MIS quote the same revenue. A person limited to one branch gets that branch's share, as the
 //  MIS screen does when narrowed to a branch. Returns ['revenue' => float, 'byClient' => [name => v]].
 function mis_revenue_period($from, $to) {
@@ -429,7 +476,7 @@ function mis_revenue_period($from, $to) {
     $out = ['revenue' => 0.0, 'byClient' => []];
     foreach ($jobs as $j) {
         $j['_ledger_net'] = $ledgerMap[(int)$j['id']] ?? 0.0;
-        $v = (float) job_profit($j, $scope)['credit'];
+        $v = (float) job_profit_period($j, $scope)['credit'];
         $out['revenue'] += $v;
         $name = trim((string)($j['display_name'] ?: $j['legal_name'])) ?: '—';
         $out['byClient'][$name] = ($out['byClient'][$name] ?? 0) + $v;
@@ -542,7 +589,7 @@ function mis_export($what, array $F, array $S) {
     if (!isset($sets[$what])) { flash('Nothing to export.', 'error'); redirect('/mis'); }
     [$key, $label] = $sets[$what];
     $seeSalary = $S['seeSalary'];
-    $head = [$label, 'Inspections', 'Closed', 'Open', 'Man-days', 'Revenue', 'Late', 'Avg delay (days)'];
+    $head = [$label, 'Inspections', 'Closed', 'Open', 'Man-days', 'Work done', 'Late', 'Avg delay (days, minus = early)'];
     if ($seeSalary) $head = array_merge($head, ['Engineer time', 'Expenses', 'Sub-contractor', 'Total direct cost', 'Profit', 'Margin %']);
     $rows = [$head];
     foreach ($S[$key] as $r) {

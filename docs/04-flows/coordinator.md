@@ -477,3 +477,12 @@ The three resource screens are in the Operations-home look, with one tab strip: 
   **Carry forward all activities from all past reports (as per QAP)** — brings every activity of the order,
   each with the report it was done in, and "N of M QAP activities completed" (against the approved QAP when
   the QAP is a spreadsheet, else against the activities reported).
+
+### Owner, 10 Dec 2026 (V69) — an engineer declares a conflict at punch-in
+
+- Your Home's **Today's priorities** shows "JOB-… — <engineer> declared a conflict, change the engineer" (and
+  you get an e-mail when you are the call's coordinator). The job page shows the red line with what they said.
+  Allocate another engineer; the line goes as soon as someone else is on the job. Until Quality decides the
+  conflict, the same engineer cannot be put back on that company's work (the existing allocation stop).
+- Your own tick at allocation ("No conflict of interest") stays as before. The job's Site check-in panel now
+  shows both: **coordinator ✓ … · engineer ✓ … at punch-in**.

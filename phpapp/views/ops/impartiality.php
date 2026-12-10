@@ -36,16 +36,24 @@
 <div class="panel">
   <div class="ctitle" style="margin-top:0"><h3>Declarations <span class="muted">(<?= count($people) ?> people)</span></h3></div>
   <p class="sub" style="margin-top:0">A dated statement by a named person that renews — not a policy on a wall.
-    One with no end date is treated as running a year.</p>
+    One with no end date is treated as running a year. Each <?= e(Tl('engineer')) ?> can make or renew their own under
+    <a href="/my-declaration">My impartiality declaration</a>; a "yes" there lands on the threat register below as open.</p>
+  <?php if ($canDecide): ?>
+  <form method="post" action="/imp-remind" class="inline-add" style="align-items:flex-end;margin-bottom:10px">
+    <div class="ff"><label for="imp-rd">Remind people this many days before theirs runs out</label>
+      <input class="form-control" id="imp-rd" style="width:110px" type="number" min="0" max="365" name="days" value="<?= (int)imp_remind_days() ?>"></div>
+    <button class="btn small secondary" type="submit">Save</button>
+  </form>
+  <?php endif; ?>
   <table class="dt">
     <thead><tr><th><?= e(TH('engineer')) ?></th><th>Declared</th><th>Valid to</th><th>Conflicts?</th><th>On the register</th></tr></thead>
     <tbody>
     <?php foreach ($people as $r): $p = $r['p']; $d = $r['decl']; ?>
       <tr<?= $sel === (int)$p['id'] ? ' style="background:var(--soft)"' : '' ?>>
         <td><a href="/impartiality?i=<?= (int)$p['id'] ?>"><strong><?= e($p['name']) ?></strong></a></td>
-        <td><?= $d ? e(fdate($d['declared_on'])) : '<span class="pill p-bad">none</span>' ?></td>
+        <td><?= $d ? (($d['source'] ?? '') === 'SELF' ? 'Self-declared on ' : '') . e(fdate($d['declared_on'])) : '<span class="pill p-bad">none</span>' ?></td>
         <td><?= $d ? e($d['valid_to'] ? fdate($d['valid_to']) : '—') : '—' ?></td>
-        <td><?= $d ? (!empty($d['has_conflicts']) ? '<span class="pill p-warn">declared</span>' : '<span class="pill p-ok">none</span>') : '—' ?></td>
+        <td><?= $d ? (!empty($d['has_conflicts']) ? '<span class="pill p-warn">declared</span>' . ($d['statement'] !== '' ? '<div class="muted" style="font-size:12px;white-space:pre-line;max-width:320px">' . e($d['statement']) . '</div>' : '') : '<span class="pill p-ok">none</span>') : '—' ?></td>
         <td><?= (int)$r['threats'] ?: '—' ?></td>
       </tr>
     <?php endforeach; ?>

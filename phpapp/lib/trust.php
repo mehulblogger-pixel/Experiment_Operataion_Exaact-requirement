@@ -264,6 +264,10 @@ function site_checkin($jobId, $post, $file = null, $actorInspectorId = 0) {
     // inspection day of this job, never in advance, and never on a day the engineer
     // has marked as leave. One rule for the server, the job page and the top bar.
     if (($why = site_checkin_day_block($job, $actor)) !== '') return $why;
+    //  V69 (owner, 10 Dec 2026): before the first punch-in on a job the engineer confirms they have
+    //  no interest or relationship with the companies on it — or declares one, which stops here.
+    if (function_exists('imp_eng_needed') && imp_eng_needed($job, $actor, $kind)
+        && ($why = imp_eng_check($job, $actor, (array)$post)) !== '') return $why;
     // A photograph may be required, and when it is, it has to be a real one.
     $bytes = ($file && ($file['tmp_name'] ?? '') !== '' && is_uploaded_file($file['tmp_name']))
         ? (string)file_get_contents($file['tmp_name']) : '';
@@ -583,6 +587,8 @@ function punch_bar() {
         <button class="btn small" type="button" id="pbIn">📍 Punch in</button>
         <button class="btn small secondary" type="button" id="pbOut">🏁 Punch out</button>
         <span class="pb-msg muted" id="pbMsg"></span>
+        <?php //  V69 — the no-conflict confirmation before the first punch-in on each job (hidden until needed).
+              if (function_exists('imp_eng_box')) { foreach ($jobs as $j) echo imp_eng_box($j, $insp); echo imp_eng_js(); } ?>
         <?php if ($pbVisits): ?><span class="pb-visit muted" style="flex-basis:100%;font-size:12px">🔗 Combined visit <?= $e(implode(', ', array_keys($pbVisits))) ?> — punch in and out <b>once</b>; it counts for every <?= $e(Tl('call')) ?> of the visit.</span><?php endif; ?>
       </form>
     </div>
@@ -615,6 +621,7 @@ function punch_bar() {
       if (job && job.tagName==='SELECT') job.addEventListener('change', render);
       render();
       function punch(k){
+        if (window.impGate && !window.impGate(form, job ? job.value : '', k, function(){ punch(k); })) return;
         if(!navigator.geolocation){ msg.textContent='This browser cannot give a location.'; return; }
         kind.value=k; bIn.disabled=bOut.disabled=true; msg.textContent='Getting your location…';
         navigator.geolocation.getCurrentPosition(function(p){

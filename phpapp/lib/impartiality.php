@@ -82,6 +82,17 @@ function impartiality_migrate() {
     ensure_column('jobs', 'impartiality_note', "VARCHAR(1000) DEFAULT ''");
     ensure_column('jobs', 'impartiality_by', "VARCHAR(150) DEFAULT ''");
     ensure_column('jobs', 'impartiality_at', "VARCHAR(30) DEFAULT ''");
+    // V69 (owner, 10 Dec 2026) — a declaration the person made themselves (SELF) or one a manager
+    // recorded for them (''), and the answers to each question.
+    ensure_column('impartiality_declarations', 'source', "VARCHAR(20) DEFAULT ''");
+    ensure_column('impartiality_declarations', 'answers', "TEXT NULL");
+    // V69 — the engineer's own confirmation on each job, at punch-in / site check-in.
+    ensure_column('jobs', 'impartiality_eng_ok', 'INT DEFAULT 0');
+    ensure_column('jobs', 'impartiality_eng_by', "VARCHAR(150) DEFAULT ''");
+    ensure_column('jobs', 'impartiality_eng_at', "VARCHAR(30) DEFAULT ''");
+    ensure_column('jobs', 'impartiality_eng_conflict', "VARCHAR(1000) DEFAULT ''");
+    ensure_column('jobs', 'impartiality_eng_ids', "VARCHAR(255) DEFAULT ''");   // ",3,7," — each engineer who confirmed
+    ensure_column('jobs', 'impartiality_eng_conflict_id', 'INT NULL');            // who declared the conflict
 }
 
 function imp_missing_table(Throwable $e) {
@@ -122,6 +133,343 @@ function imp_current_declaration($personId, $kind = 'INSPECTOR', $onDate = null)
 
 function imp_declaration_due($personId, $kind = 'INSPECTOR') {
     return imp_current_declaration($personId, $kind) === null;
+}
+
+// ---- V69: the person's own yearly declaration (owner, 10 Dec 2026, Option A) ------------
+//  Self-service like "My signature": anyone signed in whose sign-in is linked to an engineer
+//  record declares for themselves. No new tick (docs/02: self-service). A "yes" names the
+//  company and says why; it becomes an OPEN threat on the register, which stops that work
+//  under the existing rule (imp_block) until Quality decides it.
+const IMP_SELF_QUESTIONS = [
+    'money'    => ['q' => 'Do you, or a close family member, hold shares, a loan or any other money interest in a client, vendor or manufacturer we inspect for or at?',
+                   'kind' => 'SELF_INTEREST'],
+    'past'     => ['q' => 'In the last 2 years, have you designed, made, supplied, installed or serviced the kind of items you inspect for one of them — or worked for one of them?',
+                   'kind' => 'SELF_REVIEW'],
+    'family'   => ['q' => 'Does a close relative or close friend work for one of them?',
+                   'kind' => 'FAMILIARITY'],
+    'pressure' => ['q' => 'Has anyone offered you a gift, payment or favour that our gift rule does not allow, or pressed you to change a finding?',
+                   'kind' => 'INTIMIDATION'],
+];
+// The commitment every declaration ends with (question 5) — a tick, not a yes/no.
+const IMP_SELF_PROMISE = 'I will keep what I learn about clients, vendors and their work confidential, refuse any gift our gift rule does not allow, report any pressure at once, and declare any new conflict before I start the work.';
+
+// Is impartiality in use here at all? Only an accredited pack has the register.
+function imp_self_on() { return !function_exists('accredited_pack_on') || accredited_pack_on(); }
+// How many days before a declaration runs out the person is reminded (a setting; example 30).
+function imp_remind_days() { $n = (int)setting_get('imp_declaration_remind_days', 30); return ($n >= 0 && $n <= 365) ? $n : 30; }
+// Where the person stands: current declaration, days left, and whether to remind them.
+function imp_self_state($inspectorId) {
+    $d = $inspectorId ? imp_current_declaration((int)$inspectorId) : null;
+    $to = $d ? ($d['valid_to'] !== '' ? $d['valid_to'] : date('Y-m-d', strtotime($d['declared_on'] . ' +1 year'))) : '';
+    $left = $to !== '' ? (int)floor((strtotime($to . ' 12:00') - strtotime(date('Y-m-d') . ' 12:00')) / 86400) : null;
+    return ['current' => $d, 'valid_to' => $to, 'days_left' => $left,
+            'remind' => $inspectorId && imp_self_on() && ($d === null || ($left !== null && $left <= imp_remind_days()))];
+}
+
+// Save a person's own declaration. $post holds ans_<key> ('yes'/'no'), who_<key> (partner id or
+// ''), other_<key> (a name not in our lists) and why_<key>, plus promise=1. Returns '' or the error.
+function imp_self_save($inspectorId, array $post, $userName, &$raised = null) {
+    $raised = 0;
+    $inspectorId = (int)$inspectorId;
+    if (!$inspectorId) return 'Your sign-in is not linked to an engineer record, so there is nothing to declare here.';
+    $answers = []; $raise = []; $notes = [];
+    foreach (IMP_SELF_QUESTIONS as $k => $qq) {
+        $a = (string)($post['ans_' . $k] ?? '');
+        if ($a !== 'yes' && $a !== 'no') return 'Answer every question with Yes or No.';
+        $row = ['q' => $qq['q'], 'a' => $a];
+        if ($a === 'yes') {
+            $pid = (int)($post['who_' . $k] ?? 0);
+            $other = trim((string)($post['other_' . $k] ?? ''));
+            $why = trim((string)($post['why_' . $k] ?? ''));
+            if ($pid && !ops_val("SELECT id FROM business_partners WHERE id=?", [$pid])) $pid = 0;
+            if (!$pid && $other === '') return 'For each "Yes", choose the company (or type its name if it is not in the list).';
+            if ($why === '') return 'For each "Yes", say in a few words what the interest or relationship is.';
+            $row += ['partner_id' => $pid ?: null, 'other' => substr($other, 0, 150), 'why' => substr($why, 0, 600)];
+            $name = $pid ? (string)ops_val("SELECT COALESCE(NULLIF(display_name,''), legal_name) FROM business_partners WHERE id=?", [$pid]) : $other;
+            $notes[] = strtok(IMP_THREATS[$qq['kind']], '—') . '— ' . $name . ': ' . $why;
+            if ($pid) $raise[] = [$qq['kind'], $pid, $name, $why];
+        }
+        $answers[$k] = $row;
+    }
+    if (empty($post['promise'])) return 'Tick the last box to confirm the promise.';
+    $answers['promise'] = ['q' => IMP_SELF_PROMISE, 'a' => 'yes'];
+    $on = date('Y-m-d');
+    $has = $notes ? 1 : 0;
+    $stmt = $has ? implode("\n", $notes) : 'I have no interest or relationship to declare with any client, vendor or manufacturer we inspect for or at.';
+    db()->prepare("INSERT INTO impartiality_declarations (person_kind,person_id,declared_on,valid_to,has_conflicts,statement,signed_name,created_at,source,answers)
+                   VALUES ('INSPECTOR',?,?,?,?,?,?,?,'SELF',?)")
+        ->execute([$inspectorId, $on, date('Y-m-d', strtotime($on . ' +1 year')), $has, substr($stmt, 0, 2000),
+                   substr((string)$userName, 0, 150), date('c'), json_encode($answers, JSON_UNESCAPED_UNICODE)]);
+    $office = ops_val("SELECT home_office_id FROM inspectors WHERE id=?", [$inspectorId]);
+    foreach ($raise as [$kind, $pid, $name, $why]) {
+        // One open entry per person, company and kind: declaring again does not pile up copies.
+        $dup = ops_val("SELECT id FROM impartiality_threats WHERE person_id=? AND partner_id=? AND threat_kind=? AND status='OPEN'",
+                       [$inspectorId, $pid, $kind]);
+        if ($dup) continue;
+        db()->prepare("INSERT INTO impartiality_threats (threat_kind,person_kind,person_id,partner_id,office_id,description,raised_by,raised_on,status,created_at)
+                       VALUES (?,'INSPECTOR',?,?,?,?,?,?,'OPEN',?)")
+            ->execute([$kind, $inspectorId, $pid, $office ?: null,
+                       substr('Self-declared: ' . $why, 0, 2000), substr((string)$userName, 0, 150), $on, date('c')]);
+        $raised++;
+    }
+    if ($raise && !$raised) $raised = count($raise);   // already open from before — still stopped
+    if (function_exists('idems_log')) try { idems_log('inspector', $inspectorId, 'IMPARTIALITY_DECLARED', ['conflicts' => $has, 'raised' => count($raise)]); } catch (Throwable $e) {}
+    return '';
+}
+
+function ops_my_declaration($method) {
+    ops_require((bool)current_user(), 'Please log in.');
+    $u = current_user();
+    $insId = (int)($u['inspector_id'] ?? 0);
+    impartiality_migrate();
+    if ($method === 'POST') {
+        $err = imp_self_save($insId, $_POST, user_name($u), $raised);
+        if ($err !== '') {
+            flash($err, 'error');
+            view('ops/my_declaration', ['insId' => $insId, 'state' => imp_self_state($insId), 'post' => $_POST,
+                 'history' => $insId ? imp_declarations($insId) : [], 'partners' => imp_self_partners()]);
+            return true;
+        }
+        $st = imp_self_state($insId);
+        flash($raised
+            ? 'Thank you. Your declaration is saved. What you declared is now with Quality; until they decide it, you will not be put on that company\'s work.'
+            : (!empty($st['current']['has_conflicts'])
+                ? 'Thank you. Your declaration is saved and Quality can see it. That company is not one of our clients or vendors, so no work is stopped.'
+                : 'Thank you. Your declaration is saved and runs to ' . fdate($st['valid_to']) . '.'));
+        redirect('/my-declaration');
+    }
+    view('ops/my_declaration', ['insId' => $insId, 'state' => imp_self_state($insId), 'post' => [],
+         'history' => $insId ? imp_declarations($insId) : [], 'partners' => imp_self_partners()]);
+    return true;
+}
+// Clients and vendors, by name only (basic identity every office may see).
+function imp_self_partners() {
+    try {
+        return ops_all("SELECT id, legal_name, display_name, is_client, is_vendor FROM business_partners
+                        WHERE (is_client=1 OR is_vendor=1) ORDER BY COALESCE(NULLIF(display_name,''), legal_name)");
+    } catch (Throwable $e) { return []; }
+}
+
+// ---- V69: the engineer's own confirmation on each job, before punch-in -------------------
+//  Owner, 10 Dec 2026: the yearly declaration cannot know tomorrow's client, vendor, site or end
+//  user — so before the first punch-in on a job the engineer sees exactly who is involved and
+//  confirms "no interest or relationship". "I have a conflict" stops the punch-in, raises an OPEN
+//  threat for Quality and tells the coordinator to change the engineer. The coordinator's own
+//  tick at allocation (jobs.impartiality_ok) stays as it is.
+
+// The jobs one punch-in covers: this one, plus the other calls of a combined visit.
+function imp_job_group($job) {
+    $out = [(int)$job['id'] => $job];
+    if (function_exists('visit_info')) {
+        try { $v = visit_info($job); foreach (($v['live'] ?? []) as $s) if (empty($s['closed_flag'])) $out[(int)$s['id']] = $s; }
+        catch (Throwable $e) {}
+    }
+    return $out;
+}
+// Who is involved: [['role'=>'Client','name'=>…,'partner_id'=>…|null], …] — no repeats.
+function imp_job_parties($job) {
+    $out = []; $seen = [];
+    $add = function ($role, $name, $pid = null) use (&$out, &$seen) {
+        $name = trim((string)$name); if ($name === '') return;
+        $k = $pid ? 'p' . (int)$pid : 'n' . strtolower($name);
+        if (isset($seen[$k])) return; $seen[$k] = true;
+        $out[] = ['role' => $role, 'name' => $name, 'partner_id' => $pid ? (int)$pid : null];
+    };
+    $pn = fn($id) => $id ? (string)ops_val("SELECT COALESCE(NULLIF(display_name,''), legal_name) FROM business_partners WHERE id=?", [(int)$id]) : '';
+    foreach (imp_job_group($job) as $j) {
+        $c = !empty($j['call_id']) ? (ops_one("SELECT client_id, vendor_id, site_address_id FROM calls WHERE id=?", [(int)$j['call_id']]) ?: []) : [];
+        if (!empty($c['client_id'])) $add(T('client'), $pn($c['client_id']), $c['client_id']);
+        if (!empty($c['vendor_id'])) $add(T('vendor') . ' / manufacturer', $pn($c['vendor_id']), $c['vendor_id']);
+        $site = trim((string)($j['site_label'] ?? '')) ?: trim((string)($j['dep_site'] ?? ''));
+        if ($site === '' && !empty($c['site_address_id'])) {
+            try { $sa = ops_one("SELECT label, line1, city FROM partner_addresses WHERE id=?", [(int)$c['site_address_id']]);
+                  if ($sa) $site = trim(implode(', ', array_filter([$sa['label'] ?? '', $sa['line1'] ?? '', $sa['city'] ?? '']))); }
+            catch (Throwable $e) {}
+        }
+        if ($site !== '') $add('Site', $site);
+        // The end user is written on the report, when there is one.
+        try {
+            foreach (ops_all("SELECT data FROM report_docs WHERE job_id=? ORDER BY id DESC LIMIT 3", [(int)$j['id']]) as $r) {
+                $dd = json_decode((string)($r['data'] ?? ''), true);
+                $eu = is_array($dd) ? trim((string)($dd['end_user'] ?? '')) : '';
+                if ($eu !== '' && strtoupper($eu) !== 'NA') { $add('End user', $eu); break; }
+            }
+        } catch (Throwable $e) {}
+    }
+    return $out;
+}
+// Has this engineer confirmed on this job? (Every job of a combined visit is confirmed together.)
+function imp_eng_confirmed($job, $inspectorId) {
+    return strpos((string)($job['impartiality_eng_ids'] ?? ''), ',' . (int)$inspectorId . ',') !== false;
+}
+// Is the confirmation asked before this punch? Only for an arrival, only where impartiality is in use.
+function imp_eng_needed($job, $inspectorId, $kind = 'ENTRY') {
+    return $kind === 'ENTRY' && (int)$inspectorId > 0 && imp_self_on() && !imp_eng_confirmed($job, $inspectorId);
+}
+// The kinds an engineer can pick for a conflict on a job (the same four as the yearly questions).
+function imp_eng_conflict_kinds() {
+    return ['SELF_INTEREST' => 'A money interest', 'SELF_REVIEW' => 'I worked for them or made / supplied the item',
+            'FAMILIARITY' => 'A relative or close friend there', 'INTIMIDATION' => 'A gift offered or pressure on me'];
+}
+// Check (and record) the confirmation for a punch-in. '' = go ahead; otherwise the refusal.
+// $post: imp_ok=1, or imp_conflict=1 with imp_with (partner id or 'other'), imp_kind and imp_reason.
+function imp_eng_check($job, $inspectorId, array $post) {
+    impartiality_migrate();
+    $who = (string)ops_val("SELECT name FROM inspectors WHERE id=?", [(int)$inspectorId]) ?: user_name(current_user());
+    if (!empty($post['imp_conflict'])) {
+        $reason = trim((string)($post['imp_reason'] ?? ''));
+        if ($reason === '') return 'Say in a few words what the conflict is, so your coordinator and Quality can act on it.';
+        $parties = imp_job_parties($job);
+        $with = (string)($post['imp_with'] ?? '');
+        $pid = null; $pname = '';
+        foreach ($parties as $p) if ($p['partner_id'] && (string)$p['partner_id'] === $with) { $pid = $p['partner_id']; $pname = $p['name']; }
+        if (!$pid) foreach ($parties as $p) if ($p['partner_id'] && $p['role'] === T('client')) { $pid = $p['partner_id']; $pname = $p['name']; break; }
+        $kinds = imp_eng_conflict_kinds();
+        $kind = isset($kinds[$post['imp_kind'] ?? '']) ? (string)$post['imp_kind'] : 'SELF_INTEREST';
+        $code = (string)($job['job_code'] ?? ('#' . (int)$job['id']));
+        $desc = 'Declared by ' . $who . ' at punch-in on ' . $code . ($pname !== '' ? ' (' . $pname . ')' : '') . ': ' . $reason;
+        $dup = ops_val("SELECT id FROM impartiality_threats WHERE person_id=? AND COALESCE(partner_id,0)=? AND status='OPEN' AND description LIKE ?",
+                       [(int)$inspectorId, (int)$pid, '%' . $code . '%']);
+        // A threat with no company would count against every client (imp_blocking_for) — far wider than
+        // what was declared — so it is raised only when the job names the company.
+        if (!$dup && $pid)
+            db()->prepare("INSERT INTO impartiality_threats (threat_kind,person_kind,person_id,partner_id,office_id,description,raised_by,raised_on,status,created_at)
+                           VALUES (?,'INSPECTOR',?,?,?,?,?,?,'OPEN',?)")
+                ->execute([$kind, (int)$inspectorId, $pid, ($job['executing_office_id'] ?? null) ?: null, substr($desc, 0, 2000),
+                           substr($who, 0, 150), date('Y-m-d'), date('c')]);
+        foreach (imp_job_group($job) as $j)
+            db()->prepare("UPDATE jobs SET impartiality_eng_conflict=?, impartiality_eng_conflict_id=?, impartiality_eng_by=?, impartiality_eng_at=? WHERE id=?")
+                ->execute([substr($reason, 0, 1000), (int)$inspectorId, substr($who, 0, 150), date('c'), (int)$j['id']]);
+        if (function_exists('idems_log')) try { idems_log('job', (int)$job['id'], 'IMPARTIALITY_CONFLICT', ['inspector' => $who]); } catch (Throwable $e) {}
+        imp_eng_tell_coordinator($job, $who, $pname, $reason);
+        return 'Thank you — you have declared a conflict, so do not start this ' . Tl('job') . '. Your coordinator has been told to change the '
+             . Tl('engineer') . ($pid ? ', and Quality has it on the impartiality register.' : '.');
+    }
+    if (empty($post['imp_ok']))
+        return 'Before you punch in, confirm you have no interest or relationship with the companies on this ' . Tl('job') . ' — or tell us if you do.';
+    foreach (imp_job_group($job) as $j) {
+        $ids = (string)ops_val("SELECT impartiality_eng_ids FROM jobs WHERE id=?", [(int)$j['id']]);
+        if (strpos($ids, ',' . (int)$inspectorId . ',') !== false) continue;
+        $ids = ($ids === '' ? ',' : $ids) . (int)$inspectorId . ',';
+        db()->prepare("UPDATE jobs SET impartiality_eng_ok=1, impartiality_eng_ids=?, impartiality_eng_by=?, impartiality_eng_at=? WHERE id=?")
+            ->execute([substr($ids, 0, 255), substr($who, 0, 150), date('c'), (int)$j['id']]);
+    }
+    if (function_exists('idems_log')) try { idems_log('job', (int)$job['id'], 'IMPARTIALITY_CONFIRMED', ['inspector' => $who]); } catch (Throwable $e) {}
+    return '';
+}
+// The box shown before the first punch-in on a job (hidden until "Punch in" is pressed). One per
+// job that needs it; impGate() in imp_eng_js() opens the right one. '' when none is needed.
+function imp_eng_box($job, $inspectorId) {
+    if (!imp_eng_needed($job, $inspectorId)) return '';
+    $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+    $parties = imp_job_parties($job);
+    $jid = (int)$job['id'];
+    ob_start(); ?>
+    <div class="impbox" data-job="<?= $jid ?>" hidden role="group" aria-labelledby="impT<?= $jid ?>">
+      <div class="impbox-h" id="impT<?= $jid ?>">🛡️ Before you start <?= $e($job['job_code'] ?? '') ?> — who is involved</div>
+      <?php if ($parties): ?><ul class="impbox-l">
+        <?php foreach ($parties as $p): ?><li><span class="muted"><?= $e($p['role']) ?>:</span> <strong><?= $e($p['name']) ?></strong></li><?php endforeach; ?>
+      </ul><?php else: ?><p class="muted" style="margin:4px 0">No company is named on this <?= $e(Tl('job')) ?> yet.</p><?php endif; ?>
+      <label class="impbox-ok"><input type="checkbox" name="imp_ok" value="1">
+        <span>I have no money interest, past work or employment, relative or close friend, gift or pressure linked to any of them.</span></label>
+      <div class="impbox-b">
+        <button class="btn" type="button" data-imp-go>✓ Confirm and punch in</button>
+        <button class="btn secondary" type="button" data-imp-conf>I have a conflict</button>
+      </div>
+      <div class="impbox-c" hidden>
+        <input type="hidden" name="imp_conflict" value="">
+        <div class="ff" style="margin:0"><label>With which company?</label>
+          <select class="form-control" name="imp_with">
+            <?php foreach ($parties as $p) if ($p['partner_id']): ?><option value="<?= (int)$p['partner_id'] ?>"><?= $e($p['role'] . ': ' . $p['name']) ?></option><?php endif; ?>
+          </select></div>
+        <div class="ff" style="margin:0"><label>What kind?</label>
+          <select class="form-control" name="imp_kind">
+            <?php foreach (imp_eng_conflict_kinds() as $k => $v): ?><option value="<?= $e($k) ?>"><?= $e($v) ?></option><?php endforeach; ?>
+          </select></div>
+        <div class="ff" style="margin:0"><label>In a few words</label>
+          <textarea class="form-control" name="imp_reason" rows="2" maxlength="1000" placeholder="e.g. my brother is the QC engineer at this vendor"></textarea></div>
+        <button class="btn" type="button" data-imp-send>Send to my coordinator — do not start</button>
+      </div>
+      <p class="impbox-m muted" aria-live="polite"></p>
+    </div>
+    <?php return ob_get_clean();
+}
+// The style and script for the box, once per page.
+function imp_eng_js() {
+    static $done = false; if ($done) return ''; $done = true;
+    return <<<'H'
+<style>
+.impbox{flex-basis:100%;border:2px solid var(--warn-line,#f0c36d);background:var(--warn-soft,#fff8e6);border-radius:12px;padding:12px 14px;margin:8px 0;color:var(--ink)}
+.impbox-h{font-weight:700;margin-bottom:6px}
+.impbox-l{margin:0 0 8px;padding-left:18px;line-height:1.6}
+.impbox-ok{display:flex;gap:10px;align-items:flex-start;font-weight:600;line-height:1.45}
+.impbox-ok input{width:22px;height:22px;flex:none;margin-top:2px}
+.impbox-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.impbox-c{display:grid;gap:8px;margin-top:10px}
+.impbox-c[hidden],.impbox[hidden]{display:none}
+@media (max-width:600px){.impbox-b .btn,.impbox-c .btn{width:100%;min-height:48px}}
+</style>
+<script>
+// impGate(form, jobId, kind, go): true when the punch may go ahead now; otherwise it opens the
+// job's box and calls go() once the engineer confirms.
+window.impGate = function (form, jobId, kind, go) {
+  var boxes = form.querySelectorAll('.impbox'), box = null;
+  boxes.forEach(function (b) { var on = b.getAttribute('data-job') === String(jobId); if (on) box = b;
+    b.hidden = !on || kind !== 'ENTRY'; b.querySelectorAll('input,select,textarea').forEach(function (i) { i.disabled = !on; }); });
+  if (kind !== 'ENTRY' || !box) return true;
+  var ok = box.querySelector('input[name=imp_ok]'), msg = box.querySelector('.impbox-m');
+  if (ok.checked && box.getAttribute('data-done') === '1') return true;
+  box.hidden = false; box.scrollIntoView({behavior: 'smooth', block: 'center'});
+  box.querySelector('[data-imp-go]').onclick = function () {
+    if (!ok.checked) { msg.textContent = 'Tick the box first — or press "I have a conflict".'; ok.focus(); return; }
+    box.setAttribute('data-done', '1'); msg.textContent = ''; go();
+  };
+  box.querySelector('[data-imp-conf]').onclick = function () { box.querySelector('.impbox-c').hidden = false; ok.checked = false; };
+  box.querySelector('[data-imp-send]').onclick = function () {
+    var r = box.querySelector('textarea[name=imp_reason]');
+    if (!r.value.trim()) { msg.textContent = 'Say in a few words what the conflict is.'; r.focus(); return; }
+    box.querySelector('input[name=imp_conflict]').value = '1';
+    var k = form.querySelector('[name=kind]'); if (k) k.value = 'ENTRY';
+    form.submit();
+  };
+  return false;
+};
+</script>
+H;
+}
+
+// Is the conflict still live? Only while the engineer who declared it is still on the job.
+function imp_eng_conflict_live($job) {
+    return trim((string)($job['impartiality_eng_conflict'] ?? '')) !== '' && empty($job['closed_flag'])
+        && (int)($job['impartiality_eng_conflict_id'] ?? 0) > 0
+        && (int)($job['impartiality_eng_conflict_id'] ?? 0) === (int)($job['inspector_id'] ?? 0);
+}
+// The jobs whose engineer declared a conflict and is still on them — for the coordinator's Home,
+// only for a person who may allocate, in their own office scope.
+function imp_eng_conflicts_for_me() {
+    if (!(function_exists('is_master') && is_master()) && !(function_exists('job_allocate_role_can') ? job_allocate_role_can() : false)) return [];
+    [$w, $a] = function_exists('scope_clause') ? scope_clause('j.executing_office_id', 'j.sbu') : ['1', []];
+    try {
+        return ops_all("SELECT j.id, j.job_code, j.impartiality_eng_by, j.impartiality_eng_conflict FROM jobs j
+                        WHERE COALESCE(j.closed_flag,0)=0 AND COALESCE(j.impartiality_eng_conflict,'')<>''
+                          AND j.impartiality_eng_conflict_id IS NOT NULL AND j.impartiality_eng_conflict_id = j.inspector_id AND $w
+                        ORDER BY j.impartiality_eng_at DESC LIMIT 20", $a);
+    } catch (Throwable $e) { return []; }
+}
+
+// The coordinator hears at once: an e-mail to the call's coordinator (the job page and Quality's
+// register show it too).
+function imp_eng_tell_coordinator($job, $who, $party, $reason) {
+    try {
+        $cid = !empty($job['call_id']) ? (int)ops_val("SELECT coordinator_id FROM calls WHERE id=?", [(int)$job['call_id']]) : 0;
+        $to = $cid ? trim((string)ops_val("SELECT email FROM users WHERE id=? AND is_active=1", [$cid])) : '';
+        if ($to === '' || !function_exists('ops_mail')) return;
+        $code = (string)($job['job_code'] ?? '');
+        ops_mail($to, 'Change the ' . Tl('engineer') . ' on ' . $code . ' — conflict declared',
+            $who . ' has declared a conflict of interest on ' . $code . ($party !== '' ? ' (' . $party . ')' : '') . " and has not started the work.\n\n"
+            . 'What they said: ' . $reason . "\n\nPlease allocate another " . Tl('engineer') . '. Quality has it on the impartiality register.' . "\n\n"
+            . (function_exists('app_name') ? app_name() : ''), '', 'impartiality_conflict');
+    } catch (Throwable $e) {}
 }
 
 // ---- The threat register ----------------------------------------------------
@@ -281,6 +629,13 @@ function ops_impartiality($route, $method) {
         $t = (string)($_POST['ib_type'] ?? 'A');
         setting_set('inspection_body_type', isset(IB_TYPES[$t]) ? $t : 'A');
         flash('Recorded as ' . (IB_TYPES[$t] ?? IB_TYPES['A']) . '.');
+        redirect('/impartiality');
+    }
+    if ($route === 'imp-remind' && $method === 'POST') {
+        $n = (int)($_POST['days'] ?? 30);
+        if ($n < 0 || $n > 365) { flash('Enter a number of days from 0 to 365.', 'error'); redirect('/impartiality'); }
+        setting_set('imp_declaration_remind_days', (string)$n);
+        flash('Saved. People are reminded ' . $n . ' ' . ($n === 1 ? 'day' : 'days') . ' before their declaration runs out.');
         redirect('/impartiality');
     }
     if ($route === 'imp-declare' && $method === 'POST') {

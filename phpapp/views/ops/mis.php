@@ -28,7 +28,7 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
     <table class="grid">
       <tr><th><?= e($head) ?></th><th style="text-align:right">Inspections</th>
           <th style="text-align:right">Closed</th><th style="text-align:right">Man-days</th>
-          <th style="text-align:right">Revenue</th>
+          <th style="text-align:right" title="Fee for the work done in the period; long jobs split by days">Work done</th>
           <?php if ($sal): ?><th style="text-align:right">Direct cost</th>
           <th style="text-align:right">Profit</th><th style="width:80px">Margin</th><?php endif; ?>
           <th style="text-align:right">Late</th><th style="text-align:right">Avg delay</th></tr>
@@ -45,7 +45,7 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
           <td><span class="pill <?= $pill($r['profit']) ?>"><?= ($mp = mis_margin_pct($r['revenue'], $r['profit'])) !== null ? $mp . '%' : '—' ?></span></td>
         <?php endif; ?>
         <td style="text-align:right"><?= $r['late'] ? '<span class="pill p-warn">' . (int)$r['late'] . '</span>' : '<span class="muted">0</span>' ?></td>
-        <td style="text-align:right"><?= $a === null ? '<span class="muted">—</span>' : ($a > 0 ? '+' : '') . $a ?></td>
+        <td style="text-align:right"><?= $a === null ? '<span class="muted">—</span>' : ($a > 0 ? '+' . $a : ($a < 0 ? '−' . abs($a) . ' <span class="muted">early</span>' : '0')) ?></td>
       </tr>
       <?php endforeach; ?>
       <?php if (!$rows): ?><tr><td colspan="<?= $sal ? 10 : 7 ?>">Nothing in this period.</td></tr><?php endif; ?>
@@ -114,8 +114,10 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
   <div class="kpi"<?= $S['available'] ? ' title="Utilisation: man-days worked by field engineers, out of their working days so far (less holidays)"' : '' ?>><span class="k-lab">Utilisation</span>
     <span class="k-val"><?= $S['utilisation'] === null ? '—' : $S['utilisation'] . '%' ?></span>
     <span class="k-sub"><?= $S['available'] ? round((float)($S['fieldMandays'] ?? 0), 1) . ' field days worked of ' . (int)$S['available'] . ' available so far' : 'no field engineers in this filter' ?></span></div>
-  <div class="kpi kpi-tall"><span class="k-lab">Revenue</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
-    <span class="k-sub k-lines"><span><?= $money($tot['invoiced']) ?> invoiced before GST</span><span><?= $money($tot['invoicedGross'] ?? 0) ?> invoiced with GST</span><span><?= $money($tot['paid']) ?> received (with GST)</span><span><?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></span></div>
+  <div class="kpi kpi-tall" title="Work done: the fee for the work done in this period. A job running across months is split by its calendar days. Profit is worked out on this."><span class="k-lab">Work done</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
+    <span class="k-sub k-lines"><span>what profit is worked out on</span><span><?= $money($tot['invoiced']) ?> invoiced on these jobs before GST</span><span><?= $money($tot['invoicedGross'] ?? 0) ?> invoiced with GST</span><span><?= $money($tot['paid']) ?> received (with GST)</span><span><?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></span></div>
+  <div class="kpi kpi-tall" title="Billed: invoices issued with an invoice date in this period, before GST, less credit notes. Counted only once the invoice is issued."><span class="k-lab">Billed (invoices)</span><span class="k-val"><?= $money($S['billed'] ?? 0) ?></span>
+    <span class="k-sub k-lines"><span>invoices dated in this period, before GST</span><span><?= $money($S['notBilled']['amount'] ?? 0) ?> work done, not yet billed<?= !empty($S['notBilled']['jobs']) ? ' (' . (int)$S['notBilled']['jobs'] . ' ' . ((int)$S['notBilled']['jobs'] === 1 ? 'job' : 'jobs') . ')' : '' ?></span></span></div>
   <?php if ($sal): ?>
   <div class="kpi"><span class="k-lab">Direct cost</span><span class="k-val"><?= $money($tot['cost']) ?></span>
     <span class="k-sub"><?= $money($tot['labour']) ?> time · <?= $money($tot['expenses']) ?> expenses · <?= $money($tot['subcon']) ?> sub-con</span></div>
@@ -130,8 +132,9 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
   <div class="kpi"><span class="k-lab">Scheduled late</span><span class="k-val"><?= (int)$tot['late'] ?></span>
     <span class="k-sub"><?= $tot['delayCounted'] ? round($tot['late'] / $tot['delayCounted'] * 100, 1) . '% of those with a wanted date' : 'no dates to compare' ?></span></div>
   <div class="kpi"><span class="k-lab">Average delay</span>
-    <span class="k-val"><?= $tot['delayCounted'] ? (($tot['delayDays'] / $tot['delayCounted'] > 0 ? '+' : '') . round($tot['delayDays'] / $tot['delayCounted'], 1)) : '—' ?></span>
-    <span class="k-sub">days against the <?= e(Tl('client')) ?>'s wanted date<?= $tot['delayCounted'] ? ', over ' . (int)$tot['delayCounted'] . ' inspections' : '' ?></span></div>
+    <?php $avgD = $tot['delayCounted'] ? round($tot['delayDays'] / $tot['delayCounted'], 1) : null; if ($avgD !== null && abs($avgD) < 0.05) $avgD = 0.0; ?>
+    <span class="k-val"><?= $avgD === null ? '—' : ($avgD > 0 ? '+' . $avgD : ($avgD < 0 ? '−' . abs($avgD) : '0')) ?></span>
+    <span class="k-sub"><?= $avgD === null ? 'days against the ' . e(Tl('client')) . '\'s wanted date' : ($avgD > 0 ? 'days late' : ($avgD < 0 ? 'days early' : 'on the day')) . ' against the ' . e(Tl('client')) . '\'s wanted date, over ' . (int)$tot['delayCounted'] . ' inspections' ?></span></div>
 </div>
 
 <?php if ($sal): ?>

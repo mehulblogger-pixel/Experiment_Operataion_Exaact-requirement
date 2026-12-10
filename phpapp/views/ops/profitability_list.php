@@ -49,8 +49,8 @@
     <?= e(Tl('job')) ?> — overhead, expense claims, contingency and other costs all included.
     <?php if (!empty($outFy['n'])): ?>
     <br><span style="font-weight:400">This register covers each <?= e(Tl('boss')) ?>'s whole life; Profit by work order opens on
-    <?= e((stripos((string)$outFy['fy'], 'FY') === 0 ? '' : 'FY ') . $outFy['fy']) ?>. <?= (int)$outFy['n'] ?> <?= e($outFy['n'] === 1 ? Tl('job') : Tlp('job')) ?> worth <?= fmoney_short($outFy['rev']) ?>
-    <?= $outFy['n'] === 1 ? 'is' : 'are' ?> dated outside that year<?php if ($outFy['eg']): ?> (e.g. <?= e($outFy['eg']['code']) ?>, to <?= e(fdate($outFy['eg']['end'])) ?>)<?php endif; ?>,
+    <?= e((stripos((string)$outFy['fy'], 'FY') === 0 ? '' : 'FY ') . $outFy['fy']) ?>. <?= (int)$outFy['n'] ?> <?= e($outFy['n'] === 1 ? Tl('job') : Tlp('job')) ?> <?= $outFy['n'] === 1 ? 'has' : 'have' ?> work worth <?= fmoney_short($outFy['rev']) ?>
+    dated outside that year<?php if ($outFy['eg']): ?> (e.g. <?= e($outFy['eg']['code']) ?>, to <?= e(fdate($outFy['eg']['end'])) ?>)<?php endif; ?>,
     so the totals there are lower by that much.</span>
     <?php endif; ?>
   <?php elseif ($rc['consistent']): ?>

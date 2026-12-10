@@ -129,6 +129,17 @@ foreach ($offices as $o) if ((int)$o['id'] === (int)$sel) $selOff = $o;
       <button class="btn" type="submit">Save default</button>
     </form>
   </div>
+  <div class="panel">
+    <h3 class="tab-sub">Jobs that run across months</h3>
+    <p class="muted" style="margin-top:0">A <?= e(Tl('job')) ?> that runs across months has its fee and its costs split by the calendar days in each month
+      (for example 11 Dec – 10 Jun: December gets 21 of 182 days). <?= e(ucfirst(Tlp('job'))) ?> that finished before the date below keep counting whole in the
+      month they ended, so figures already reported do not move. Billed always counts by invoice date.</p>
+    <form method="post" action="/office-finance" class="inline-add" style="align-items:flex-end">
+      <input type="hidden" name="work_spread" value="1">
+      <div class="ff"><label for="wsf">Split by days from</label><input class="form-control" id="wsf" style="width:170px" type="date" name="work_spread_from" value="<?= e(work_spread_from()) ?>" required></div>
+      <button class="btn" type="submit">Save</button>
+    </form>
+  </div>
   <?php endif; ?>
 
   <div class="panel">

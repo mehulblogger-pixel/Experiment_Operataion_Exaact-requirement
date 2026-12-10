@@ -60,3 +60,7 @@ whole life). Same ticks as before — nothing was taken from anyone.
   **One month, Financial year, Financial year to date, All periods**.
 - The register shows a **Work value** tile (what profit is worked out on, billed or not) and names any work
   on its numbers dated outside this financial year — which is why its total can be above Profit by work order.
+
+- **V69 (owner, 10 Dec 2026):** "Revenue billed" on the BU P&L was really work value — it now reads **Work
+  done**, beside **Billed (invoices)** (by invoice date) and **Work done, not yet billed**. A long posting is
+  split by days per month (see docs/04-flows/finance.md). Home's tile is **Work done (FY)**.

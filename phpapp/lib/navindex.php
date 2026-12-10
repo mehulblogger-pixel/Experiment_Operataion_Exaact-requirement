@@ -60,6 +60,8 @@ function ops_nav_index($fresh = false) {
     if ($fx('adv_can') && adv_can())        $add('What to fix', '/advisor', 'Home', '🧭', 'The one action list, money attached.');
     if ($fx('chain_can') && chain_can())    $add('Where the flow is broken', '/flow-gaps', 'Home', '🔗', 'Hand-offs that were skipped.');
     $add('My signature', '/my-signature', 'Me', '✍️', 'The signature on your documents & quotations.');
+    if (!empty(current_user()['inspector_id']) && function_exists('imp_self_on') && imp_self_on())
+        $add('My impartiality declaration', '/my-declaration', 'Me', '🛡️', 'Your yearly statement of no conflict — update it any time.');
     $add('Change password', '/change-password', 'Me', '🔑', 'Update your password.');
     $add('Two-step sign-in', '/two-factor', 'Me', '🛡️', 'A phone code as well as a password.');
 

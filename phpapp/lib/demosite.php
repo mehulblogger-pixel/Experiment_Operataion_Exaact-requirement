@@ -822,6 +822,9 @@ function demo_spotlights(array $x, array &$warn) {
     // ---- Impartiality (§4.1): every engineer's yearly declaration, one threat decided ---------
     if (function_exists('impartiality_migrate')) try { impartiality_migrate(); } catch (Throwable $e) {}
     foreach (array_column(DEMO_PEOPLE, 0) as $login) {
+        //  V69 (owner, 10 Dec 2026): Ravi is left due, so the demo shows the Home reminder and
+        //  "My impartiality declaration" from the engineer's side.
+        if ($login === 'ravi') continue;
         $pid = demo_ins($login);
         if ($pid && !ops_val("SELECT id FROM impartiality_declarations WHERE person_id=?", [$pid]))
             tp_insert('impartiality_declarations', ['person_kind' => 'INSPECTOR', 'person_id' => $pid, 'declared_on' => date('Y-m-d', strtotime($hs . ' -10 days')),
@@ -873,7 +876,7 @@ function demo_spotlights(array $x, array &$warn) {
                 'reported_on' => date('Y-m-d', strtotime($on2 . ' +3 days')), 'closed_on' => date('Y-m-d', strtotime($on2 . ' +3 days')),
                 'closed_by' => 'Anand Mehta', 'created_by' => 'Anand Mehta', 'created_at' => $on2 . 'T10:00:00']);
             if ($ia2) tp_insert('audit_findings', ['audit_id' => $ia2, 'clause' => '4.1', 'kind' => 'CONFORMS',
-                'detail' => 'Every engineer\'s yearly impartiality declaration on file; the one declared threat decided (example).',
+                'detail' => 'Yearly impartiality declarations checked (one engineer still to make theirs); the one declared threat decided (example).',
                 'evidence' => 'Impartiality register.', 'raised_by' => 'External auditor (example)', 'raised_on' => date('Y-m-d', strtotime($on2 . ' +3 days'))]);
         }
     }

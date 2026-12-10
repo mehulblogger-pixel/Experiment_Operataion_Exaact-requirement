@@ -65,6 +65,10 @@ if (function_exists('visit_travel_to_pick')) { $vtp = []; try { $vtp = visit_tra
 //  "JOB-… — <engineer> on leave on <date>, change the engineer", on top until it is sorted.
 if (function_exists('leave_clashes_for_me')) { $lvC = []; try { $lvC = leave_clashes_for_me(); } catch (Throwable $e) {}
     foreach (array_reverse($lvC) as $lc) array_unshift($actions, ['users', leave_clash_text($lc), count($lc['dates']), 'bad', leave_clash_link($lc)]); }
+//  V69 (owner, 10 Dec 2026): the engineer declared a conflict at punch-in — "JOB-… — <engineer>
+//  declared a conflict, change the engineer", on top until somebody else is allocated.
+if (function_exists('imp_eng_conflicts_for_me')) { $icf = []; try { $icf = imp_eng_conflicts_for_me(); } catch (Throwable $e) {}
+    foreach (array_reverse($icf) as $ic) array_unshift($actions, ['alert', $ic['job_code'] . ' — ' . ($ic['impartiality_eng_by'] ?: Tl('engineer')) . ' declared a conflict, change the ' . Tl('engineer'), 1, 'bad', '/job?id=' . (int)$ic['id']]); }
 //  V67 (owner, 10 Dec 2026, item 7): approved reports waiting to be issued & sent — shown only
 //  to a person with the issue tick (idems.finalize); same count as "Your pending tasks".
 if (function_exists('idems_easy_ready_to_send_count') && (is_master() || can('idems.finalize'))) { $rtsN = idems_easy_ready_to_send_count();

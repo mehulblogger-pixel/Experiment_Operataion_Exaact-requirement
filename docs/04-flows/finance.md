@@ -98,3 +98,16 @@ shows the value now, the value before GST and why it is listed. **Open & correct
 value with **Edit contract** — on an open contract that is an amendment with a reason and the usual signatures.
 Nothing is changed by itself. "Your pending tasks" shows how many are waiting. Same right as before
 (`crm.contract.register`).
+
+### Owner, 10 Dec 2026 (V69) — Work done and Billed are two different numbers
+
+- **Work done** is what profit is worked out on: the fee for the work done in the period. A job running across
+  months has its fee **and its costs** split by its calendar days in each month (e.g. DEMO-J-103, 11 Dec 2026 –
+  10 Jun 2027, ₹14,40,000: FY 2026-27 carries 111 of 182 days = ₹8,78,242). Jobs that ended before the
+  "Split by days from" date (Office finance → percentages; 1 Apr 2026 unless changed) keep counting whole in
+  the month they ended, so figures already reported do not move.
+- **Billed (invoices)** counts only issued invoices (issued / part-paid / paid), by **invoice date**, before GST,
+  less credit notes by their date. **Work done, not yet billed** is the work done up to the end of the period
+  that has not been invoiced yet, job by job (an advance on one job never hides another).
+- Shown on the Management dashboard, the Business Unit P&L and Profit by work order ("X of Y days in this
+  period" on a split job); the director's Home tile reads **Work done (FY)**.

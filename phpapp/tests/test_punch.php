@@ -35,7 +35,7 @@ t_eq($st0['status'], 'OUT', 'before any punch the state is OUT');
 t_eq($st0['next'], 'ENTRY', 'the next action is to punch in');
 
 // A GPS fix the punch needs (any coords, since the fence is off).
-$post = fn($kind) => ['kind' => $kind, 'gps' => '19.076,72.877,8', 'device_at' => $now];
+$post = fn($kind) => ['kind' => $kind, 'gps' => '19.076,72.877,8', 'device_at' => $now, 'imp_ok' => '1'];   // V69: the engineer's no-conflict confirmation
 
 // Punch in.
 t_eq(site_checkin($jobId, $post('ENTRY'), null, $insp), '', 'punch-in is accepted');

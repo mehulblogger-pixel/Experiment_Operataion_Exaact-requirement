@@ -151,3 +151,21 @@ and body pre-populated from the job).
 
 - You cannot reopen your own closed deputation. If something must be corrected after you closed it, ask
   the Operation Manager or Branch Manager — they reopen it with a reason, while it is not invoiced.
+
+### Owner, 10 Dec 2026 (V69) — impartiality: my declaration, and "no conflict" before punch-in
+
+- **My impartiality declaration** (`/my-declaration`; Home shows "Your impartiality declaration is due" with
+  **Make my declaration** when you have none, or when yours runs out within the reminder days — example 30).
+  Four Yes/No questions (money interest; designed / made / supplied / serviced such items or worked for one of
+  them in the last 2 years; a relative or close friend there; a gift our gift rule does not allow or pressure on
+  a finding) and the promise (confidentiality, gifts, report pressure, declare new conflicts). A **Yes** names
+  the company (from the list, or typed if it is not ours) and says what the link is. Valid for a year; you can
+  **update it any time** — earlier ones are kept. A Yes with one of our clients or vendors goes to Quality as
+  an open item, and until they decide it you are not put on that company's work.
+- **Before your first punch-in on a job** (top bar **📍 Punch in**, or the job's Site check-in → Arrival) a box
+  shows who is involved — the client, the vendor / manufacturer, the site and the end user (if a report names
+  one). Tick **I have no money interest, past work or employment, relative or close friend, gift or pressure
+  linked to any of them** and press **✓ Confirm and punch in**. It is recorded on the job with your name and
+  the time, and not asked again on that job. If you do have one, press **I have a conflict**, choose the
+  company and the kind, write a few words and **Send to my coordinator — do not start**: no arrival is
+  recorded, your coordinator is told to change the engineer, and Quality has it on the register.

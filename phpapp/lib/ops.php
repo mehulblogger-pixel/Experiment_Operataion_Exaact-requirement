@@ -3164,6 +3164,110 @@ function job_profit($job, $officeId = null) {
     ];
 }
 
+// ============================================================================
+//  V69 (owner, 10 Dec 2026) — WORK DONE month by month.
+//  "Billed" is what was invoiced, in the month of the invoice date (accounts, GST — unchanged).
+//  "Work done" is what profit is worked out on: a job that runs across months has its fee and
+//  its costs split by the calendar days in each month. A job inside one month, or one that
+//  finished before the effective-from date (a setting), counts whole in the month it ended —
+//  so figures already reported for earlier periods do not move.
+//  Example: DEMO-J-103, 11 Dec 2026 – 10 Jun 2027 (182 days), ₹14,40,000 → Dec 21 days
+//  ₹1,66,154 … Jun 10 days ₹79,121; FY 2026-27 carries 111 days (₹8,78,242).
+// ============================================================================
+function work_spread_from() {
+    $d = trim((string)(function_exists('setting_get') ? setting_get('work_spread_from', '2026-04-01') : '2026-04-01'));
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : '2026-04-01';
+}
+// [first day, last day] of a job's work (Y-m-d). The last day is the date the job always
+// counted on (inspection end, else start, else scheduled).
+function job_span_dates($job) {
+    $d = fn($k) => substr(trim((string)($job[$k] ?? '')), 0, 10);
+    $e = $d('inspection_end_date') ?: ($d('inspection_start_date') ?: $d('scheduled_date'));
+    $s = $d('inspection_start_date') ?: ($d('scheduled_date') ?: $e);
+    if ($s === '' || $s > $e) $s = $e;
+    return [$s, $e];
+}
+// Is this job's work spread month by month?
+function job_is_spread($job) {
+    [$s, $e] = job_span_dates($job);
+    return $e !== '' && substr($s, 0, 7) !== substr($e, 0, 7) && $e >= work_spread_from();
+}
+// The part of a job that falls in [from, to]: 1 = all of it, 0 = none.
+function job_period_share($job, $from, $to) {
+    [$s, $e] = job_span_dates($job);
+    if ($e === '') return 0.0;
+    if (!job_is_spread($job)) return ($e >= $from && $e <= $to) ? 1.0 : 0.0;
+    $a = max($s, (string)$from); $b = min($e, (string)$to);
+    if ($a > $b) return 0.0;
+    $days = fn($x, $y) => (int)round((strtotime($y . ' 12:00') - strtotime($x . ' 12:00')) / 86400) + 1;
+    return min(1.0, $days($a, $b) / max(1, $days($s, $e)));
+}
+// Days of the job inside [from, to] and in all — for "111 of 182 days" on screen.
+function job_period_days($job, $from, $to) {
+    [$s, $e] = job_span_dates($job);
+    if ($e === '') return [0, 0];
+    $days = fn($x, $y) => (int)round((strtotime($y . ' 12:00') - strtotime($x . ' 12:00')) / 86400) + 1;
+    $a = max($s, (string)$from); $b = min($e, (string)$to);
+    return [$a > $b ? 0 : $days($a, $b), $days($s, $e)];
+}
+// SQL that picks every job with any work in [from, to] (the share then decides how much).
+// Returns [sql, args]. $al is the jobs table alias ('' for none).
+function job_period_sql($from, $to, $al = 'j') {
+    $c = $al !== '' ? $al . '.' : '';
+    return ["(COALESCE(NULLIF({$c}inspection_end_date,''), NULLIF({$c}inspection_start_date,''), {$c}scheduled_date) >= ?"
+          . " AND COALESCE(NULLIF({$c}inspection_start_date,''), NULLIF({$c}scheduled_date,''), {$c}inspection_end_date) <= ?)",
+            [(string)$from, (string)$to]];
+}
+// Keep the jobs with work in [from, to]; each carries its share as _share.
+function jobs_with_share(array $jobs, $from, $to) {
+    $out = [];
+    foreach ($jobs as $j) {
+        $sh = job_period_share($j, $from, $to);
+        if ($sh <= 0) continue;
+        $j['_share'] = $sh;
+        $out[] = $j;
+    }
+    return $out;
+}
+// A job's profit scaled to its share of the period (fee and every cost alike; the margin is
+// the job's own). The whole-job facts (invoice, billed) stay whole.
+function job_profit_scaled(array $p, $share) {
+    $share = (float)$share;
+    if ($share >= 0.999999) return $p + ['share' => 1.0];
+    foreach (['mandays','labour','overhead','expenses','voucher','subcon','other','recovered','dedupe',
+              'contingency','cost','revenue','credit','own_credit','profit'] as $k)
+        if (isset($p[$k]) && is_numeric($p[$k])) $p[$k] = round((float)$p[$k] * $share, 2);
+    $p['share'] = $share;
+    return $p;
+}
+// job_profit() for the part of the job in the period the row was picked for (_share).
+function job_profit_period($job, $officeId = null) {
+    return job_profit_scaled(job_profit($job, $officeId), (float)($job['_share'] ?? 1.0));
+}
+// What was BILLED in [from, to]: issued invoices by invoice date, before GST, less credit notes
+// by their date. $office / $client / $sbu narrow it the way the screens do.
+function billed_in_period($from, $to, $office = 0, $client = 0, $sbu = '') {
+    $w = "status IN ('ISSUED','PART_PAID','PAID') AND COALESCE(invoice_date,'') >= ? AND COALESCE(invoice_date,'') <= ?";
+    $a = [(string)$from, (string)$to];
+    if ($office) { $w .= " AND office_id = ?"; $a[] = (int)$office; }
+    if ($client) { $w .= " AND partner_id = ?"; $a[] = (int)$client; }
+    if ($sbu !== '') { $w .= " AND COALESCE(sbu,'') = ?"; $a[] = (string)$sbu; }
+    $sc = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ($sc !== 'ALL' && is_array($sc) && $sc) $w .= " AND office_id IN (" . implode(',', array_map('intval', $sc)) . ")";
+    $v = 0.0;
+    try { $v = (float)ops_val("SELECT COALESCE(SUM(subtotal),0) FROM invoices WHERE $w", $a); } catch (Throwable $e) { $v = 0.0; }
+    try {
+        $cw = "COALESCE(c.cn_date,'') >= ? AND COALESCE(c.cn_date,'') <= ? AND COALESCE(c.status,'') <> 'CANCELLED'";
+        $ca = [(string)$from, (string)$to];
+        if ($office) { $cw .= " AND i.office_id = ?"; $ca[] = (int)$office; }
+        if ($client) { $cw .= " AND i.partner_id = ?"; $ca[] = (int)$client; }
+        if ($sbu !== '') { $cw .= " AND COALESCE(i.sbu,'') = ?"; $ca[] = (string)$sbu; }
+        if ($sc !== 'ALL' && is_array($sc) && $sc) $cw .= " AND i.office_id IN (" . implode(',', array_map('intval', $sc)) . ")";
+        $v -= (float)ops_val("SELECT COALESCE(SUM(c.subtotal),0) FROM credit_notes c LEFT JOIN invoices i ON i.id = c.invoice_id WHERE $cw", $ca);
+    } catch (Throwable $e) {}
+    return round($v, 2);
+}
+
 // Phase 2 §30 — freeze a job's rate basis so its profit is reproducible. Captures the
 // CURRENT live daily-base / overhead% / contingency% (identical to job_profit's live
 // path) onto the job. Idempotent: a job already frozen is left alone (so a re-close or a
@@ -4245,7 +4349,7 @@ function ops_route_module_map() {
         'iddoc-reveal'=>'identity','iddoc-share'=>'identity','iddoc-redact'=>'identity',
         'iddoc-retention'=>'identity','iddoc-access'=>'identity',
         'impartiality'=>'impartiality','imp-type'=>'impartiality','imp-declare'=>'impartiality',
-        'imp-threat-add'=>'impartiality','imp-threat-decide'=>'impartiality',
+        'imp-threat-add'=>'impartiality','imp-threat-decide'=>'impartiality','imp-remind'=>'impartiality',
         'competence'=>'competence','auth-add'=>'competence','auth-status'=>'competence',
         'auth-enforce'=>'competence','auth-window'=>'competence','witness-add'=>'competence',
         'cert-verify'=>'competence','credential-req-init'=>'competence',
@@ -5365,6 +5469,8 @@ function ops_dispatch($route, $method) {
             return ops_idems_timestamp($method);
         case $route === 'my-signature':
             return ops_idems_my_signature($method);
+        case $route === 'my-declaration':          // V69 — the person's own impartiality declaration
+            return ops_my_declaration($method);
         case $route === 'document-docx':
             return ops_idems_docx($method);
         case $route === 'report-type-preview':
@@ -11587,6 +11693,14 @@ function ops_office_finance() {
             flash('Global default saved.');
             redirect('/office-finance?tab=pct');
         }
+        if (isset($_POST['work_spread'])) {
+            ops_require(can('settings.manage') || is_master(), 'Only an admin can change this.');
+            $d = trim((string)($_POST['work_spread_from'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d)) { flash('Enter a date, e.g. 2026-04-01.', 'error'); redirect('/office-finance?tab=pct'); }
+            setting_set('work_spread_from', $d);   // setting_set() records who changed it, on the audit trail
+            flash('Saved. Jobs running across months are split by days from ' . date('j M Y', strtotime($d)) . '.');
+            redirect('/office-finance?tab=pct');
+        }
         $oid = (int)($_POST['office_id'] ?? 0);
         if (!$mayEdit($oid)) { flash('You can only edit your own ' . Tl('office') . '.', 'error'); redirect('/office-finance'); }
 
@@ -11711,10 +11825,14 @@ function ops_profitability() {
     if ($seeSal && function_exists('fy_month_range')) {
         try {
             [$fyFrom, $fyTo] = fy_month_range($outFy['fy'], '');
+            // V69 — a job running across the year end counts only its days outside the year.
             foreach (ops_all("SELECT * FROM jobs WHERE boss_id IS NOT NULL AND boss_id<>0
-                    AND (COALESCE(inspection_end_date, inspection_start_date, scheduled_date) < ? OR COALESCE(inspection_end_date, inspection_start_date, scheduled_date) > ?)
+                    AND (COALESCE(NULLIF(inspection_start_date,''), NULLIF(scheduled_date,''), inspection_end_date) < ?
+                         OR COALESCE(NULLIF(inspection_end_date,''), NULLIF(inspection_start_date,''), scheduled_date) > ?)
                     ORDER BY invoice_value DESC", [$fyFrom, $fyTo]) as $oj) {
-                $outFy['n']++; $outFy['rev'] += (float)(job_profit($oj, null)['revenue'] ?? 0);
+                $inShare = job_period_share($oj, $fyFrom, $fyTo);
+                if ($inShare >= 0.999999) continue;
+                $outFy['n']++; $outFy['rev'] += (float)(job_profit($oj, null)['revenue'] ?? 0) * (1 - $inShare);
                 if (!$outFy['eg']) $outFy['eg'] = ['code' => $oj['job_code'], 'end' => $oj['inspection_end_date'] ?: ($oj['inspection_start_date'] ?: $oj['scheduled_date'])];
             }
         } catch (Throwable $e) { $outFy['n'] = 0; }

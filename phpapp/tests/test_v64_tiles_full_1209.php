@@ -14,8 +14,9 @@ $mis = (string) file_get_contents($root . '/views/ops/mis.php');
 $rep = (string) file_get_contents($root . '/views/ops/reports.php');
 
 // MIS Revenue: the three money figures and the year-ago comparison, one per line, never clamped.
-t_ok(strpos($mis, '<div class="kpi kpi-tall"><span class="k-lab">Revenue</span>') !== false, 'MIS Revenue tile may grow to show every line');
-foreach (["invoiced before GST</span>", "invoiced with GST</span>", "received (with GST)</span>", "<span><?= \$vs(\$tot['revenue'], \$LY['revenue'], true) ?></span>"] as $line)
+//  V69 (owner, 10 Dec 2026): the tile is now "Work done" (the day split); its lines are kept.
+t_ok(preg_match('~<div class="kpi kpi-tall"[^>]*><span class="k-lab">Work done</span>~', $mis) === 1, 'MIS Work done tile may grow to show every line');
+foreach (["invoiced on these jobs before GST</span>", "invoiced with GST</span>", "received (with GST)</span>", "<span><?= \$vs(\$tot['revenue'], \$LY['revenue'], true) ?></span>"] as $line)
     t_ok(strpos($mis, $line) !== false, "MIS Revenue keeps its line: " . strip_tags($line));
 t_ok(strpos($css, '.kpi .k-sub.k-lines{display:block;-webkit-line-clamp:unset;max-height:none;overflow:visible}') !== false, 'a list of figures in a tile is never clamped');
 t_ok(strpos($css, '.kpi.kpi-tall{height:auto;min-height:var(--kpi-h)}') !== false, 'a tall tile grows (never shorter than the others)');

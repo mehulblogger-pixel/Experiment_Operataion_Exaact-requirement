@@ -28,9 +28,9 @@
 
 // Every deputation in scope for the filters given, with its money worked out.
 function callprofit_rows(array $F) {
-    $w = ["COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) >= ?",
-          "COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) <= ?"];
-    $a = [$F['from'], $F['to']];
+    //  V69 (owner, 10 Dec 2026): every job with work in the period, each with its share (_share).
+    [$pw, $a] = job_period_sql($F['from'], $F['to'], 'j');
+    $w = [$pw];
     if (!empty($F['office']))    { $w[] = "j.executing_office_id = ?"; $a[] = (int)$F['office']; }
     if (!empty($F['inspector'])) { $w[] = "j.inspector_id = ?";        $a[] = (int)$F['inspector']; }
     if (!empty($F['sbu']))       { $w[] = "j.sbu = ?";                 $a[] = $F['sbu']; }
@@ -41,7 +41,7 @@ function callprofit_rows(array $F) {
     if ($scope !== 'ALL' && is_array($scope) && $scope)
         $w[] = "j.executing_office_id IN (" . implode(',', array_map('intval', $scope)) . ")";
 
-    return ops_all("SELECT j.*, c.call_code, c.client_id, c.call_received_date, c.inspection_required_date,
+    return jobs_with_share(ops_all("SELECT j.*, c.call_code, c.client_id, c.call_received_date, c.inspection_required_date,
                            i.name inspector_name, o.name office_name,
                            p.legal_name, p.display_name, b.boss_number
                     FROM jobs j
@@ -52,7 +52,7 @@ function callprofit_rows(array $F) {
                     LEFT JOIN boss_numbers b ON b.id = j.boss_id
                     WHERE " . implode(' AND ', $w) . "
                     ORDER BY COALESCE(j.inspection_end_date, j.inspection_start_date, j.scheduled_date) DESC,
-                             j.id DESC", $a);
+                             j.id DESC", $a), $F['from'], $F['to']);
 }
 
 // The screen. One row per deputation, every cost line, and the totals.
@@ -74,8 +74,10 @@ function ops_call_profit() {
     $out = []; $tot = ['revenue'=>0,'labour'=>0,'overhead'=>0,'expenses'=>0,'voucher'=>0,
                        'subcon'=>0,'other'=>0,'contingency'=>0,'cost'=>0,'profit'=>0,'mandays'=>0,'jobs'=>0];
     foreach ($rows as $j) {
-        $p = job_profit($j, $scopeOffice);
-        $out[] = ['job' => $j, 'p' => $p];
+        $p = job_profit_period($j, $scopeOffice);
+        //  V69 — a job running across months shows the part in this period ("111 of 182 days").
+        $pd = ((float)($j['_share'] ?? 1) < 0.999999) ? job_period_days($j, $F['from'], $F['to']) : null;
+        $out[] = ['job' => $j, 'p' => $p, 'part' => $pd];
         foreach (['revenue','labour','overhead','expenses','voucher','subcon','other','contingency','cost','profit','mandays'] as $k)
             $tot[$k] += (float)$p[$k];
         $tot['jobs']++;
@@ -93,5 +95,7 @@ function ops_call_profit() {
         'rows' => $out, 'tot' => $tot, 'F' => $F, 'losses' => array_slice($losses, 0, 5),
         'offices' => offices_list(), 'inspectors' => inspectors_list(),
         'scopeOffice' => $scopeOffice,
+        //  V69 — what was invoiced in the same period (invoice date, before GST), beside the work done.
+        'billed' => billed_in_period($F['from'], $F['to'], (int)($F['office'] ?? 0), (int)($F['client'] ?? 0), (string)($F['sbu'] ?? '')),
     ]);
 }

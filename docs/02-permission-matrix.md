@@ -2045,3 +2045,27 @@ with his gst number then??")**
 - **SAC check.** The SAC must be six digits beginning 99 (e.g. 997331).
 
 No new permission.
+
+## Impartiality — my own declaration and the no-conflict check at punch-in (V69, owner 10 Dec 2026) — no new permission
+
+- **My impartiality declaration** (`/my-declaration`, `ops_my_declaration()` in `lib/impartiality.php`) is
+  **self-service, like My signature**: any signed-in person whose sign-in is linked to an engineer record
+  (`users.inspector_id`) declares **for themselves only** — four Yes/No questions and a promise. It is never a
+  tick in "Who can do what" and never switched off by a feature switch (`FEAT_CORE`). It shows only where an
+  accreditation pack is on (`imp_self_on()`). A person cannot declare for anyone else; Quality's existing
+  "Record a declaration" on `/impartiality` (`imp_can_decide()`) is unchanged.
+- A "Yes" that names one of our clients or vendors writes an **OPEN** threat on the register — the existing
+  status, no new one (docs/03) — so the existing rule (`imp_block()`) stops that work until Quality decides it.
+  Deciding a threat is unchanged (`imp_can_decide()`).
+- **Reminder days** (`imp_declaration_remind_days`, example 30) are set on `/impartiality` (`/imp-remind`) by
+  the same people who decide threats (`imp_can_decide()`); the route sits in the impartiality module like the
+  other `imp-` routes.
+- **No-conflict check at punch-in** (`site_checkin()` in `lib/trust.php` → `imp_eng_check()`): the engineer who
+  is already allowed to punch in on the job (`site_checkin_is_assigned()` / today's visits) confirms before the
+  first arrival. It grants nothing; it only adds a required step. "I have a conflict" stops the punch-in, raises
+  an OPEN threat and e-mails the call's coordinator. The coordinator's Home line is shown only to a person who
+  may allocate (`job_allocate_role_can()`), in their office scope (`scope_clause`). The coordinator's own tick at
+  allocation (`jobs.impartiality_ok`) is unchanged.
+- **Work done vs Billed** (same version) changes how money is counted on screens people can already open; it
+  adds no screen and no permission. The "Split by days from" date sits on Office finance → percentages beside
+  the global default, for the same people (`settings.manage` / Master Admin).
