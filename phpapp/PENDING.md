@@ -35,6 +35,24 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   (as DW → DS was) starts blank. The DS Demo story is FROZEN at 44 rows (DS-01 … DS-41 + DS-22a/22b/24a):
   new checks go only into their own small "V7x …" sheet. The DS rows show the owner's earlier DW result.
 
+### Test book reorganised (12 Dec 2026 — owner: "B1–B29 skip; remove sheets of no use; order for testing; keep results; remark → resolution + retest")
+- Sheets removed from the book (their results stay in the page database — nothing deleted): B0–B29 (owner: skip),
+  1–9 + What you type (finished), ST (unused 1,440-step story), DM (done → V68), S10 and R (every row resolved or
+  pointing to kept sheets), Findings & questions, What's in this zip. Backup of the old book: scratch data.before75.json.
+- New sheet 2 "Your remarks — resolution & retest": all 78 owner remarks/Fails (ID + original Sheet, so the old mark
+  still shows): 4 still open, 2 decisions, 38 fixed-to-retest, 16 answered, 18 fixed and already passed.
+  Kept sheets with remarks got two end columns "Resolution of your remark" / "Retest — how".
+- Order: How to use → Your remarks → V68…V73 → RP → VC → T Retest → N → C → V → 10 Credit → DS (frozen).
+- **Still open from the remarks (need the owner's OK before any code):**
+  - RT-35 — Sales home "Your pending tasks" as cards like My Work → Do now (look to be agreed).
+  - PH-15 (c) — the second row of circles (Closed → Invoiced → Credit → Paid, deputation Money tab and the call's
+    Deputations tab) still shows "Invoiced" in the blue current-step colour; the top circles were fixed in 2026.11.40.
+  - G2 — "Already quoted" list: show unit rate, quantity and total per line.
+  - OA-05 — reduce a man-month credit by the engineer's actual attendance in the month (22 Nov "later" list).
+- **Decisions asked:** DS-10 (which screen showed ₹65.06 L) · DC-08 (should an office be stopped from quoting a
+  client of another office? Today: a person sees clients of their own offices + clients with no office; all-office
+  people see all).
+
 ### 2026.11.72 (11 Dec) — done in this version (owner's DS results: "Go ahead with DS-05 and DS-06 fixes")
 - **DS-05:** each Disruptions tile on Operations opens its own list (e.g. Engineer changes 1 → DEMO-J-104 ·
   DEMO-C-104 · Sunrise · Ravi Patel → Vikram Rao · reason); "Show all" for every kind. Stacked entries in the
