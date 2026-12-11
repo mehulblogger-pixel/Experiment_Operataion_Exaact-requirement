@@ -34,14 +34,23 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
                           : ['receive' => ['ok', 'To receive', 'from other offices'], 'give' => ['bad', 'To give', 'to other offices'], 'running' => ['info', 'Running', 'deputations still on'],
                              'pending' => ['warn', 'Not booked yet', 'completed, invoice not issued yet'], 'notagreed' => ['warn', 'Not agreed yet', 'proposed / countered']];
   ?>
+  <?php //  V70 (owner, 11 Dec 2026, DW-25 "₹9,000 expected on DEMO-C-201 … unable to find"): the expected
+        //  credit was one small sentence and the tiles did not add up to the total. It is now its own
+        //  tile, naming the work order(s), so Running + Not booked yet + Booked + Not agreed yet + Expected
+        //  add up to the Total. Shown only when there is some.
+    $ex = credit_dash_sum($drows, 'expected', $me);
+    if ($ex['n']) {
+        $exCodes = [];
+        foreach ($drows as $r) if (credit_dash_match($r, 'expected', $me) && ($r['call_code'] ?? '') !== '') $exCodes[$r['call_code']] = true;
+        $exCodes = array_keys($exCodes);
+        $cards['expected'] = ['warn', 'Expected', $ex['n'] . ' ' . ($ex['n'] === 1 ? Tl('call') : Tlp('call')) . ' not allocated yet'
+            . ($exCodes && count($exCodes) <= 2 ? ' (' . implode(', ', $exCodes) . ')' : '')];
+    } ?>
   <div class="kpi-row cd-kpis">
     <?php foreach ($cards as $k => [$tone, $lab, $hint]): $sm = credit_dash_sum($drows, $k, $me); ?>
-      <?php sxw_kpi($tone, 'rupee', 'cd-' . $k, $lab, fmoney($sm['amt']), $hint . ' · ' . $sm['n'] . ' ' . ($sm['n'] === 1 ? 'inspection' : 'inspections'), $cdUrl(['view' => 'list', 'card' => $k])); ?>
+      <?php sxw_kpi($tone, 'rupee', 'cd-' . $k, $lab, fmoney($sm['amt']), $k === 'expected' ? $hint : $hint . ' · ' . $sm['n'] . ' ' . ($sm['n'] === 1 ? 'inspection' : 'inspections'), $cdUrl(['view' => 'list', 'card' => $k])); ?>
     <?php endforeach; ?>
   </div>
-  <?php $ex = credit_dash_sum($drows, 'expected', $me); if ($ex['n']): ?>
-    <p class="muted cd-note">Includes <a href="<?= e($cdUrl(['view' => 'list', 'card' => 'expected'])) ?>"><?= e(fmoney($ex['amt'])) ?> expected</a> on <?= (int)$ex['n'] ?> <?= e(Tlp('call')) ?> not allocated yet.</p>
-  <?php endif; ?>
 
   <div class="cd-two">
     <div><h3 class="tab-sub">Month by month</h3>

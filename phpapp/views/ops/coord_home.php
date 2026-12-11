@@ -69,6 +69,14 @@ if (function_exists('leave_clashes_for_me')) { $lvC = []; try { $lvC = leave_cla
 //  declared a conflict, change the engineer", on top until somebody else is allocated.
 if (function_exists('imp_eng_conflicts_for_me')) { $icf = []; try { $icf = imp_eng_conflicts_for_me(); } catch (Throwable $e) {}
     foreach (array_reverse($icf) as $ic) array_unshift($actions, ['alert', $ic['job_code'] . ' — ' . ($ic['impartiality_eng_by'] ?: Tl('engineer')) . ' declared a conflict, change the ' . Tl('engineer'), 1, 'bad', '/job?id=' . (int)$ic['id']]); }
+//  V70 (owner, 11 Dec 2026, DW-12): a client rejected an issued report — "📬 IR-… rejected by
+//  <client person> (<client>): '<note>'", on top until the coordinator presses "↩ Send back to the
+//  inspector (Rev n)". The same list as Quality → Client acceptance, so the same door (rcr_can_view).
+if (function_exists('rcr_rejected_to_send_back') && function_exists('rcr_can_view') && rcr_can_view()) { $rjx = [];
+    try { $rjx = rcr_rejected_to_send_back(5); } catch (Throwable $e) {}
+    foreach (array_reverse($rjx ?: []) as $rj) { $nt = trim((string)($rj['note'] ?? ''));
+        array_unshift($actions, ['alert', '📬 ' . $rj['irn'] . ' rejected by ' . (($rj['decided_by_name'] ?? '') !== '' ? $rj['decided_by_name'] . ' (' . ($rj['client_name'] ?? Tl('client')) . ')' : ($rj['client_name'] ?? 'the ' . Tl('client')))
+            . ($nt !== '' ? ': “' . (mb_strlen($nt) > 70 ? mb_substr($nt, 0, 70) . '…' : $nt) . '”' : '') . ' — send it back to the inspector', 1, 'bad', '/document?id=' . (int)$rj['doc_id'] . '#client-comment']); } }
 //  V67 (owner, 10 Dec 2026, item 7): approved reports waiting to be issued & sent — shown only
 //  to a person with the issue tick (idems.finalize); same count as "Your pending tasks".
 if (function_exists('idems_easy_ready_to_send_count') && (is_master() || can('idems.finalize'))) { $rtsN = idems_easy_ready_to_send_count();

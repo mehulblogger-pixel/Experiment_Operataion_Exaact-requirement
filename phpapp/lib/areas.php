@@ -823,6 +823,13 @@ function area_bar_groups($area) {
         'Contracts' => ['/contract-overrides', '/contract-openings'],
     ];
 }
+//  V70 (owner, 11 Dec 2026, DW-14 "Where else can I find the assignment register?"): links to a
+//  part of a screen, not a screen of their own — [group, href, label, the screen whose door it is].
+//  Shown only when that screen is open to the person (the same tile check as the rest of the bar).
+function area_bar_group_extras($area) {
+    if ($area !== 'operations') return [];
+    return ['Work' => [['/operations#assignments', 'Assignment register', '/operations']]];
+}
 // Where "All … screens" goes: the area's own page of every screen.
 function area_bar_all($area, $current = '') {
     if ($area === 'operations') return ['label' => 'All Operations screens', 'href' => ($current === '/operations' ? '#screens' : '/operations#screens')];

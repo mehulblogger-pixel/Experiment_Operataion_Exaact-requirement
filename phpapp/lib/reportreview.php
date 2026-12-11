@@ -208,10 +208,7 @@ function rcr_raise_ncr($doc, $reviewId, $reason, $note, $clientUser) {
 // nobody owns.
 function rcr_notify($doc, $decision, $reason, $note, $clientUser) {
     if (!function_exists('ops_mail')) return;
-    $to = [];
-    foreach ([$doc['created_by'] ?? '', $doc['finalized_by'] ?? '', $doc['approved_by'] ?? ''] as $n)
-        if (trim((string)$n) !== '') $to[] = $n;
-    $to = array_values(array_unique($to));
+    $to = rcr_notify_addresses($doc, $decision === 'REJECTED');
     if (!$to) return;
     $verb = $decision === 'ACCEPTED' ? 'accepted' : 'REJECTED';
     $body = "Report {$doc['irn']} has been $verb by the client.\n\n"
@@ -223,6 +220,49 @@ function rcr_notify($doc, $decision, $reason, $note, $clientUser) {
         try { ops_mail($t, "Report {$doc['irn']} $verb by the client", $body); }
         catch (Throwable $e) { /* the decision is recorded whether or not the mail goes */ }
     }
+}
+
+//  V70 (owner, 11 Dec 2026, DW-12 "Neha did not receive any notification"): the e-mail was
+//  addressed to the people's NAMES ("Neha Shah"), kept on the report as words, so it could never
+//  arrive. Each name is now looked up to that person's e-mail on their user record (active users
+//  only), the report's own user ids are used where they are kept, and the coordinator of the work
+//  order is added on a rejection — the person who sends the report back to the inspector.
+function rcr_notify_addresses($doc, $withCoordinator = true) {
+    $ids = [];
+    foreach (['created_by_user_id', 'approver_user_id'] as $k) if (!empty($doc[$k])) $ids[] = (int)$doc[$k];
+    if ($withCoordinator && !empty($doc['call_id'])) {
+        try { $c = (int)ops_val("SELECT coordinator_id FROM calls WHERE id=?", [(int)$doc['call_id']]); if ($c) $ids[] = $c; }
+        catch (Throwable $e) {}
+    }
+    $names = [];
+    foreach ([$doc['created_by'] ?? '', $doc['finalized_by'] ?? '', $doc['approved_by'] ?? ''] as $n)
+        if (($n = strtolower(trim((string)$n))) !== '') $names[$n] = true;
+    $to = [];
+    try {
+        foreach (ops_all("SELECT id, username, first_name, last_name, email FROM users WHERE COALESCE(is_active,1)=1 AND COALESCE(email,'')<>''") ?: [] as $u) {
+            $nm = strtolower(trim(user_name($u)));
+            if (in_array((int)$u['id'], $ids, true) || isset($names[$nm]) || isset($names[strtolower((string)$u['username'])]))
+                $to[strtolower(trim((string)$u['email']))] = trim((string)$u['email']);
+        }
+    } catch (Throwable $e) {}
+    return array_values($to);
+}
+
+//  V70 (DW-12): reports a client rejected that nobody has sent back to the inspector yet — the
+//  current revision rejected and no next revision started. Scoped like the register; shown as a
+//  line on the coordinator's Home until "↩ Send back to the inspector (Rev n)" is pressed.
+function rcr_rejected_to_send_back($limit = 20) {
+    rcr_migrate();
+    [$w, $a] = scope_clause('d.office_id', 'd.sbu');
+    return rcr_try(fn() => ops_all(
+        "SELECT r.id, r.note, r.reason, r.decided_by_name, r.decided_at, d.id doc_id, d.irn,
+                COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name
+         FROM report_client_reviews r
+         JOIN report_docs d ON d.id = r.report_doc_id AND r.rev = COALESCE(d.rev,0)
+         LEFT JOIN business_partners bp ON bp.id = d.client_id
+         WHERE $w AND r.decision='REJECTED' AND COALESCE(d.deleted,0)=0
+           AND COALESCE(d.revised_by_id,0)=0
+         ORDER BY r.id DESC LIMIT " . max(1, (int)$limit), $a));
 }
 
 // Somebody at our end has seen it. Separate from the nonconformity, because

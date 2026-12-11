@@ -29,6 +29,20 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - Tests: test_v69_workdone_impartiality_1210 (+ punch tests now tick the confirmation). **Owner to test on
   opstest + demo (test book V69 rows).**
 
+### 2026.11.70 (11 Dec) — done in this version (owner's Demo-week results: "Go ahead")
+- **DW-12 client rejection reached nobody:** the e-mail was addressed to people's names; now their e-mail
+  addresses (author, approver, issuer; + the work order's coordinator on a rejection). Coordinator Home:
+  "📬 IR-… rejected by … — send it back to the inspector" until Rev N is started.
+- **DW-22:** "Work done, not yet billed" is its own tile on the Management dashboard.
+- **DW-25:** Inter-office credit "Expected" tile naming the work order (DEMO-C-201); the tiles add up to the Total.
+- **DW-14:** Assignment register in Go to… and the Operations Work ▾ menu (opens Backlog & registers).
+- **DW-11 / DW-27:** the Demo-week sheet rewritten as one story in order, every figure counting the steps
+  before it (DW-27's 6 in progress / ₹28.46 L / ₹5.45 L were right — the book was wrong).
+- **DW-19:** works on a fresh demo (Operations top row, "Work orders overdue" 2) — waiting for the owner's
+  screenshot if it still does not show.
+- Not done (owner did not confirm): removing the repeated second row of figures on the client portal Overview.
+- Tests: test_v70_dw_fixes_1211. **Owner to test on opstest + demo.**
+
 ### Still open after V69
 - **Management dashboard on the phone** (DM-24): works but long; fold sections — after the demo, as agreed.
 - **FY dropdowns:** offer FY 2027-28 once work is booked into it.

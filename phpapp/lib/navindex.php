@@ -92,6 +92,9 @@ function ops_nav_index($fresh = false) {
     if (!$isInsp && ($can('mod.calls.view') || $can('mod.jobs.view') || $can('mod.vouchers.view') || $can('mod.hiring.view') || $can('mod.reconcile.view'))) {
         $A = 'Operations';
         $add('Operations', '/operations', $A, '🛠️', 'The operations landing.');
+        //  V70 (owner, 11 Dec 2026, DW-14): the Assignment register lives on the Operations home
+        //  (tab "Backlog & registers"); found here by name, opening straight on it.
+        $add('Assignment register', '/operations#assignments', $A, '👷', 'Every job with its engineer, date and whether they accepted — on Operations, tab Backlog & registers.');
         //  WHO THE WORK IS FOR, beside the work itself.
         //
         //  The client and vendor registers live in the Directory area, and that

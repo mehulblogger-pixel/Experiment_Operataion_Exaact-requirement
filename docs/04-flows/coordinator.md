@@ -486,3 +486,15 @@ The three resource screens are in the Operations-home look, with one tab strip: 
   conflict, the same engineer cannot be put back on that company's work (the existing allocation stop).
 - Your own tick at allocation ("No conflict of interest") stays as before. The job's Site check-in panel now
   shows both: **coordinator ✓ … · engineer ✓ … at punch-in**.
+
+### Owner, 11 Dec 2026 (V70) — a client rejects an issued report; the Assignment register
+- When a client **rejects** an issued report on the portal, your **Home → Today's priorities** shows
+  "📬 IR-… rejected by <client person> (<client>): '<their note>' — send it back to the inspector", on top,
+  until you press **↩ Send back to the inspector (Rev N)** on the report. It is the same list as Quality →
+  Client acceptance, shown to the people who may open that list (no new permission).
+- The e-mail about a client's decision now goes to the **e-mail addresses** of the report's author, approver
+  and issuer (it was addressed to their names, so it never arrived); on a rejection the work order's
+  coordinator is added.
+- **Assignment register** (every job with its engineer, date and whether they accepted): Operations → tab
+  **Backlog & registers**; also by name in **Go to…** and in the Operations **Work ▾** menu, which open it
+  directly. Each job's own assignments stay on its **Plan & changes** tab.

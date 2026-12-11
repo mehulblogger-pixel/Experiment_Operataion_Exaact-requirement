@@ -117,7 +117,12 @@ $table = function ($rows, $head, $exportKey) use ($money, $pill, $avg, $sal, $qs
   <div class="kpi kpi-tall" title="Work done: the fee for the work done in this period. A job running across months is split by its calendar days. Profit is worked out on this."><span class="k-lab">Work done</span><span class="k-val"><?= $money($tot['revenue']) ?></span>
     <span class="k-sub k-lines"><span>what profit is worked out on</span><span><?= $money($tot['invoiced']) ?> invoiced on these jobs before GST</span><span><?= $money($tot['invoicedGross'] ?? 0) ?> invoiced with GST</span><span><?= $money($tot['paid']) ?> received (with GST)</span><span><?= $vs($tot['revenue'], $LY['revenue'], true) ?></span></span></div>
   <div class="kpi kpi-tall" title="Billed: invoices issued with an invoice date in this period, before GST, less credit notes. Counted only once the invoice is issued."><span class="k-lab">Billed (invoices)</span><span class="k-val"><?= $money($S['billed'] ?? 0) ?></span>
-    <span class="k-sub k-lines"><span>invoices dated in this period, before GST</span><span><?= $money($S['notBilled']['amount'] ?? 0) ?> work done, not yet billed<?= !empty($S['notBilled']['jobs']) ? ' (' . (int)$S['notBilled']['jobs'] . ' ' . ((int)$S['notBilled']['jobs'] === 1 ? 'job' : 'jobs') . ')' : '' ?></span></span></div>
+    <span class="k-sub">invoices dated in this period, before GST, less credit notes</span></div>
+  <?php //  V70 (owner, 11 Dec 2026, DW-22 "work done and yet not billed not found"): its own tile —
+        //  it was one small line under Billed. Same figure as the BU P&L tile (mis_not_billed()). ?>
+  <?php $nbJ = (int)($S['notBilled']['jobs'] ?? 0); ?>
+  <div class="kpi kpi-tall" title="Work done, not yet billed: the work done up to the end of this period on live jobs, less what has already been invoiced on those jobs (before GST)."><span class="k-lab">Work done, not yet billed</span><span class="k-val"><?= $money($S['notBilled']['amount'] ?? 0) ?></span>
+    <span class="k-sub"><?= $nbJ ? $nbJ . ' ' . ($nbJ === 1 ? 'job' : 'jobs') . ' to invoice · up to ' . e(fdate((string)($S['notBilled']['to'] ?? ''))) : 'nothing waiting to be invoiced' ?></span></div>
   <?php if ($sal): ?>
   <div class="kpi"><span class="k-lab">Direct cost</span><span class="k-val"><?= $money($tot['cost']) ?></span>
     <span class="k-sub"><?= $money($tot['labour']) ?> time · <?= $money($tot['expenses']) ?> expenses · <?= $money($tot['subcon']) ?> sub-con</span></div>

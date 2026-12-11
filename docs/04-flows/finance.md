@@ -111,3 +111,9 @@ Nothing is changed by itself. "Your pending tasks" shows how many are waiting. S
   that has not been invoiced yet, job by job (an advance on one job never hides another).
 - Shown on the Management dashboard, the Business Unit P&L and Profit by work order ("X of Y days in this
   period" on a split job); the director's Home tile reads **Work done (FY)**.
+
+### Owner, 11 Dec 2026 (V70) — two tiles
+- **Management dashboard:** **Work done, not yet billed** is its own tile (amount, jobs to invoice, "up to"
+  date) — it was a small line under Billed. Same figure as on the BU P&L.
+- **Inter-office credit:** an **Expected** tile — credit on work orders not allocated yet, naming them
+  (e.g. ₹9,000 · DEMO-C-201). Running + Not booked yet + Booked + Expected now add up to the Total credit.

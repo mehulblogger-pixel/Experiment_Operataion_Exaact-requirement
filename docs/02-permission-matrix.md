@@ -2069,3 +2069,10 @@ No new permission.
 - **Work done vs Billed** (same version) changes how money is counted on screens people can already open; it
   adds no screen and no permission. The "Split by days from" date sits on Office finance → percentages beside
   the global default, for the same people (`settings.manage` / Master Admin).
+
+## Client rejection line and Assignment register links (V70, owner 11 Dec 2026) — no new permission
+- The coordinator Home line "📬 IR-… rejected by …" uses the existing door of Quality → Client acceptance
+  (`rcr_can_view()`: `mod.idems.view`, `mod.ncr.view` or the module master) and the person's office /
+  business-unit scope. Nobody gains a screen.
+- "Assignment register" in Go to… and in the Operations Work ▾ menu is a link to a part of the Operations
+  home; it shows only where the Operations home itself is open to the person (same tile check).

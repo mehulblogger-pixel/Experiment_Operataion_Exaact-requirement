@@ -47,6 +47,8 @@ function sxw_nav($current, $area = 'sales') {
                 $links .= '<a href="' . e($r) . '"' . ($r === $current ? ' class="on" aria-current="page"' : '') . '>' . e($order[$r] ?? $r)
                         . ($c ? '<em>' . (int) $c . '</em>' : '') . '</a>';
             }
+            foreach ((function_exists('area_bar_group_extras') ? (area_bar_group_extras($area)[$gName] ?? []) : []) as [$xh, $xl, $xd])
+                if (isset($tiles[$xd])) $links .= '<a href="' . e($xh) . '">' . e($xl) . '</a>';
             if ($links === '') continue;
             echo '<details class="sxw-grp' . ($isOn ? ' on' : '') . '"><summary>' . e($gName) . ' ▾</summary><div class="sxw-grp-list">' . $links . '</div></details>';
         }
