@@ -29,6 +29,12 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - Tests: test_v69_workdone_impartiality_1210 (+ punch tests now tick the confirmation). **Owner to test on
   opstest + demo (test book V69 rows).**
 
+### TEST BOOK RULE (owner, 11 Dec 2026: "the results I record are gone every time I open it")
+- Never replace a sheet with a new one, never renumber or reuse a row ID, never rewrite a row's meaning.
+  Results are filed under sheet name + row ID; the page now ignores the "(N checks)" bracket, but a NEW sheet
+  (as DW → DS was) starts blank. The DS Demo story is FROZEN at 44 rows (DS-01 … DS-41 + DS-22a/22b/24a):
+  new checks go only into their own small "V7x …" sheet. The DS rows show the owner's earlier DW result.
+
 ### 2026.11.71 (11 Dec) — done in this version (owner: "it must be shown on the dashboard also in application")
 - **Engineer:** after the coordinator's "Send back to the inspector (Rev 1)", Home shows "📝 IR-…/R1: the client
   rejected it ('…'). Correct it and submit again."; the report is in My Work → Returned for correction; the
