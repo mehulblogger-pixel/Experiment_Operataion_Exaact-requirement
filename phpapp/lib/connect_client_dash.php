@@ -112,7 +112,8 @@ function connect_client_dash_acts($party, $limit = 8) {
     return ops_all("SELECT a.kind, a.subject,
             CASE WHEN a.entity_kind='INVOICE' THEN COALESCE(NULLIF(i.invoice_date,''), a.occurred_at)
                  WHEN a.subject LIKE '% by the client' THEN COALESCE(NULLIF(d.client_decision_at,''), a.occurred_at)
-                 ELSE COALESCE(NULLIF(d.issue_date,''), a.occurred_at) END AS occurred_at
+                 ELSE COALESCE(NULLIF(d.issue_date,''), a.occurred_at) END AS occurred_at,
+            a.entity_kind
         FROM activities a
         LEFT JOIN invoices i ON a.entity_kind='INVOICE' AND i.id=a.entity_id
         LEFT JOIN report_docs d ON a.entity_kind='REPORT' AND d.id=a.entity_id
@@ -123,13 +124,17 @@ function connect_client_dash_acts($party, $limit = 8) {
         ORDER BY 3 DESC, a.id DESC LIMIT " . (int)$limit, [(int)$party]) ?: [];
 }
 
-/** Render the role tiles + a recent-activity feed (reuses the activity spine). */
-function connect_client_dash_render($party, $user) {
+/** Render the role tiles + a recent-activity feed (reuses the activity spine).
+ *  V73 — the portal overview draws the activity in its own card, so it asks for the tiles only
+ *  ($withActs false) and leaves out a tile it already shows in its summary ($skip, by label). */
+function connect_client_dash_render($party, $user, $withActs = true, array $skip = []) {
     $role = connect_client_dash_role($user);
     $tiles = connect_client_dash($party, $role, connect_client_dash_sites($user));   // point 12 — their site limit
+    if ($skip) $tiles = array_values(array_filter($tiles, fn($t) => !in_array($t['label'], $skip, true)));
     $roleLabel = ['technical' => 'Technical Manager', 'project' => 'Project Manager', 'commercial' => 'Commercial', 'site' => 'Site', 'admin' => 'Administrator'][$role];
     $acts = [];
-    try { $acts = connect_client_dash_acts((int)$party); } catch (Throwable $e) {}
+    if ($withActs) { try { $acts = connect_client_dash_acts((int)$party); } catch (Throwable $e) {} }
+    if (!$tiles && !$acts) return;
     ?>
     <div class="ccd">
       <div class="ccd-head"><span class="ccd-role"><?= e($roleLabel) ?> dashboard</span></div>

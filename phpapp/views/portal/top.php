@@ -40,6 +40,40 @@ if (function_exists('cvp_ai_available') && cvp_ai_available()
     && (!function_exists('cvp_ai_scope_keys') || cvp_ai_scope_keys('CLIENT')))
     $links['portal/assistant'] = 'Assistant';
 if (function_exists('cvp_client_is_admin') && cvp_client_is_admin()) $links['portal/team'] = 'Your team';
+// V73 (owner, 11 Dec 2026) — the portal wears the SAME frame as the staff Sales and Operations
+// screens: the left menu (.side / .s-item, from app.css), a slim top bar and, on a phone, a bottom
+// tab bar. Only the LOOK changed: every link above is still decided by pcan() exactly as before, and
+// each route still refuses on its own. The menu is shown in three short groups so a client reads
+// "hiring / inspections / account" instead of fifteen words in a row.
+$__ic = ['portal' => '🏠', 'portal/find' => '🔍', 'portal/hire' => '➕', 'portal/roster' => '🗂', 'portal/reputation' => '⭐',
+         'portal/calls' => '📅', 'portal/reports' => '📄', 'portal/deputations' => '🧑‍🔧', 'portal/issues' => '⚠️',
+         'portal/invoices' => '🧾', 'portal/request' => '📝', 'portal/bench' => '🗂', 'portal/plans' => '💳',
+         'portal/complaints' => '💬', 'portal/alerts' => '🔔', 'portal/assistant' => '✨', 'portal/team' => '👥'];
+$__grpOf = ['portal/find' => 'Hiring', 'portal/hire' => 'Hiring', 'portal/roster' => 'Hiring', 'portal/reputation' => 'Hiring',
+            'portal/calls' => 'Inspections', 'portal/reports' => 'Inspections', 'portal/deputations' => 'Inspections',
+            'portal/issues' => 'Inspections', 'portal/invoices' => 'Inspections'];
+$__groups = [];
+foreach ($links as $__p => $__l) {
+    if ($__p === 'portal') continue;
+    $__g = $__grpOf[$__p] ?? 'Requests & account';
+    // The alert count is drawn as a badge on the bell and in the menu, not as "(3)" in the word.
+    $__groups[$__g][$__p] = ['label' => $__p === 'portal/alerts' ? 'Alerts' : $__l, 'icon' => $__ic[$__p] ?? '•'];
+}
+$__alerts = isset($__cn) ? (int)$__cn : 0;
+$__shell = $nav && $u;
+// Phone tab bar: Overview + the first three of Calls / Reports / Invoices (or the hiring screens for a
+// hiring-only client) that this person holds; "More" opens the full menu.
+$__tabs = [];
+foreach (['portal', 'portal/calls', 'portal/reports', 'portal/invoices', 'portal/find', 'portal/hire', 'portal/roster'] as $__p)
+    if (isset($links[$__p]) && count($__tabs) < 4)
+        $__tabs[$__p] = ['portal' => 'Overview', 'portal/calls' => 'Calls', 'portal/reports' => 'Reports', 'portal/invoices' => 'Invoices',
+                         'portal/find' => 'Find', 'portal/hire' => 'Hire', 'portal/roster' => 'Bench'][$__p];
+$GLOBALS['__portal_shell'] = $__shell;
+$GLOBALS['__portal_tabs'] = $__shell ? $__tabs : [];
+$GLOBALS['__portal_here'] = $here;
+$GLOBALS['__portal_icons'] = $__ic;
+$__who = $u ? (string)($u['name'] ?: $u['email']) : '';
+$__ini = $__who !== '' ? mb_strtoupper(mb_substr(preg_replace('/[^\p{L}\p{N} ]/u', '', $__who) ?: $__who, 0, 2)) : '';
 ?><!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,8 +118,76 @@ if (function_exists('cvp_client_is_admin') && cvp_client_is_admin()) $links['por
   .pmsg.err{border-left-color:var(--bad)}
   .pmsg.ok{border-left-color:var(--ok)}
   .pempty{padding:26px 0;color:var(--muted);font-size:14.5px}
+
+  /* ---- V73: the staff frame for the portal (.shell/.side/.main come from app.css) ---- */
+  body.pshell{background:var(--bg)}
+  .pshell .pwrap{max-width:1280px;margin:0;padding:22px 26px 70px}
+  .s-head{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);font-weight:700;padding:14px 12px 5px}
+  .s-badge{margin-left:auto;background:var(--bad);color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:1px 7px;line-height:1.5}
+  .sb-sub{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .ptb-title{font-weight:700;font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ptb-title span{color:var(--muted);font-weight:500}
+  .ptb-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;
+    border-radius:10px;text-decoration:none;font-size:18px;color:var(--ink)}
+  .ptb-bell:hover{background:var(--soft);text-decoration:none}
+  .ptb-bell b{position:absolute;top:3px;right:2px;background:var(--bad);color:#fff;border-radius:20px;font-size:10.5px;
+    padding:0 5px;line-height:16px;min-width:16px;text-align:center}
+  .ptb-me{display:flex;align-items:center;gap:9px;font-size:13px}
+  .ptb-me .sf-av{width:32px;height:32px;flex-basis:32px;font-size:12px}
+  .ptb-me .nm{font-weight:600;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ptb-me a{color:var(--muted);font-weight:600;display:inline-flex;align-items:center;min-height:32px;white-space:nowrap}
+  .pbot{display:none}
+  @media(max-width:820px){
+    .pshell .pwrap{padding:16px 16px 96px}
+    .ptb-me .nm,.ptb-title span{display:none}
+    .pbot{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);
+      padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+      box-shadow:0 -6px 18px -12px rgba(16,24,40,.25)}
+    .pbot a,.pbot button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;
+      font-size:11.5px;font-weight:600;color:var(--muted);text-decoration:none;background:none;border:0;border-radius:12px;font-family:inherit;cursor:pointer}
+    .pbot .i{font-size:18px;line-height:1}
+    .pbot .on{background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand-ink)}
+  }
 </style>
-</head><body>
+</head><body class="<?= $__shell ? 'pshell' : '' ?>">
+<?php if (function_exists('app_is_demo_copy') && app_is_demo_copy()): ?>
+<div role="status" class="demo-bar">DEMO — sample data. Every name and number here is an example; no e-mail leaves this site.</div>
+<?php endif; ?>
+<?php if ($__shell): ?>
+<div class="shell">
+  <aside class="side" id="side" aria-label="Portal menu">
+    <div class="side-brand">
+      <a class="sb-logo" href="/portal" title="<?= e(app_name()) ?>"><?php $lg = function_exists('logo_html') ? logo_html() : ''; echo ($lg ?: '<span class="sb-mono">' . e(mb_substr(app_name(), 0, 1)) . '</span>'); ?><b><?= e(app_name()) ?><span class="sb-sub"><?= e($portalKind) ?></span></b></a>
+      <button class="side-close" aria-label="Close menu" onclick="document.getElementById('side').classList.remove('open');document.getElementById('scrim').classList.remove('on');">✕</button>
+    </div>
+    <nav class="side-nav">
+      <a class="s-item<?= $here === 'portal' ? ' on' : '' ?>" href="/portal"><span class="s-ic"><?= $__ic['portal'] ?></span><span><?= e($links['portal']) ?></span></a>
+      <?php foreach ($__groups as $__g => $__items): ?>
+        <div class="s-head"><?= e($__g) ?></div>
+        <?php foreach ($__items as $path => $it): ?>
+          <a class="s-item<?= $here === $path ? ' on' : '' ?>" href="/<?= e($path) ?>"><span class="s-ic"><?= $it['icon'] ?></span><span><?= e($it['label']) ?></span><?php if ($path === 'portal/alerts' && $__alerts): ?><span class="s-badge" aria-label="<?= $__alerts ?> new"><?= $__alerts ?></span><?php endif; ?></a>
+        <?php endforeach; ?>
+      <?php endforeach; ?>
+    </nav>
+    <div class="side-foot">
+      <span class="sf-av"><?= e($__ini) ?></span>
+      <div class="sf-id"><b><?= e($__who) ?></b><small><?= e(portal_client_name()) ?></small></div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" onclick="document.getElementById('side').classList.remove('open');this.classList.remove('on');"></div>
+  <div class="main">
+    <header class="topbar-slim">
+      <button class="nav-toggle" aria-label="Menu" onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').classList.add('on');">☰</button>
+      <div class="ptb-title"><?= e(portal_client_name()) ?> <span>· <?= e($portalKind) ?></span></div>
+      <div class="tb-spacer"></div>
+      <?php if (isset($links['portal/alerts'])): ?>
+        <a class="ptb-bell" href="/portal/alerts" aria-label="Alerts<?= $__alerts ? ' — ' . $__alerts . ' new' : '' ?>" title="Alerts">🔔<?php if ($__alerts): ?><b><?= $__alerts ?></b><?php endif; ?></a>
+      <?php endif; ?>
+      <div class="ptb-me"><span class="sf-av" aria-hidden="true"><?= e($__ini) ?></span><span class="nm"><?= e($__who) ?></span>
+        <a href="/portal/logout">Sign out</a></div>
+    </header>
+    <div class="pwrap">
+<?php else: ?>
 <div class="pwrap">
   <div class="phead">
     <h1><?= e(app_name()) ?> · <?= e($portalKind) ?></h1>
@@ -94,13 +196,7 @@ if (function_exists('cvp_client_is_admin') && cvp_client_is_admin()) $links['por
         · <a href="/portal/logout">Sign out</a></div>
     <?php endif; ?>
   </div>
-  <?php if ($nav && $u): ?>
-    <nav class="pnav">
-      <?php foreach ($links as $path => $label): ?>
-        <a class="<?= $here === $path ? 'on' : '' ?>" href="/<?= e($path) ?>"><?= e($label) ?></a>
-      <?php endforeach; ?>
-    </nav>
-  <?php endif; ?>
+<?php endif; ?>
   <?php if (!empty($_SESSION['portal_flash'])):
           [$pfMsg, $pfTag] = portal_flash_take(); ?>
     <?php /* role=alert so a screen reader announces it without being asked, and

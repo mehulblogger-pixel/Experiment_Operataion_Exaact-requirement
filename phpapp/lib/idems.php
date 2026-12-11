@@ -5812,6 +5812,15 @@ function ops_idems_documents($route, $method) {
         if (!$doc) { http_response_code(404); view('notfound'); return true; }
         ops_require(is_master() || can('idems.finalize'), 'You are not permitted to finalize / issue reports.');
         if ($doc['finalized']) { flash('This report is already finalized.', 'warning'); redirect('/document?id=' . $doc['id']); }
+        // V73 (DS-21): a document added for the e-mail that cannot go (wrong kind, too big) stops the
+        // issue BEFORE anything is locked — issuing cannot be undone, so it must not go without it.
+        if (!empty($_POST['send']) && function_exists('idems_easy_send_extra_from_upload')) {
+            $xChk = idems_easy_send_extra_from_upload('send_add');
+            if ($xChk['refused']) {
+                flash('Nothing was issued. This document cannot be sent: ' . implode('; ', $xChk['refused']) . '. Remove it or choose another file, then press Issue & send again.', 'error');
+                redirect('/document?id=' . $doc['id'] . '#issue-send');
+            }
+        }
         // Segregation of duties: the person who approved this report must not also
         // issue it. Master/admin is the standing exception for a one-person office.
         if (idems_issue_blocked_for_approver($doc)) {
@@ -5930,14 +5939,22 @@ function ops_idems_documents($route, $method) {
                 array_values(array_filter(array_map(fn($e) => strtolower(trim((string)$e)), (array)($_POST['send_to'] ?? [])), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL))),
                 idems_easy_emails($_POST['send_extra'] ?? ''))));
             $fids = array_map('intval', (array)($_POST['send_files'] ?? []));
+            //  V73 (owner, 11 Dec 2026, DS-21 / Q3 "a"): documents added for this e-mail only.
+            $xtra = function_exists('idems_easy_send_extra_from_upload') ? idems_easy_send_extra_from_upload('send_add') : ['files' => [], 'refused' => []];
+            //  V73 (DS-21): name what goes — "the report PDF and 1 document: Mill test certificate…".
+            $sentNames = array_merge(array_map(fn($f) => (string)$f['file_name'],
+                array_values(array_filter(idems_easy_send_files((int)$doc['id']), fn($f) => in_array((int)$f['id'], $fids, true)))),
+                array_column($xtra['files'], 'name'));
+            $sentWords = function_exists('idems_easy_sent_words') ? idems_easy_sent_words($sentNames) : ((count($fids) + 1) . ' attachments');
+            $refusedMsg = $xtra['refused'] ? ' Not sent: ' . implode('; ', $xtra['refused']) . '.' : '';
             if ($to) {
-                try { $notified = idems_easy_send_to_client($doc, $to, $fids, substr(trim((string)($_POST['send_note'] ?? '')), 0, 2000)); } catch (Throwable $e) {}
-                $sendMsg = $notified
-                    ? ' Sent to the ' . Tl('client') . ' (' . implode(', ', $to) . ') with ' . (count($fids) + 1) . ' attachment' . (count($fids) ? 's' : '') . '.'
+                try { $notified = idems_easy_send_to_client($doc, $to, $fids, substr(trim((string)($_POST['send_note'] ?? '')), 0, 2000), $xtra['files']); } catch (Throwable $e) {}
+                $sendMsg = ($notified
+                    ? ' Sent to the ' . Tl('client') . ' (' . implode(', ', $to) . ') with ' . $sentWords . '.'
                     : ((function_exists('app_is_demo_copy') && app_is_demo_copy())
                         // V68-B — the demo never sends e-mail; say so instead of an error a visiting client would worry about.
-                        ? ' Demo site: no e-mail leaves this site. On your own site it goes to ' . implode(', ', $to) . ' with ' . (count($fids) + 1) . ' attachment' . (count($fids) ? 's' : '') . '. The ' . Tl('client') . ' can open it on the portal now.'
-                        : ' It could not be e-mailed just now — the ' . Tl('client') . ' can still open it on the portal; see Settings → E-mail if this keeps happening.');
+                        ? ' Demo site: no e-mail leaves this site. On your own site it goes to ' . implode(', ', $to) . ' with ' . $sentWords . '. The ' . Tl('client') . ' can open it on the portal now.'
+                        : ' It could not be e-mailed just now — the ' . Tl('client') . ' can still open it on the portal; see Settings → E-mail if this keeps happening.')) . $refusedMsg;
             } else {
                 idems_easy_record_distribution((int)$doc['id'], [], [], 'none');
                 $sendMsg = ' Nobody was ticked to receive it, so no e-mail was sent.';

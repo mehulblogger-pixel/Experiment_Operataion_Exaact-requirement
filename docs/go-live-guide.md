@@ -237,9 +237,10 @@ refuses it, on the live site or the test copy.
 6. **Your company.** Settings → set the company name and logo the client should see.
 7. **Prepare demo.** Settings → **Demo for clients** → type one password for the demo
    logins twice (an easy one to type in front of a client — never a real password) →
-   **Prepare demo**. It makes 11 example people in two offices — Ahmedabad (Director Anand,
+   **Prepare demo**. It makes 12 example people in two offices — Ahmedabad (Director Anand,
    Operations Manager Sanjay, coordinator Neha, sales Pooja, engineers Vikram, Ravi and Amit,
-   finance Kavita) and Mumbai (Branch Manager Rohit, coordinator Meera, engineer Imran) —
+   finance Kavita, Quality Head Kiran — added in 2026.11.73 so a nonconformity can be worked
+   through and closed) and Mumbai (Branch Manager Rohit, coordinator Meera, engineer Imran) —
    the client *Sunrise EPC Projects* with its portal login, three more example companies,
    and today's work: a call to allocate, an engineer on site, an issued report, a site
    posting, a client request, a voucher, **a call Mumbai sends to Ahmedabad** (DEMO-C-201,

@@ -57,3 +57,13 @@ client name, so the target in force on any date can be traced. Who can open the 
   (its quotation, its work order, the job, its reports, invoices and money in — not every work order under the
   same rate quotation), the record marked "you traced this", an "Open <record>" button, and the missing step
   in red ("⚠ Missing — this is the broken handover"). Deals won and never ordered now trace the deal itself.
+
+### Owner, 11 Dec 2026 (V73) — a nonconformity says its step and who does it
+- Every place that mentions a nonconformity now says where it stands: "NCR-2026-0001 · step 1 of 4, with
+  Kiran Shah (Quality Head)" — on Home (rejection line), the report page, Client acceptance and the
+  nonconformity list. Once closed it reads "· closed".
+- The nonconformity page has **How this nonconformity is closed**: 1 Contain → 2 Decide → 3 Corrective action
+  (only if needed; always for a MAJOR one) → 4 Close. Steps 1, 2 and 4 are done by whoever holds "Close
+  nonconformities" + Edit on Nonconformities (the Quality / Technical Head); anyone else sees "Waiting for
+  <name>". If nobody holds those ticks, a red line says so and points to Who can do what.
+- The client's rejection still raises the nonconformity automatically (owner's answer Q1a).

@@ -18,6 +18,14 @@
   </div>
 </div>
 
+<?php // V73 (owner, 11 Dec 2026, DS-22b): an open nonconformity nobody may close just sits — say so.
+  if ((int)($c['open'] ?? 0) > 0 && function_exists('ncr_deciders') && !ncr_deciders()): ?>
+<div class="msg msg-error" style="margin-top:16px" id="ncr-nobody">
+  <b>Nobody in your company can close nonconformities yet.</b> Containing, deciding and closing one is done only by the person
+  who holds the tick “Close nonconformities” and Edit on Nonconformities — normally the Quality Head or Technical Head.
+  <?php if (function_exists('route_door_ok') && route_door_ok('who-can')): ?>Give them those ticks in <a href="/who-can">Who can do what</a>.<?php else: ?>Ask your administrator to give those ticks to your Quality Head.<?php endif; ?>
+</div>
+<?php endif; ?>
 <div class="qcards" style="margin-top:16px">
   <?php foreach ($cards as $key=>$q): ?>
     <a class="qcard <?= $q['tone'] ?><?= $f===$key?' on':'' ?>" href="/ncr?f=<?= e($key) ?>">

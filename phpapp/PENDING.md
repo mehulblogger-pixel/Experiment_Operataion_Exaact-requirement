@@ -44,6 +44,24 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   won and never ordered now trace the deal (they opened a job with a deal's id).
 - Tests: test_v72_ds05_ds06_trace_1211. **Owner: sheet "V72 Tiles & Trace (3)".**
 
+### 2026.11.73 (11 Dec) — done in this version (owner: "Go ahead with DS-10, DS-21 and DS-22b"; Q1a, Q2a, Q3a)
+- **DS-22b:** every nonconformity says its step and who does it — "NCR-2026-0001 · step 1 of 4, with Kiran Shah
+  (Quality Head)" on Home, the report page, Client acceptance and the NCR list; the NCR page shows the 4 steps
+  (Contain → Decide → Corrective action if needed → Close), "Waiting for <name>" for others, and a red warning
+  when nobody holds "Close nonconformities" + Edit. The client rejection still raises the NCR (Q1a); only the
+  Quality / Technical Head does steps 1, 2 and 4 (Q2a). Demo: Quality Head **Kiran Shah** (kiran) added —
+  existing demo sites get Kiran on the next Reset; Declaration outstanding now reads "of 12".
+- **DS-21:** Issue & send names each document sent; **+ Add a document to this e-mail** (Q3a, up to 5, Settings
+  upload limit); a refused file stops the issue ("Nothing was issued…"); the issued report shows "📤 Sent to
+  the client" with each document. Added documents are recorded by name, size and fingerprint — their content is
+  not stored (it would otherwise join the approved report's files). Storing them is a later option if wanted.
+- **Client portal:** the staff frame (left menu in 3 groups, top bar with company name, 🔔 alerts, Sign out;
+  phone tab bar) and the overview in the owner's mockup layout — same figures; KPI tiles follow pcan()
+  (money only with Invoices); "Open concerns" no longer opens a missing page.
+- **DS-10 (₹65.06 L):** a fresh demo shows ₹65.31 L everywhere; 65.06 L was not found on any screen or book
+  version. **Waiting for the owner:** which screen showed 65.06 L.
+- Tests: test_v73_ncr_steps_issue_extra_1211. **Owner: sheet "V73 NCR, Send & Portal".**
+
 ### 2026.11.71 (11 Dec) — done in this version (owner: "it must be shown on the dashboard also in application")
 - **Engineer:** after the coordinator's "Send back to the inspector (Rev 1)", Home shows "📝 IR-…/R1: the client
   rejected it ('…'). Correct it and submit again."; the report is in My Work → Returned for correction; the

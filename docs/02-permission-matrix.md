@@ -2077,6 +2077,20 @@ No new permission.
 - "Assignment register" in Go to… and in the Operations Work ▾ menu is a link to a part of the Operations
   home; it shows only where the Operations home itself is open to the person (same tile check).
 
+## Nonconformity steps, Issue & send extras, client portal frame (V73, owner 11 Dec 2026) — no new permission
+- **Who is named for a nonconformity:** the people who hold `ncr.close` (or `capa.close`) AND `mod.ncr.edit`
+  (or `mod.capa.edit`) — on a standard install the Quality Head / Technical Head — read from each person's own
+  ticks (`user_effective_perms`), the nonconformity's own office first; an administrator only when nobody else
+  holds them. Untick "Close nonconformities" for a person and they are no longer named. Naming grants nothing.
+- The red "Nobody in your company can close nonconformities yet" links to Who can do what only for someone
+  who may open it (`route_door_ok('who-can')`); the NCR link on a report only if `route_door_ok('ncr-item')`.
+- **Add a document to this e-mail:** part of Issue & send — the same right as issuing the report. The file goes
+  with that e-mail only; the approved report and its files are not changed.
+- **Client portal:** the menu, the phone tabs and every overview block keep their `pcan()` rule. The KPI tiles
+  now follow the register they count: Inspections needs `calls`, Billed to you needs `invoices`, Open concerns
+  needs `complaint`, Reports awaiting issue needs `reports` (a money tile in front of someone who may not open
+  invoices was the leak). Recent activity: report lines need `reports`, invoice lines need `invoices`.
+
 ## Disruptions tiles and Trace of one record (V72, owner 11 Dec 2026) — no new permission
 - The tiles and the trace page keep their existing doors (Operations home; `chain_can()` for Trace) and the
   person's office scope. They only narrow what is listed to the one kind or the one record.

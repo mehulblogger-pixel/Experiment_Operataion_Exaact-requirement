@@ -615,6 +615,40 @@ function idems_easy_stage_in_progress($callId, $excludeJob = 0) {
 //  (idems.finalize) — no new permission. Who it went to is kept on the report
 //  (report_docs.distribution) and printed as "Distribution".
 // ============================================================================
+// V73 (owner, 11 Dec 2026, DS-21 / Q3 "a") — a document added in the Issue & send box goes
+// with that e-mail only. The size limit is the app's own upload setting (upload_max_mb,
+// default 12 MB — lib/security.php); program files are already refused for every form
+// by uploads_reject_reason() before this runs. Only the document kinds people send.
+const IDEMS_SEND_EXTRA_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt'];
+const IDEMS_SEND_EXTRA_MAX   = 5;
+function idems_easy_send_extra_from_upload($field = 'send_add') {
+    $out = ['files' => [], 'refused' => []];
+    if (empty($_FILES[$field]['name'])) return $out;
+    $names = (array)$_FILES[$field]['name']; $tmp = (array)$_FILES[$field]['tmp_name'];
+    $types = (array)($_FILES[$field]['type'] ?? []); $errs = (array)($_FILES[$field]['error'] ?? []);
+    for ($i = 0; $i < count($names); $i++) {
+        $nm = trim(basename((string)$names[$i]));
+        if ($nm === '' || (int)($errs[$i] ?? 4) === 4) continue;                       // empty box
+        $ext = strtolower(pathinfo($nm, PATHINFO_EXTENSION));
+        if (!in_array($ext, IDEMS_SEND_EXTRA_TYPES, true)) { $out['refused'][] = $nm . ' (only ' . strtoupper(implode(', ', IDEMS_SEND_EXTRA_TYPES)) . ')'; continue; }
+        if ((int)($errs[$i] ?? 1) !== 0 || !is_uploaded_file((string)$tmp[$i])) { $out['refused'][] = $nm . ' (it did not upload)'; continue; }
+        $data = (string)@file_get_contents((string)$tmp[$i]);
+        if ($data === '') { $out['refused'][] = $nm . ' (empty)'; continue; }
+        $maxMb = function_exists('upload_effective_max_mb') ? upload_effective_max_mb() : 12;
+        if (strlen($data) > $maxMb * 1024 * 1024) { $out['refused'][] = $nm . ' (larger than ' . $maxMb . ' MB)'; continue; }
+        if (count($out['files']) >= IDEMS_SEND_EXTRA_MAX) { $out['refused'][] = $nm . ' (at most ' . IDEMS_SEND_EXTRA_MAX . ' added documents)'; continue; }
+        $out['files'][] = ['name' => mb_substr($nm, 0, 150), 'data' => $data, 'type' => (string)($types[$i] ?? '') ?: 'application/octet-stream',
+                           'bytes' => strlen($data), 'sha1' => sha1($data)];
+    }
+    return $out;
+}
+// "the report PDF and 2 documents: Mill test certificate…, Packing list.pdf" — what the
+// client receives, by name (DS-21: "2 attachments" did not say which).
+function idems_easy_sent_words(array $names) {
+    $names = array_values(array_filter(array_map('strval', $names), fn($n) => $n !== ''));
+    if (!$names) return 'the ' . (function_exists('Tl') ? Tl('report') : 'report') . ' PDF only';
+    return 'the ' . (function_exists('Tl') ? Tl('report') : 'report') . ' PDF and ' . count($names) . ' document' . (count($names) === 1 ? '' : 's') . ': ' . implode(', ', $names);
+}
 // Supporting documents that can go with the report: the files attached to it
 // (photos are already inside the report, signatures never leave).
 function idems_easy_send_files($docId) {
@@ -649,10 +683,15 @@ function idems_easy_issued_pdf($docId) {
         idems_doc_files($doc['id']), $lh, idems_report_signatures($doc), '');
 }
 // Record who the report went to (before the PDF is made, so it prints on it).
-function idems_easy_record_distribution($docId, array $to, array $fileNames, $how) {
+function idems_easy_record_distribution($docId, array $to, array $fileNames, $how, array $extra = []) {
     $old = idems_easy_distribution(ops_one("SELECT distribution FROM report_docs WHERE id=?", [(int)$docId]) ?: []) ?: [];
     $rec = array_merge($old, ['to' => array_values($to), 'files' => array_values($fileNames), 'how' => (string)$how,
             'at' => date('c'), 'by' => function_exists('user_name') ? user_name(current_user()) : '']);
+    //  V73 (owner, 11 Dec 2026, DS-21 / Q3 "a"): documents added for this e-mail only — their name,
+    //  size and fingerprint (SHA-1), so what went to the client can be proved later. The file
+    //  itself travels in the e-mail; it is not added to the approved report.
+    if ($extra) $rec['extra'] = array_values(array_map(fn($x) => ['name' => (string)$x['name'], 'bytes' => (int)$x['bytes'], 'sha1' => (string)$x['sha1']], $extra));
+    else unset($rec['extra']);
     try { db()->prepare("UPDATE report_docs SET distribution=? WHERE id=?")->execute([json_encode($rec), (int)$docId]); } catch (Throwable $e) {}
     return $rec;
 }
@@ -662,14 +701,14 @@ function idems_easy_distribution($doc) {
 }
 // Send the issued report to the chosen people with the ticked documents.
 // Returns the number of e-mails handed to the mail system. Never blocks issue.
-function idems_easy_send_to_client($doc, array $to, array $fileIds, $note = '') {
+function idems_easy_send_to_client($doc, array $to, array $fileIds, $note = '', array $extra = []) {
     $doc = ops_one("SELECT * FROM report_docs WHERE id=?", [(int)$doc['id']]) ?: $doc;
     $irn = (string)($doc['irn'] ?? '');
     $rword = function_exists('Tl') ? Tl('report') : 'report';
     $want = array_map('intval', $fileIds);
     $files = array_values(array_filter(idems_easy_send_files((int)$doc['id']), fn($f) => in_array((int)$f['id'], $want, true)));
     $names = array_map(fn($f) => (string)$f['file_name'], $files);
-    idems_easy_record_distribution((int)$doc['id'], $to, $names, 'email');
+    idems_easy_record_distribution((int)$doc['id'], $to, $names, 'email', $extra);
     $att = [];
     try {
         $pdf = idems_easy_issued_pdf((int)$doc['id']);
@@ -681,6 +720,10 @@ function idems_easy_send_to_client($doc, array $to, array $fileIds, $note = '') 
         if (strpos($data, 'base64,') !== false) $data = base64_decode(substr($data, strpos($data, 'base64,') + 7));
         if ($data === '') continue;
         $att[] = ['name' => preg_replace('/[^A-Za-z0-9._ -]/', '_', (string)$f['file_name']) ?: 'document', 'data' => $data, 'type' => (string)($f['mime'] ?: 'application/octet-stream')];
+    }
+    foreach ($extra as $x) {
+        $att[] = ['name' => preg_replace('/[^A-Za-z0-9._ -]/', '_', (string)$x['name']) ?: 'document', 'data' => (string)$x['data'], 'type' => (string)($x['type'] ?: 'application/octet-stream')];
+        $names[] = (string)$x['name'];
     }
     $lines = ['Please find attached ' . $rword . ' ' . $irn . ', issued ' . (($doc['issue_date'] ?? '') ? date('d M Y', strtotime($doc['issue_date'])) : date('d M Y')) . '.', ''];
     if (trim((string)$note) !== '') { $lines[] = trim((string)$note); $lines[] = ''; }

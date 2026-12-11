@@ -167,9 +167,18 @@ function ncr_dt_columns($today) {
             $r['capa_ref'] ? '<a href="/capa-item?id=' . (int)$r['capa_id'] . '">' . e($r['capa_ref']) . '</a>'
                            : ($r['severity'] === 'MAJOR' ? '<span class="pill p-bad">Required</span>'
                                                          : '<span class="muted">—</span>')],
-        'status' => ['label' => 'Status', 'sort' => 'n.status', 'render' => fn($r) =>
-            '<span class="pill ' . ($r['status'] === 'CLOSED' ? 'p-ok' : ($r['status'] === 'OPEN' ? 'p-warn' : 'p-mut'))
-            . '">' . e(NCR_STATUS[$r['status']] ?? $r['status']) . '</span>'],
+        //  V73 (DS-22b): an open one also says which of the four steps it is at and who does it.
+        'status' => ['label' => 'Status', 'sort' => 'n.status', 'render' => function ($r) {
+            $h = '<span class="pill ' . ($r['status'] === 'CLOSED' ? 'p-ok' : ($r['status'] === 'OPEN' ? 'p-warn' : 'p-mut'))
+               . '">' . e(NCR_STATUS[$r['status']] ?? $r['status']) . '</span>';
+            if ($r['status'] !== 'CLOSED') {
+                [$no, ] = ncr_step($r);
+                $who = ncr_deciders_text($r, 1);
+                $h .= '<br><span class="muted" style="font-size:12px">step ' . (int)$no . ' of 4 · '
+                    . ($who !== '' ? 'with ' . e($who) : '<span style="color:var(--bad)">nobody can close it yet</span>') . '</span>';
+            }
+            return $h;
+        }],
         'closed' => ['label' => 'Closed', 'sort' => 'n.closed_on', 'optional' => true,
             'render' => fn($r) => $r['closed_on'] ? e(fdate($r['closed_on'])) : '—'],
     ];
@@ -193,6 +202,80 @@ function ncr_can_close() { return can('ncr.close') || can('capa.close') || is_ma
 // and ncr_can_raise() reads that as a right over nonconformities too, so they
 // could accept a nonconformity as it stands; the matrix gives them View · Record.
 function ncr_can_decide() { return ncr_can_raise() && ncr_can_close(); }
+
+// ---- Who does the next step, by name (V73, owner 11 Dec 2026, DS-22b) --------
+// "There is no system that we can close and who can close it step by step." The
+// four steps were there, but a person who may not do them was only told
+// "Somebody with the closing permission has to close this" — and on the demo
+// nobody held that tick, so the nonconformity just sat. These name the people
+// who may contain, decide and close (ncr_can_decide() for each of them: the
+// Quality / Technical Head, or an administrator), the nonconformity's own branch
+// first. Nobody gains a right by being named; the ticks decide, as everywhere.
+function ncr_user_can_decide(array $u) {
+    if (!function_exists('user_effective_perms')) return false;
+    $p = user_effective_perms($u);
+    $close = in_array('ncr.close', $p, true) || in_array('capa.close', $p, true);
+    $edit  = in_array('mod.ncr.edit', $p, true) || in_array('mod.capa.edit', $p, true);
+    return $close && $edit;
+}
+// The people who may work this nonconformity through steps 1, 2 and 4. Those
+// whose job it is come first; an administrator is named only when nobody else
+// holds the tick (naming the administrator sends people to the wrong desk).
+function ncr_deciders($n = null) {
+    static $memo = [];
+    $office = (int)($n['office_id'] ?? 0); $sbu = (string)($n['sbu'] ?? '');
+    $key = $office . '|' . $sbu;
+    if (isset($memo[$key])) return $memo[$key];
+    $near = []; $far = []; $admins = [];
+    try {
+        foreach (ops_all("SELECT * FROM users WHERE is_active=1 AND COALESCE(is_superuser,0)=0 AND role<>'MASTER_ADMIN' ORDER BY first_name, username") ?: [] as $u) {
+            if (!ncr_user_can_decide($u)) continue;
+            $perms = user_effective_perms($u);
+            if (in_array('settings.manage', $perms, true)) { $admins[] = $u; continue; }
+            $covers = !$office || !function_exists('user_scope_covers') || user_scope_covers($u, $office ?: null, $sbu);
+            if ($covers) $near[] = $u; else $far[] = $u;
+        }
+    } catch (Throwable $e) { return $memo[$key] = []; }
+    return $memo[$key] = ($near ?: ($far ?: $admins));
+}
+// "Kiran Shah (Quality Head)" — or "Kiran Shah (Quality Head) or Anil Rao (Technical Head)".
+function ncr_deciders_text($n = null, $limit = 2) {
+    $list = ncr_deciders($n);
+    if (!$list) return '';
+    $names = array_map(function ($u) {
+        $role = defined('ORG_ROLES') && isset(ORG_ROLES[$u['role'] ?? '']) ? ORG_ROLES[$u['role']] : '';
+        $pos  = trim((string)($u['position_title'] ?? ''));
+        $what = $pos !== '' ? $pos : $role;
+        return user_name($u) . ($what !== '' ? ' (' . $what . ')' : '');
+    }, array_slice($list, 0, $limit));
+    $last = array_pop($names);
+    return ($names ? implode(', ', $names) . ' or ' : '') . $last . (count($list) > $limit ? ' (or ' . (count($list) - $limit) . ' more)' : '');
+}
+// Where a nonconformity stands: [step number 1–4 (5 = closed), what that step is].
+function ncr_step($n) {
+    if (($n['status'] ?? '') === 'CLOSED') return [5, 'Closed'];
+    if (trim((string)($n['containment'] ?? '')) === '') return [1, 'What was done immediately'];
+    if (trim((string)($n['disposition'] ?? '')) === '') return [2, 'What happens to the work already done'];
+    $capaOpen = false;
+    if (!empty($n['capa_id']) && function_exists('capa_row')) {
+        $c = capa_row((int)$n['capa_id']);
+        $capaOpen = $c && ($c['status'] ?? '') !== 'CLOSED';
+    }
+    if ($capaOpen || (($n['severity'] ?? '') === 'MAJOR' && empty($n['capa_id']))) return [3, 'The corrective action'];
+    return [4, 'Close it'];
+}
+// One line for every screen that mentions the nonconformity:
+// "NCR-2026-0001 · step 1 of 4, with Kiran Shah (Quality Head)" / "· closed".
+function ncr_step_line($ncrId, $withWho = true) {
+    if ((int)$ncrId <= 0) return '';
+    try { $n = ncr_row((int)$ncrId); } catch (Throwable $e) { $n = null; }
+    if (!$n) return '';
+    [$no, ] = ncr_step($n);
+    if ($no >= 5) return $n['ref'] . ' · closed';
+    if (!$withWho) return $n['ref'] . ' · step ' . $no . ' of 4';
+    $who = ncr_deciders_text($n, 1);
+    return $n['ref'] . ' · step ' . $no . ' of 4' . ($who !== '' ? ', with ' . $who : ', nobody can close it yet');
+}
 
 // ---- Numbering -------------------------------------------------------------
 function ncr_ref_next() {

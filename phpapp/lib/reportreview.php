@@ -255,7 +255,7 @@ function rcr_rejected_to_send_back($limit = 20) {
     rcr_migrate();
     [$w, $a] = scope_clause('d.office_id', 'd.sbu');
     return rcr_try(fn() => ops_all(
-        "SELECT r.id, r.note, r.reason, r.decided_by_name, r.decided_at, d.id doc_id, d.irn,
+        "SELECT r.id, r.note, r.reason, r.decided_by_name, r.decided_at, r.ncr_id, d.id doc_id, d.irn,
                 COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name
          FROM report_client_reviews r
          JOIN report_docs d ON d.id = r.report_doc_id AND r.rev = COALESCE(d.rev,0)
@@ -299,7 +299,7 @@ function rcr_rejected_for_me($user = null, $limit = 5) {
     $nm = strtolower(trim(user_name($user)));
     if ($nm === '') $nm = "\x01";   // a nameless account must never match blank approver fields
     return rcr_try(fn() => ops_all(
-        "SELECT r.id, r.note, r.decided_by_name, d.id doc_id, d.irn,
+        "SELECT r.id, r.note, r.decided_by_name, r.ncr_id, d.id doc_id, d.irn,
                 COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name,
                 CASE WHEN LOWER(COALESCE(d.finalized_by,''))=? THEN 'issued' ELSE 'approved' END my_part
          FROM report_client_reviews r

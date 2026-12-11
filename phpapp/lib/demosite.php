@@ -43,12 +43,16 @@ const DEMO_PEOPLE = [
     ['rohit',  'BRANCH_MANAGER',       'Rohit',  'Kulkarni', 'MUM', 'Operations', 'anand', 'DM09', 'Branch Manager — Mumbai',     '',    'ALL'],
     ['meera',  'COORDINATOR',          'Meera',  'Pillai',   'MUM', 'Operations', 'rohit', 'DM10', 'Coordinator — Mumbai',        '',    'ALL'],
     ['imran',  'INSPECTOR',            'Imran',  'Qureshi',  'MUM', 'Operations', 'rohit', 'DM11', 'Inspector — Mumbai',          '',    'ALL'],
+    //  V73 (owner, 11 Dec 2026, DS-22b): the person who works a nonconformity through its four
+    //  steps — contain, decide, corrective action, close. Only the Quality / Technical Head may
+    //  (owner's rule of 19 Oct 2026), and the demo had nobody holding that tick.
+    ['kiran',  'QUALITY_HEAD',         'Kiran',  'Shah',     'AHM', 'Quality',    'anand', 'DM12', 'Quality Head',                '',    'ALL'],
 ];
 //  "Can go to site?" for each demo person (TEAM_ROLES) — so the allocation list offers
 //  the engineers first and never offers the Director, Finance or Sales.
 const DEMO_TEAM_ROLES = ['anand' => 'NOSITE', 'kavita' => 'NOSITE', 'pooja' => 'NOSITE', 'sanjay' => 'COORD', 'neha' => 'COORD',
                          'vikram' => 'FIELD', 'ravi' => 'FIELD', 'amit' => 'FIELD',
-                         'rohit' => 'COORD', 'meera' => 'COORD', 'imran' => 'FIELD'];
+                         'rohit' => 'COORD', 'meera' => 'COORD', 'imran' => 'FIELD', 'kiran' => 'NOSITE'];
 const DEMO_MAIL      = 'demo.example';           // a reserved, never-delivered address domain
 const DEMO_BY        = 'Neha Shah';              // "made by" on the story's records (the coordinator)
 const DEMO_CLIENT    = 'Sunrise EPC Projects Pvt Ltd';
@@ -83,6 +87,7 @@ function demo_people_roles() {
         'rohit' => 'Branch Manager, Mumbai — the branch dashboard; tracks the call sent to Ahmedabad',
         'meera' => 'Coordinator, Mumbai — raised the call that Ahmedabad carries out',
         'imran' => 'Engineer, Mumbai',
+        'kiran' => 'Quality Head — works a nonconformity through its four steps and closes it',
     ];
 }
 

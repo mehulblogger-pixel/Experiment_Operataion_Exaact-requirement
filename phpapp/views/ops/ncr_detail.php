@@ -10,6 +10,60 @@
   <?php if (function_exists('entity_360_link')) echo entity_360_link('NCR', (int)$n['id']); ?>
 </div>
 
+<?php // V73 (owner, 11 Dec 2026, DS-22b — "who can close it step by step, nothing exist"):
+      // the four steps as one row of circles, each naming who does it. Only the Quality /
+      // Technical Head (or an administrator) may contain, decide and close — the owner's
+      // rule of 19 Oct 2026; nothing here grants anything, it only says who holds the tick.
+  [$stepNo, $stepName] = ncr_step($n);
+  $whoText = ncr_deciders_text($n);
+  $mine = $canDecide ?? $canEdit;
+  $capaDone = $capa && ($capa['status'] ?? '') === 'CLOSED';
+  $needCapa = $n['severity'] === 'MAJOR' || ($capa && !$capaDone);
+  $stState = function ($no) use ($stepNo, $closed, $capa, $capaDone, $needCapa) {
+      if ($closed) return $no === 3 && !$capa ? 'info' : 'done';
+      if ($no === 3) return $capaDone ? 'done' : ($stepNo === 3 ? 'now' : ($needCapa ? 'todo' : 'info'));
+      return $no < $stepNo ? 'done' : ($no === $stepNo ? 'now' : 'todo');
+  };
+  $whoLine = function ($canDo) use ($whoText) {
+      if ($canDo) return '<b>Yours to do</b> — in the box for this step below.';
+      if ($whoText === '') return '<span style="color:var(--bad)">Nobody in the company can do this yet — see the red note above.</span>';
+      return 'Done by <b>' . e($whoText) . '</b>.';
+  };
+  $ncrSteps = [
+      ['short' => 'Contain', 'label' => '1 · What was done immediately', 'state' => $stState(1),
+       'body' => '<div class="pb-label">1 · What was done immediately</div><div class="pb-line">Stop it getting worse — e.g. hold the report, tell the client it is being corrected. ' . $whoLine($mine) . '</div>'],
+      ['short' => 'Decide', 'label' => '2 · What happens to the work already done', 'state' => $stState(2),
+       'body' => '<div class="pb-label">2 · What happens to the work already done</div><div class="pb-line">Choose one: re-do it, correct and re-issue the document, accept it as it stands (with a reason), withdraw it, void it, or nothing to put right. ' . $whoLine($mine) . '</div>'],
+      ['short' => 'Corrective action', 'label' => '3 · Corrective action', 'state' => $stState(3),
+       'body' => '<div class="pb-label">3 · Corrective action ' . ($needCapa ? '' : '(only if it could happen again)') . '</div><div class="pb-line">'
+               . ($n['severity'] === 'MAJOR' ? 'A major nonconformity needs one before it can close. ' : 'Most do not need one — a one-off slip is corrected, not investigated. ')
+               . ($capa ? 'Opened: <a href="/capa-item?id=' . (int)$capa['id'] . '">' . e($capa['ref']) . '</a>.' : $whoLine($canEdit)) . '</div>'],
+      ['short' => 'Close', 'label' => '4 · Close it', 'state' => $stState(4),
+       'body' => '<div class="pb-label">4 · Close it</div><div class="pb-line">'
+               . ($closed ? 'Closed by ' . e($n['closed_by']) . ' on ' . e(fdate($n['closed_on'])) . '.' : 'Once steps 1 and 2 are recorded (and the corrective action is closed, if there is one). ' . $whoLine($canClose)) . '</div>'],
+  ];
+  //  The circle's word: "Do now" only for the person who may do that step; anyone else reads "Waiting".
+  $canDoStep = [1 => $mine, 2 => $mine, 3 => $canEdit, 4 => $canClose];
+  foreach ($ncrSteps as $i => &$st) {
+      if ($st['state'] === 'now' && empty($canDoStep[$i + 1])) $st['word'] = 'Waiting';
+      if ($st['state'] === 'info') $st['word'] = 'If needed';
+  }
+  unset($st);
+  if (function_exists('tosrm_playbook_css')) echo tosrm_playbook_css(); ?>
+<?php if (!$closed && $whoText === ''): ?>
+<div class="msg msg-error" style="margin-top:16px" id="ncr-nobody">
+  <b>Nobody in your company can close nonconformities yet.</b> Steps 1, 2 and 4 are done only by the person who holds the
+  tick “Close nonconformities” and Edit on Nonconformities — normally the Quality Head or Technical Head.
+  <?php if (function_exists('route_door_ok') && route_door_ok('who-can')): ?>Give them those ticks in <a href="/who-can">Who can do what</a>.<?php else: ?>Ask your administrator to give those ticks to your Quality Head.<?php endif; ?>
+</div>
+<?php endif; ?>
+<div class="card tosrm-pb" style="margin:16px 0 0" id="ncr-steps">
+  <h3>How this nonconformity is closed</h3>
+  <p class="pb-sub" style="margin:0 0 6px"><?php if ($closed): ?>All done — closed.<?php else: ?>Now at <b>step <?= (int)$stepNo ?> of 4 — <?= e($stepName) ?></b>.
+    <?= $mine || ($stepNo === 3 && $canEdit) ? 'It is yours to do, below.' : ($whoText !== '' ? 'Waiting for <b>' . e($whoText) . '</b>.' : '') ?><?php endif; ?></p>
+  <?= function_exists('stepbar') ? stepbar($ncrSteps, ['id' => 'ncrs' . (int)$n['id'], 'aria' => 'How this nonconformity is closed']) : '' ?>
+</div>
+
 <?php if (!$closed && $missing): ?>
 <div class="panel" style="margin-top:16px;border-left:3px solid var(--bad)">
   <h3 style="margin:0 0 8px">Before this can be closed</h3>
@@ -53,6 +107,8 @@
   <?php if (trim((string)$n['containment']) !== ''): ?>
     <p style="white-space:pre-wrap"><?= e($n['containment']) ?></p>
     <p class="muted" style="font-size:12px">Recorded by <?= e($n['contained_by']) ?> on <?= e(fdate($n['contained_on'])) ?></p>
+  <?php elseif (!$mine && !$closed): ?>
+    <p class="muted" style="margin:0">Not recorded yet<?= $whoText !== '' ? ' — ' . e($whoText) . ' records it.' : '.' ?></p>
   <?php endif; ?>
   <?php if (($canDecide ?? $canEdit) && !$closed): ?>
   <form method="post" action="/ncr-contain">
@@ -70,6 +126,8 @@
     <p><b><?= e(NCR_DISPOSITIONS[$n['disposition']] ?? $n['disposition']) ?></b>
       <?php if (trim((string)$n['disposition_note']) !== ''): ?><br><span style="white-space:pre-wrap"><?= e($n['disposition_note']) ?></span><?php endif; ?></p>
     <p class="muted" style="font-size:12px">Decided by <?= e($n['disposition_by']) ?> on <?= e(fdate($n['disposition_on'])) ?></p>
+  <?php elseif (!$mine && !$closed): ?>
+    <p class="muted" style="margin:0">Not decided yet<?= $whoText !== '' ? ' — ' . e($whoText) . ' decides it.' : '.' ?></p>
   <?php endif; ?>
   <?php if (($canDecide ?? $canEdit) && !$closed): ?>
   <form method="post" action="/ncr-disposition">
@@ -121,7 +179,7 @@
       </form>
     <?php endif; ?>
   <?php elseif (!$canClose): ?>
-    <p class="muted" style="margin:0">Somebody with the closing permission has to close this.</p>
+    <p class="muted" style="margin:0"><?= $whoText !== '' ? e($whoText) . ' closes this — only the Quality or Technical Head may.' : 'Nobody in the company can close this yet — see the red note at the top.' ?></p>
   <?php elseif ($missing): ?>
     <p class="muted" style="margin:0">Not yet — see the list at the top of this page.</p>
   <?php else: ?>

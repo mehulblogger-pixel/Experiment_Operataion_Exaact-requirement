@@ -46,7 +46,10 @@
 <?php endforeach;
   foreach ($rjSeen as $rj): $nt = trim((string)($rj['note'] ?? '')); ?>
 <div class="msg-warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">
-  <span>📬 <strong><?= e($rj['irn']) ?> (you <?= e($rj['my_part']) ?> it) was rejected by <?= e(($rj['decided_by_name'] ?? '') !== '' ? $rj['decided_by_name'] . ' (' . ($rj['client_name'] ?? Tl('client')) . ')' : ($rj['client_name'] ?? 'the ' . Tl('client'))) ?></strong><?= $nt !== '' ? ': “' . e(mb_strlen($nt) > 90 ? mb_substr($nt, 0, 90) . '…' : $nt) . '”' : '' ?>. The coordinator sends it back to the inspector.</span>
+  <span>📬 <strong><?= e($rj['irn']) ?> (you <?= e($rj['my_part']) ?> it) was rejected by <?= e(($rj['decided_by_name'] ?? '') !== '' ? $rj['decided_by_name'] . ' (' . ($rj['client_name'] ?? Tl('client')) . ')' : ($rj['client_name'] ?? 'the ' . Tl('client'))) ?></strong><?= $nt !== '' ? ': “' . e(mb_strlen($nt) > 90 ? mb_substr($nt, 0, 90) . '…' : $nt) . '”' : '' ?>. The coordinator sends it back to the inspector.<?php
+    //  V73 (DS-22b): the nonconformity the rejection raised, with its step and who does it.
+    $ncrL = function_exists('ncr_step_line') ? ncr_step_line((int)($rj['ncr_id'] ?? 0)) : '';
+    if ($ncrL !== ''): ?> <span class="muted">Nonconformity <?= e($ncrL) ?>.</span><?php endif; ?></span>
   <a class="btn small secondary" href="/document?id=<?= (int)$rj['doc_id'] ?>#client-comment">Open</a>
 </div>
 <?php endforeach; ?>

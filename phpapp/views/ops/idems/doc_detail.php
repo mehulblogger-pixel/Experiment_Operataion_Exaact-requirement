@@ -126,7 +126,7 @@
   <p class="muted" style="margin:0">You approved this <?= e(Tl('report')) ?>, so a different person must issue it (the approver and the issuer cannot be the same).</p>
   <?php else: ?>
   <p class="muted" style="margin:0 0 10px;font-size:13px">The people you tick get <b>one e-mail</b> with the <?= e(Tl('report')) ?> PDF and the documents you tick. Who it went to is kept on the <?= e(Tl('report')) ?> and printed as <b>Distribution</b>. Once issued it is locked.</p>
-  <form method="post" action="/document-finalize?id=<?= (int)$doc['id'] ?>" onsubmit="return confirm('Issue this report and send it now? It becomes permanently locked.')">
+  <form method="post" action="/document-finalize?id=<?= (int)$doc['id'] ?>" enctype="multipart/form-data" onsubmit="return confirm('Issue this report and send it now? It becomes permanently locked.')">
     <input type="hidden" name="send" value="1">
     <div class="is-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
       <div style="min-width:0">
@@ -143,7 +143,14 @@
         <?php foreach ($isFiles as $f): ?>
           <label style="display:flex;gap:8px;align-items:center;padding:3px 0;min-width:0"><input type="checkbox" name="send_files[]" value="<?= (int)$f['id'] ?>" checked> <span style="overflow-wrap:anywhere"><?= e($f['file_name'] ?: 'document') ?></span> <span class="muted" style="font-size:12px;white-space:nowrap"><?= e(idems_easy_size($f['bytes'] ?? 0)) ?></span></label>
         <?php endforeach; ?>
-        <?php if (!$isFiles): ?><p class="muted" style="margin:2px 0;font-size:12.5px">No supporting documents are attached to this <?= e(Tl('report')) ?>. Attach test certificates, calibration certificates etc. on the Fill screen and they appear here.</p><?php endif; ?>
+        <?php if (!$isFiles): ?><p class="muted" style="margin:2px 0;font-size:12.5px">No supporting documents are attached to this <?= e(Tl('report')) ?>.</p><?php endif; ?>
+        <?php // V73 (owner, 11 Dec 2026, DS-21 / Q3 "a") — a last-minute paper (a packing list, the
+              // client's own checklist): it goes with THIS e-mail and is listed under Distribution;
+              // the approved report itself is not changed. ?>
+        <label style="display:block;margin-top:10px;font-weight:600;font-size:13px" for="send-add">+ Add a document to this e-mail</label>
+        <input id="send-add" class="form-control" type="file" name="send_add[]" multiple
+               accept="<?= e('.' . implode(',.', defined('IDEMS_SEND_EXTRA_TYPES') ? IDEMS_SEND_EXTRA_TYPES : ['pdf'])) ?>" style="margin-top:4px">
+        <p class="muted" style="margin:4px 0 0;font-size:12px">Goes with this e-mail only and is listed under Distribution — the approved <?= e(Tl('report')) ?> is not changed. PDF, photo, Word, Excel, CSV or text; up to <?= defined('IDEMS_SEND_EXTRA_MAX') ? (int)IDEMS_SEND_EXTRA_MAX : 5 ?> files, <?= function_exists('upload_effective_max_mb') ? (int)upload_effective_max_mb() : 12 ?> MB each.</p>
       </div>
     </div>
     <textarea class="form-control" name="send_note" rows="2" placeholder="Message to add to the e-mail (optional)" style="margin:10px 0 8px"></textarea>
@@ -153,6 +160,26 @@
     <button class="btn secondary small" type="submit">Issue only (the <?= e(Tl('client')) ?> gets the usual portal notice)</button>
   </form>
   <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php // V73 (owner, 11 Dec 2026, DS-21): on an issued report, who it went to and with which
+      // documents — the record "Issue & send" keeps (report_docs.distribution), now on screen.
+  $dist = (!empty($doc['finalized']) && function_exists('idems_easy_distribution')) ? idems_easy_distribution($doc) : null;
+  if ($dist && (!empty($dist['to']) || !empty($dist['files']) || !empty($dist['extra']))):
+    $dHow = ['email' => 'e-mailed', 'email not delivered' => ((function_exists('app_is_demo_copy') && app_is_demo_copy()) ? 'demo site — no e-mail leaves this site' : 'the e-mail did not go — the ' . Tl('client') . ' can open it on the portal'),
+             'portal notice' => 'portal notice', 'none' => 'not sent to anyone'][(string)($dist['how'] ?? '')] ?? (string)($dist['how'] ?? ''); ?>
+<div class="panel" id="sent-record" style="border-left:3px solid var(--ok)">
+  <div class="ctitle" style="margin-top:0"><h3>📤 Sent to the <?= e(Tl('client')) ?></h3></div>
+  <p style="margin:0 0 6px;font-size:13.5px"><b>To:</b> <?= e(implode(', ', (array)($dist['to'] ?? [])) ?: '—') ?>
+    <span class="muted" style="font-size:12.5px">· <?= e($dHow) ?><?= !empty($dist['by']) ? ' by ' . e($dist['by']) : '' ?><?= !empty($dist['at']) ? ', ' . e(fdate(substr((string)$dist['at'], 0, 10))) : '' ?></span></p>
+  <ol style="margin:0;padding-left:20px;font-size:13.5px">
+    <li><?= e(ucfirst(Tl('report'))) ?> <?= e($doc['irn']) ?> (PDF)</li>
+    <?php foreach ((array)($dist['files'] ?? []) as $fn): ?><li><?= e((string)$fn) ?></li><?php endforeach; ?>
+    <?php foreach ((array)($dist['extra'] ?? []) as $x): ?>
+      <li><?= e((string)($x['name'] ?? '')) ?> <span class="muted" style="font-size:12px">— added for this e-mail only · <?= e(idems_easy_size($x['bytes'] ?? 0)) ?> · fingerprint <?= e(substr((string)($x['sha1'] ?? ''), 0, 12)) ?></span></li>
+    <?php endforeach; ?>
+  </ol>
 </div>
 <?php endif; ?>
 
@@ -833,6 +860,14 @@
   <div class="ctitle" style="margin-top:0"><h3>💬 The <?= e(Tl('client')) ?> <?= strtoupper((string)$ccRow['decision']) === 'REJECTED' ? 'rejected' : 'commented on' ?> this <?= e(Tl('report')) ?></h3></div>
   <p style="margin:0 0 6px;font-size:13.5px"><?= e(defined('RCR_REASONS') ? (string)(RCR_REASONS[$ccRow['reason'] ?? ''] ?? '') : '') ?><?= trim((string)($ccRow['note'] ?? '')) !== '' ? ' — “' . e((string)$ccRow['note']) . '”' : '' ?></p>
   <p class="muted" style="margin:0 0 8px;font-size:12.5px"><?= e((string)($ccRow['decided_by_name'] ?: 'The ' . Tl('client'))) ?><?= ($ccRow['decided_at'] ?? '') ? ', ' . e(fdate(substr((string)$ccRow['decided_at'], 0, 10))) : '' ?>. Sending it back starts Rev <?= (int)($doc['rev'] ?? 0) + 1 ?> for the inspector to correct; this issued copy stays on file, unchanged.</p>
+  <?php // V73 (owner, 11 Dec 2026, DS-22b): the nonconformity the rejection raised — where it stands and who works it.
+    $ccNcr = (int)($ccRow['ncr_id'] ?? 0);
+    $ccNcrL = ($ccNcr && function_exists('ncr_step_line')) ? ncr_step_line($ccNcr) : '';
+    if ($ccNcrL !== ''): ?>
+  <p style="margin:0 0 8px;font-size:12.5px">⚠ Nonconformity
+    <?php if (function_exists('route_door_ok') && route_door_ok('ncr-item')): ?><a href="/ncr-item?id=<?= $ccNcr ?>"><?= e($ccNcrL) ?></a><?php else: ?><?= e($ccNcrL) ?><?php endif; ?>
+    — raised automatically when the <?= e(Tl('client')) ?> rejected it; the Quality Head contains, decides and closes it.</p>
+  <?php endif; ?>
   <form method="post" action="/document-revise" onsubmit="return confirm('Send back to the inspector as Rev <?= (int)($doc['rev'] ?? 0) + 1 ?>? The issued original stays on file, unchanged.')">
     <input type="hidden" name="id" value="<?= (int)$doc['id'] ?>">
     <button class="btn" type="submit">↩ Send back to the inspector (Rev <?= (int)($doc['rev'] ?? 0) + 1 ?>)</button>

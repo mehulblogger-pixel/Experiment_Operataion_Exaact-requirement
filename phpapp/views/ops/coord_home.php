@@ -76,7 +76,10 @@ if (function_exists('rcr_rejected_to_send_back') && function_exists('rcr_can_vie
     try { $rjx = rcr_rejected_to_send_back(5); } catch (Throwable $e) {}
     foreach (array_reverse($rjx ?: []) as $rj) { $nt = trim((string)($rj['note'] ?? ''));
         array_unshift($actions, ['alert', '📬 ' . $rj['irn'] . ' rejected by ' . (($rj['decided_by_name'] ?? '') !== '' ? $rj['decided_by_name'] . ' (' . ($rj['client_name'] ?? Tl('client')) . ')' : ($rj['client_name'] ?? 'the ' . Tl('client')))
-            . ($nt !== '' ? ': “' . (mb_strlen($nt) > 70 ? mb_substr($nt, 0, 70) . '…' : $nt) . '”' : '') . ' — send it back to the inspector', 1, 'bad', '/document?id=' . (int)$rj['doc_id'] . '#client-comment']); } }
+            . ($nt !== '' ? ': “' . (mb_strlen($nt) > 70 ? mb_substr($nt, 0, 70) . '…' : $nt) . '”' : '') . ' — send it back to the inspector'
+            //  V73 (DS-22b): the nonconformity it raised and where it stands.
+            . ((function_exists('ncr_step_line') && ($ncrL = ncr_step_line((int)($rj['ncr_id'] ?? 0), false)) !== '') ? ' · ' . $ncrL : ''),
+            1, 'bad', '/document?id=' . (int)$rj['doc_id'] . '#client-comment']); } }
 //  V67 (owner, 10 Dec 2026, item 7): approved reports waiting to be issued & sent — shown only
 //  to a person with the issue tick (idems.finalize); same count as "Your pending tasks".
 if (function_exists('idems_easy_ready_to_send_count') && (is_master() || can('idems.finalize'))) { $rtsN = idems_easy_ready_to_send_count();

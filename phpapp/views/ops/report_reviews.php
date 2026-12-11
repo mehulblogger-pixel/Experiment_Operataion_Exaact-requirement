@@ -34,7 +34,11 @@
             <span class="muted" style="font-size:12px"><?= e($r['decided_by_name']) ?>, <?= e(fdate(substr((string)$r['decided_at'],0,10))) ?></span></td>
         <td><?= e(RCR_REASONS[$r['reason']] ?? $r['reason']) ?></td>
         <td style="max-width:340px;white-space:pre-wrap"><?= e($r['note']) ?></td>
-        <td><?php if ($r['ncr_ref']): ?><a href="/ncr-item?id=<?= (int)$r['ncr_id'] ?>"><?= e($r['ncr_ref']) ?></a><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+        <td><?php if ($r['ncr_ref']): ?><a href="/ncr-item?id=<?= (int)$r['ncr_id'] ?>"><?= e($r['ncr_ref']) ?></a><?php
+              //  V73 (DS-22b): where the nonconformity stands and who works it.
+              $rrStep = function_exists('ncr_step_line') ? ncr_step_line((int)$r['ncr_id']) : '';
+              if ($rrStep !== '' && strpos($rrStep, ' · ') !== false): ?><br><span class="muted" style="font-size:12px"><?= e(substr($rrStep, strpos($rrStep, ' · ') + 4)) ?></span><?php endif; ?>
+            <?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td><?php if (trim((string)$r['ack_at']) !== ''): ?>
               <span class="pill p-ok"><?= e(fdate(substr((string)$r['ack_at'],0,10))) ?></span><br>
               <span class="muted" style="font-size:12px"><?= e($r['ack_by']) ?></span>

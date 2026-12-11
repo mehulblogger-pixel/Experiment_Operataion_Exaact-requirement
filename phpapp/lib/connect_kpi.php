@@ -137,7 +137,7 @@ function connect_kpi_board($scope = []) {
          'tone' => $outstanding > 0 ? 'warn' : 'ok', 'url' => $isClient ? '/portal/invoices' : '/billable-events'],
         ['key' => 'concerns', 'icon' => '⚠️', 'label' => 'Open concerns', 'value' => (string)$concerns,
          'sub' => $concerns > 0 ? 'need attention' : 'all clear', 'tone' => $concerns > 0 ? 'bad' : 'ok',
-         'url' => $isClient ? '/portal/requests' : '/complaints'],
+         'url' => $isClient ? '/portal/complaints' : '/complaints'],
         ['key' => 'ratings', 'icon' => '⭐', 'label' => 'Ratings', 'value' => $ratingAvg !== null ? nf($ratingAvg, 1) : '—',
          'sub' => $ratingN > 0 ? ($ratingN . ' rated') : 'no ratings yet', 'tone' => ($ratingAvg !== null && $ratingAvg >= 4) ? 'ok' : '', 'url' => ''],
         ['key' => 'reports', 'icon' => '📄', 'label' => 'Reports awaiting issue', 'value' => (string)$reportsPending,
@@ -150,7 +150,7 @@ function connect_kpi_board($scope = []) {
     // --- Appropriate actions — "what needs attention". ------------------------
     $actions = [];
     if ($reportsPending > 0) $actions[] = ['label' => 'Reports awaiting issue', 'n' => $reportsPending, 'url' => $isClient ? '/portal/reports' : '/documents', 'tone' => 'warn'];
-    if ($concerns > 0)       $actions[] = ['label' => 'Open concerns', 'n' => $concerns, 'url' => $isClient ? '/portal/requests' : '/complaints', 'tone' => 'bad'];
+    if ($concerns > 0)       $actions[] = ['label' => 'Open concerns', 'n' => $concerns, 'url' => $isClient ? '/portal/complaints' : '/complaints', 'tone' => 'bad'];
     if ($outstanding > 0)    $actions[] = ['label' => $isClient ? 'Invoices outstanding' : 'Receivables outstanding', 'n' => 0, 'value' => $inr($outstanding), 'url' => $isClient ? '/portal/invoices' : '/billable-events', 'tone' => 'warn'];
     if ($inspOpen > 0)       $actions[] = ['label' => 'Inspections in progress', 'n' => $inspOpen, 'url' => $isClient ? '/portal/calls' : '/jobs', 'tone' => ''];
 

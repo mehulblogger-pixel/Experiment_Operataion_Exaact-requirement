@@ -133,3 +133,16 @@ The client's Home shows only its **own** issued reports (issued, accepted / reje
 It never shows the company's internal notes (sales notes, notes on an invoice, payment chasing), a report that
 is not issued yet, or another client's record. Before V68 an invoice note could be filed under the wrong
 client; that was fixed at the source and old notes were moved once (the move is in History).
+
+### Client portal overview in the staff frame (V73, owner, 11 Dec 2026)
+- The portal now has the same left menu and slim top bar as the staff Sales and Operations screens: the menu
+  in three groups (Hiring · Inspections · Requests & account), the company name in the top bar, the 🔔 alerts
+  bell with its count, the person's name and Sign out. On a phone: a bottom tab bar (Overview · Calls ·
+  Reports · Invoices · More — "More" opens the full menu).
+- The overview, in the owner's mockup order: greeting ("Good evening, Priya" · Administrator overview) → the KPI
+  tiles (the staff colour-headed cards) → Awaiting your action (reports to accept or reject, overdue invoices) ·
+  Technical manpower pool (if they may hire) · Recent activity → Operational summary (open work orders,
+  reports issued, invoiced not settled, requests awaiting reply — each opens its list) → Latest reports and
+  Open work orders side by side, with result / stage pills and "View all".
+- Same figures as before, nothing new counted; there is no period picker because no figure is by period.
+  The "Open concerns" tile opened a page that did not exist; it now opens Complaints & appeals.

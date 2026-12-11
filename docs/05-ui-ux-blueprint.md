@@ -612,3 +612,12 @@ everywhere, plus one progress bar.
 ## Resource screens follow the Operations-home look (owner, 3 Dec 2026)
 
 - The resource screens — Availability, Capacity, Register — follow the Operations-home look: the area bar, one tab strip (Availability · Capacity · Register · Board, `rc_tabs()` in `lib/rescap.php`), the one KPI card (`sxw_kpi()`), cards and folds, named colours only ("RESOURCE SCREENS" block in `assets/css/app.css`), and the phone bottom bar.
+
+## The client portal wears the staff frame (owner, 11 Dec 2026, version 2026.11.73)
+- `views/portal/top.php` draws the same `.shell / .side / .s-item / .topbar-slim` frame as the staff app, so a
+  client and a coordinator see one product. The portal keeps its own file (it must never include the staff
+  menu); only portal addresses are linked, each behind its `pcan()` rule.
+- Phone: the bottom tab bar `.pbot` (at most four screens the person holds + More). Sign-in and other pages
+  without a signed-in person keep the plain centred layout.
+- The overview reuses the shared KPI card (`connect_kpi_render`) — the five tiles lay out 3 + 2 on a laptop by
+  the house tile rule, 2 a row on a phone; nothing is a full-width tile.
