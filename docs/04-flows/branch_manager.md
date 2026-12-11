@@ -106,3 +106,13 @@ only for the person who prepared it.
   counts rejections nobody has acknowledged on the Client acceptance list (the quality record), and stays after
   the send-back until someone acknowledges it. Two different jobs, two names.
 - If you approved or issued the report yourself, you also get the 📬 line at the top of your Home.
+
+### Owner, 11 Dec 2026 (V72) — Disruptions tiles and Trace show the one record
+- **Operations → Disruptions & changes:** tapping a tile (Client cancelled, Engineer changes, Office cancelled,
+  No-shows) opens "What happened, with reasons" showing only that kind, for the period picked. Each entry names
+  the job (opens on its Plan & changes), its work order and client, for an engineer change "old → new
+  engineer", who did it and the reason. "Show all" brings back every kind.
+- **Where the flow is broken → Trace:** opens "The whole thread — <that record>": only that record's own line
+  (its quotation, its work order, the job, its reports, invoices and money in — not every work order under the
+  same rate quotation), the record marked "you traced this", an "Open <record>" button, and the missing step
+  in red ("⚠ Missing — this is the broken handover"). Deals won and never ordered now trace the deal itself.

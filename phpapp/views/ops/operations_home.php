@@ -131,14 +131,21 @@ foreach ([
     $seg .= '</nav>';
     rec_card_open('Disruptions & changes', 'swap');
     echo '<div class="ox-seg">' . $seg . '</div>'; ?>
+    <?php //  V72 (owner, DS-05, 11 Dec 2026): each tile opens the box below showing only its own
+          //  kind — e.g. "Engineer changes 1" lists DEMO-J-104 with its work order, client and
+          //  who it went from and to. "Show all" brings back the whole list.
+      $dzOnly = strtoupper(preg_replace('/[^A-Za-z]/', '', (string)($_GET['dz'] ?? '')));
+      $dzOpen = $dzOnly !== '';                       // "ALL" (Show all) opens the box unfiltered
+      if (!isset(TOSRM_DISRUPT_KINDS[$dzOnly])) $dzOnly = '';
+      $dzHref = fn($k) => '/operations?dr=' . rawurlencode($drCur) . '&dz=' . $k . '#dz'; ?>
     <div class="sxw-kp sm kp-2" style="--n:2">
-      <?php sxw_kpi('bad',  'x',        'Client cancelled', 'Client cancelled', (string) (int) $d['client_cancel'],   'the call was called off',    '#dz');
-            sxw_kpi('warn', 'swap',     'Engineer changes', 'Engineer changes', (string) (int) $d['engineer_change'], 'reassigned to another',      '#dz');
-            sxw_kpi('bad',  'building', 'Office cancelled', 'Office cancelled', (string) (int) $d['office_cancel'],   'executing branch pulled it', '#dz');
-            sxw_kpi('warn', 'user',     'No-shows',         'No-shows',         (string) (int) $d['noshow'],          'client / vendor no-show',    '#dz'); ?>
+      <?php sxw_kpi('bad',  'x',        'Client cancelled', 'Client cancelled', (string) (int) $d['client_cancel'],   'the call was called off',    $dzHref('CLIENT'));
+            sxw_kpi('warn', 'swap',     'Engineer changes', 'Engineer changes', (string) (int) $d['engineer_change'], 'reassigned to another',      $dzHref('REASSIGN'));
+            sxw_kpi('bad',  'building', 'Office cancelled', 'Office cancelled', (string) (int) $d['office_cancel'],   'executing branch pulled it', $dzHref('OFFICE'));
+            sxw_kpi('warn', 'user',     'No-shows',         'No-shows',         (string) (int) $d['noshow'],          'client / vendor no-show',    $dzHref('NOSHOW')); ?>
     </div>
-    <details class="sxw-fold ox-in" id="dz"><summary><span class="x">What happened, with reasons</span><?= rec_icon('down', 's chev') ?></summary>
-      <div class="fb"><?= tosrm_disruptions_html($d, $drLabel ?? '', false) ?></div></details>
+    <details class="sxw-fold ox-in" id="dz"<?= $dzOpen ? ' open' : '' ?>><summary><span class="x">What happened, with reasons</span><?= rec_icon('down', 's chev') ?></summary>
+      <div class="fb"><?= tosrm_disruptions_html($d, $drLabel ?? '', false, $dzOnly, '/operations?dr=' . rawurlencode($drCur) . '&dz=ALL#dz') ?></div></details>
   <?php rec_card_close(); endif; ?>
 
   <?php // ---- Cross-office calls (contracting ↔ executing) -------------------------

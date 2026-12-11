@@ -2474,13 +2474,28 @@ function tosrm_disruptions($offices = null, $fromDate = '', $toDate = '') {
     }
     if ($fromDate !== '') { $where .= " AND e.at >= ?"; $args[] = $fromDate; }
     if ($toDate   !== '') { $where .= " AND e.at <= ?"; $args[] = $toDate . ' 23:59:59'; }
+    //  V72 (owner, DS-05, 11 Dec 2026): each row also names its work order, client and, for an
+    //  engineer change, who it went from and to — so the list says WHICH call it was.
     try {
         $rows = ops_all("SELECT e.kind, e.party, e.reason, e.at, e.actor, e.old_inspector_id, e.new_inspector_id,
-                                j.id job_id, j.job_code
+                                j.id job_id, j.job_code, c.call_code, COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name,
+                                oi.name old_name, ni.name new_name
                          FROM assignment_events e JOIN jobs j ON j.id=e.job_id
+                         LEFT JOIN calls c ON c.id = j.call_id
+                         LEFT JOIN business_partners bp ON bp.id = c.client_id
+                         LEFT JOIN inspectors oi ON oi.id = e.old_inspector_id
+                         LEFT JOIN inspectors ni ON ni.id = e.new_inspector_id
                          WHERE $where AND e.kind IN ('CANCEL','REASSIGN','NOSHOW')
                          ORDER BY e.at DESC", $args) ?: [];
-    } catch (Throwable $ex) { return $out; }
+    } catch (Throwable $ex) {
+        try {
+            $rows = ops_all("SELECT e.kind, e.party, e.reason, e.at, e.actor, e.old_inspector_id, e.new_inspector_id,
+                                    j.id job_id, j.job_code
+                             FROM assignment_events e JOIN jobs j ON j.id=e.job_id
+                             WHERE $where AND e.kind IN ('CANCEL','REASSIGN','NOSHOW')
+                             ORDER BY e.at DESC", $args) ?: [];
+        } catch (Throwable $ex2) { return $out; }
+    }
     foreach ($rows as $r) {
         if ($r['kind'] === 'REASSIGN') $out['engineer_change']++;
         elseif ($r['kind'] === 'NOSHOW') $out['noshow']++;
@@ -2491,7 +2506,18 @@ function tosrm_disruptions($offices = null, $fromDate = '', $toDate = '') {
         }
     }
     $out['recent'] = array_slice($rows, 0, 8);
+    $out['rows']   = array_slice($rows, 0, 200);   // a tile opens its own kind from these
     return $out;
+}
+
+//  Which of the four tiles a disruption row belongs to.
+const TOSRM_DISRUPT_KINDS = ['CLIENT' => 'client cancellations', 'REASSIGN' => 'engineer changes',
+                             'OFFICE' => 'office cancellations', 'NOSHOW' => 'no-shows'];
+function tosrm_disruption_kind(array $r) {
+    $k = (string)($r['kind'] ?? '');
+    if ($k === 'REASSIGN' || $k === 'NOSHOW') return $k;
+    $p = strtoupper((string)($r['party'] ?? ''));
+    return ($p === 'CLIENT' || $p === 'OFFICE') ? $p : 'OTHER';
 }
 
 // A date-range key → [from, to, label]. Used by the disruptions filter chips.
@@ -2513,7 +2539,9 @@ const TOSRM_DISRUPT_RANGES = ['month'=>'This month','lastmonth'=>'Last month','f
 // dashboard and the management (Analytics) dashboards.
 //  $withCards = false (Operations Batch 1, 22 Nov 2026): the new Operations home draws the four
 //  counts as its own KPI cards above, so only the table / clean-run line is wanted here.
-function tosrm_disruptions_html($d, $rangeLabel = '', $withCards = true) {
+//  $only (V72, owner DS-05): one tile's kind (TOSRM_DISRUPT_KINDS) — the table then lists only that
+//  kind, every row of the period (not just the latest 8), with a "Show all" link ($allHref).
+function tosrm_disruptions_html($d, $rangeLabel = '', $withCards = true, $only = '', $allHref = '') {
     if (!$d) return '';
     $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $any = ((int)$d['client_cancel'] + (int)$d['office_cancel'] + (int)$d['engineer_change'] + (int)$d['noshow']) > 0 || !empty($d['recent']);
@@ -2526,22 +2554,49 @@ function tosrm_disruptions_html($d, $rangeLabel = '', $withCards = true) {
         . $card('bad',  $d['office_cancel'],   'Office cancelled', 'executing branch pulled it')
         . $card('warn', $d['noshow'],          'No-shows',         'client / vendor no-show')
         . '</div>';
-    if (!empty($d['recent'])) {
+    $list = $d['recent'] ?? [];
+    if ($only !== '' && isset(TOSRM_DISRUPT_KINDS[$only])) {
+        $list = array_values(array_filter($d['rows'] ?? $d['recent'] ?? [], fn($r) => tosrm_disruption_kind($r) === $only));
+        $h .= '<p class="muted" style="margin:4px 2px 8px">Showing <b>' . $e(TOSRM_DISRUPT_KINDS[$only]) . '</b> only (' . count($list) . ')'
+            . ($rangeLabel ? ' ' . $e($rangeLabel) : '') . ($allHref !== '' ? ' · <a href="' . $e($allHref) . '">Show all</a>' : '') . '</p>';
+        if (!$list) return $h;
+    }
+    if (!empty($list)) {
         $jobHdr = function_exists('TH') ? TH('job') : 'Job';
-        $h .= '<div class="panel" style="padding:0;overflow-x:auto"><table class="grid" style="width:100%;margin:0"><thead><tr><th>When</th><th>' . $e($jobHdr) . '</th><th>What happened</th><th>By whom</th><th>Reason recorded</th></tr></thead><tbody>';
-        foreach ($d['recent'] as $r) {
+        //  The Operations home draws this in a narrow column ($withCards false): one short stacked
+        //  entry per change reads there; the wide dashboards keep the five-column table.
+        $stack = !$withCards;
+        $h .= $stack ? '<ul style="list-style:none;margin:0;padding:0">'
+                     : '<div class="panel" style="padding:0;overflow-x:auto"><table class="grid" style="width:100%;margin:0"><thead><tr><th>When</th><th>' . $e($jobHdr) . '</th><th>What happened</th><th>By whom</th><th>Reason recorded</th></tr></thead><tbody>';
+        foreach ($list as $r) {
             $kind = $r['kind']; $party = strtoupper((string)($r['party'] ?? ''));
             if ($kind === 'REASSIGN')      { $label = 'Engineer changed'; $tone = 'p-warn'; $who = 'Coordinator'; }
             elseif ($kind === 'NOSHOW')    { $label = 'No-show';          $tone = 'p-warn'; $who = TOSRM_NOSHOW_PARTIES[$party] ?? '—'; }
             elseif ($party === 'CLIENT')   { $label = 'Client cancelled'; $tone = 'p-bad';  $who = 'Client'; }
             elseif ($party === 'OFFICE')   { $label = 'Office cancelled'; $tone = 'p-bad';  $who = 'Executing office'; }
             else                           { $label = 'Cancelled';        $tone = 'p-mut';  $who = TOSRM_CANCEL_PARTIES[$party] ?? '—'; }
+            $jobA  = '<a href="/job?id=' . (int)$r['job_id'] . '#plan" style="white-space:nowrap"><b>' . $e($r['job_code'] ?: ('#' . (int)$r['job_id'])) . '</b></a>';
+            $order = trim(($r['call_code'] ?? '') . (!empty($r['client_name']) ? ' · ' . $r['client_name'] : ''), ' ·');
+            $swap  = ($kind === 'REASSIGN' && (($r['old_name'] ?? '') !== '' || ($r['new_name'] ?? '') !== ''))
+                   ? ($r['old_name'] ?: '—') . ' → ' . ($r['new_name'] ?: '—') : '';
+            if ($stack) {
+                $h .= '<li style="padding:10px 2px;border-bottom:1px solid var(--line)">'
+                    . '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' . $jobA
+                    . '<span class="pill ' . $tone . '">' . $e($label) . '</span>'
+                    . '<span class="muted" style="margin-left:auto;font-size:12px;white-space:nowrap">' . $e(substr((string)$r['at'], 0, 10)) . '</span></div>'
+                    . ($order !== '' ? '<div class="muted" style="font-size:12.5px">' . $e($order) . '</div>' : '')
+                    . '<div style="font-size:13px;margin-top:2px">' . ($swap !== '' ? $e($swap) . ' · ' : '') . '<span class="muted">by ' . $e($who) . '</span></div>'
+                    . '<div class="muted" style="font-size:12.5px">Reason: ' . $e($r['reason'] ?: '—') . '</div></li>';
+                continue;
+            }
             $h .= '<tr><td class="muted" style="white-space:nowrap">' . $e(substr((string)$r['at'], 0, 10)) . '</td>'
-                . '<td><a href="/job?id=' . (int)$r['job_id'] . '">' . $e($r['job_code'] ?: ('#' . (int)$r['job_id'])) . '</a></td>'
-                . '<td><span class="pill ' . $tone . '">' . $e($label) . '</span></td><td>' . $e($who) . '</td>'
+                . '<td>' . $jobA . ($order !== '' ? '<div class="muted" style="font-size:12px">' . $e($order) . '</div>' : '') . '</td>'
+                . '<td><span class="pill ' . $tone . '">' . $e($label) . '</span>'
+                . ($swap !== '' ? '<div style="font-size:12.5px;margin-top:3px">' . $e($swap) . '</div>' : '')
+                . '</td><td>' . $e($who) . '</td>'
                 . '<td class="muted">' . $e($r['reason'] ?: '—') . '</td></tr>';
         }
-        $h .= '</tbody></table></div>';
+        $h .= $stack ? '</ul>' : '</tbody></table></div>';
     } elseif (!$any) {
         $h .= '<p class="muted" style="margin:8px 2px 0">No cancellations, engineer changes or no-shows recorded' . ($rangeLabel ? ' ' . $e($rangeLabel) : '') . ' — a clean run.</p>';
     }

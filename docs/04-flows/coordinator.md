@@ -502,3 +502,13 @@ The three resource screens are in the Operations-home look, with one tab strip: 
 ### Owner, 11 Dec 2026 (V71) — the rejection is shown in the app to everyone involved
 - Your 📬 line (V70) is unchanged. When you press **↩ Send back to the inspector (Rev N)**, the engineer is
   told in the app (below); the approver's and issuer's lines and the managers' tile go away.
+
+### Owner, 11 Dec 2026 (V72) — Disruptions tiles and Trace show the one record
+- **Operations → Disruptions & changes:** tapping a tile (Client cancelled, Engineer changes, Office cancelled,
+  No-shows) opens "What happened, with reasons" showing only that kind, for the period picked. Each entry names
+  the job (opens on its Plan & changes), its work order and client, for an engineer change "old → new
+  engineer", who did it and the reason. "Show all" brings back every kind.
+- **Where the flow is broken → Trace:** opens "The whole thread — <that record>": only that record's own line
+  (its quotation, its work order, the job, its reports, invoices and money in — not every work order under the
+  same rate quotation), the record marked "you traced this", an "Open <record>" button, and the missing step
+  in red ("⚠ Missing — this is the broken handover"). Deals won and never ordered now trace the deal itself.

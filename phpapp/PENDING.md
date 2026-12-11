@@ -35,6 +35,15 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   (as DW → DS was) starts blank. The DS Demo story is FROZEN at 44 rows (DS-01 … DS-41 + DS-22a/22b/24a):
   new checks go only into their own small "V7x …" sheet. The DS rows show the owner's earlier DW result.
 
+### 2026.11.72 (11 Dec) — done in this version (owner's DS results: "Go ahead with DS-05 and DS-06 fixes")
+- **DS-05:** each Disruptions tile on Operations opens its own list (e.g. Engineer changes 1 → DEMO-J-104 ·
+  DEMO-C-104 · Sunrise · Ravi Patel → Vikram Rao · reason); "Show all" for every kind. Stacked entries in the
+  narrow column; the wide dashboards keep their table.
+- **DS-06:** Trace shows only the traced record's own line (it listed all 63 work orders under the yearly rate
+  quotation), titled with the record, marked "you traced this", with Open and the missing step in red. Deals
+  won and never ordered now trace the deal (they opened a job with a deal's id).
+- Tests: test_v72_ds05_ds06_trace_1211. **Owner: sheet "V72 Tiles & Trace (3)".**
+
 ### 2026.11.71 (11 Dec) — done in this version (owner: "it must be shown on the dashboard also in application")
 - **Engineer:** after the coordinator's "Send back to the inspector (Rev 1)", Home shows "📝 IR-…/R1: the client
   rejected it ('…'). Correct it and submit again."; the report is in My Work → Returned for correction; the

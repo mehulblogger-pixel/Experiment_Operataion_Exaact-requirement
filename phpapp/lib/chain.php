@@ -51,6 +51,20 @@ const CHAIN_STAGES = [
     'RECEIPT'     => ['Money in',    '💰', '/receipt?id='],
 ];
 
+//  V72 (owner, DS-06, 11 Dec 2026: "Trace takes to the full list but did not open that particular
+//  call"). Each gap on "Where the flow is broken" → [the kind of record its rows are, the stage that is
+//  missing]. The trace page names the record, marks it, and shows the missing stage in red.
+//  (It also fixes "Deals won and never ordered", whose Trace opened a JOB with a deal's id.)
+const CHAIN_GAP_TRACE = [
+    'call_no_quote'     => ['CALL',        'QUOTE'],
+    'job_no_report'     => ['JOB',         'REPORT'],
+    'job_no_invoice'    => ['JOB',         'INVOICE'],
+    'job_no_call'       => ['JOB',         'CALL'],
+    'won_no_order'      => ['OPPORTUNITY', 'CALL'],
+    'invoice_overdue'   => ['INVOICE',     'RECEIPT'],
+    'receipt_unmatched' => ['RECEIPT',     'INVOICE'],
+];
+
 // Same as elsewhere: the labels that name a business noun are null in the
 // constant and completed here, where the terminology engine is available.
 function chain_stages() {
@@ -78,10 +92,11 @@ function chain_one($sql, $args = []) { return chain_try(fn() => ops_one($sql, $a
 // From wherever somebody is standing, find the earliest record in the thread.
 // Each hop is one column, and a hop that is missing simply stops the walk —
 // which is the normal case today and exactly what /flow-gaps counts.
-function chain_root($kind, $id) {
+function chain_root($kind, $id, &$path = null) {
     $kind = strtoupper((string)$kind); $id = (int)$id;
     $guard = 0;
     while ($guard++ < 12) {
+        if (is_array($path)) $path[] = [$kind, $id];   // the climb, lowest first (V72, chain_focus)
         switch ($kind) {
             case 'RECEIPT':
                 $a = chain_one("SELECT invoice_id FROM receipt_allocations WHERE receipt_id=? ORDER BY id LIMIT 1", [$id]);
@@ -289,6 +304,45 @@ function chain_from($kind, $id) {
     $put('LEAD', $leads);     $put('OPPORTUNITY', $opps);  $put('INQUIRY', $inqs);   $put('QUOTE', $quotes);
     $put('CALL', $calls);     $put('JOB', $jobs);       $put('REPORT', $reports);
     $put('INVOICE', $invoices); $put('RECEIPT', $receipts);
+    return $out;
+}
+
+//  V72 (owner, DS-06, 11 Dec 2026): the trace of ONE record. chain_from(root) lists everything under
+//  the top of the story — tracing DEMO-J-100 listed all 63 work orders under the same yearly rate
+//  quotation. Here the stages above the record keep only its own line (its work order, its job), and
+//  the stages below keep only what came from it (its reports, invoices, money in).
+function chain_focus($kind, $id) {
+    $kind = strtoupper((string)$kind); $id = (int)$id;
+    $path = [];
+    [$rk, $ri] = chain_root($kind, $id, $path);
+    $out = chain_from($rk, $ri);
+    $pid = [];
+    foreach ($path as [$k, $i]) if (!isset($pid[$k])) $pid[$k] = (int)$i;   // the lowest of each kind
+    $pid[$kind] = $id;
+    //  Anchor at the record's own job (or work order): its work order above, everything from it below.
+    $ak = isset($pid['JOB']) ? 'JOB' : (isset($pid['CALL']) ? 'CALL' : '');
+    if ($ak !== '') {
+        $mid = chain_from($ak, $pid[$ak]);
+        foreach (['CALL', 'JOB', 'REPORT', 'INVOICE', 'RECEIPT'] as $st) $out[$st] = $mid[$st] ?? [];
+        if ($ak === 'JOB' && isset($pid['CALL']))
+            $out['CALL'] = array_values(array_filter($out['CALL'], fn($r) => (int)$r['id'] === $pid['CALL'])) ?: $out['CALL'];
+    }
+    //  Tracing an invoice or a payment: only that invoice, and only the money against it.
+    if ($kind === 'INVOICE' || $kind === 'RECEIPT') {
+        $invId = $pid['INVOICE'] ?? 0;
+        if ($invId) {
+            $own = array_values(array_filter($out['INVOICE'] ?? [], fn($r) => (int)$r['id'] === $invId && empty($r['_href'])));
+            if (!$own) { $iv = chain_one("SELECT * FROM invoices WHERE id=?", [$invId]); if ($iv) $own = [$iv]; }
+            $out['INVOICE'] = $own;
+            $down = chain_from('INVOICE', $invId);
+            $out['RECEIPT'] = $down['RECEIPT'] ?? [];
+        }
+        if ($kind === 'RECEIPT') {
+            $rc = chain_one("SELECT * FROM receipts WHERE id=?", [$id]);
+            if ($rc && !array_filter($out['RECEIPT'], fn($r) => (int)$r['id'] === $id)) $out['RECEIPT'][] = $rc;
+            $out['RECEIPT'] = array_values(array_filter($out['RECEIPT'], fn($r) => (int)$r['id'] === $id)) ?: $out['RECEIPT'];
+        }
+    }
     return $out;
 }
 
@@ -653,7 +707,8 @@ function ops_chain($route, $method) {
     $kind = strtoupper(preg_replace('/[^A-Za-z]/', '', (string)($_GET['kind'] ?? '')));
     $id   = (int)($_GET['id'] ?? 0);
     if (!isset(CHAIN_STAGES[$kind]) || !$id) { http_response_code(404); view('notfound'); return true; }
-    [$rk, $ri] = chain_root($kind, $id);
-    view('ops/trace', ['chain' => chain_from($rk, $ri), 'kind' => $kind, 'id' => $id]);
+    $gap = (string)($_GET['gap'] ?? '');
+    $missing = (isset(CHAIN_GAP_TRACE[$gap]) && CHAIN_GAP_TRACE[$gap][0] === $kind) ? CHAIN_GAP_TRACE[$gap][1] : '';
+    view('ops/trace', ['chain' => chain_focus($kind, $id), 'kind' => $kind, 'id' => $id, 'missing' => $missing, 'gap' => $missing !== '' ? $gap : '']);
     return true;
 }

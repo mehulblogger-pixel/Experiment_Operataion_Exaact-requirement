@@ -2077,6 +2077,10 @@ No new permission.
 - "Assignment register" in Go to… and in the Operations Work ▾ menu is a link to a part of the Operations
   home; it shows only where the Operations home itself is open to the person (same tile check).
 
+## Disruptions tiles and Trace of one record (V72, owner 11 Dec 2026) — no new permission
+- The tiles and the trace page keep their existing doors (Operations home; `chain_can()` for Trace) and the
+  person's office scope. They only narrow what is listed to the one kind or the one record.
+
 ## Client rejection shown in the app (V71, owner 11 Dec 2026) — no new permission
 - Engineer's Home line and "Returned for correction": only the engineer named on the revision
   (`inspector_id`), the same rule as every other returned report.

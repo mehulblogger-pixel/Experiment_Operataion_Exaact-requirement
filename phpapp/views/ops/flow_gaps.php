@@ -41,7 +41,7 @@
             <td><a href="<?= e($g['url'] . (int)$r['id']) ?>"><b><?= e($r['ref'] ?: '#' . (int)$r['id']) ?></b></a></td>
             <td><?= trim((string)$r['d']) !== '' ? e(fdate(substr((string)$r['d'],0,10))) : '<span class="muted">—</span>' ?></td>
             <td><?= e($r['who'] ?: '—') ?></td>
-            <td><a class="btn small secondary" href="/trace?kind=<?= e($k==='invoice_overdue'?'INVOICE':($k==='receipt_unmatched'?'RECEIPT':($k==='call_no_quote'?'CALL':'JOB'))) ?>&amp;id=<?= (int)$r['id'] ?>">Trace</a></td>
+            <td><a class="btn small secondary" href="/trace?kind=<?= e(CHAIN_GAP_TRACE[$k][0] ?? 'JOB') ?>&amp;id=<?= (int)$r['id'] ?>&amp;gap=<?= e($k) ?>" title="Everything linked to <?= e($r['ref'] ?: '#' . (int)$r['id']) ?>, from the first enquiry to the money — and what is missing">Trace</a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
