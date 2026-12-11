@@ -29,6 +29,15 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - Tests: test_v69_workdone_impartiality_1210 (+ punch tests now tick the confirmation). **Owner to test on
   opstest + demo (test book V69 rows).**
 
+### 2026.11.71 (11 Dec) — done in this version (owner: "it must be shown on the dashboard also in application")
+- **Engineer:** after the coordinator's "Send back to the inspector (Rev 1)", Home shows "📝 IR-…/R1: the client
+  rejected it ('…'). Correct it and submit again."; the report is in My Work → Returned for correction; the
+  report page says "rejected by the client after issue". Goes when he submits.
+- **Approver / issuer:** Home line "📬 IR-… (you approved/issued it) was rejected by …" until it is sent back.
+- **Managers:** Needs attention → "Client rejections not sent back" (red, own offices, Client acceptance door).
+  The older "Waiting on somebody" tile renamed "Client rejections not yet acknowledged" so the two are not confused.
+- The V70 e-mail stays. Tests: test_v71_rejection_in_app_1211. **Owner to test on demo (DS rows) + opstest (V71 sheet).**
+
 ### 2026.11.70 (11 Dec) — done in this version (owner's Demo-week results: "Go ahead")
 - **DW-12 client rejection reached nobody:** the e-mail was addressed to people's names; now their e-mail
   addresses (author, approver, issuer; + the work order's coordinator on a rejection). Coordinator Home:

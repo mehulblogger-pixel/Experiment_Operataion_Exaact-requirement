@@ -5315,7 +5315,9 @@ function ops_idems_documents($route, $method) {
         if ($fs) { $where .= " AND d.status=?"; $args[] = $fs; }
         if ($mineReturned && $myInsId) {
             $where .= " AND d.status='DRAFT' AND d.inspector_id=? AND (UPPER(COALESCE(d.vet_status,''))='RETURNED'"
-                    . " OR EXISTS (SELECT 1 FROM report_approvals a WHERE a.report_doc_id=d.id AND a.status='SENTBACK'))";
+                    . " OR EXISTS (SELECT 1 FROM report_approvals a WHERE a.report_doc_id=d.id AND a.status='SENTBACK')"
+                    //  V71: and the revision started after a client rejected the issued report.
+                    . (function_exists('rcr_client_revision_sql') ? " OR " . rcr_client_revision_sql('d') : '') . ")";
             $args[] = $myInsId;
         }
         // "Awaiting my approval": the report is under review and the step it is
@@ -7895,6 +7897,17 @@ function idems_latest_return($doc) {
     $a = ops_one("SELECT remarks, acted_by, acted_at, status, correction_area, correction_deadline FROM report_approvals WHERE report_doc_id=? AND status IN ('REJECTED','SENTBACK') ORDER BY COALESCE(acted_at,'') DESC, id DESC LIMIT 1", [$id]);
     if ($a) $cands[] = ['kind'=>($a['status'] === 'REJECTED' ? 'reject' : 'sendback'), 'reason'=>(string)$a['remarks'], 'by'=>(string)$a['acted_by'], 'at'=>(string)$a['acted_at'],
                         'area'=>(string)($a['correction_area'] ?? ''), 'deadline'=>(string)($a['correction_deadline'] ?? '')];
+    //  V71 (owner, 11 Dec 2026): a revision started because the CLIENT rejected the issued report is
+    //  returned for correction too — the reason is what the client wrote.
+    if (!empty($doc['revises_id']) && function_exists('rcr_migrate')) {
+        try {
+            rcr_migrate();
+            $c = ops_one("SELECT rr.reason, rr.note, rr.decided_by_name, rr.decided_at FROM report_client_reviews rr JOIN report_docs pd ON pd.id = rr.report_doc_id
+                          WHERE pd.id=? AND rr.rev = COALESCE(pd.rev,0) AND rr.decision='REJECTED' ORDER BY rr.id DESC LIMIT 1", [(int)$doc['revises_id']]);
+            if ($c) $cands[] = ['kind' => 'client', 'reason' => trim((defined('RCR_REASONS') ? (string)(RCR_REASONS[$c['reason']] ?? '') : '') . ((string)$c['note'] !== '' ? ' — “' . $c['note'] . '”' : ''), ' —'),
+                                'by' => trim((string)$c['decided_by_name']) !== '' ? $c['decided_by_name'] . ' (client)' : 'the client', 'at' => (string)$c['decided_at'], 'area' => '', 'deadline' => ''];
+        } catch (Throwable $e) {}
+    }
     if (!$cands) return null;
     usort($cands, fn($x, $y) => strcmp((string)$y['at'], (string)$x['at']));
     return $cands[0];

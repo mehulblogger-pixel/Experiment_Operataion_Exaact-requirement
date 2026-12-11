@@ -2076,3 +2076,12 @@ No new permission.
   business-unit scope. Nobody gains a screen.
 - "Assignment register" in Go to… and in the Operations Work ▾ menu is a link to a part of the Operations
   home; it shows only where the Operations home itself is open to the person (same tile check).
+
+## Client rejection shown in the app (V71, owner 11 Dec 2026) — no new permission
+- Engineer's Home line and "Returned for correction": only the engineer named on the revision
+  (`inspector_id`), the same rule as every other returned report.
+- Approver's / issuer's Home line: only reports that person approved (`approver_user_id` / approved by) or
+  issued (finalized by). No office door needed — it is their own work.
+- "Client rejections not sent back" (Needs attention): behind the existing Client acceptance door
+  (`rcr_can_view()`) and the person's office / business-unit scope. Nobody gains a screen.
+- No new status: the revision is the existing DRAFT made by "Send back to the inspector (Rev N)".

@@ -64,3 +64,12 @@ whole life). Same ticks as before — nothing was taken from anyone.
 - **V69 (owner, 10 Dec 2026):** "Revenue billed" on the BU P&L was really work value — it now reads **Work
   done**, beside **Billed (invoices)** (by invoice date) and **Work done, not yet billed**. A long posting is
   split by days per month (see docs/04-flows/finance.md). Home's tile is **Work done (FY)**.
+
+### Owner, 11 Dec 2026 (V71) — client rejections on your Home
+- **Needs attention → "Client rejections not sent back"** (red): reports a client rejected that the coordinator
+  has not yet sent back to the inspector, for your own offices; opens Quality → Client acceptance (rejected).
+  Shown only to people who may open that list (no new permission).
+- The older tile under **Waiting on somebody** is renamed **"Client rejections not yet acknowledged"** — it
+  counts rejections nobody has acknowledged on the Client acceptance list (the quality record), and stays after
+  the send-back until someone acknowledges it. Two different jobs, two names.
+- If you approved or issued the report yourself, you also get the 📬 line at the top of your Home.

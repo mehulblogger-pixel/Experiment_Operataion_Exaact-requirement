@@ -32,6 +32,26 @@
 <?php endif; endif; ?>
 
 <?php
+  //  V71 (owner, 11 Dec 2026 — "it must be shown on the dashboard also in application"): a client
+  //  rejected an issued report. (1) The engineer, once the coordinator has sent it back as the next
+  //  revision: correct it and submit again. (2) The person who approved or issued it, until it is
+  //  sent back. Their own reports only; each line goes when the work moves on.
+  $rjMine = (!empty($u['inspector_id']) && function_exists('rcr_my_client_revisions')) ? rcr_my_client_revisions((int)$u['inspector_id'], 3) : [];
+  $rjSeen = function_exists('rcr_rejected_for_me') ? rcr_rejected_for_me($u, 3) : [];
+  foreach ($rjMine as $rj): $nt = trim((string)($rj['note'] ?? '')); ?>
+<div class="msg-error" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+  <span>📝 <strong><?= e($rj['irn']) ?>: the <?= e(Tl('client')) ?> rejected it</strong><?= $nt !== '' ? ' (“' . e(mb_strlen($nt) > 90 ? mb_substr($nt, 0, 90) . '…' : $nt) . '”)' : '' ?>. Correct it and submit again.</span>
+  <a class="btn small" href="/document?id=<?= (int)$rj['id'] ?>">Open and correct</a>
+</div>
+<?php endforeach;
+  foreach ($rjSeen as $rj): $nt = trim((string)($rj['note'] ?? '')); ?>
+<div class="msg-warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+  <span>📬 <strong><?= e($rj['irn']) ?> (you <?= e($rj['my_part']) ?> it) was rejected by <?= e(($rj['decided_by_name'] ?? '') !== '' ? $rj['decided_by_name'] . ' (' . ($rj['client_name'] ?? Tl('client')) . ')' : ($rj['client_name'] ?? 'the ' . Tl('client'))) ?></strong><?= $nt !== '' ? ': “' . e(mb_strlen($nt) > 90 ? mb_substr($nt, 0, 90) . '…' : $nt) . '”' : '' ?>. The coordinator sends it back to the inspector.</span>
+  <a class="btn small secondary" href="/document?id=<?= (int)$rj['doc_id'] ?>#client-comment">Open</a>
+</div>
+<?php endforeach; ?>
+
+<?php
   //  FIRST-RUN JOURNEY (R-17). What a new workspace still has to decide, in the
   //  order that works, with each step saying what breaks if it is skipped.
   //  Administrators only — every link goes to a screen that already requires
@@ -236,7 +256,7 @@
     }
     if (function_exists('rcr_counts') && function_exists('rcr_can_view') && rcr_can_view()) {
         $r = rcr_counts();
-        if ($r['rejected']) $compWait[] = ['/report-reviews?f=rejected', '📬', $r['rejected'], 'Reports rejected by a client', 'bad'];
+        if ($r['rejected']) $compWait[] = ['/report-reviews?f=rejected', '📬', $r['rejected'], 'Client rejections not yet acknowledged', 'bad'];
         if ($r['awaiting'] > 0) $compWait[] = ['/report-reviews', '◷', $r['awaiting'], 'Reports awaiting a client answer', 'warn'];
     }
     if (function_exists('capa_all') && can('mod.capa.view')) {

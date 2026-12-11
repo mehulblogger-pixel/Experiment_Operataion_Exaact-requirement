@@ -265,6 +265,52 @@ function rcr_rejected_to_send_back($limit = 20) {
          ORDER BY r.id DESC LIMIT " . max(1, (int)$limit), $a));
 }
 
+//  V71 (owner, 11 Dec 2026 — "it must be shown on the dashboard also in application"):
+//  A revision the coordinator started because the client rejected the issued report
+//  ("↩ Send back to the inspector (Rev n)") — a DRAFT whose previous revision carries a client
+//  rejection. It is the engineer's to correct, so it counts as "Returned for correction".
+function rcr_client_revision_sql($a = 'd') {
+    return "($a.status='DRAFT' AND COALESCE($a.revises_id,0)>0 AND EXISTS (SELECT 1 FROM report_client_reviews rr"
+         . " JOIN report_docs pd ON pd.id = rr.report_doc_id WHERE pd.id = $a.revises_id"
+         . " AND rr.rev = COALESCE(pd.rev,0) AND rr.decision='REJECTED'))";
+}
+
+//  The engineer's own revisions to correct after a client rejection, with what the client said.
+function rcr_my_client_revisions($insId, $limit = 5) {
+    if ((int)$insId <= 0) return [];
+    rcr_migrate();
+    return rcr_try(fn() => ops_all(
+        "SELECT d.id, d.irn, rr.note, rr.decided_by_name, COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name
+         FROM report_docs d
+         JOIN report_docs pd ON pd.id = d.revises_id
+         JOIN report_client_reviews rr ON rr.report_doc_id = pd.id AND rr.rev = COALESCE(pd.rev,0) AND rr.decision='REJECTED'
+         LEFT JOIN business_partners bp ON bp.id = d.client_id
+         WHERE COALESCE(d.deleted,0)=0 AND d.inspector_id=? AND " . rcr_client_revision_sql('d') . "
+         ORDER BY d.id DESC LIMIT " . max(1, (int)$limit), [(int)$insId])) ?: [];
+}
+
+//  Reports this person approved or issued that a client rejected, not yet sent back to the
+//  inspector — their own reports, so no office scope and no extra door. The author (the engineer)
+//  is told once it is sent back (rcr_my_client_revisions), when there is something to do.
+function rcr_rejected_for_me($user = null, $limit = 5) {
+    $user = $user ?: (function_exists('current_user') ? current_user() : null);
+    if (!$user) return [];
+    rcr_migrate();
+    $nm = strtolower(trim(user_name($user)));
+    if ($nm === '') $nm = "\x01";   // a nameless account must never match blank approver fields
+    return rcr_try(fn() => ops_all(
+        "SELECT r.id, r.note, r.decided_by_name, d.id doc_id, d.irn,
+                COALESCE(NULLIF(bp.display_name,''), bp.legal_name) client_name,
+                CASE WHEN LOWER(COALESCE(d.finalized_by,''))=? THEN 'issued' ELSE 'approved' END my_part
+         FROM report_client_reviews r
+         JOIN report_docs d ON d.id = r.report_doc_id AND r.rev = COALESCE(d.rev,0)
+         LEFT JOIN business_partners bp ON bp.id = d.client_id
+         WHERE r.decision='REJECTED' AND COALESCE(d.deleted,0)=0 AND COALESCE(d.revised_by_id,0)=0
+           AND (COALESCE(d.approver_user_id,0)=? OR LOWER(COALESCE(d.approved_by,''))=? OR LOWER(COALESCE(d.finalized_by,''))=?)
+         ORDER BY r.id DESC LIMIT " . max(1, (int)$limit),
+        [$nm, (int)($user['id'] ?? 0), $nm, $nm])) ?: [];
+}
+
 // Somebody at our end has seen it. Separate from the nonconformity, because
 // acknowledging a rejection and fixing it are different acts.
 function rcr_acknowledge($reviewId, $note = '') {

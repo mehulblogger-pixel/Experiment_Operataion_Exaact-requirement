@@ -169,3 +169,11 @@ and body pre-populated from the job).
   the time, and not asked again on that job. If you do have one, press **I have a conflict**, choose the
   company and the kind, write a few words and **Send to my coordinator — do not start**: no arrival is
   recorded, your coordinator is told to change the engineer, and Quality has it on the register.
+
+### Owner, 11 Dec 2026 (V71) — a client rejected your issued report
+- Once the coordinator has sent it back to you (Rev N), your **Home** shows at the top
+  "📝 IR-…/R1: the client rejected it ('<their note>'). Correct it and submit again." with **Open and correct**.
+- The report is also in **My Work → Returned for correction**, and the report page shows
+  "↩ Returned for correction — rejected by the client after issue … by <client person> (client)" with the reason.
+- The line goes away when you submit the corrected revision. Nothing is shown before it is sent back
+  (there is nothing for you to change until then).

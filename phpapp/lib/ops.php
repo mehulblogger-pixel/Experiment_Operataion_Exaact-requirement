@@ -12231,8 +12231,10 @@ function ops_pending_tasks() {
         // REJECTED tile below (disjoint status), so nothing is counted twice.
         $add($cnt("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND d.status='DRAFT' AND d.inspector_id=?
                    AND (UPPER(COALESCE(d.vet_status,''))='RETURNED'
-                        OR EXISTS(SELECT 1 FROM report_approvals a WHERE a.report_doc_id=d.id AND a.status='SENTBACK'))", [$insId]),
-            '↩', 'returned for correction', 'reports a reviewer sent back to you to fix', '/documents?mine=returned', 'bad', 'reports');
+                        OR EXISTS(SELECT 1 FROM report_approvals a WHERE a.report_doc_id=d.id AND a.status='SENTBACK')"
+                   //  V71 (owner, 11 Dec 2026): and a revision started because the client rejected the issued report.
+                   . (function_exists('rcr_client_revision_sql') ? " OR " . rcr_client_revision_sql('d') : '') . ")", [$insId]),
+            '↩', 'returned for correction', 'reports a reviewer or the client sent back to you to fix', '/documents?mine=returned', 'bad', 'reports');
         // My reports formally rejected (status stays REJECTED, shown as "Sent back").
         $add($cnt("SELECT COUNT(*) FROM report_docs d WHERE d.deleted=0 AND d.status='REJECTED' AND d.inspector_id=?", [$insId]),
             '↩', 'to fix &amp; resubmit', 'reports sent back to you', '/documents?status=REJECTED', 'bad', 'reports');
@@ -12448,6 +12450,12 @@ function attention_summary() {
             $c = competence_training_watch_counts();
             if (!empty($c['lapsed'])) $push('cert_lapsed', 'Certifications lapsed', (int)$c['lapsed'], '/competence', 'risk', null, 'inspectors need a refresh');
         }
+    }
+    // V71 (owner, 11 Dec 2026): reports a client rejected that are not yet sent back to the
+    // inspector — the Client acceptance register's own door and the person's office scope.
+    if (function_exists('rcr_can_view') && rcr_can_view() && function_exists('rcr_rejected_to_send_back')) {
+        try { $rjN = count(rcr_rejected_to_send_back(500)); } catch (Throwable $e) { $rjN = 0; }
+        $push('client_rejected', 'Client rejections not sent back', $rjN, '/report-reviews?f=rejected', 'risk', null, 'the coordinator sends each back to the inspector');
     }
     // Recruitment: interviews whose date passed with no outcome recorded.
     if ((function_exists('can') && can('mod.hiring.view')) || is_master_of('hiring')) {   // M6 — pre-gate tile

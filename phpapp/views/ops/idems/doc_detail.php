@@ -538,7 +538,7 @@
 <?php if ($m7ret): ?>
   <div class="panel" data-tab="Report" style="border:1px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)">
     <b style="color:var(--bad)">↩ Returned for correction</b> —
-    <?= e(['reject'=>'rejected', 'vetting'=>'returned at vetting', 'sendback'=>'sent back by the approver'][$m7ret['kind']] ?? 'returned') ?>
+    <?= e(['reject'=>'rejected', 'vetting'=>'returned at vetting', 'sendback'=>'sent back by the approver', 'client'=>'rejected by the client after issue (this is the next revision)'][$m7ret['kind']] ?? 'returned') ?>
     by <b><?= e($m7ret['by'] ?: '—') ?></b><?= $m7ret['at'] ? ' on ' . e(date('d M Y', strtotime($m7ret['at']))) : '' ?>.
     <?php // Phase 2 §9 — the structured correction detail: which section/field, and by when. ?>
     <?php if (trim((string)($m7ret['area'] ?? '')) !== ''): ?><div style="margin-top:6px">What to correct: <b><?= e($m7ret['area']) ?></b></div><?php endif; ?>

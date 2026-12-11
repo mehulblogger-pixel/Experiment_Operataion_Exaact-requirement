@@ -97,3 +97,12 @@ only for the person who prepared it.
 - **Copy as a new quotation** (quotation page → Actions): a new number, Rev 00, a draft for the same or
   another client; its costing is copied as a new draft. It needs its own approval.
 - **Copy this call** (call page): a new call filled from it; type the new dates.
+
+### Owner, 11 Dec 2026 (V71) — client rejections on your Home
+- **Needs attention → "Client rejections not sent back"** (red): reports a client rejected that the coordinator
+  has not yet sent back to the inspector, for your own offices; opens Quality → Client acceptance (rejected).
+  Shown only to people who may open that list (no new permission).
+- The older tile under **Waiting on somebody** is renamed **"Client rejections not yet acknowledged"** — it
+  counts rejections nobody has acknowledged on the Client acceptance list (the quality record), and stays after
+  the send-back until someone acknowledges it. Two different jobs, two names.
+- If you approved or issued the report yourself, you also get the 📬 line at the top of your Home.

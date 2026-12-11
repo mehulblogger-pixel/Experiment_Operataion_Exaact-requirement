@@ -498,3 +498,7 @@ The three resource screens are in the Operations-home look, with one tab strip: 
 - **Assignment register** (every job with its engineer, date and whether they accepted): Operations → tab
   **Backlog & registers**; also by name in **Go to…** and in the Operations **Work ▾** menu, which open it
   directly. Each job's own assignments stay on its **Plan & changes** tab.
+
+### Owner, 11 Dec 2026 (V71) — the rejection is shown in the app to everyone involved
+- Your 📬 line (V70) is unchanged. When you press **↩ Send back to the inspector (Rev N)**, the engineer is
+  told in the app (below); the approver's and issuer's lines and the managers' tile go away.

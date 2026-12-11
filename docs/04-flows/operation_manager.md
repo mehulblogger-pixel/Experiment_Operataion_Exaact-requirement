@@ -38,3 +38,12 @@ flowchart TD
 Every target has **✎ Edit** (the client and stage stay; only the days and the note change) and shows who
 changed it last and when. Setting, changing (old → new) and removing a target are all written to History by
 client name, so the target in force on any date can be traced. Who can open the screen is unchanged.
+
+### Owner, 11 Dec 2026 (V71) — client rejections on your Home
+- **Needs attention → "Client rejections not sent back"** (red): reports a client rejected that the coordinator
+  has not yet sent back to the inspector, for your own offices; opens Quality → Client acceptance (rejected).
+  Shown only to people who may open that list (no new permission).
+- The older tile under **Waiting on somebody** is renamed **"Client rejections not yet acknowledged"** — it
+  counts rejections nobody has acknowledged on the Client acceptance list (the quality record), and stays after
+  the send-back until someone acknowledges it. Two different jobs, two names.
+- If you approved or issued the report yourself, you also get the 📬 line at the top of your Home.
