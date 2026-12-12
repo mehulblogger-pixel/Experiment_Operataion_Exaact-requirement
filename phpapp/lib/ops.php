@@ -11080,6 +11080,8 @@ function ops_jobs($route, $method) {
             $needsApproval = ($job['reporting_frequency'] !== 'NOREPORT' && $reportDate !== '') ? 'PENDING' : '';
             $pdo->prepare("UPDATE jobs SET closed_flag=1, closed_at=?, report_upload_date=?, report_link=?, tat_days=?, report_approval=? WHERE id=?")
                 ->execute([date('c'), $reportDate, $b['report_link'] ?? '', $tat, $needsApproval, $job['id']]);
+            //  OA-05: the last month now counts its attendance (man-month credit, when switched on).
+            if (function_exists('credit_attendance_refresh')) { try { credit_attendance_refresh((int)$job['id']); } catch (Throwable $e) {} }
             if ($noRep) {
                 $pdo->prepare("UPDATE jobs SET closed_no_report_reason=?, closed_no_report_by=?, closed_no_report_at=? WHERE id=?")
                     ->execute([mb_substr($noRepWhy, 0, 500), user_name(current_user()), date('c'), $job['id']]);
@@ -13359,6 +13361,14 @@ function ops_settings($method) {
         $mmb = (string)($_POST['manmonth_basis'] ?? 'CALENDAR');
         setting_set('manmonth_basis', isset(MANMONTH_BASES[$mmb]) ? $mmb : 'CALENDAR');
         setting_set('manmonth_min_days', min(31, max(1, (int)($_POST['manmonth_min_days'] ?? 26))));
+        //  OA-05 (owner, 12 Dec 2026): man-month credit follows attendance — on/off and from which month.
+        if (isset($_POST['ioc_mm_attendance'])) {
+            $was = (string)setting_get('ioc_mm_attendance', '0'); $on = $_POST['ioc_mm_attendance'] === '1' ? '1' : '0';
+            $fm = trim((string)($_POST['ioc_mm_attendance_from'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}$/', $fm)) $fm = $on === '1' ? (string)(setting_get('ioc_mm_attendance_from', '') ?: date('Y-m')) : (string)setting_get('ioc_mm_attendance_from', '');
+            setting_set('ioc_mm_attendance', $on); setting_set('ioc_mm_attendance_from', $fm);
+            if ($was !== $on && function_exists('idems_log')) { try { idems_log('setting', 0, 'SETTING_CHANGED', ['field' => 'Man-month credit follows attendance', 'old' => $was === '1' ? 'Yes' : 'No', 'new' => ($on === '1' ? 'Yes, from ' . $fm : 'No')]); } catch (Throwable $e) {} }
+        }
         setting_set('app_name', trim($_POST['app_name'] ?? ''));
         // Working norms & limits (were hard-coded before)
         $cap = (float)($_POST['daily_hours_cap'] ?? 8.5);

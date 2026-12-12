@@ -47,13 +47,41 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   - [x] RT-35 — Sales home "Your pending tasks" are now the same task cards as My Work (2026.11.74).
   - [x] PH-15 (c) — a closed job not yet invoiced shows a red "! Invoice pending" circle (2026.11.74).
   - [x] G2 — "Already quoted" rows open their lines: Service · Unit · Qty · Rate · Amount (2026.11.74).
-  - [ ] OA-05 — man-month credit by attendance. **Waiting for the owner's yes on the worked examples** (12 Dec):
+  - [x] OA-05 — man-month credit by attendance — owner: "Yes, build OA-05 as explained" (12 Dec), built in 2026.11.75:
     follows each client's own man-month rule — 26-day client: attended ÷ 26; calendar client: attended ÷ that
     month's working days; capped at one month; client bill unchanged (3A); booked months never rewritten, the
     difference shown for a Master Admin to adjust (4); a company setting switches it on. Day = a site arrival
     punch on the job (accepted missed punch counts; a replacement engineer's days add; Sunday worked counts) (2A).
 - **Decisions answered (12 Dec):** DS-10 — "Let it be" (closed, nothing to change). DC-08 — "Yes, nobody can quote
   a client of another office" — built in 2026.11.74 with 5A and 6A.
+
+### 2026.11.75 (12 Dec) — done in this version (owner: "Yes, build OA-05 as explained")
+- **OA-05:** a cross-office man-month credit can follow attendance (⚙️ Admin → System settings → "Man-month credit
+  to the executing office follows attendance", default No, plus "…from the month"). Each finished month (or a
+  closed job) counts the distinct days with a site arrival punch: MIN_DAYS client → attended ÷ min days (e.g.
+  22 ÷ 26 × ₹80,000 = ₹67,692); calendar client → attended ÷ that month's working days (22 ÷ 27 → ₹65,185); never
+  above one man-month; months not over and months before the start month stay as planned. Recounted at close, at
+  invoice and each night; History "Man-month credit follows attendance — …". Never touches a booked credit, a
+  typed-over credit, man-day credits, same-office jobs or the client's bill; a later difference on a booked
+  credit is shown for a Master Admin. Credit page shows "📅 Mar 2026: 22 of 26 days attended (0.85 …)".
+  No new permission (docs/02 V75 section). Tests: test_v75_oa05_credit_attendance_1212 (36 checks).
+  **Owner: sheet "V75 Credit by attendance".**
+- **Owner's 12 Dec results (test book):** purple "🔁 Retest now" steps in V69-11/15/16, V70-02, V74-05/06/09/10/11
+  (results kept); 13 new rows at the top of "Your remarks". Root causes: V69-15 asked once per job (and location
+  must be allowed); V74-05/06 demo not reset after 2026.11.74; V74-09/10 our step was wrong (a new client always
+  gets an office); V69-16 / V70-02 / V74-11 paths explained.
+- **Proposed on 12 Dec, waiting for the owner's OK (not built):**
+  - [ ] V69-09 — declaration: once signed show "valid until …" + "Update it"; the form opens only when due.
+  - [ ] V73-04 — NCR: owner from a list (default responsible person), due-date picker, "raised against" person,
+    genuine / not genuine with a reasons master at closing, documents at closing.
+  - [ ] V73-06 — Issue & send: list chosen files, ✕ to remove, "+ add more" (several already allowed, up to 5).
+  - [ ] V73-11 — Impartiality tiles open their lists.
+  - [ ] V70-02 — a "📨 Notification log" tile on ⚙️ Admin.
+  - [ ] V74-11 — Office column + office filter on Directory → Client register.
+  - [ ] V74-10 — decision: should a client's own office always see (read-only) every quotation of its client,
+    even one the Master Admin raised under another office?
+  - [ ] OA-05 demo example — add a cross-office man-month deputation to Prepare/Reset demo? (changes demo credit totals)
+  - [ ] V69-15 idea — show "✓ No-conflict confirmed on <date>" on the punch bar.
 
 ### 2026.11.74 (12 Dec) — done in this version (owner: "Go ahead with RT-35, PH-15, G2 …"; DC-08 yes; 5A, 6A)
 - **RT-35:** Sales home "Your pending tasks" are the same cards as My Work (big number, label, "Open →") — one

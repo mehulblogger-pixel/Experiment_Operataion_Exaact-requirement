@@ -2077,6 +2077,23 @@ No new permission.
 - "Assignment register" in Go to… and in the Operations Work ▾ menu is a link to a part of the Operations
   home; it shows only where the Operations home itself is open to the person (same tile check).
 
+## Man-month credit follows attendance (OA-05, V75, owner 12 Dec 2026) — no new permission
+- **What changes.** When Settings → "Man-month credit to the executing office follows attendance" is **Yes**, a
+  man-month inter-office credit counts, for every month that is over (or once the deputation is closed), the days
+  the engineer punched "arrived" on that deputation's site — an accepted missed punch is a punch; a Sunday or holiday
+  worked counts; leave counts 0; a replacement engineer is his own deputation. The client's own man-month rule
+  decides the divisor (`manmonth_rule()`: the deputation, else the client, else Settings): **26-day** client →
+  attended ÷ 26; **calendar** client → attended ÷ that month's working days; never more than one man-month a month.
+  Example, ₹80,000 per man-month, March: 22 of 26 → ₹67,692.31; calendar 22 of 27 → ₹65,185.19.
+- **What does not change.** The client's bill stays on the plan (answer 3 A). A credit booked in full is never
+  rewritten (answer 4): the Inter-office credit page shows the new attendance figure beside what is booked, and only
+  a Master Admin adjusts a booked credit, with a reason (existing `credit-adjust`). A credit typed over with a
+  reason, a man-day / lump-sum credit and a same-office deputation are untouched. Months before "…from the month"
+  stay on their plan. Switched off (the default), nothing changes.
+- **Who.** Only the Settings screen's existing door changes the switch (logged in History). The figures are worked
+  out by the system: when a month ends (nightly run), when a deputation is closed and just before an invoice books
+  the credit. No new table, column, status, right or screen.
+
 ## Quoting another office's client, quotation lines, task cards (V74, owner 12 Dec 2026) — no new permission
 - **Nobody quotes a client of another office (DC-08).** A quotation can be saved only for a client whose office
   is one of the person's own offices, or a client with **no office set** (anyone may quote it). Checked on the

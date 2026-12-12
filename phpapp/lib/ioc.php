@@ -134,6 +134,8 @@ function ioc_book_invoice($invoiceId) {
     $n = 0;
     $rows = ops_all("SELECT job_id, COALESCE(SUM(amount),0) amt FROM invoice_lines WHERE invoice_id=? AND COALESCE(job_id,0)>0 GROUP BY job_id", [(int)$invoiceId]) ?: [];
     foreach ($rows as $r) {
+        //  OA-05: a man-month credit is brought in line with the attendance before it is booked.
+        if (function_exists('credit_attendance_refresh')) { try { credit_attendance_refresh((int)$r['job_id']); } catch (Throwable $e) {} }
         $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$r['job_id']]); $s = ioc_job_sides($job);
         if (!$s) continue;
         if (abs(ioc_booked_on((int)$job['id'], (int)$invoiceId)) > 0.004) continue;          // booked already for this invoice

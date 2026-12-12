@@ -24,11 +24,11 @@
 //  DO NOT EDIT — regenerate with:  php tools/make_deploy_check.php
 // ============================================================================
 
-$RELEASE = 'v2026.11.74 · fa6d9b9b · 2026-12-12 03:36 UTC · 789 files';
+$RELEASE = 'v2026.11.75 · f6b0dbfc · 2026-12-12 13:01 UTC · 789 files';
 $EXPECT  = [
     'api.php' => ['s'=>2282,'h'=>'1b2ca28973254f89'],
     'config.local.sample.php' => ['s'=>3391,'h'=>'d1f7a3d684c82954'],
-    'cron.php' => ['s'=>26511,'h'=>'db71262177e4a85a'],
+    'cron.php' => ['s'=>26900,'h'=>'569949f4d4b76c79'],
     'cron_ads.php' => ['s'=>5409,'h'=>'cd06f6f122638123'],
     'diagnose.php' => ['s'=>10005,'h'=>'791b255b31782ab7'],
     'index.php' => ['s'=>165198,'h'=>'6b658443540ed7df'],
@@ -160,7 +160,7 @@ $EXPECT  = [
     'lib/inspectorprofile.php' => ['s'=>3920,'h'=>'f995d0ac6cff433f'],
     'lib/install_mode.php' => ['s'=>4935,'h'=>'0c1d5ab96ff54b68'],
     'lib/invready.php' => ['s'=>7361,'h'=>'3b1a8e340f993a67'],
-    'lib/ioc.php' => ['s'=>30756,'h'=>'566b09dcc4a86625'],
+    'lib/ioc.php' => ['s'=>30994,'h'=>'877865d4bbfc865a'],
     'lib/joblock.php' => ['s'=>18975,'h'=>'5cc42b373db1e943'],
     'lib/leads.php' => ['s'=>137945,'h'=>'cdef77b0e50598cf'],
     'lib/licence.php' => ['s'=>31138,'h'=>'ae1f563479d4009c'],
@@ -191,7 +191,7 @@ $EXPECT  = [
     'lib/numbering.php' => ['s'=>15392,'h'=>'363b8911b4ddfef6'],
     'lib/onboarding.php' => ['s'=>4308,'h'=>'1c5b3e553b964601'],
     'lib/opportunities.php' => ['s'=>112864,'h'=>'3a2b25d973ad0ed3'],
-    'lib/ops.php' => ['s'=>966806,'h'=>'cf84776405bc9e3e'],
+    'lib/ops.php' => ['s'=>967986,'h'=>'acbe34a6646f5e8d'],
     'lib/opskpi.php' => ['s'=>27180,'h'=>'6f993a974e55144b'],
     'lib/orgadmin.php' => ['s'=>80222,'h'=>'2d0099f01ed2b5ea'],
     'lib/organogram.php' => ['s'=>20449,'h'=>'b2f7eb7b0c9d4c4f'],
@@ -206,7 +206,7 @@ $EXPECT  = [
     'lib/portal.php' => ['s'=>156339,'h'=>'42856d282b055bee'],
     'lib/portalvendor.php' => ['s'=>24852,'h'=>'3b60711815532eda'],
     'lib/position.php' => ['s'=>19418,'h'=>'d4646625078beb55'],
-    'lib/preflight.php' => ['s'=>5475,'h'=>'2b8b3673dfb73f98'],
+    'lib/preflight.php' => ['s'=>5475,'h'=>'3f994f4b0d25d2b4'],
     'lib/pricing_admin.php' => ['s'=>16307,'h'=>'d7af986c89fc5cfc'],
     'lib/productitem.php' => ['s'=>7947,'h'=>'e32afc343d72e059'],
     'lib/projcosting.php' => ['s'=>153952,'h'=>'590192085d3f69f8'],
@@ -266,7 +266,7 @@ $EXPECT  = [
     'lib/selfserve.php' => ['s'=>76935,'h'=>'b201165c038e5a47'],
     'lib/services.php' => ['s'=>28431,'h'=>'6fc99ee80df3ff34'],
     'lib/settingmeta.php' => ['s'=>13427,'h'=>'5cd22e7485f5614b'],
-    'lib/settlement.php' => ['s'=>40782,'h'=>'c9d7378abc9033e2'],
+    'lib/settlement.php' => ['s'=>50321,'h'=>'b04bd115a3880dff'],
     'lib/setup.php' => ['s'=>32553,'h'=>'559aa8d61fbb5ff7'],
     'lib/setup_cockpit.php' => ['s'=>38111,'h'=>'e9d19ef84e46b503'],
     'lib/setupqa.php' => ['s'=>29178,'h'=>'153e0445f3d561c2'],
@@ -364,7 +364,7 @@ $EXPECT  = [
     'views/ops/_company_payments.php' => ['s'=>10486,'h'=>'85f164a4b0a6789d'],
     'views/ops/_contract_sign.php' => ['s'=>5848,'h'=>'1114d3116f46e7bb'],
     'views/ops/_contract_signers.php' => ['s'=>4310,'h'=>'4e7a51dd6ca131a3'],
-    'views/ops/_credit_dash.php' => ['s'=>14437,'h'=>'abe8349b2526db67'],
+    'views/ops/_credit_dash.php' => ['s'=>15368,'h'=>'22a3d7865ce60c02'],
     'views/ops/_custid_fields.php' => ['s'=>7384,'h'=>'bd63e9e113c031c3'],
     'views/ops/_customer_picks.php' => ['s'=>1146,'h'=>'8619b80dcab60600'],
     'views/ops/_cx_closing.php' => ['s'=>2826,'h'=>'4eea4cfed51815fd'],
@@ -683,7 +683,7 @@ $EXPECT  = [
     'views/ops/search.php' => ['s'=>5963,'h'=>'dd6a5c4fca87e87c'],
     'views/ops/service_formats.php' => ['s'=>2923,'h'=>'0da7c4881ffb154c'],
     'views/ops/service_scope.php' => ['s'=>8596,'h'=>'580a7c044d31aa3c'],
-    'views/ops/settings.php' => ['s'=>94709,'h'=>'e2e6ad256639e4cc'],
+    'views/ops/settings.php' => ['s'=>96007,'h'=>'827d33eaa80e2367'],
     'views/ops/setup.php' => ['s'=>5663,'h'=>'f9d9e1cef4975535'],
     'views/ops/setup_questions.php' => ['s'=>2595,'h'=>'324bf9f30effcc08'],
     'views/ops/site_docs.php' => ['s'=>4927,'h'=>'f03c1d9c89e53436'],

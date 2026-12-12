@@ -122,13 +122,19 @@ $cdPeriods = ['month' => 'This month', 'last' => 'Last month', 'fy' => 'This fin
       <td><?= e(fdate($r['first'])) ?><?= $r['last'] !== $r['first'] ? ' – ' . e(fdate($r['last'])) : '' ?></td>
       <td class="num"><?= (int)$r['days_in'] ?><?= !isset($r['n_jobs']) && $r['days_in'] !== $r['days_all'] ? ' <span class="muted">of ' . (int)$r['days_all'] . '</span>' : '' ?></td>
       <td class="num"><?= $r['rate'] > 0 ? e(fmoney($r['rate'])) : '<span class="muted">—</span>' ?></td>
-      <td class="num"><b><?= e(fmoney($r['credit_in'])) ?></b><?= abs($r['credit_in'] - $r['credit_total']) > 0.5 ? '<br><span class="muted">of ' . e(fmoney($r['credit_total'])) . '</span>' : '' ?></td>
+      <td class="num"><b><?= e(fmoney($r['credit_in'])) ?></b><?= abs($r['credit_in'] - $r['credit_total']) > 0.5 ? '<br><span class="muted">of ' . e(fmoney($r['credit_total'])) . '</span>' : '' ?>
+        <?php if (!empty($r['att']) && !isset($r['n_jobs'])): // OA-05: man-month credit by attendance, month by month ?>
+          <div class="cd-att" style="text-align:left;font-size:12px;margin-top:4px"><?php foreach ($r['att'] as $al): ?><div class="muted" style="white-space:nowrap">📅 <?= e($al) ?></div><?php endforeach; ?>
+          <?php $bk = (float)($r['booked']['booked'] ?? 0); if ($bk > 0 && $r['att_value'] !== null && abs($bk - $r['att_value']) > 0.5): ?>
+            <div class="pill p-warn" style="white-space:normal;margin-top:3px">Attendance now gives <?= e(fmoney($r['att_value'])) ?>; <?= e(fmoney($bk)) ?> is booked (difference <?= e(fmoney(abs($bk - $r['att_value']))) ?>). A Master Admin adjusts a booked credit with a reason.</div>
+          <?php endif; ?></div>
+        <?php endif; ?></td>
       <td><span class="pill <?= $r['agreed'] ? 'p-ok' : 'p-warn' ?>"><?= $r['agreed'] ? 'Agreed' : e(ucfirst(strtolower((string)($r['credit_status'] ?: 'Proposed')))) ?></span></td>
       <td><span class="pill <?= ['running' => 'p-info', 'pending' => 'p-warn', 'received' => 'p-ok', 'expected' => 'p-mut', 'mixed' => 'p-mut'][$r['bucket']] ?? 'p-mut' ?>"><?= e($r['bucket'] === 'mixed' ? 'Mixed' : credit_dash_status_word($r['bucket'])) ?></span></td>
       <td><?= isset($r['n_jobs']) ? '<span class="muted">open the ' . e(Tl('call')) . '</span>' : (function_exists('ioc_booked_cell') ? ioc_booked_cell($r['booked'] ?? null) : '') ?></td></tr>
   <?php endforeach; ?></tbody>
   <tfoot><tr><th colspan="5">Total · <?= count($shown) ?></th><th class="num"><?= (int)$days ?></th><th></th><th class="num"><?= e(fmoney($tot)) ?></th><th colspan="3"></th></tr></tfoot></table></div>
-  <p class="muted cd-note">Credit in the period = the deputation's credit shared over its inspection dates; "of …" is its whole credit. “Booked · invoice” is what was booked by itself when that invoice was issued (on the invoice date). The Excel has the same rows plus the <?= e(Tl('engineer')) ?> and the invoice number.</p>
+  <p class="muted cd-note">Credit in the period = the deputation's credit shared over its inspection dates; "of …" is its whole credit. “Booked · invoice” is what was booked by itself when that invoice was issued (on the invoice date). A man-month credit that follows attendance shows each month's days attended (Settings → What a man-month means). The Excel has the same rows plus the <?= e(Tl('engineer')) ?> and the invoice number.</p>
   <?php endif; ?>
 <?php endif; ?>
 </div>

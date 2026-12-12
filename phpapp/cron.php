@@ -160,6 +160,13 @@ if ($m8('calls', 'Operations') && function_exists('tosrm_run_recurring')) {
     if ($gen > 0) echo "TOSRM recurring: $gen call(s) generated.\n";
 }
 
+// OA-05 (owner, 12 Dec 2026) — a man-month credit to the executing office follows the
+// engineer's attendance once a month is over (only when switched on in Settings).
+if ($m8('jobs', 'Operations') && function_exists('credit_attendance_refresh_all')) {
+    $ca = credit_attendance_refresh_all();
+    if ($ca > 0) echo "Man-month credit by attendance: $ca deputation(s) updated.\n";
+}
+
 // Revamp P4 — keep the billable-event ledger fresh: backstop-derive any closed
 // work not yet queued, and reconcile events whose job has since been invoiced.
 if ($m8('invoicing', 'Money') && function_exists('billable_events_sync')) {

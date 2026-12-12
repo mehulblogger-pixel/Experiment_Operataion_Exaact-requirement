@@ -142,9 +142,114 @@ function credit_job_units($job, $call) {
     if ($md <= 0 && !empty($sr['dates']) && function_exists('sp_weighted_days') && !empty($job['id']))
         $days = sp_weighted_days($sr['dates'], sp_shift($job), ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null),
                                  sp_job_mults($job, 'credit', $call), function_exists('job_day_factor') ? job_day_factor($job) : 1);
-    if (strtoupper((string)($call['credit_type'] ?? '')) === 'MANMONTH')
+    if (strtoupper((string)($call['credit_type'] ?? '')) === 'MANMONTH') {
+        //  OA-05 (owner, 12 Dec 2026): a finished month counts the days the engineer was on site.
+        if (($att = credit_attendance_months($job, $call)) !== null) return $att['units'];
         return $md > 0 ? round($md / max(1, (int)manmonth_rule($row, (int)($call['client_id'] ?? 0) ?: null)['min_days']), 4) : sched_manmonth_units($sr, $row, (int)($call['client_id'] ?? 0) ?: null);
+    }
     return $days;
+}
+
+// ---- OA-05: a man-month credit follows the engineer's attendance --------------------------------
+//  Owner, 12 Dec 2026 ("Yes, build OA-05 as explained"; answers 2 A, 3 A, 4):
+//    · each client keeps its own man-month rule (manmonth_rule: the deputation, else the client,
+//      else Settings) — MIN_DAYS: attended ÷ the minimum days (e.g. 26); CALENDAR: attended ÷ that
+//      month's working days. Never more than one man-month for a month.
+//    · a day counts when the engineer punched "arrived" on that deputation's site (an accepted
+//      missed punch is a punch too); a Sunday or holiday worked counts; a day of leave does not.
+//      A replacement engineer is his own deputation, so his days count there.
+//    · only the credit follows attendance — the client's bill stays on the plan (3 A).
+//    · a credit already booked is never rewritten: the difference is shown, and a Master Admin
+//      adjusts it with a reason (4).
+//  A month counts attendance once it is over (or the deputation is closed) and only from the month
+//  set in Settings; every other month stays on its plan. Switched off, nothing changes anywhere.
+//  REUSE GATE: no new table or column — the punches (site_visits), the man-month rule, the credit
+//  rate and the booking (lib/ioc.php) all exist; two company settings switch it on and say from when.
+function credit_att_on() { return function_exists('setting_get') && (string)setting_get('ioc_mm_attendance', '0') === '1'; }
+function credit_att_from() { $f = function_exists('setting_get') ? (string)setting_get('ioc_mm_attendance_from', '') : ''; return preg_match('/^\d{4}-\d{2}$/', $f) ? $f : ''; }
+//  The days an engineer arrived on this deputation's site, between two dates (each day once).
+function credit_attended_dates($jobId, $from, $to) {
+    if (!(int)$jobId) return [];
+    try {
+        $rows = ops_all("SELECT DISTINCT SUBSTR(at,1,10) d FROM site_visits WHERE job_id=? AND COALESCE(kind,'ENTRY')='ENTRY' AND SUBSTR(at,1,10) BETWEEN ? AND ? ORDER BY d",
+                        [(int)$jobId, substr((string)$from, 0, 10), substr((string)$to, 0, 10)]) ?: [];
+    } catch (Throwable $e) { return []; }
+    return array_values(array_filter(array_map(fn($r) => (string)$r['d'], $rows)));
+}
+//  Month by month: planned units, and for a finished month the attended days and the units they
+//  give. null when it does not apply (switched off, or not a man-month credit).
+function credit_attendance_months($job, $call, $today = null) {
+    if (!credit_att_on() || empty($job['id']) || !function_exists('sched_resolve')) return null;
+    $ct = strtoupper(trim((string)(($job['credit_type'] ?? '') ?: ($call['credit_type'] ?? ''))));
+    if ($ct !== 'MANMONTH') return null;
+    $today = substr((string)($today ?: date('Y-m-d')), 0, 10);
+    $client = (int)($call['client_id'] ?? 0) ?: null;
+    $row = $job + ['client_id' => $client];
+    $office = ($job['executing_office_id'] ?? null) ?: ($call['executing_office_id'] ?? null);
+    $sr = sched_resolve($row, $office, null, $client);
+    $rule = manmonth_rule($row, $client);
+    $min = max(1, (int)$rule['min_days']);
+    $plan = [];                                                    // month => planned units
+    if (($sr['type'] ?? '') === 'MONTHLY' && !empty($sr['manmonths'])) {
+        foreach ($sr['manmonths'] as $m) $plan[$m['month']] = (float)$m['units'];
+    } else {
+        foreach ((array)($sr['dates'] ?? []) as $d) { $ym = substr((string)$d, 0, 7); $plan[$ym] = ($plan[$ym] ?? 0) + 1 / $min; }
+    }
+    if (!$plan) return null;
+    ksort($plan);
+    $from = credit_att_from(); $closed = !empty($job['closed_flag']);
+    $months = []; $total = 0.0;
+    foreach ($plan as $ym => $pu) {
+        $mFrom = $ym . '-01'; $mTo = date('Y-m-t', strtotime($mFrom));
+        $counted = ($from === '' || $ym >= $from) && ($mTo < $today || $closed);
+        $r = ['month' => $ym, 'label' => date('M Y', strtotime($mFrom)), 'planned' => $pu, 'counted' => $counted,
+              'attended' => null, 'of' => null, 'units' => $pu, 'basis' => $rule['basis']];
+        if ($counted) {
+            $att = count(credit_attended_dates((int)$job['id'], $mFrom, $mTo));
+            if ($rule['basis'] === 'MIN_DAYS') $of = $min;
+            else { $of = 0; for ($t = strtotime($mFrom); $t <= strtotime($mTo); $t += 86400) if (is_working_day(date('Y-m-d', $t), $office, sched_forced($row))) $of++; $of = max(1, $of); }
+            //  Not rounded: 22 ÷ 26 × ₹80,000 must give ₹67,692.31, not the ₹67,696 a rounded 0.8462 gives.
+            $r['attended'] = $att; $r['of'] = $of; $r['units'] = min(1.0, $att / $of);
+        }
+        $total += $r['units']; $months[] = $r;
+    }
+    return ['units' => $total, 'months' => $months, 'basis' => $rule['basis'], 'min_days' => $min];
+}
+//  The plain line for a month: "Mar 2026: 22 of 27 days attended" / "Apr 2026: planned".
+function credit_attendance_line(array $m) {
+    return $m['counted'] ? $m['label'] . ': ' . (int)$m['attended'] . ' of ' . (int)$m['of'] . ' days attended' . ($m['units'] < $m['planned'] - 0.00005 ? ' (' . rtrim(rtrim(number_format($m['units'], 2), '0'), '.') . ' of a man-month)' : '')
+                         : $m['label'] . ': as planned (month not over yet)';
+}
+//  Bring one deputation's stored credit in line with its attendance. Never touches a credit that
+//  is booked in full, typed over with a reason, or on a deputation one office does alone.
+//  Returns the new credit, or null when nothing changed.
+function credit_attendance_refresh($jobId) {
+    if (!credit_att_on()) return null;
+    $job = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$jobId]); if (!$job) return null;
+    if (!empty($job['credit_received']) || trim((string)($job['credit_override_reason'] ?? '')) !== '' || (float)($job['credit_rate'] ?? 0) <= 0) return null;
+    $call = ops_one("SELECT * FROM calls WHERE id=?", [(int)$job['call_id']]) ?: [];
+    $exe = (int)(($job['executing_office_id'] ?? 0) ?: ($call['executing_office_id'] ?? 0));
+    $hold = (int)(($job['contracting_office_id'] ?? 0) ?: credit_hold_office($call));
+    if (!$exe || !$hold || $exe === $hold) return null;
+    $att = credit_attendance_months($job, $call); if ($att === null) return null;
+    $new = round((float)$job['credit_rate'] * $att['units'], 2);
+    if (abs($new - (float)$job['expected_credit']) < 0.005) return null;
+    db()->prepare("UPDATE jobs SET expected_credit=? WHERE id=?")->execute([$new, (int)$jobId]);
+    $why = implode(' · ', array_map('credit_attendance_line', array_filter($att['months'], fn($m) => $m['counted'])));
+    if (function_exists('idems_log')) { try { idems_log('job', (int)$jobId, 'CREDIT_ATTENDANCE', ['field' => 'inter-office credit',
+        'old' => (string)$job['expected_credit'], 'new' => (string)$new, 'reason' => 'Man-month credit follows attendance — ' . mb_substr($why, 0, 340)]); } catch (Throwable $e) {} }
+    return $new;
+}
+//  Nightly (cron.php): every running cross-office man-month credit, so the figures follow the
+//  month that just ended without anybody pressing anything.
+function credit_attendance_refresh_all() {
+    if (!credit_att_on()) return 0;
+    $n = 0;
+    foreach (ops_all("SELECT j.id FROM jobs j JOIN calls c ON c.id=j.call_id
+                      WHERE COALESCE(j.credit_received,0)=0 AND COALESCE(j.credit_rate,0)>0 AND COALESCE(j.stage,'')<>'CANCELLED'
+                        AND UPPER(COALESCE(NULLIF(j.credit_type,''), c.credit_type, ''))='MANMONTH'") ?: [] as $r)
+        if (credit_attendance_refresh((int)$r['id']) !== null) $n++;
+    return $n;
 }
 function credit_log($callId, $action, $old, $new, $reason = '') {
     if (!function_exists('idems_log')) return;
@@ -423,7 +528,7 @@ function credit_dash_rows($from, $to) {
     foreach (ops_all("SELECT j.id, j.job_code, j.call_id, j.executing_office_id, j.closed_flag, j.credit_received, j.expected_credit, j.credit_rate, j.credit_type,
                              j.inspection_dates, j.inspection_start_date, j.inspection_end_date, j.scheduled_date, j.invoice_number, j.inspector_id,
                              COALESCE(j.contracting_office_id, c.contracting_office_id, c.ibo_office_id) hold_office_id,
-                             c.call_code, c.credit_status, c.client_id, bp.display_name client_disp, bp.legal_name client_name, v.legal_name vendor_name, i.name engineer
+                             c.call_code, c.credit_status, c.client_id, c.credit_type call_credit_type, bp.display_name client_disp, bp.legal_name client_name, v.legal_name vendor_name, i.name engineer
                         FROM jobs j JOIN calls c ON c.id=j.call_id
                         LEFT JOIN business_partners bp ON bp.id=c.client_id LEFT JOIN business_partners v ON v.id=c.vendor_id
                         LEFT JOIN inspectors i ON i.id=j.inspector_id
@@ -435,10 +540,34 @@ function credit_dash_rows($from, $to) {
                        if ($s !== '') for ($t = strtotime($s); $t !== false && $t <= strtotime($en) && count($dates) < 800; $t += 86400) $dates[] = date('Y-m-d', $t); }
         if (!$dates) continue;
         $bucket = empty($j['closed_flag']) ? 'running' : (!empty($j['credit_received']) ? 'received' : 'pending');
+        //  OA-05: a man-month credit that follows attendance — its months, and the figure it comes to now.
+        $att = null; $total = (float)$j['expected_credit']; $attVal = null;
+        if (credit_att_on() && strtoupper((string)(($j['credit_type'] ?? '') ?: ($j['call_credit_type'] ?? ''))) === 'MANMONTH') {
+            $fj = ops_one("SELECT * FROM jobs WHERE id=?", [(int)$j['id']]) ?: [];
+            $fc = ops_one("SELECT * FROM calls WHERE id=?", [(int)$j['call_id']]) ?: [];
+            if ($fj && ($att = credit_attendance_months($fj, $fc)) !== null && (float)$fj['credit_rate'] > 0) {
+                $attVal = round((float)$fj['credit_rate'] * $att['units'], 2);
+                //  Not yet booked in full and not typed over: the attendance figure is the credit.
+                if (empty($fj['credit_received']) && trim((string)($fj['credit_override_reason'] ?? '')) === '') $total = $attVal;
+            } else $att = null;
+        }
+        $n0 = count($out);
         $add(['kind' => 'job', 'id' => (int)$j['id'], 'job_code' => $j['job_code'], 'call_id' => (int)$j['call_id'], 'call_code' => $j['call_code'],
               'client' => ($j['client_disp'] ?: $j['client_name']) ?: '—', 'vendor' => $j['vendor_name'] ?: '—', 'hold' => $h, 'exe' => $e,
               'rate' => (float)$j['credit_rate'], 'credit_type' => (string)$j['credit_type'], 'credit_status' => (string)$j['credit_status'],
-              'bucket' => $bucket, 'engineer' => (string)($j['engineer'] ?? ''), 'invoice_no' => (string)($j['invoice_number'] ?? '')], $dates, (float)$j['expected_credit']);
+              'bucket' => $bucket, 'engineer' => (string)($j['engineer'] ?? ''), 'invoice_no' => (string)($j['invoice_number'] ?? '')], $dates, $total);
+        if ($att !== null && count($out) > $n0) {
+            //  The month bars and "credit in the period" follow each month's own units, not an even spread.
+            $r = &$out[count($out) - 1];
+            $rate = $att['units'] > 0 ? $attVal / $att['units'] : 0.0;
+            $mm = []; $in = 0.0;
+            foreach ($att['months'] as $m) { $mf = $m['month'] . '-01'; $mt = date('Y-m-t', strtotime($mf));
+                if ($mt < $from || $mf > $to) continue; $v = round($rate * $m['units'], 2); $mm[$m['month']] = $v; $in += $v; }
+            if ($mm) { $r['months'] = $mm; $r['credit_in'] = round($in, 2); }
+            $r['att'] = array_map('credit_attendance_line', $att['months']);
+            $r['att_value'] = $attVal;
+            unset($r);
+        }
     }
     //  Calls with a credit and no deputation yet — "Expected" (answer 2 A).
     foreach (ops_all("SELECT c.*, bp.display_name client_disp, bp.legal_name client_name, v.legal_name vendor_name

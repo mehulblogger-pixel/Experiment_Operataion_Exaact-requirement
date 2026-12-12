@@ -174,6 +174,17 @@
     <div class="ff"><label>Minimum working days in a man-month</label>
       <input class="form-control" type="number" min="1" max="31" name="manmonth_min_days" value="<?= e(setting_get('manmonth_min_days', 26)) ?>">
       <small class="muted">Only used on the minimum-days basis. A month falling short of this is claimable pro-rata; a month exceeding it is still exactly one man-month.</small></div>
+    <?php // OA-05 (owner, 12 Dec 2026): the man-month credit to the executing office follows attendance. ?>
+    <div class="ff"><label>Man-month credit to the executing office follows attendance</label>
+      <?php $attOn = (string)setting_get('ioc_mm_attendance', '0') === '1'; ?>
+      <select class="form-control" name="ioc_mm_attendance">
+        <option value="0" <?= $attOn ? '' : 'selected' ?>>No — the credit follows the plan</option>
+        <option value="1" <?= $attOn ? 'selected' : '' ?>>Yes — a finished month counts the days the engineer was on site</option>
+      </select>
+      <small class="muted">E.g. credit ₹80,000 per man-month, March: a 26-day <?= e(Tl('client')) ?> with 22 days attended → ₹67,692; a calendar-month <?= e(Tl('client')) ?> with 22 of 27 working days → ₹65,185. Never more than one man-month. The <?= e(Tl('client')) ?>'s bill does not change; a credit already booked is not rewritten.</small></div>
+    <div class="ff"><label>…from the month</label>
+      <input class="form-control" type="month" name="ioc_mm_attendance_from" value="<?= e((string)setting_get('ioc_mm_attendance_from', '')) ?>" placeholder="YYYY-MM">
+      <small class="muted">Months before this stay on their plan. Left empty when switching on: this month.</small></div>
     <div class="ff"><label>Contract expiry warning (days) <span class="muted">— how far ahead to start warning</span></label>
       <input class="form-control" type="number" min="1" max="365" name="contract_warn_days" value="<?= e(setting_get('contract_warn_days', 30)) ?>">
       <small class="muted">Everyone on the order is e-mailed once when a contract comes inside this window. Past the end
