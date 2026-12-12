@@ -1028,6 +1028,70 @@ function partner_group_ids_visible($pid) {
     return $vis;
 }
 
+// ============================================================================
+//  DC-08 (owner, 12 Dec 2026) — WHO MAY QUOTE WHICH CLIENT
+//
+//    "Someone cannot quote a client of another office. A client with no office set
+//     can be quoted by anyone, but the list and history shall be available to
+//     everyone seeing that client. All-office access: OK."  (+ answers 5 A, 6 A)
+//
+//  Uses the office rule clients already follow (partner_view_level(): FULL for the
+//  owning office, people with all-office access and an unassigned client). Nothing
+//  here is a role name — the office scope of the person decides.
+// ============================================================================
+function crm_client_office_id($clientId) {
+    if (!(int)$clientId) return 0;
+    try { return (int)(ops_val("SELECT COALESCE(home_branch_id,0) FROM business_partners WHERE id=?", [(int)$clientId]) ?: 0); }
+    catch (Throwable $e) { return 0; }
+}
+//  '' when this person may quote this client, else the sentence that says why not.
+function crm_client_quote_problem($clientId) {
+    $off = crm_client_office_id($clientId);
+    if (!$off || !function_exists('partner_view_level') || partner_view_level($off) === 'FULL') return '';
+    $name = function_exists('crm_client_name') ? (string) crm_client_name((int)$clientId) : '';
+    $oname = (string)(ops_val("SELECT name FROM offices WHERE id=?", [$off]) ?: 'another');
+    return ($name !== '' ? $name : 'This ' . Tl('client')) . ' belongs to the ' . $oname . ' office — only ' . $oname
+        . ' can ' . Tl('quote') . ' it. Ask them, or pick a ' . Tl('client') . ' of your own office. Nothing was saved.';
+}
+//  The offices this person may make a quotation's owning office: their own (all of them
+//  for all-office access). $keep keeps an older quotation's office on the list when edited.
+function crm_quote_own_offices($keep = null) {
+    $all = function_exists('offices_list') ? offices_list() : [];
+    $off = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    if ((function_exists('is_master') && is_master()) || $off === 'ALL' || !is_array($off) || !$off) return $all;
+    $ids = array_map('intval', $off);
+    return array_values(array_filter($all, fn($o) => in_array((int)$o['id'], $ids, true) || ($keep !== null && (int)$o['id'] === (int)$keep)));
+}
+//  The owning office a new quotation starts on: the person's home office when it is one of theirs.
+function crm_quote_default_office() {
+    $u = function_exists('current_user') ? current_user() : null;
+    $home = (int)($u['home_office_id'] ?? 0);
+    $own = array_map(fn($o) => (int)$o['id'], crm_quote_own_offices());
+    if ($home && in_array($home, $own, true)) return $home;
+    $off = function_exists('scope_offices') ? scope_offices() : 'ALL';
+    return (is_array($off) && count($off) === 1) ? (int)$off[0] : 0;
+}
+//  '' or why this owning office cannot be used. An unchanged office on an older quotation stays.
+function crm_quote_office_problem($officeId, $q = null) {
+    $officeId = (int)$officeId;
+    if (!$officeId) return '';
+    if ($q && (int)($q['office_id'] ?? 0) === $officeId) return '';
+    $own = array_map(fn($o) => (int)$o['id'], crm_quote_own_offices());
+    if (in_array($officeId, $own, true)) return '';
+    return 'You can make a ' . Tl('quote') . ' only for your own ' . Tl('office') . ' — pick it under "Primary / owning '
+        . Tl('office') . '". Other ' . Tlp('office') . ' can still be ticked under "Also executed by". Nothing was saved.';
+}
+//  May this person open this quotation normally (the quotation door's own test)?
+function crm_quote_open_ok(array $q) {
+    if (function_exists('sales_owner_allows') && !sales_owner_allows((int)(crm_quote_owner_user_id($q) ?? 0), false)) return false;
+    return !function_exists('scope_allows') || scope_allows($q['office_id'] ?? null, $q['sbu'] ?? null);
+}
+//  Answer 6 A: a quotation of a client with NO office opens to everyone who sees that
+//  client — to read only; only the people who may open it normally change it.
+function crm_quote_read_only_ok(array $q) {
+    return !empty($q['client_id']) && crm_client_office_id((int)$q['client_id']) === 0;
+}
+
 // Every current quotation across that group. is_current only, so it is one row
 // per quotation and not one per revision. Newest first.
 function quotes_for_group($pid, $excludeQuoteId = 0) {
@@ -1040,13 +1104,24 @@ function quotes_for_group($pid, $excludeQuoteId = 0) {
         $in = implode(',', array_fill(0, count($ids), '?'));
         $args = $ids;
         $qw = function_exists('scope_office_clause') ? scope_office_clause('q.office_id')[0] : '1=1';
+        //  DC-08 (owner, 12 Dec 2026): a client with no office belongs to nobody — every quotation
+        //  for it is listed to everyone who sees that client, so two offices never quote it blind.
         $sql = "SELECT q.id, q.quote_no, q.rev, q.status, q.total_amount, q.created_at, q.subject, q.client_id,
-                       bp.display_name, bp.legal_name
-                FROM quotations q LEFT JOIN business_partners bp ON bp.id = q.client_id
-                WHERE q.client_id IN ($in) AND q.is_current=1 AND $qw";
+                       q.office_id, q.sbu, q.owner_id, q.created_by, COALESCE(bp.home_branch_id,0) AS client_office,
+                       bp.display_name, bp.legal_name, o.name AS office_name
+                FROM quotations q LEFT JOIN business_partners bp ON bp.id = q.client_id LEFT JOIN offices o ON o.id = q.office_id
+                WHERE q.client_id IN ($in) AND q.is_current=1 AND ($qw OR COALESCE(bp.home_branch_id,0)=0)";
         if ($excludeQuoteId) { $sql .= " AND q.id<>?"; $args[] = (int)$excludeQuoteId; }
         $sql .= " ORDER BY q.id DESC LIMIT 50";
-        return ops_all($sql, $args);
+        //  Only what the person can open — the same test as the quotation's own door — so no row
+        //  in the box leads to "outside your scope" (G2, 12 Dec 2026). A no-office client's
+        //  quotations open read-only (answer 6 A).
+        $out = [];
+        foreach (ops_all($sql, $args) ?: [] as $r) {
+            if ((int)$r['client_office'] === 0) { $r['read_only'] = !crm_quote_open_ok($r); $out[] = $r; }
+            elseif (crm_quote_open_ok($r)) { $r['read_only'] = false; $out[] = $r; }
+        }
+        return $out;
     } catch (Throwable $e) { return []; }
 }
 
@@ -1128,7 +1203,32 @@ function crm_add_group_contract($quoteId, $partnerId, array $b = []) {
 function quote_history_json($cid, $excludeQuoteId = 0) {
     $cid = (int)$cid;
     $out = [];
-    foreach (quotes_for_group($cid, $excludeQuoteId) as $h) {
+    $rows = quotes_for_group($cid, $excludeQuoteId);
+    //  G2 (owner, 12 Dec 2026): each earlier quotation carries its lines — service, unit, qty,
+    //  rate, amount — read in ONE query for the whole list. The first QUOTE_HISTORY_LINES show
+    //  in the box; the rest are counted ("+n more — open the quotation").
+    $lines = [];
+    if ($rows) {
+        try {
+            $ids = array_map(fn($h) => (int)$h['id'], $rows);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $svc = function_exists('lk_options_or') ? lk_options_or('inspection_type', INSPECTION_TYPES) : [];
+            $unitL = function_exists('lk_options_or') ? lk_options_or('charge_unit', CHARGE_UNITS) : [];
+            foreach (ops_all("SELECT quote_id, line_no, service_type, description, qty, unit, rate, amount FROM quote_lines
+                              WHERE quote_id IN ($in) ORDER BY quote_id, line_no, id", $ids) ?: [] as $l) {
+                $lines[(int)$l['quote_id']][] = [
+                    'svc'    => (string)($svc[$l['service_type']] ?? $l['service_type'] ?? ''),
+                    'desc'   => (string)($l['description'] ?? ''),
+                    'qty'    => rtrim(rtrim(number_format((float)$l['qty'], 2, '.', ''), '0'), '.'),
+                    'unit'   => (string)($unitL[$l['unit']] ?? $l['unit'] ?? ''),
+                    'rate'   => function_exists('fmoney') ? fmoney($l['rate']) : (string)$l['rate'],
+                    'amount' => function_exists('fmoney') ? fmoney($l['amount']) : (string)$l['amount'],
+                ];
+            }
+        } catch (Throwable $e) { $lines = []; }
+    }
+    foreach ($rows as $h) {
+        $ls = $lines[(int)$h['id']] ?? [];
         $out[] = [
             'id'      => (int)$h['id'],
             'no'      => $h['quote_no'] . ((int)$h['rev'] ? ' r' . (int)$h['rev'] : ''),
@@ -1137,10 +1237,14 @@ function quote_history_json($cid, $excludeQuoteId = 0) {
             'status'  => (string)$h['status'],
             'when'    => function_exists('fdate') ? fdate(substr((string)$h['created_at'], 0, 10)) : substr((string)$h['created_at'], 0, 10),
             'company' => ((int)$h['client_id'] === $cid) ? '' : (string)($h['display_name'] ?: $h['legal_name']),
+            'office'  => !empty($h['read_only']) ? (string)($h['office_name'] ?? '') : '',
+            'lines'   => array_slice($ls, 0, QUOTE_HISTORY_LINES),
+            'more'    => max(0, count($ls) - QUOTE_HISTORY_LINES),
         ];
     }
     return $out;
 }
+const QUOTE_HISTORY_LINES = 5;   // how many lines of an earlier quotation the box shows (display only)
 
 // ---- Change log (§xxi) ------------------------------------------------------
 // Every save appends to the same history the revisions use, so "what changed"
@@ -2686,6 +2790,15 @@ function crm_quote_scope_gate($route) {
     $q = ops_one("SELECT office_id, sbu, owner_id, created_by FROM quotations WHERE id=?", [$id]);
     if (!$q) return;                            // no such quote — the route's own 404 answers
     //  Q10 — "own" / "team" (owner, 21 Nov 2026): a quotation is its owner's, else its maker's.
+    //  DC-08, answer 6 A (owner, 12 Dec 2026): a quotation of a client with NO office opens to
+    //  everyone — to READ only (the page and its PDF / files, nothing posted). Every change still
+    //  needs the tests below.
+    $q2 = ops_one("SELECT office_id, sbu, owner_id, created_by, client_id FROM quotations WHERE id=?", [$id]) ?: $q;
+    if (!crm_quote_open_ok($q2) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+        && in_array($route, ['quote', 'quote-pdf', 'quote-doc', 'quote-file', 'quote-files'], true) && crm_quote_read_only_ok($q2)) {
+        $GLOBALS['__quote_read_only'] = (string)(ops_val("SELECT name FROM offices WHERE id=?", [(int)($q2['office_id'] ?? 0)]) ?: 'another');
+        return;
+    }
     ops_require(!function_exists('sales_owner_allows') || sales_owner_allows((int) (crm_quote_owner_user_id($q) ?? 0), false),
                 'This ' . Tl('quote') . ' belongs to someone outside the records you see (your "whose records" setting).');
     ops_require(scope_allows($q['office_id'] ?? null, $q['sbu'] ?? null),
@@ -2858,6 +2971,9 @@ function ops_crm_quotes($route, $method) {
             }
             if ($cid === null && trim((string)($b['client_name'] ?? '')) === '') { flash('Name the ' . Tl('client') . ' it was lodged with. Nothing was saved.', 'error'); redirect('/quote-external'); }
             if ($cid && $extStatus === 'SENT' && ($tb = partner_trade_block($cid)) !== '') { flash($tb . ' Nothing was saved.', 'error'); redirect('/quote-external'); }
+            //  DC-08 (owner, 12 Dec 2026): the same office rule as a quotation made here.
+            if ($cid && ($cp = crm_client_quote_problem($cid)) !== '') { flash($cp, 'error'); redirect('/quote-external'); }
+            if (($op = crm_quote_office_problem($b['office_id'] ?? '')) !== '') { flash($op, 'error'); redirect('/quote-external'); }
             if (trim((string)($b['origin'] ?? '')) === '') { flash('Say where it was lodged — the portal or channel. Nothing was saved.', 'error'); redirect('/quote-external'); }
             // The total must be the lines' total when lines are given, or the
             // register and the order drawn down against it tell two stories.
@@ -2909,7 +3025,7 @@ function ops_crm_quotes($route, $method) {
             redirect('/quote?id=' . $id);
         }
         view('ops/crm/quote_external', [
-            'clients' => clients_list(), 'offices' => offices_list(),
+            'clients' => clients_list(), 'offices' => crm_quote_own_offices(),   // DC-08: own offices only
             'sbuOpts' => lk_options_or('sbu', OPS_SBUS), 'origins' => lk_options_or('quote_origin', QUOTE_ORIGINS),
             'svcOpts' => lk_options_or('inspection_type', INSPECTION_TYPES),
             'payTerms' => lk_options_or('payment_term', PAYMENT_TERMS),
@@ -2922,6 +3038,14 @@ function ops_crm_quotes($route, $method) {
     if ($route === 'quote-client') {
         header('Content-Type: application/json');
         $cid = (int)($_GET['id'] ?? 0);
+        //  DC-08 (owner, 12 Dec 2026): another office's client cannot be quoted, so its contacts and
+        //  commercial terms are not handed to the form — the form says why instead.
+        $blocked = crm_client_quote_problem($cid);
+        if ($blocked !== '') {
+            echo json_encode(['blocked' => preg_replace('/ Nothing was saved\.$/', '', $blocked), 'contact' => null, 'contacts' => [],
+                'home_office' => '', 'commercials' => null, 'addresses' => [], 'history' => quote_history_json($cid, (int)($_GET['exclude'] ?? 0))]);
+            return;
+        }
         $contacts = crm_client_contacts($cid);
         $primary = $contacts[0] ?? null;
         // The commercial terms agreed with this customer on the master, so the
@@ -3028,6 +3152,10 @@ function ops_crm_quotes($route, $method) {
             // D-12 — a blacklisted, inactive, on-hold or blocked customer gets no
             // quotation (new, or moved onto them by an edit).
             elseif ($cid && ($tb = partner_trade_block($cid)) !== '') $refused = $tb;
+            //  DC-08 (owner, 12 Dec 2026): nobody quotes another office's client. Checked when the client
+            //  is picked or changed — an older quotation already on that client is left as it was.
+            elseif ($cid && (!$q || (int)($q['client_id'] ?? 0) !== (int)$cid) && ($cp = crm_client_quote_problem($cid)) !== '') $refused = $cp;
+            elseif (($op = crm_quote_office_problem($b['office_id'] ?? '', $q)) !== '') $refused = $op;
             // DEF-SAL-037 — browser Back brings the form again with a FRESH one-time key (pages are not
             // cached), so the key alone cannot see the repeat. The same person, for the same customer and
             // subject, within 15 minutes, is treated as the same quotation: say so and link to it. A real
@@ -3063,7 +3191,7 @@ function ops_crm_quotes($route, $method) {
             $hdr = [
                 'client_id' => $cid, 'client_name' => $cid ? crm_client_name($cid) : trim($b['client_name'] ?? ''),
                 'contact_name' => trim($b['contact_name'] ?? ''), 'contact_email' => trim($b['contact_email'] ?? ''), 'contact_mobile' => trim($b['contact_mobile'] ?? ''),
-                'sbu' => $b['sbu'] ?? '', 'office_id' => ($b['office_id'] ?? '') !== '' ? (int)$b['office_id'] : null, 'subject' => trim($b['subject'] ?? ''),
+                'sbu' => $b['sbu'] ?? '', 'office_id' => ($b['office_id'] ?? '') !== '' ? (int)$b['office_id'] : ($q ? ($q['office_id'] ?? null) : (crm_quote_default_office() ?: null)), 'subject' => trim($b['subject'] ?? ''),
                 // Executing offices: the header office is primary, plus any others (§iii).
                 'exec_office_ids' => implode(',', array_map('intval', array_filter((array)($b['exec_office_ids'] ?? [])))),
                 'inspection_types' => implode(',', array_filter((array)($b['inspection_types'] ?? []))),
@@ -3183,7 +3311,7 @@ function ops_crm_quotes($route, $method) {
             'locations' => $pLocs ?? ($q ? crm_quote_locations($q['id']) : []), 'posted' => $posted, 'dupOf' => $dupOf ?? null,
             //  Owner, 1 Dec 2026 (Q-01): several vendors on a quotation — other offices' vendors are
             //  listed by name too (the same list as the inspection call, docs/02 19ab9 (5)).
-            'clients' => clients_list(), 'vendors' => function_exists('vendors_for_call') ? vendors_for_call() : vendors_list(), 'offices' => offices_list(), 'sbuOpts' => lk_options_or('sbu', OPS_SBUS),
+            'clients' => clients_list(), 'vendors' => function_exists('vendors_for_call') ? vendors_for_call() : vendors_list(), 'offices' => offices_list(), 'ownOffices' => crm_quote_own_offices($q['office_id'] ?? null), 'sbuOpts' => lk_options_or('sbu', OPS_SBUS),
             'svcOpts' => lk_options_or('inspection_type', INSPECTION_TYPES), 'unitOpts' => lk_options_or('charge_unit', CHARGE_UNITS),
             'orderOpts' => lk_options_or('order_type', ORDER_TYPES), 'locTypes' => lk_options_or('site_location_type', SITE_LOCATION_TYPES),
             'payTerms' => lk_options_or('payment_term', PAYMENT_TERMS), 'origins' => lk_options_or('quote_origin', QUOTE_ORIGINS),

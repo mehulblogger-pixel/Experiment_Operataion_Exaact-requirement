@@ -2077,6 +2077,24 @@ No new permission.
 - "Assignment register" in Go to… and in the Operations Work ▾ menu is a link to a part of the Operations
   home; it shows only where the Operations home itself is open to the person (same tile check).
 
+## Quoting another office's client, quotation lines, task cards (V74, owner 12 Dec 2026) — no new permission
+- **Nobody quotes a client of another office (DC-08).** A quotation can be saved only for a client whose office
+  is one of the person's own offices, or a client with **no office set** (anyone may quote it). Checked on the
+  server when the client is picked or changed — new quotation, edit, external quotation, costing → quotation —
+  with the same office rule as the client record (`partner_view_level()`; office scope, not a role name).
+  A quotation already raised on a client is left as it was. The form is not given another office's client
+  contacts or commercial terms; it says which office the client belongs to.
+- **Owning office of a quotation:** one of the person's own offices (a new quotation starts on their home
+  office). "Also executed by" still offers every office. **All-office access is unchanged** — any client, any office.
+- **A client with no office set (answers 5 A, 6 A):** every quotation for it is listed to everyone who sees the
+  client — in "Already quoted to this client & its group" and on the client page — and another office's one
+  **opens read only** (the page, its PDF and files; nothing that changes it is offered or accepted).
+  The client page otherwise lists only the quotations the person may open (it used to list every office's).
+- **Lines in "Already quoted" (G2):** the lines (service, unit, qty, rate, amount) of a quotation shown there —
+  only quotations the person may open, the same test as the quotation's own door.
+- **Sales home task cards (RT-35) and the money trail's red "Invoice pending" (PH-15 c):** look only; the same
+  lists and doors as before.
+
 ## Nonconformity steps, Issue & send extras, client portal frame (V73, owner 11 Dec 2026) — no new permission
 - **Who is named for a nonconformity:** the people who hold `ncr.close` (or `capa.close`) AND `mod.ncr.edit`
   (or `mod.capa.edit`) — on a standard install the Quality Head / Technical Head — read from each person's own

@@ -844,6 +844,9 @@ function pc_quote_line_rows($h, $lines = null) {
 function pc_make_quote($roll) {
     $h = $roll['header']; $lines = $roll['lines'];
     if (empty($lines)) return ['err' => 'Add at least one role first.'];
+    //  DC-08 (owner, 12 Dec 2026): a costing turns into a quotation only for a client this person
+    //  may quote — never another office's client.
+    if ((int)($h['client_id'] ?? 0) && function_exists('crm_client_quote_problem') && ($cp = crm_client_quote_problem((int)$h['client_id'])) !== '') return ['err' => $cp];
     try {
         $no = ops_next_code('quotations', 'quote_no', 'Q');
         $sub = 0;

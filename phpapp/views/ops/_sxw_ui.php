@@ -137,6 +137,25 @@ function sxw_kpi_html($tone, $icon, $key, $label, $value, $hint = '', $href = ''
 }
 
 //  Call / WhatsApp for a number — the same links sx_contact_btns() gives, in the new look.
+//  The "waiting on you" card — one look everywhere (owner, RT-35, 12 Dec 2026: Sales home's
+//  "Your pending tasks" as the same cards as My Work → Do now). $tasks are ops_pending_tasks()
+//  rows: n, icon, label (pre-escaped), sub, href, tone. Shared by My Work and Sales home.
+function sxw_task_cards(array $tasks) {
+    $tone = ['info' => 'var(--info-ink)', 'warn' => 'var(--warn)', 'bad' => 'var(--bad)', 'ok' => 'var(--ok)'];
+    $h = '<div class="task-cards" style="display:flex;gap:10px;flex-wrap:wrap">';
+    foreach ($tasks as $t) {
+        $c = $tone[$t['tone'] ?? ''] ?? 'var(--muted)';
+        $plain = html_entity_decode(strip_tags((string)($t['label'] ?? '')), ENT_QUOTES);
+        $h .= '<a class="task-card" href="' . e($t['href']) . '" aria-label="' . e(((int)$t['n']) . ' ' . $plain . ' — ' . ($t['sub'] ?? '')) . '"'
+            . ' style="text-decoration:none;flex:1 1 210px;min-width:min(200px,100%);border:1px solid var(--line);border-left:3px solid ' . $c . ';border-radius:10px;padding:12px 14px;background:var(--soft);display:flex;flex-direction:column;gap:2px;min-height:76px;color:var(--ink)">'
+            . '<div style="font-size:22px;font-weight:800;color:' . $c . '">' . (int)$t['n'] . ' <span style="font-size:14px;font-weight:600">' . ($t['icon'] ?? '') . '</span></div>'
+            . '<div style="font-weight:700;font-size:14px">' . ($t['label'] ?? '') /* labels are pre-escaped */ . '</div>'
+            . '<div class="muted" style="font-size:12px">' . e($t['sub'] ?? '') . '</div>'
+            . '<div style="margin-top:auto;font-size:12.5px;font-weight:600;color:' . $c . '">Open →</div></a>';
+    }
+    return $h . '</div>';
+}
+
 function sxw_contact($phone, $label) {
     $wa = sx_wa($phone); $tel = sx_tel($phone); $o = '';
     if ($tel !== '') $o .= '<a class="sxw-ib" href="' . e($tel) . '" aria-label="Call ' . e($label) . '">' . rec_icon('phone') . '<span>Call</span></a>';

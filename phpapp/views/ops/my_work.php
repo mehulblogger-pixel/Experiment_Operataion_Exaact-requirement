@@ -97,19 +97,7 @@
         <h3 class="tab-sub" style="margin:0"><?= e($ltitle) ?> <span class="muted" style="font-weight:600;font-size:12px">(<?= count($items) ?>)</span></h3>
         <p class="muted" style="margin:2px 0 0;font-size:12px"><?= e($lsub) ?></p>
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <?php foreach ($items as $t): $c = $tone[$t['tone']] ?? 'var(--muted)';
-              $plain = html_entity_decode(strip_tags((string)$t['label']), ENT_QUOTES); ?>
-          <a href="<?= e($t['href']) ?>"
-             aria-label="<?= e($t['n'] . ' ' . $plain . ' — ' . $t['sub']) ?>"
-             style="text-decoration:none;flex:1 1 210px;min-width:200px;border:1px solid var(--line);border-left:3px solid <?= $c ?>;border-radius:10px;padding:12px 14px;background:var(--soft);display:flex;flex-direction:column;gap:2px;min-height:76px">
-            <div style="font-size:22px;font-weight:800;color:<?= $c ?>"><?= (int)$t['n'] ?> <span style="font-size:14px;font-weight:600"><?= $t['icon'] ?></span></div>
-            <div style="font-weight:700;font-size:14px"><?= $t['label'] /* labels are pre-escaped */ ?></div>
-            <div class="muted" style="font-size:12px"><?= e($t['sub']) ?></div>
-            <div style="margin-top:auto;font-size:12.5px;font-weight:600;color:<?= $c ?>">Open →</div>
-          </a>
-        <?php endforeach; ?>
-      </div>
+      <?= sxw_task_cards($items) /* the one task card (RT-35) — Sales home uses the same */ ?>
     </div>
   <?php endforeach; ?>
 <?php endif; ?>

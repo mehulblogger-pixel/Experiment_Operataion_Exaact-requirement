@@ -43,15 +43,33 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
   still shows): 4 still open, 2 decisions, 38 fixed-to-retest, 16 answered, 18 fixed and already passed.
   Kept sheets with remarks got two end columns "Resolution of your remark" / "Retest — how".
 - Order: How to use → Your remarks → V68…V73 → RP → VC → T Retest → N → C → V → 10 Credit → DS (frozen).
-- **Still open from the remarks (need the owner's OK before any code):**
-  - RT-35 — Sales home "Your pending tasks" as cards like My Work → Do now (look to be agreed).
-  - PH-15 (c) — the second row of circles (Closed → Invoiced → Credit → Paid, deputation Money tab and the call's
-    Deputations tab) still shows "Invoiced" in the blue current-step colour; the top circles were fixed in 2026.11.40.
-  - G2 — "Already quoted" list: show unit rate, quantity and total per line.
-  - OA-05 — reduce a man-month credit by the engineer's actual attendance in the month (22 Nov "later" list).
-- **Decisions asked:** DS-10 (which screen showed ₹65.06 L) · DC-08 (should an office be stopped from quoting a
-  client of another office? Today: a person sees clients of their own offices + clients with no office; all-office
-  people see all).
+- **Remarks open on 12 Dec — owner: "Go ahead with RT-35, PH-15, G2 and OA-05 … 1. Let it be. 2. Yes" (2026.11.74):**
+  - [x] RT-35 — Sales home "Your pending tasks" are now the same task cards as My Work (2026.11.74).
+  - [x] PH-15 (c) — a closed job not yet invoiced shows a red "! Invoice pending" circle (2026.11.74).
+  - [x] G2 — "Already quoted" rows open their lines: Service · Unit · Qty · Rate · Amount (2026.11.74).
+  - [ ] OA-05 — man-month credit by attendance. **Waiting for the owner's yes on the worked examples** (12 Dec):
+    follows each client's own man-month rule — 26-day client: attended ÷ 26; calendar client: attended ÷ that
+    month's working days; capped at one month; client bill unchanged (3A); booked months never rewritten, the
+    difference shown for a Master Admin to adjust (4); a company setting switches it on. Day = a site arrival
+    punch on the job (accepted missed punch counts; a replacement engineer's days add; Sunday worked counts) (2A).
+- **Decisions answered (12 Dec):** DS-10 — "Let it be" (closed, nothing to change). DC-08 — "Yes, nobody can quote
+  a client of another office" — built in 2026.11.74 with 5A and 6A.
+
+### 2026.11.74 (12 Dec) — done in this version (owner: "Go ahead with RT-35, PH-15, G2 …"; DC-08 yes; 5A, 6A)
+- **RT-35:** Sales home "Your pending tasks" are the same cards as My Work (big number, label, "Open →") — one
+  shared helper, so both screens always look alike.
+- **PH-15 (c):** the Closed → Invoiced → Credit → Paid row shows "! Invoice pending" in red once the job is
+  closed and not invoiced (was the blue "now" colour). E.g. DEMO-J-100.
+- **G2:** "Already quoted to this client & its group" — each row has "▸ n lines" that opens Service · Unit · Qty ·
+  Rate · Amount (first 5, then "+n more — open the quotation"). Demo: Q-006/007/008 now carry example lines
+  (contracted quotations unchanged, so contract quantities stay the same).
+- **DC-08:** a quotation (new, edit, external, from project costing) is refused for a client of another office:
+  "Sunrise EPC belongs to the Ahmedabad office — only Ahmedabad can quote it…". The owning-office list shows only
+  your own offices. A client with no office can be quoted by anyone; its earlier quotations from every office
+  show in the history box and on the customer page (5A) and open read-only (6A: "👁 Read only. Raised by …").
+  All-office people and the Master Admin are unchanged. No new permission (docs/02 V74 section).
+- Tests: test_v74_quotes_cards_trail_1212 (48 checks); full run 243 of 243 passed.
+  **Owner: sheet "V74 Quotes, Cards & Trail".**
 
 ### 2026.11.72 (11 Dec) — done in this version (owner's DS results: "Go ahead with DS-05 and DS-06 fixes")
 - **DS-05:** each Disruptions tile on Operations opens its own list (e.g. Engineer changes 1 → DEMO-J-104 ·

@@ -495,6 +495,20 @@ function demo_story_more(array $x) {
     $q6 = $quote('DEMO-Q-006', $C2, DEMO_CLIENT2, $ahm, 'Shutdown inspection support', 100000, 'LOST', (int) ($hsAgo * 0.45), '', '', 'Price — the client chose a local agency (example)');
     $q7 = $quote('DEMO-Q-007', $CM, DEMO_CLIENT_MUM, $mum, 'Storage tank inspection', 180000, 'LOST', (int) ($hsAgo * 0.25), '', '', 'Timing — the project was postponed (example)');
     $q8 = $quote('DEMO-Q-008', $C, DEMO_CLIENT, $ahm, 'Structural steel inspection — new unit', 200000, 'SENT', 6);
+    //  G2 (owner, 12 Dec 2026): lines on the quotations that carry no contract, so the "Already quoted"
+    //  box shows unit, qty and rate. EXAMPLE values; each set adds up to its quotation's figure before
+    //  GST, so no total moves. The contracted quotations stay without lines (their contract quantities
+    //  are unchanged).
+    $qLines = function ($qid, array $ls) {
+        if (!$qid) return;
+        foreach ($ls as $i => [$svc, $desc, $qty, $unit, $rate]) {
+            tp_insert('quote_lines', ['quote_id' => $qid, 'line_no' => $i + 1, 'sbu' => 'IND', 'service_type' => $svc, 'description' => $desc . ' (example)',
+                'order_type' => 'LINE', 'qty' => $qty, 'unit' => $unit, 'rate' => $rate, 'amount' => $qty * $rate]);
+        }
+    };
+    $qLines($q6, [['SITE_SUP', 'Shutdown inspection support — inspector on site', 10, 'MANDAY', 8500], ['WITNESS', 'Pressure-test witness', 3, 'VISIT', 5000]]);
+    $qLines($q7, [['INSPECTION', 'Tank shell and floor inspection', 12, 'MANDAY', 9000], ['NDT', 'NDT witnessing — weld seams', 6, 'VISIT', 12000]]);
+    $qLines($q8, [['INSPECTION', 'Third-party inspection — structural steel', 16, 'MANDAY', 9000], ['WELDING', 'Welding inspection — visual and NDT witness', 8, 'MANDAY', 7000]]);
     $mkContract = function ($pid, $no, $title, $q, $off) use ($hs, $note) {
         $id = tp_insert('partner_contracts', ['partner_id' => $pid, 'contract_number' => $no, 'title' => $title . ' (example)', 'quotation_id' => $q,
             'start_date' => $hs, 'end_date' => date('Y-m-d', strtotime($hs . ' +1 year -1 day')), 'is_active' => 1, 'open_status' => 'OPEN',

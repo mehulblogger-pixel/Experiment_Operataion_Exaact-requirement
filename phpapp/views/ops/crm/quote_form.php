@@ -117,9 +117,13 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
   <h3 class="tab-sub" style="margin-top:0">Executing <?= e(TP('office')) ?> <span class="muted">— who will actually do the work</span></h3>
   <div class="form-grid">
     <div class="ff"><label>Primary / owning <?= e(T('office')) ?></label>
+      <?php //  DC-08 (owner, 12 Dec 2026): the owning office is one of the person's own (any, with
+            //  all-office access); a new quotation starts on their home office. "Also executed by"
+            //  below still offers every office.
+            $ownOff = $ownOffices ?? $offices; $curOff = (string)$g('office_id', $q ? '' : (string)(crm_quote_default_office() ?: '')); ?>
       <select class="form-control searchable" name="office_id"><option value="">—</option>
-        <?php foreach ($offices as $o): ?><option value="<?= (int)$o['id'] ?>" <?= (string)$g('office_id')===(string)$o['id']?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?></select>
-      <small class="muted">Owns the <?= e(Tl('quote')) ?> and the follow-up.</small></div>
+        <?php foreach ($ownOff as $o): ?><option value="<?= (int)$o['id'] ?>" <?= $curOff===(string)$o['id']?'selected':'' ?>><?= e($o['name']) ?></option><?php endforeach; ?></select>
+      <small class="muted">Owns the <?= e(Tl('quote')) ?> and the follow-up — your own <?= e(Tl('office')) ?>.</small></div>
     <div class="ff ff-wide"><label>Also executed by <span class="muted">— tick every other <?= e(T('office')) ?> that will work on it</span></label>
       <div class="chip-row pickbox">
         <?php foreach ($offices as $o): ?>
@@ -444,6 +448,7 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
         // office is still unset, so a saved or hand-picked office is never lost.
         clientHomeOffice = d.home_office || '';
         applyLineOffices();
+        showClientBlock(d.blocked || '');
         renderHistory(d.history || []);
       }).catch(function(){});
   }
@@ -461,6 +466,17 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
     });
   }
 
+  // DC-08 (owner, 12 Dec 2026): another office's client cannot be quoted — say so at once,
+  // next to the client, instead of only when Save is pressed.
+  function showClientBlock(msg){
+    var el = document.getElementById('client_block');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'client_block'; el.className = 'msg msg-error'; el.setAttribute('role', 'alert');
+      el.style.margin = '8px 0 0';
+      var host = sel.closest('.ff') || sel.parentNode; host.appendChild(el);
+    }
+    el.textContent = msg; el.style.display = msg ? '' : 'none';
+  }
   // "What we have already quoted this group." A group company's own name is
   // shown against its rows so subsidiaries are obvious; the customer you are
   // quoting shows no name because every unlabelled row is theirs.
@@ -469,25 +485,52 @@ $__sxq4 = !(function_exists('is_embed') && is_embed());   // never inside the in
     if (!box) return;
     if (!list || !list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
     function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-    var rows = list.map(function(h){
+    // G2 (owner, 12 Dec 2026): every earlier quotation can open its lines — Service · Unit ·
+    // Qty · Rate · Amount — under its own row; the first few, then "+n more — open it".
+    var rows = list.map(function(h, i){
+      var ln = h.lines || [], n = ln.length + (h.more || 0);
+      var tog = n ? '<button type="button" class="btn small secondary qh-tog" aria-expanded="false" aria-controls="qhl' + i + '" data-n="' + n + '">▸ ' + n + ' line' + (n === 1 ? '' : 's') + '</button>'
+                  : '<span class="muted" style="font-size:12px">no lines</span>';
+      var sub = '';
+      if (ln.length) {
+        sub = '<tr id="qhl' + i + '" class="qh-lines" hidden><td colspan="6" style="background:var(--soft);padding:6px 10px">'
+          + '<div style="overflow-x:auto"><table class="dt" style="margin:0;font-size:12.5px"><thead><tr>'
+          + '<th>Service</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>'
+          + ln.map(function(l){
+              return '<tr><td>' + esc(l.svc || '—') + (l.desc ? '<div class="muted" style="font-size:11.5px">' + esc(l.desc) + '</div>' : '') + '</td>'
+                + '<td>' + esc(l.unit || '—') + '</td><td class="num">' + esc(l.qty) + '</td>'
+                + '<td class="num">' + esc(l.rate) + '</td><td class="num">' + esc(l.amount) + '</td></tr>';
+            }).join('')
+          + (h.more ? '<tr><td colspan="5" class="muted"><a href="/quote?id=' + h.id + '" target="_blank">+' + h.more + ' more — open the quotation</a></td></tr>' : '')
+          + '</tbody></table></div></td></tr>';
+      }
       return '<tr>'
-        + '<td><a href="/quote?id=' + h.id + '" target="_blank">' + esc(h.no) + '</a>'
-        + (h.company ? ' <span class="pill p-mut" style="font-size:11px">' + esc(h.company) + '</span>' : '') + '</td>'
+        + '<td><a href="/quote?id=' + h.id + '" target="_blank" style="white-space:nowrap">' + esc(h.no) + '</a>'
+        + (h.company ? ' <span class="pill p-mut" style="font-size:11px">' + esc(h.company) + '</span>' : '')
+        + (h.office ? ' <span class="pill p-info" style="font-size:11px" title="Raised by another office — you can read it">' + esc(h.office) + ' · read only</span>' : '') + '</td>'
         + '<td>' + esc(h.subject || '—') + '</td>'
         + '<td class="num">' + esc(h.value) + '</td>'
         + '<td><span class="pill p-mut" style="font-size:11px">' + esc(h.status) + '</span></td>'
         + '<td style="white-space:nowrap">' + esc(h.when) + '</td>'
-        + '</tr>';
+        + '<td style="white-space:nowrap">' + tog + '</td>'
+        + '</tr>' + sub;
     }).join('');
     box.innerHTML =
       '<div class="panel" style="margin:0;border-left:3px solid var(--brand)">'
       + '<h3 style="margin-top:0;font-size:14px">Already quoted to this ' + <?= json_encode(Tl('client')) ?> + ' &amp; its group '
       + '<span class="muted" style="font-weight:400">(' + list.length + ')</span></h3>'
-      + '<p class="muted" style="font-size:12.5px;margin:0 0 8px">So you price with the full picture. A name against a row means it is a group company, not this one. Opens in a new tab.</p>'
+      + '<p class="muted" style="font-size:12.5px;margin:0 0 8px">So you price with the full picture. A name against a row means it is a group company, not this one. Tap ▸ lines to see each line\'s unit, qty and rate. Opens in a new tab.</p>'
       + '<div style="overflow-x:auto"><table class="dt"><thead><tr>'
-      + '<th>Quotation</th><th>Subject</th><th class="num">Value</th><th>Status</th><th>Raised</th>'
+      + '<th>Quotation</th><th>Subject</th><th class="num">Value</th><th>Status</th><th>Raised</th><th>Lines</th>'
       + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     box.style.display = '';
+    box.querySelectorAll('.qh-tog').forEach(function(b){
+      b.addEventListener('click', function(){
+        var r = document.getElementById(b.getAttribute('aria-controls')); if (!r) return;
+        var open = r.hidden; r.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        var n = b.getAttribute('data-n'); b.textContent = (open ? '▾ ' : '▸ ') + n + ' line' + (n === '1' ? '' : 's');
+      });
+    });
   }
   // §v — narrow the inspection-type picker to what this client actually buys
   function narrowTypes(){

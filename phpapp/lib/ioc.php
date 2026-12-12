@@ -370,8 +370,13 @@ function ioc_trail($job, $idPrefix = 'mtrail') {
     foreach ($drafts as $i) $b .= '<div>' . $invLink($i) . ' — draft, not issued yet</div>';
     if ($handNo !== '') $b .= '<div>Invoice <b>' . $e($handNo) . '</b> — raised outside EXAACT and recorded by hand.</div>';
     if ($b === '') $b = $closed ? 'Not invoiced yet. ' . ioc_office(function_exists('dc_hold_office') ? dc_hold_office($job) : 0) . ' raises the invoice.' : 'Comes after closing.';
-    $steps[] = ['short' => 'Invoiced', 'label' => 'Invoice issued', 'state' => $invDone ? 'done' : ($closed ? ($drafts ? 'blocked' : 'now') : 'todo'),
-        'word' => $invDone ? 'Done' : ($drafts ? 'Draft' : ($closed ? 'Pending' : 'Next')), 'body' => $b];
+    //  PH-15 (c) (owner, 12 Dec 2026): the same rule as the circles at the top of the deputation —
+    //  closed and not invoiced is a red "Invoice pending" (a draft still counts as pending and is
+    //  named under it); green "Invoiced" once an invoice is issued. Not closed yet: "Invoiced", next.
+    $invPending = !$invDone && $closed;
+    $steps[] = ['short' => $invPending ? 'Invoice pending' : 'Invoiced', 'label' => $invPending ? 'Invoice pending' : 'Invoice issued',
+        'state' => $invDone ? 'done' : ($closed ? 'blocked' : 'todo'),
+        'word' => $invDone ? 'Done' : ($drafts ? rtrim('Draft ' . ($drafts[0]['invoice_no'] ?: '')) : ($closed ? 'Pending' : 'Next')), 'body' => $b];
     //  3 Credit (only between two offices)
     $st = ioc_status($job);
     if ($st['cross']) {

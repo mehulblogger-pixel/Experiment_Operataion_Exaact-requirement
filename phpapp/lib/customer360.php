@@ -105,9 +105,15 @@ function c360_pipeline($pid) {
 
 function c360_quotes($pid) {
     if (!c360_on('quotes')) return null;
-    return c360_rows("SELECT id, quote_no, rev, subject, status, total_amount, created_at
+    //  DC-08, answer 5 A (owner, 12 Dec 2026): the client page lists the quotations this person
+    //  may open — their own offices' — and, for a client with NO office set, every quotation
+    //  (opened read-only by other offices). It used to list every office's quotations to anyone.
+    $rows = c360_rows("SELECT id, quote_no, rev, subject, status, total_amount, created_at, office_id, sbu, owner_id, created_by, client_id
                       FROM quotations WHERE client_id=? AND is_current=1
-                      ORDER BY id DESC LIMIT 8", [(int)$pid]);
+                      ORDER BY id DESC LIMIT 40", [(int)$pid]);
+    if (!is_array($rows) || !function_exists('crm_quote_open_ok')) return is_array($rows) ? array_slice($rows, 0, 8) : $rows;
+    $noOffice = function_exists('crm_client_office_id') && crm_client_office_id((int)$pid) === 0;
+    return array_slice(array_values(array_filter($rows, fn($r) => $noOffice || crm_quote_open_ok($r))), 0, 8);
 }
 
 function c360_work($pid) {

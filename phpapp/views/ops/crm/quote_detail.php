@@ -448,7 +448,13 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
         </form>
 <?php endforeach; $apprForms = trim((string)ob_get_clean()); ?>
 
-<div class="rec sxw has-bn sxq sxqd">
+<?php $qRO = (string)($GLOBALS['__quote_read_only'] ?? ''); ?>
+<div class="rec sxw has-bn sxq sxqd<?= $qRO !== '' ? ' q-ro' : '' ?>">
+<?php if ($qRO !== ''): ?>
+<style>/* DC-08, answer 6 A: read only — nothing that changes the quotation is offered. */
+.q-ro form[method="post"], .q-ro form[method="POST"], .q-ro a[href^="/quote-edit"], .q-ro a[href^="/quote-revise"], .q-ro a[href^="/quote-copy"],
+.q-ro a[href^="/quote-compose"], .q-ro a[href^="/quote-contract"], .q-ro a[href^="/quote-status"], .q-ro a[href^="/quote-followup"], .q-ro .q2-actions { display:none !important }</style>
+<?php endif; ?>
 <?php sxw_nav('/quotes'); ?>
 <?= function_exists('chain_strip') ? chain_strip('QUOTE', (int)$q['id'], 'QUOTE', (int)$q['id']) : '' ?>
 
@@ -478,6 +484,9 @@ elseif ($qSplit && ($qSplit['mode'] ?? '') === 'UNKNOWN') $qSplitWords = 'CGST +
   </ol>
   <?php if (function_exists('crm_quote_pdf_unprintable') && crm_quote_pdf_unprintable($q, $lines ?? [])): ?>
     <p class="sxl-note" style="margin:0"><span class="pill p-warn" style="white-space:normal" title="The PDF's font has only English letters">This <?= e(Tl('quote')) ?> has Gujarati / Hindi letters or symbols that the PDF cannot print (they show as “?”). Send the <b>Word</b> document, or save it as PDF from Word.</span></p>
+  <?php endif; ?>
+  <?php if ($qRO !== ''): ?>
+    <p class="msg msg-info" style="margin:8px 0 0" role="status">👁 <b>Read only.</b> This <?= e(Tl('quote')) ?> was raised by the <?= e($qRO) ?> <?= e(Tl('office')) ?>. The <?= e(Tl('client')) ?> has no <?= e(Tl('office')) ?> set, so every <?= e(Tl('office')) ?> can see what was quoted — only the <?= e($qRO) ?> <?= e(Tl('office')) ?> can change it.</p>
   <?php endif; ?>
 </section>
 
