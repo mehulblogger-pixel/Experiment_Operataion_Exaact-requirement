@@ -55,6 +55,29 @@ Detailed plan for the demo numbers (V61) and the 12 small security fixes (V62): 
 - **Decisions answered (12 Dec):** DS-10 — "Let it be" (closed, nothing to change). DC-08 — "Yes, nobody can quote
   a client of another office" — built in 2026.11.74 with 5A and 6A.
 
+### 2026.11.76 (12 Dec) — done in this version (owner: "Yes, go ahead with all the fixes before the demo … it's SGS … activate Claude to fill the report from the uploaded QAP")
+- [x] 1 ✨ Prepare report works again (a line break inside a script string stopped the whole button).
+- [x] 2 ✨ Write it up reads the report's own scope / QAP table (not the empty "standards — clause(s)" table).
+- [x] 3 Report check: "Previously passed / cumulative / till date" columns are not read as this visit's Passed
+  (no false "Offered ≠ Passed" alarm); a QAP uploaded for the job counts as the report's QAP.
+- [x] 4 Demo site e-mail message: "not sent — this is the demo site, so no e-mail leaves it" (test copy wording unchanged).
+- [x] 5 A nonconformity at step 1, 2 or 4 shows on the named decider's Home / My Work ("🧭 nonconformities waiting on you").
+- [x] 6 Search finds calls by the call register's own office rule (Meera finds DEMO-C-201).
+- [x] 7 A task whose screen would refuse the person is not listed (Pooja's Sales home: "all caught up", not empty).
+- [x] 8 Report numbers use the company's own code: DEMO on the demo; a new site takes its name's initials at first
+  setup (existing sites keep theirs).
+- [x] 9 Demo tidy-ups: records on their own dates (timeline, contract calls, issued reports approved on the issue
+  date so portal and PDF agree), deal owners Pooja / Rohit, voucher heads Auto ₹180 + Lunch ₹320 (total ₹500),
+  contract with no fixed value reads "At agreed rates", customer page "Already paid on these", demo company has
+  adopted the complaints wording.
+- [x] 10 New report: when only one report type is allowed it is already selected.
+- [x] Claude (Settings → AI providers): default model claude-opus-5-5, "How hard Claude thinks" (auto / quick /
+  balanced / thorough), Anthropic's server-side fallback, honest message when Claude declines or is cut short.
+  No new permission; nothing is sent to any AI provider until the owner enables one.
+- Tests: test_v76_demo_fixes_claude_1212 (37 checks). **Owner: sheet "V76 Before the SGS demo".**
+- [ ] Owner: paste the Claude key in Settings → AI providers on the demo site and try ✨ Auto-fill from QAP once
+  (the real Claude call could not be tried here without a key).
+
 ### 2026.11.75 (12 Dec) — done in this version (owner: "Yes, build OA-05 as explained")
 - **OA-05:** a cross-office man-month credit can follow attendance (⚙️ Admin → System settings → "Man-month credit
   to the executing office follows attendance", default No, plus "…from the month"). Each finished month (or a

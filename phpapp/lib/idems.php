@@ -1035,7 +1035,9 @@ const IDEMS_COND_OPS = ['' => '(always show)', 'eq'=>'equals', 'ne'=>'not equals
 //  disclaimer and a per-role sign-off. Idempotent: returns the existing type if
 //  it is already built. No third-party agency name is used anywhere.
 // ---------------------------------------------------------------------------
-function idems_build_mgh_report($code = 'MGHIR', $name = 'MGH Inspection Report') {
+// V76 — a NEW install gets a neutral name (no company's initials); a site that already has
+// the type keeps its name (the function returns the existing type untouched).
+function idems_build_mgh_report($code = 'MGHIR', $name = 'Inspection Report (company format)') {
     $pdo = db();
     $existing = ops_one("SELECT id FROM report_types WHERE code=?", [$code]);
     if ($existing) return (int)$existing['id'];
@@ -3278,7 +3280,17 @@ function idems_qa_quantity_checks($f, $rows) {
     $issues = [];
     if (!is_array($rows) || !$rows) return $issues;
     $defs = idems_table_col_defs($f);
-    $find = function($needles) use ($defs) { foreach ($defs as $ck => $d) { $l = strtolower((string)$d['label']); foreach ($needles as $n) if (strpos($l, $n) !== false) return $ck; } return null; };
+    // V76 — a column that carries an EARLIER or running total ("Previously passed",
+    // "Cumulative passed", "Passed till date") is not this visit's Passed figure; reading
+    // it as Passed raised a false "Offered ≠ Passed + Rejected" alarm on every row.
+    $find = function($needles) use ($defs) {
+        foreach ($defs as $ck => $d) {
+            $l = strtolower((string)$d['label']);
+            if (preg_match('/previous|prev\.|earlier|cumulative|till date|to date|so far/', $l)) continue;
+            foreach ($needles as $n) if (strpos($l, $n) !== false) return $ck;
+        }
+        return null;
+    };
     $num = function($v) { $v = preg_replace('/[^0-9.\-]/', '', (string)$v); return $v === '' || $v === '-' ? null : (float)$v; };
     $poK = $find(['po qty','po quantity','ordered','order qty']);
     $offK = $find(['offered']);
@@ -12551,6 +12563,9 @@ function idems_rule_checks($doc, $srcDocs) {
     $out = [];
     $have = [];
     foreach ($srcDocs as $s) $have[$s['doc_type']] = true;
+    // V76 — a QAP uploaded for the job (the "📋 QAP for this job" panel on the report
+    // screen) IS the QAP for this report; it no longer reads "has not been uploaded".
+    if (empty($have['QAP']) && !empty($doc['job_id']) && function_exists('job_qaps') && job_qaps((int)$doc['job_id'])) $have['QAP'] = true;
     // A document the reviewer has marked not applicable, or recorded as not
     // available from the vendor, is a decision — not an omission. Nagging about
     // it is what teaches people to ignore the checks.

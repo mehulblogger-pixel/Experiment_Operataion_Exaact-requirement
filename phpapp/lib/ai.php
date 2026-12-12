@@ -20,7 +20,8 @@ function ai_providers() {
             'label' => 'Claude (Anthropic)', 'key_hint' => 'sk-ant-…', 'auth' => 'anthropic',
             'list_url' => 'https://api.anthropic.com/v1/models', 'parse' => 'data_id',
             'docs' => 'https://console.anthropic.com/settings/keys',
-            'fallback' => ['claude-opus-4-8', 'claude-sonnet-5', 'claude-haiku-4-5-20251001', 'claude-fable-5', 'claude-3-5-sonnet-20241022'],
+            // V76 — today's Claude models, best first (the first is used when none is ticked).
+            'fallback' => ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2', 'claude-opus-4-8'],
         ],
         'gemini' => [
             'label' => 'Google Gemini', 'key_hint' => 'AIza…', 'auth' => 'query',
@@ -70,7 +71,7 @@ function platform_ai_cfg($k, $d = '') {
     return defined($const) ? constant($const) : $d;
 }
 function platform_ai_default_model($prov) {
-    static $d = ['openai' => 'gpt-4o-mini', 'anthropic' => 'claude-haiku-4-5-20251001',
+    static $d = ['openai' => 'gpt-4o-mini', 'anthropic' => 'claude-opus-5-5',
         'gemini' => 'gemini-2.5-flash', 'perplexity' => 'sonar', 'copilot' => 'gpt-4o-mini'];
     return $d[$prov] ?? '';
 }
@@ -131,7 +132,7 @@ function ai_enabled() {
 function ai_active() {
     foreach (ai_config() as $name => $p) {
         if (empty($p['enabled']) || trim((string)($p['key'] ?? '')) === '') continue;
-        $m = $p['active'][0] ?? ($p['models'][0] ?? '');
+        $m = $p['active'][0] ?? ai_default_model($name, (array)($p['models'] ?? []));
         if ($m) return ['provider' => $name, 'model' => $m, 'source' => 'own'];
     }
     if (ai_pool_applies() && !ai_pool_over()) {
@@ -139,6 +140,86 @@ function ai_active() {
         if ($pc) return ['provider' => $pc['provider'], 'model' => $pc['model'], 'key' => $pc['key'], 'base' => $pc['base'], 'source' => 'pool'];
     }
     return null;
+}
+
+// V76 — the model used when the administrator enabled a provider but ticked none:
+// the first recommended model the provider still lists (or the first recommended one
+// when the live list has not been refreshed yet). Never an old model that merely sorts
+// first alphabetically.
+function ai_default_model($provider, array $listed = []) {
+    $rec = ai_providers()[$provider]['fallback'] ?? [];
+    if (!$listed) return $rec[0] ?? '';
+    foreach ($rec as $m) if (in_array($m, $listed, true)) return $m;
+    return $listed[0] ?? '';
+}
+
+// ---- Claude (Anthropic) request + reply — V76 ------------------------------------
+// Current Claude models always think before answering, and that thinking counts
+// against max_tokens. The callers' limits (200–2,200) were written for the visible
+// answer only, so a Claude call gets room for both, and an effort level that keeps a
+// short task quick. Effort is an AI setting (Settings → AI providers): "auto" = low
+// for short text tasks, medium for reading a document (QAP / ITP).
+function ai_claude_effort_setting() {
+    $v = function_exists('setting_get') ? strtolower(trim((string) setting_get('ai_claude_effort', 'auto'))) : 'auto';
+    return in_array($v, ['auto', 'low', 'medium', 'high'], true) ? $v : 'auto';
+}
+// What a Claude model accepts: effort (Opus 4.5+, Sonnet 4.6+, Sonnet/Opus/Haiku 5.x,
+// Fable, Mythos), thinking that is on by itself (the 5.x families), and the
+// server-side fallback for a declined request (Opus 5 / 5.5, Sonnet 5.5, Fable 5.1 / 5.2).
+function ai_claude_caps($model) {
+    $m = strtolower((string)$model);
+    return [
+        'effort'    => (bool) preg_match('/^claude-(opus-4-[5-9]|opus-5|sonnet-4-6|sonnet-5|haiku-5|fable|mythos)/', $m),
+        'thinks'    => (bool) preg_match('/^claude-(opus-5|sonnet-5|haiku-5|fable|mythos)/', $m),
+        'fallbacks' => (bool) preg_match('/^claude-(opus-5-5|opus-5$|sonnet-5-5|fable-5-[12])/', $m),
+    ];
+}
+// Build the Messages API request. $content is a string or a list of content blocks.
+// $kind: 'text' (short write-up / polish) or 'doc' (reading an attached document).
+// Returns [url, headers, payload].
+function ai_claude_request($model, $key, $system, $content, $maxTokens, $kind = 'text', $withFallback = true) {
+    $caps = ai_claude_caps($model);
+    $max = (int)$maxTokens;
+    if ($caps['thinks']) $max = min(16000, max(8000, $max * 6));   // thinking + the answer, under the HTTP time limit
+    $payload = ['model' => $model, 'max_tokens' => $max, 'system' => (string)$system,
+                'messages' => [['role' => 'user', 'content' => $content]]];
+    if ($caps['effort']) {
+        $e = ai_claude_effort_setting();
+        if ($e === 'auto') $e = $kind === 'doc' ? 'medium' : 'low';
+        $payload['output_config'] = ['effort' => $e];
+    }
+    $headers = ['x-api-key: ' . $key, 'anthropic-version: 2023-06-01'];
+    if ($withFallback && $caps['fallbacks']) {               // a declined request is retried on a fallback model by Anthropic
+        $headers[] = 'anthropic-beta: server-side-fallback-2026-07-01';
+        $payload['fallbacks'] = 'default';
+    }
+    return ['https://api.anthropic.com/v1/messages', $headers, $payload];
+}
+// Read Claude's reply: only the text blocks (thinking blocks carry no answer text),
+// and an honest message when Claude declined or ran out of room. Returns [text, err].
+function ai_claude_reply(array $d) {
+    $stop = (string)($d['stop_reason'] ?? '');
+    if ($stop === 'refusal') return [null, 'Claude declined this request. Nothing was changed — write this part by hand, or reword and try again.'];
+    $parts = [];
+    foreach ((array)($d['content'] ?? []) as $b) if (is_array($b) && ($b['type'] ?? '') === 'text' && trim((string)($b['text'] ?? '')) !== '') $parts[] = (string)$b['text'];
+    $text = trim(implode("\n", $parts));
+    if ($stop === 'max_tokens') return [null, 'The AI answer was cut short before it finished, so it was not used. Try again, or split the document.'];
+    if ($text === '') return [null, 'The AI provider returned no usable text.'];
+    return [$text, null];
+}
+// Send one Claude request. If the fallback option itself is refused (an account or
+// region without it), send the same request once more without it.
+function ai_claude_send($model, $key, $system, $content, $maxTokens, $kind, $timeout) {
+    [$url, $headers, $payload] = ai_claude_request($model, $key, $system, $content, $maxTokens, $kind, true);
+    [$body, $code, $err] = ai_http_post($url, $headers, $payload, $timeout);
+    if ($err && $code === 400 && isset($payload['fallbacks']) && stripos((string)$body, 'fallback') !== false) {
+        [$url, $headers, $payload] = ai_claude_request($model, $key, $system, $content, $maxTokens, $kind, false);
+        [$body, $code, $err] = ai_http_post($url, $headers, $payload, $timeout);
+    }
+    if ($err) return [null, ai_error_message($err, $body)];
+    $d = json_decode((string)$body, true);
+    if (!is_array($d)) return [null, 'Unexpected response from the AI provider.'];
+    return ai_claude_reply($d);
 }
 
 // ---- HTTP (cURL) — proxy/CA aware for hosts that use one; short timeouts ----
@@ -214,12 +295,13 @@ function ai_chat($system, $user, $maxTokens = 1200) {
     // text could not be read), say so plainly and don't call the API at all.
     $system = trim((string)$system); $user = trim((string)$user);
     if ($user === '') return [null, 'There was nothing readable to send to the AI — the source document had no extractable text.'];
+    if ($p === 'anthropic') {
+        [$text, $err] = ai_claude_send($model, $key, $system, $user, $maxTokens, 'text', 120);
+        if ($err) return [null, $err];
+        if ($pool && function_exists('ai_usage_bump')) ai_usage_bump(1);
+        return [$text, null];
+    }
     switch ($p) {
-        case 'anthropic':
-            $url = 'https://api.anthropic.com/v1/messages';
-            $headers = ['x-api-key: ' . $key, 'anthropic-version: 2023-06-01'];
-            $payload = ['model'=>$model, 'max_tokens'=>$maxTokens, 'system'=>$system, 'messages'=>[['role'=>'user','content'=>$user]]];
-            break;
         case 'gemini':
             $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent?key=' . urlencode($key);
             $headers = [];
@@ -318,10 +400,10 @@ function ai_chat_doc($system, $user, $files, $maxTokens = 1500) {
                 else $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($f['data'])]];
             }
             $content[] = ['type' => 'text', 'text' => $user];
-            $url = 'https://api.anthropic.com/v1/messages';
-            $headers = ['x-api-key: ' . $key, 'anthropic-version: 2023-06-01'];
-            $payload = ['model' => $model, 'max_tokens' => $maxTokens, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $content]]];
-            break;
+            [$text, $err] = ai_claude_send($model, $key, $system, $content, $maxTokens, 'doc', 180);   // documents need a longer window
+            if ($err) return [null, $err];
+            if ($pool && function_exists('ai_usage_bump')) ai_usage_bump(1);
+            return [$text, null];
         case 'openai':
             $content = [['type' => 'text', 'text' => $user]];
             foreach ($keep as $f) $content[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $f['mime'] . ';base64,' . base64_encode($f['data'])]];
@@ -413,6 +495,7 @@ function ops_ai_settings($method) {
             $cfg[$p] = $pc;
         }
         ai_save_config($cfg);
+        if (isset($_POST['claude_effort']) && in_array($_POST['claude_effort'], ['auto', 'low', 'medium', 'high'], true)) setting_set('ai_claude_effort', $_POST['claude_effort']);
         flash('AI provider settings saved.');
         redirect('/ai-settings');
     }

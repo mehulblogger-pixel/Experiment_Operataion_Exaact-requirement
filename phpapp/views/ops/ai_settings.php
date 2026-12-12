@@ -30,6 +30,15 @@
           <label class="chk"><input type="checkbox" name="active[<?= e($p) ?>][]" value="<?= e($m) ?>" <?= in_array($m, (array)$c['active'], true)?'checked':'' ?>> <?= e($m) ?></label>
         <?php endforeach; ?>
       </div>
+      <?php if ($p === 'anthropic'): $eff = function_exists('ai_claude_effort_setting') ? ai_claude_effort_setting() : 'auto'; ?>
+        <div class="ff" style="margin-top:10px;max-width:420px"><label>How hard Claude thinks <span class="muted">(speed vs. care)</span></label>
+          <select class="form-control" name="claude_effort">
+            <?php foreach (['auto' => 'Automatic — quick for write-ups, careful for reading a QAP (recommended)', 'low' => 'Quick — fastest answers', 'medium' => 'Balanced', 'high' => 'Thorough — slowest, most careful'] as $ek => $el): ?>
+              <option value="<?= e($ek) ?>" <?= $eff === $ek ? 'selected' : '' ?>><?= e($el) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <small class="muted">If no model is ticked, <?= e($reg['fallback'][0]) ?> is used.</small></div>
+      <?php endif; ?>
       <?php if ($c['note']): ?><p class="muted" style="font-size:12px;margin:6px 0 0">ℹ <?= e($c['note']) ?></p>
       <?php elseif ($reg['list_url']===''): ?><p class="muted" style="font-size:12px;margin:6px 0 0">This provider has no public model-list API — the known models above are shown.</p>
       <?php elseif (empty($c['models'])): ?><p class="muted" style="font-size:12px;margin:6px 0 0">Save the key, then <strong>Refresh models</strong> to pull the live list (retired models drop off automatically).</p><?php endif; ?>
@@ -38,4 +47,4 @@
   <div style="margin:6px 0 20px"><button class="btn" type="submit" name="_do" value="save">Save all providers</button></div>
 </form>
 
-<p class="muted" style="max-width:720px">These keys let the app use AI for features like CV keyword analysis. Outbound access to the provider must be allowed by your host — if a refresh fails, the known-model list is used so you can still pick a model. Keys are stored in the app database and shown masked.</p>
+<p class="muted" style="max-width:720px">When a provider is on, the text or file of the feature you press (for example a QAP and the report rows for ✨ Prepare report) is sent to that provider to write the answer; every AI use on a report is recorded in that report's History with the provider and model. Nothing is sent while no provider is enabled. These keys let the app use AI for features like CV keyword analysis. Outbound access to the provider must be allowed by your host — if a refresh fails, the known-model list is used so you can still pick a model. Keys are stored in the app database and shown masked.</p>

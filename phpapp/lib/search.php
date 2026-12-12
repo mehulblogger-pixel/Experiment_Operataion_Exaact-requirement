@@ -250,7 +250,15 @@ function search_sources() {
     $add('calls', THP('call'), '📞', can('mod.calls.view') || is_master_of('calls'),
         function ($q, $n) use ($like) {
             $l = $like($q);
-            [$sw, $sa] = scope_clause('c.executing_office_id', 'c.sbu');
+            // V76 — the same office rule as the work-order register (call_office_clause):
+            // a call is found by the office that carries it out AND by the office that took
+            // it (contracting / managing). Mumbai could list its cross-office call DEMO-C-201
+            // but search said "No match". Business-unit scoping is unchanged.
+            [$ow, $oa] = call_office_clause('c.executing_office_id', 'c.ibo_office_id');
+            $sbu = function_exists('scope_sbus') ? scope_sbus() : 'ALL';   // exactly as the register reads it
+            [$bw, $ba] = ($sbu !== 'ALL' && is_array($sbu) && $sbu)
+                ? ['c.sbu IN (' . implode(',', array_fill(0, count($sbu), '?')) . ')', array_values($sbu)] : ['1=1', []];
+            $sw = "($ow) AND ($bw)"; $sa = array_merge($oa, $ba);
             // Order chain — a PO no. on any line of a call's chain finds the call (owner, 25 Nov 2026).
             [$pcSql, $pcArg] = function_exists('pochain_search_sql') ? pochain_search_sql('c', $l) : ['', []];
             return array_map(fn($r) => [

@@ -83,7 +83,10 @@
               // than picking it out of a list they were meant to be narrowed to.
               $wantType = trim((string)($_GET['type'] ?? '')); ?>
         <?php $typeReady = $typeReady ?? []; ?>
-        <?php foreach ($types as $t): $selT = $doc ? ((int)$doc['report_type_id'] === (int)$t['id']) : ($wantType !== '' && $t['code'] === $wantType); $noForm = (($typeReady[(int)$t['id']] ?? 0) === 0); ?>
+        <?php // V76 — when this job owes exactly ONE report type, it is already picked (one less
+              // step for the engineer); "Need a different one?" still offers the rest.
+              $onlyOne = (!$doc && $wantType === '' && count($types) === 1) ? (int)(array_values($types)[0]["id"] ?? 0) : 0; ?>
+        <?php foreach ($types as $t): $selT = $doc ? ((int)$doc['report_type_id'] === (int)$t['id']) : (($wantType !== '' && $t['code'] === $wantType) || $onlyOne === (int)$t['id']); $noForm = (($typeReady[(int)$t['id']] ?? 0) === 0); ?>
           <option value="<?= (int)$t['id'] ?>" <?= $selT?'selected':'' ?>><?= e($t['code']) ?> — <?= e($t['name']) ?><?= $noForm ? ' · (no form yet)' : '' ?></option><?php endforeach; ?>
       </select>
       <small class="muted">Types marked <b>(no form yet)</b> have no designed form — an admin needs to design one under Report types before it can be filled.</small>

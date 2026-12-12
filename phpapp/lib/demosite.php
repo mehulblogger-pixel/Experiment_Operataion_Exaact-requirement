@@ -320,8 +320,11 @@ function demo_story() {
         [$vid] = tp_c_voucher($ravi, $past, 'DRAFT', 0);
         $job = function_exists('exp_job') ? exp_job($j100) : null;
         $head = fn($t) => (string) (ops_val("SELECT code FROM expense_heads WHERE active=1 AND head_type=? ORDER BY sort_order, id LIMIT 1", [$t]) ?: '');
-        foreach ([['NOBILL', 180, 'Auto to the works and back (example)'], ['BILL', 320, 'Lunch at site (example)']] as [$t, $amt, $txt]) {
-            $code = $head($t);
+        //  V76 — each line under the head it really is (Auto / local conveyance, Food bills); it was
+        //  "Bus ticket — Lunch at site" because the first bill head in the list was taken.
+        $byCode = fn($c) => (string) (ops_val("SELECT code FROM expense_heads WHERE active=1 AND code=?", [$c]) ?: '');
+        foreach ([['NOBILL', 180, 'Auto to the works and back (example)', 'AUTO'], ['BILL', 320, 'Lunch at site (example)', 'FOODBILL']] as [$t, $amt, $txt, $want]) {
+            $code = $byCode($want) ?: $head($t);
             if ($vid && $code !== '') {
                 $line = exp_insert_line(['id' => $vid], ['date' => $past, 'job' => $job ?: null, 'code' => $code, 'amount' => $amt, 'note' => $txt, 'source' => 'MANUAL']);
                 if ($line) tp_track('voucher_entries', $line);
@@ -461,6 +464,16 @@ function demo_sales_pipeline($C, $C2, $CM, $ahm, $mum, $hsAgo, array &$warn, arr
         db()->prepare("UPDATE opportunities SET created_at=?, stage_since=?, expected_close=?, won_at=CASE WHEN status<>'OPEN' THEN ? ELSE won_at END, won_by=CASE WHEN status<>'OPEN' THEN 'Pooja Nair' ELSE won_by END,
                        won_quotation_id=CASE WHEN status='WON' THEN ? ELSE won_quotation_id END WHERE id=?")
             ->execute([date('c', strtotime('-' . ($ago + 20) . ' days')), $at, $closeOn, $at, $qid ?: null, $id]);
+        //  V76 (demo check, 12 Dec 2026) — the deal belongs to its salesperson, not to whoever
+        //  pressed Prepare: an Ahmedabad deal is Pooja's, a Mumbai deal the Mumbai branch
+        //  manager's (Rohit). Pooja's Sales home read "Open pipeline ₹0" because every deal was
+        //  the preparer's.
+        $ownerU = ops_one("SELECT id, first_name, last_name, username FROM users WHERE username=? AND is_active=1", [$off === $mum ? 'rohit' : 'pooja']);
+        if ($ownerU) {
+            $nm = trim(($ownerU['first_name'] ?? '') . ' ' . ($ownerU['last_name'] ?? '')) ?: $ownerU['username'];
+            db()->prepare("UPDATE opportunities SET owner_user_id=?, owner_name=?, won_by=CASE WHEN status<>'OPEN' THEN ? ELSE won_by END WHERE id=?")
+                ->execute([(int)$ownerU['id'], $nm, $nm, $id]);
+        }
     }
     return ['deals' => $made];
 }
@@ -1000,6 +1013,15 @@ function demo_spotlights(array $x, array &$warn) {
  *  says so instead (setup_journey()). Demo site only: demo_story runs nowhere else. */
 function demo_setup_complete($ahm, array &$warn) {
     if (trim((string) setting_get('currency_symbol', '')) === '') setting_set('currency_symbol', '₹');
+    //  V76 — new reports on the demo are numbered DEMO/AHM/2026/…, not with the built-in "MGH"
+    //  company code (the demo is shown to other companies). Only an unset or built-in code is
+    //  replaced; a code the owner typed under Report numbering stays.
+    if (in_array(strtoupper(trim((string) setting_get('idems_company_code', ''))), ['', 'MGH'], true)) setting_set('idems_company_code', 'DEMO');
+    // V76 — the made-up company has adopted the complaints description as its own, so the
+    // "still the wording this app shipped with" warning does not sit on the demo's complaints page.
+    if (function_exists('cmp_policy_is_default') && cmp_policy_is_default() && defined('CMP_POLICY_DEFAULT')) {
+        setting_set('complaints_policy', str_replace('{company}', (string) setting_get('app_name', 'Demo Inspection Services'), CMP_POLICY_DEFAULT));
+    }
     if ($ahm) db()->prepare("UPDATE users SET home_office_id=? WHERE is_active=1 AND COALESCE(home_office_id,0)=0")->execute([(int) $ahm]);
     if (function_exists('appr_rule_save') && function_exists('appr_level_save') && function_exists('appr_config_can') && appr_config_can()
         && !(int) ops_val("SELECT COUNT(*) FROM recruit_approval_rules")) {
@@ -1010,6 +1032,49 @@ function demo_setup_complete($ahm, array &$warn) {
     return ['setup' => 'complete'];
 }
 
+
+/** V76 (demo check, 12 Dec 2026) — the demo's made-up history carries its real dates everywhere.
+ *  The story is built in one go "today", so the customer timeline ("What has happened") said
+ *  every invoice, payment, report and deal happened today, and every history work order read as
+ *  raised today. Each is moved to the date of its own record: the invoice date, the payment date,
+ *  the report's issue date, the deal's last move, the work order's received date. Only rows dated
+ *  today whose record is older are moved. Demo site only (called from Prepare / Reset demo). */
+function demo_true_dates() {
+    $today = date('Y-m-d');
+    $map = [
+        'INVOICE'     => "(SELECT COALESCE(NULLIF(i.invoice_date,''), substr(i.issued_at,1,10)) FROM invoices i WHERE i.id=activities.entity_id)",
+        'RECEIPT'     => "(SELECT r.receipt_date FROM receipts r WHERE r.id=activities.entity_id)",
+        'REPORT'      => "(SELECT COALESCE(NULLIF(d.issue_date,''), substr(d.approved_at,1,10), NULLIF(d.inspection_date,'')) FROM report_docs d WHERE d.id=activities.entity_id)",
+        'OPPORTUNITY' => "(SELECT substr(COALESCE(NULLIF(o.won_at,''), NULLIF(o.stage_since,''), o.created_at),1,10) FROM opportunities o WHERE o.id=activities.entity_id)",
+    ];
+    $n = 0;
+    foreach ($map as $kind => $sub) {
+        try {
+            $st = db()->prepare("UPDATE activities SET occurred_at = $sub || 'T11:00:00', created_at = $sub || 'T11:00:00'
+                                 WHERE entity_kind=? AND substr(occurred_at,1,10)=? AND COALESCE($sub,'') <> '' AND $sub < ?");
+            $st->execute([$kind, $today, $today]); $n += $st->rowCount();
+        } catch (Throwable $e) {}
+    }
+    try {
+        $st = db()->prepare("UPDATE calls SET created_at = call_received_date || 'T09:30:00'
+                             WHERE call_code LIKE 'DEMO-C-%' AND COALESCE(call_received_date,'') <> '' AND call_received_date < substr(created_at,1,10)");
+        $st->execute(); $n += $st->rowCount();
+    } catch (Throwable $e) {}
+    // Reports issued on an earlier day were stamped "submitted / approved / issued" at the moment the
+    // demo was prepared, so the portal said "today" while the PDF said the issue date. The times follow
+    // the report's own dates now (not part of the content seal, which covers content and dates only).
+    try {
+        $tz = date('P');
+        $st = db()->prepare("UPDATE report_docs SET
+                created_at   = COALESCE(NULLIF(inspection_date,''), issue_date) || 'T10:00:00$tz',
+                submitted_at = CASE WHEN COALESCE(submitted_at,'') <> '' THEN issue_date || 'T15:00:00$tz' ELSE submitted_at END,
+                approved_at  = CASE WHEN COALESCE(approved_at,'')  <> '' THEN issue_date || 'T17:30:00$tz' ELSE approved_at END,
+                finalized_at = CASE WHEN COALESCE(finalized_at,'') <> '' THEN issue_date || 'T17:30:00$tz' ELSE finalized_at END
+              WHERE COALESCE(issue_date,'') <> '' AND issue_date < ? AND substr(created_at,1,10) = ?");
+        $st->execute([$today, $today]); $n += $st->rowCount();
+    } catch (Throwable $e) {}
+    return $n;
+}
 
 /** The story's own words in place of the test pack's ("test pack" → the demo people). */
 function demo_tidy(array $made) {
@@ -1104,6 +1169,7 @@ function demo_site_prepare($pw, $pw2) {
     if (($e = demo_save_start($file)) !== '') return ['err' => $e . ' The people are made; press Prepare demo again.'];
     [$story, $made] = demo_with_own_ledger('demo_story');
     demo_tidy($made);
+    demo_true_dates();
     demo_audit('Demo site prepared');
     return ['ok' => true, 'people' => $people, 'story' => $story];
 }
@@ -1180,6 +1246,7 @@ function demo_site_reset() {
     [$story, $made] = demo_with_own_ledger('demo_story');
     if (!empty($story['error'])) return ['err' => $story['error']];
     demo_tidy($made);
+    demo_true_dates();
     demo_audit('Demo site reset to the start');
     return ['ok' => true, 'story' => $story, 'restored' => (int) ($r['restored'] ?? 0)];
 }

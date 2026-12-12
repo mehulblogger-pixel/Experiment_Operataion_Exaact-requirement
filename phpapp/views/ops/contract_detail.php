@@ -55,7 +55,8 @@
 <?php // ---- Commercial ---------------------------------------------------- ?>
 <?php if ($canSeeMoney): ?>
 <div class="kpi-row" style="margin:16px 0">
-  <div class="kpi"><div class="k">Contract value</div><div class="v"><?= e(cur_sym()) ?><?= nf($money['value'],0) ?></div></div>
+  <?php // V76 — a rate contract has no fixed value; "₹0" read as a contract worth nothing. ?>
+  <div class="kpi"><div class="k">Contract value</div><?php if ((float)$money['value'] > 0): ?><div class="v"><?= e(cur_sym()) ?><?= nf($money['value'],0) ?></div><?php else: ?><div class="v" style="font-size:16px">At agreed rates</div><div class="d">no fixed value — billed for work done</div><?php endif; ?></div>
   <div class="kpi"><div class="k">Invoiced</div><div class="v"><?= e(cur_sym()) ?><?= nf($money['invoiced'],0) ?></div></div>
   <div class="kpi"><div class="k">Received</div><div class="v"><?= e(cur_sym()) ?><?= nf($money['received'],0) ?></div></div>
   <div class="kpi"><div class="k">Outstanding</div><div class="v"><?= e(cur_sym()) ?><?= nf($money['outstanding'],0) ?></div></div>

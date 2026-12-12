@@ -477,6 +477,15 @@ function ops_setup($route, $method) {
         // 2. Company name (branding).
         $app = trim((string)($_POST['app_name'] ?? ''));
         if ($app !== '') setting_set('app_name', substr($app, 0, 120));
+        // V76 — a new company's report numbers start with ITS OWN short code (the initials of
+        // the name just typed, e.g. "Demo Inspection Services" → DIS), not the built-in "MGH".
+        // Only when no code was ever saved, so a site already numbering its reports is untouched.
+        // Changeable any time under Report numbering.
+        if ($app !== '' && function_exists('setting_get') && trim((string)setting_get('idems_company_code', '')) === '') {
+            $ini = '';
+            foreach (preg_split('/[^A-Za-z0-9]+/', $app) as $w) if ($w !== '' && !in_array(strtolower($w), ['and', 'of', 'the', 'pvt', 'ltd', 'private', 'limited', 'llp', 'inc', 'co'], true)) $ini .= strtoupper($w[0]);
+            setting_set('idems_company_code', substr($ini !== '' ? $ini : 'CO', 0, 6));
+        }
         // The same name is the company's name on documents, until the company
         // profile says otherwise — so the dashboard's "Say who you are" is not
         // left unticked after the owner has just said it.

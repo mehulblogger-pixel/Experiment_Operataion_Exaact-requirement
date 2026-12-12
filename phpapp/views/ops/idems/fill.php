@@ -477,8 +477,7 @@
         Object.keys(d.boxes || {}).forEach(function(k){
           var ta = document.getElementById('ta_' + k); if (!ta) return;
           undo[k] = ta.value; ta.value = d.boxes[k];
-          ta.rows = Math.min(18, Math.max(3, d.boxes[k].split('
-').length + 1));
+          ta.rows = Math.min(18, Math.max(3, d.boxes[k].split('\n').length + 1));
           var dt = ta.closest('details'); if (dt) dt.open = true;
           ta.dispatchEvent(new Event('input', {bubbles: true}));
         });
@@ -674,16 +673,13 @@ function idemsImprove(k){
 // RPT-07 — "✨ Write it up": the scope / QAP rows on screen (saved or not) → the paragraph.
 (function(){
   var undo = {};
-  function scopeRows(){
-    var best = null;
-    document.querySelectorAll('.rep-table').forEach(function(t){
-      if (best) return;
-      var labs = Array.prototype.map.call(t.querySelectorAll('thead th'), function(th){ return th.textContent.toLowerCase(); }).join('|');
-      if (/activit|observ|clause/.test(labs)) best = t;
-    });
-    if (!best) return [];
-    var out = [];
-    best.querySelectorAll('tbody tr').forEach(function(tr){
+  // V76 — read the report's own scope / QAP table first (the same one ✨ Prepare report
+  // reads). Only when the form has no such table, fall back to the first table with
+  // FILLED rows whose headings say activity / observation (then clause) — so an empty
+  // "Applicable standards — clause(s) applied" table is never picked by mistake.
+  function filledRows(t){
+    var out = []; if (!t) return out;
+    t.querySelectorAll('tbody tr').forEach(function(tr){
       var r = {}, any = false;
       tr.querySelectorAll('[data-collabel]').forEach(function(el){
         var v = (el.value || '').trim(); if (v) any = true;
@@ -692,6 +688,20 @@ function idemsImprove(k){
       if (any) out.push(r);
     });
     return out;
+  }
+  function scopeRows(){
+    var own = <?= json_encode((string)(isset($ezT) ? ($ezT['scope']['fkey'] ?? '') : '')) ?>;
+    if (own) { var t0 = document.querySelector('.rep-table[data-key="' + own + '"]'); var r0 = filledRows(t0); if (r0.length) return r0; }
+    var tables = Array.prototype.slice.call(document.querySelectorAll('.rep-table'));
+    var pats = [/activit|observ/, /clause/];
+    for (var i = 0; i < pats.length; i++) {
+      for (var j = 0; j < tables.length; j++) {
+        var labs = Array.prototype.map.call(tables[j].querySelectorAll('thead th'), function(th){ return th.textContent.toLowerCase(); }).join('|');
+        if (!pats[i].test(labs)) continue;
+        var rows = filledRows(tables[j]); if (rows.length) return rows;
+      }
+    }
+    return [];
   }
   window.idemsWriteup = function(k, btn){
     var ta = document.getElementById('ta_'+k); if (!ta) return;

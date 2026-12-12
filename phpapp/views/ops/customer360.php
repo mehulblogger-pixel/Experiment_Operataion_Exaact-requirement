@@ -211,7 +211,7 @@
         </div>
         <div class="kv-grid" style="margin-top:10px">
           <div><span class="k">Billed and open</span><span><?= e(fmoney($money['billed'])) ?></span></div>
-          <div><span class="k">Settled</span><span><?= e(fmoney($money['settled'])) ?></span></div>
+          <div><span class="k">Already paid on these</span><span><?= e(fmoney($money['settled'])) ?></span></div>
           <div><span class="k">Outstanding</span><span><b><?= e(fmoney($money['outstanding'])) ?></b></span></div>
           <?php if ($money['oldest_days'] !== null): ?>
             <div><span class="k">Oldest overdue</span><span><?= (int)$money['oldest_days'] ?> days</span></div>

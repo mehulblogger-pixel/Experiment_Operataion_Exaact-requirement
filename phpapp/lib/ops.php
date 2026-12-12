@@ -3498,6 +3498,9 @@ function mail_outcome_text($what, $meantFor) {
     if (!$m) return '';
     if (!empty($m['ok'])) return $what . ' sent to ' . (function_exists('app_test_mail_lands') ? app_test_mail_lands($meantFor) : $meantFor) . '.';
     $err = (string) ($m['error'] ?? '');
+    // V76 — on the client demo site the plain truth is that no e-mail ever leaves it.
+    if (strpos($err, 'test copy') !== false && function_exists('app_is_demo_copy') && app_is_demo_copy())
+        return $what . ' not sent — this is the demo site, so no e-mail leaves it. On your own site it goes to ' . $meantFor . '.';
     if (strpos($err, 'test copy') !== false)
         $why = 'this is the test copy and no test inbox is set (main site → Platform setup → "Send every e-mail from this test copy to")';
     elseif (strpos($err, 'mail disabled') === 0)
@@ -11961,8 +11964,14 @@ function ops_pending_tasks() {
     // One place to add a task, so nothing shows a zero and nothing is added twice.
     // $lane groups the task on the My Work page (do / reports / jobs / money / quality).
     // It is an extra key only — the dashboard panel ignores it (backward compatible).
+    // V76 (demo check, 12 Dec 2026) — a task is listed only when its screen opens for this
+    // person (route_door_ok, the same door every menu tile and Home box uses). A task
+    // whose screen would refuse them is no task: on Sales home the card was removed by
+    // links_only_open() and left an empty "Your pending tasks" with no "caught up" line.
     $add = function($n, $icon, $label, $sub, $href, $tone, $lane = 'do') use (&$tasks) {
-        $n = (int)$n; if ($n > 0) $tasks[] = ['icon'=>$icon, 'n'=>$n, 'label'=>$label, 'sub'=>$sub, 'href'=>$href, 'tone'=>$tone, 'lane'=>$lane];
+        $n = (int)$n; if ($n <= 0) return;
+        if (function_exists('route_door_ok') && !(function_exists('is_master') && is_master()) && !route_door_ok((string)$href)) return;
+        $tasks[] = ['icon'=>$icon, 'n'=>$n, 'label'=>$label, 'sub'=>$sub, 'href'=>$href, 'tone'=>$tone, 'lane'=>$lane];
     };
     $myId   = (int)($u['id'] ?? 0);
     $insId  = (int)($u['inspector_id'] ?? 0);
@@ -12223,6 +12232,32 @@ function ops_pending_tasks() {
         if (can('mod.complaints.edit') || is_master())
             $add($cnt("SELECT COUNT(*) FROM complaints WHERE COALESCE(status,'')='OPEN' AND assigned_to LIKE ?", [$like]),
                 '📣', 'complaints', 'complaints assigned to you to handle', '/complaints', 'warn', 'quality');
+    }
+
+    // ---- V76 — nonconformities whose next step is MINE ---------------------
+    // The nonconformity page already names who does steps 1, 2 and 4 (contain, decide,
+    // close — ncr_deciders(), V73). The same names now get it on their Home / My Work,
+    // so the Quality Head no longer reads "all caught up" while one waits on her.
+    // Step 3 (the corrective action) is the CAPA owner's and is counted above. Only a
+    // person who may decide (ncr_user_can_decide) and is named for that one is counted.
+    if (function_exists('ncr_user_can_decide') && function_exists('ncr_deciders') && function_exists('ncr_all')
+        && function_exists('ncr_can_view') && ncr_can_view() && ncr_user_can_decide($u)) {
+        try {
+            $mineN = 0; $first = '';
+            foreach (ncr_all('open') ?: [] as $n) {
+                [$step, ] = ncr_step($n);
+                if (!in_array($step, [1, 2, 4], true)) continue;
+                $ids = array_map(fn($x) => (int)($x['id'] ?? 0), ncr_deciders($n));
+                if (!in_array($myId, $ids, true)) continue;
+                $mineN++;
+                if ($first === '') $first = $n['ref'] . ' · step ' . $step . ' of 4';
+            }
+            $href = function_exists('ncdca_enabled') && ncdca_enabled() ? '/issues' : '/ncr';
+            if (function_exists('route_door_ok') && !route_door_ok($href)) $href = '/ncr';
+            if (!function_exists('route_door_ok') || route_door_ok($href))
+                $add($mineN, '🧭', 'nonconformities waiting on you',
+                    ($first !== '' ? $first . ' — ' : '') . 'contain it, decide what happens to the work, or close it', $href, 'warn', 'quality');
+        } catch (Throwable $e) { /* a missing table never breaks Home */ }
     }
 
     // ---- MINE to act on (as the field engineer) ----------------------------
